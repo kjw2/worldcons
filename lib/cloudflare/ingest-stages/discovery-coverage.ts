@@ -1,4 +1,4 @@
-import {canonicalOfficialArticleUrl} from "../../search/official-case-url";
+import {canonicalOfficialArticleUrl,spainOfficialDecisionId} from "../../search/official-case-url";
 import {canonicalJson} from "@/lib/backfill/canonical-json";
 import {sha256Canonical} from "../e2e/contracts";
 import {e2eRows} from "../e2e/generation-state";
@@ -39,7 +39,10 @@ const AUTOMATED_DOWNSTREAM_OPERATOR = "discovery-reservation:downstream-resume";
  */
 const TERMINAL_RECHECK_COOLDOWN_MS = 7 * 86_400_000;
 const MAX_TERMINAL_RECHECKS = 52;
-const TERMINAL_RECHECK_ERROR_CODE = "crawler.official_404_unresolved";
+export function isOfficialUnavailableForRecheck(job:Pick<IngestStageJobRow,"stage"|"status"|"last_error_code"|"last_failure_retryable">) {
+  return job.stage==="crawl"&&job.status==="dead_letter"&&job.last_failure_retryable!==1&&
+    ["crawler.official_404_unresolved","crawler.source_unavailable_404","crawler.source_unavailable_410"].includes(job.last_error_code??"");
+}
 
 type AutomatedRedriveOutcome = "recovered" | "deferred_rate_limited" | "deferred_ledger" | "deferred_racing" | "terminal";
 
@@ -119,17 +122,32 @@ export async function captureDiscoverySnapshot(db:D1RuntimeDatabase,core:D1Runti
   let snapshot=await readDiscoverySnapshot(db,bucket,owner.jobId);
   if(snapshot&&snapshot.sourceKey!==input.sourceKey)throw Error("discovery.parent_source_mismatch");
   if(!snapshot) {
+    if(input.candidates.some(c=>c.sourceKey!==input.sourceKey||(c.sourceKey==="es-tribunal-constitucional"&&spainOfficialDecisionId(c.url)===null)))throw Error("discovery.invalid_candidate_identity");
     const candidates=[...new Map(input.candidates.map(c=>({...c,url:canonicalOfficialArticleUrl(c.sourceKey,c.url)})).map(c=>[c.url,c])).values()];
     const known=new Map<string,Record<string,unknown>>(),latest=new Map<string,Record<string,unknown>>(),downstreamDead=new Map<string,IngestStageJobRow>();
     const identified=await Promise.all(candidates.map(async candidate=>({candidate,id:"native:"+(await sha256CanonicalUrl(candidate.sourceKey,candidate.url)).slice(0,32)})));
     for(let offset=0;offset<identified.length;offset+=40) {
       const chunk=identified.slice(offset,offset+40),marks=chunk.map(()=>"?").join(",");
       const aliases=[...new Set(chunk.flatMap(x=>[x.candidate.url,x.candidate.sourceKey==="es-tribunal-constitucional"?x.candidate.url.replace("/HJ/es/","/es/"):x.candidate.url]))];
-      for(const row of await e2eRows(core,`SELECT a.id,a.source_key,a.canonical_url,a.fetched_at,a.lifecycle_collection_state,a.original_published_at,
+      // Previously normalized HJ candidates may own a legacy ACTION URL. Resolve
+      // the durable normalization result and validate the same official HJ ID;
+      // never infer ownership from the title or an arbitrary URL substring.
+      const normalized=input.sourceKey==="es-tribunal-constitucional"?await e2eRows(db,"SELECT DISTINCT result_ref FROM ingest_stage_jobs WHERE source_key=? AND stage='normalize' AND status='succeeded' AND result_ref IS NOT NULL AND article_id IN ("+marks+")",input.sourceKey,...chunk.map(x=>x.id)):[];
+      const linkedIds=[...new Set(normalized.map(r=>String(r.result_ref)).filter(id=>/^[a-f0-9-]{36}$/i.test(id)))];
+      const wanted=new Set(chunk.map(x=>x.candidate.url));
+      const select=`SELECT a.id,a.source_key,a.canonical_url,a.fetched_at,a.lifecycle_collection_state,a.original_published_at,
         p.version_id AS published_version_id,v.original_published_at AS published_version_date
         FROM articles a LEFT JOIN article_publications_p3 p ON p.article_id=a.id AND p.state='published'
-        LEFT JOIN article_content_versions_p3 v ON v.id=p.version_id AND v.article_id=a.id
-        WHERE a.canonical_url IN (`+aliases.map(()=>"?").join(",")+`) ORDER BY a.created_at DESC,a.id DESC`,...aliases))known.set(canonicalOfficialArticleUrl(String(row.source_key),String(row.canonical_url)),row);
+        LEFT JOIN article_content_versions_p3 v ON v.id=p.version_id AND v.article_id=a.id`;
+      const exact=await e2eRows(core,select+" WHERE a.source_key=? AND a.canonical_url IN ("+aliases.map(()=>"?").join(",")+") ORDER BY a.created_at DESC,a.id DESC",input.sourceKey,...aliases);
+      for(const row of exact)known.set(canonicalOfficialArticleUrl(String(row.source_key),String(row.canonical_url)),row);
+      for(let start=0;start<linkedIds.length;start+=40) {
+        const ids=linkedIds.slice(start,start+40);
+        for(const row of await e2eRows(core,select+" WHERE a.source_key=? AND a.id IN ("+ids.map(()=>"?").join(",")+") ORDER BY a.created_at,a.id",input.sourceKey,...ids)) {
+          const key=canonicalOfficialArticleUrl(String(row.source_key),String(row.canonical_url));
+          if(wanted.has(key)&&!known.has(key)&&row.lifecycle_collection_state==="source_text_ready")known.set(key,row);
+        }
+      }
       const jobs=await e2eRows(db,"SELECT j.* FROM ingest_stage_jobs j WHERE j.stage='crawl' AND j.article_id IN ("+marks+") AND NOT EXISTS(SELECT 1 FROM ingest_stage_jobs newer WHERE newer.article_id=j.article_id AND newer.stage='crawl' AND (newer.created_at>j.created_at OR (newer.created_at=j.created_at AND newer.id>j.id)))",...chunk.map(x=>x.id));
       for(const row of jobs)latest.set(String(row.article_id),row);
       const downstream=await e2eRows(db,"SELECT * FROM ingest_stage_jobs WHERE stage<>'crawl' AND status='dead_letter' AND article_id IN ("+marks+") ORDER BY created_at,id",...chunk.map(x=>x.id));
@@ -237,7 +255,7 @@ export async function reserveDiscoveryCandidates(db:D1RuntimeDatabase,bucket:Dis
             else if(outcome==="deferred_ledger") {deferred=true;deferredLedgerUnavailable++;}
             else if(outcome==="deferred_racing") defer=true;
           }
-        } else if(crawlJob.last_error_code===TERMINAL_RECHECK_ERROR_CODE) {
+        } else if(isOfficialUnavailableForRecheck(crawlJob)) {
           // A final official 404/410 can become collectable later. Recheck it at
           // most once per cooldown with a distinct crawl revision so the terminal
           // row stays immutable and auditable.

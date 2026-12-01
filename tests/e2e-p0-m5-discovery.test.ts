@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {SqliteD1} from "./helpers/e2e-core-fixture";
 import {claimIngestStageJobs,completeIngestStageJob,failIngestStageJob,registerIngestStageJob} from "../lib/cloudflare/ingest-stages/repository";
-import {captureDiscoverySnapshot,isTransientCrawlDeadLetter,readDiscoverySnapshot,reserveDiscoveryCandidates} from "../lib/cloudflare/ingest-stages/discovery-coverage";
+import {captureDiscoverySnapshot,isTransientCrawlDeadLetter,isOfficialUnavailableForRecheck,readDiscoverySnapshot,reserveDiscoveryCandidates} from "../lib/cloudflare/ingest-stages/discovery-coverage";
 import {createIngestStageHandlers,enqueueIngestStageDiscovery,type IngestStageRawBucket} from "../workers/async-pipeline/src/ingest-stage-handlers";
-import {discoverNativeStageCandidates,nativeStageCandidateId,type NativeCrawlerBindings,type NativeStageCandidate} from "../workers/async-pipeline/src/native-crawler";
+import {discoverNativeStageCandidates,nativeStageCandidateId,parseNativeStageCandidate,type NativeCrawlerBindings,type NativeStageCandidate} from "../workers/async-pipeline/src/native-crawler";
 import type {IngestStageHandlerContext} from "../workers/async-pipeline/src/ingest-stage-consumer";
 import {buildIngestStageQueueMessage} from "../lib/cloudflare/ingest-stages/contracts";
 // Freeze this fixture within the October 11 candidate's 14-day discovery
@@ -116,6 +116,36 @@ test("M5 known-source periodic recheck budget does not suppress new candidate re
   assert.equal(snapshot.items.filter(x=>x.coveredExisting).length,1);assert.equal(snapshot.items.filter(x=>x.sourceVersion.includes(":recheck:")).length,1);
   await reserveDiscoveryCandidates(f.ingest,f.bucket,{sources:[SOURCE],now:NOW,owner:"tick",limit:1});
   const job=f.ingest.rows("ingest_stage_jobs").find(x=>x.stage==="crawl")!;assert.equal(job.article_id,await nativeStageCandidateId(SOURCE,candidate(1203).url));assert.equal(job.priority,50);
+});
+
+test("P2 HJ ACTION alias is covered only by a verified same-identity normalization link",async t=>{
+  const f=fixture(t),sourceKey="es-tribunal-constitucional" as const;
+  const url="https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32146";
+  const original=f.core.rows("articles")[0];
+  f.core.db.prepare("UPDATE articles SET source_key=?,canonical_url=?,original_published_at=?,fetched_at=?,lifecycle_collection_state='source_text_ready' WHERE id=?").run(sourceKey,url+"?ACTION=disposiciones-citadas",NOW,NOW,original.id);
+  const nativeId=await nativeStageCandidateId(sourceKey,url);
+  const n=await registerIngestStageJob(f.ingest,{stage:"normalize",articleId:nativeId,sourceKey,sourceVersion:"crawl-v1",contentHash:"fixture",now:NOW});
+  f.ingest.db.prepare("UPDATE ingest_stage_jobs SET status='succeeded',result_ref=?,completed_at=? WHERE id=?").run(original.id,NOW,n.job.id);
+  await enqueueIngestStageDiscovery(f.ingest,f.bucket,{sourceKey,now:NOW});
+  const [job]=await claimIngestStageJobs(f.ingest,{stage:"discovery",workerId:"es-alias",limit:1,leaseSeconds:300,now:NOW});
+  const owner={jobId:job.id,fencingToken:job.claimed_fencing_token!,now:NOW};
+  const candidateEs:NativeStageCandidate={sourceKey,url,title:"AUTO 53/2026",publishedAt:NOW,contentType:"decision",metadata:{}};
+  const snap=await captureDiscoverySnapshot(f.ingest,f.core,f.bucket,owner,{sourceKey,candidates:[candidateEs],recheckLimit:1,rangeDays:180});
+  assert.equal(snap.items[0].existingArticleId,original.id);
+  assert.equal(snap.items[0].coveredExisting,true);
+  assert.equal((await reserveDiscoveryCandidates(f.ingest,f.bucket,{sources:[sourceKey],now:NOW,owner:"alias-tick"})).reserved,0);
+  assert.equal(parseNativeStageCandidate({...candidateEs,url:url.replace("32146","0")}),null);
+  assert.equal(parseNativeStageCandidate({...candidateEs,url:url.replace("hj.tribun","not.tribun")}),null);
+  assert.ok(parseNativeStageCandidate({...candidateEs,url:url+"?ACTION=disposiciones-citadas"}));
+});
+
+test("P2 legacy official 404/410 uses the same bounded recheck policy, not a transient redrive",()=>{
+  for(const code of ["crawler.official_404_unresolved","crawler.source_unavailable_404","crawler.source_unavailable_410"]) {
+    assert.equal(isOfficialUnavailableForRecheck({stage:"crawl",status:"dead_letter",last_error_code:code,last_failure_retryable:null}),true);
+    assert.equal(isOfficialUnavailableForRecheck({stage:"crawl",status:"dead_letter",last_error_code:code,last_failure_retryable:1}),false);
+  }
+  assert.equal(isOfficialUnavailableForRecheck({stage:"publish",status:"dead_letter",last_error_code:"crawler.source_unavailable_404",last_failure_retryable:0}),false);
+  assert.equal(isOfficialUnavailableForRecheck({stage:"crawl",status:"dead_letter",last_error_code:"crawler.robots_disallowed",last_failure_retryable:0}),false);
 });
 
 test("M5 mismatched parent source cannot activate another country's snapshot",async t=>{

@@ -377,6 +377,20 @@ test("Vercel provider source and article endpoints read bounded Contract V2 evid
   assert.equal((await noSnapshot.json()).error.message, "Source snapshot not found.");
 });
 
+test("provider accepts legacy persisted slugs with consecutive internal hyphens", async () => {
+  for(const suffix of ["?textLimit=4000","/source-text?offset=0&limit=5"]) {
+    const response=await handleWorldconsSearchRequest(new Request("https://provider.example/api/articles/france-decision--dbdfd2"+suffix),env,{coreBinding:createProviderFakeD1([],{slug:"france-decision--dbdfd2"})});
+    assert.equal(response.status,200);
+    assert.equal((await response.json()).slug,"france-decision--dbdfd2");
+    const missing=await handleWorldconsSearchRequest(new Request("https://provider.example/api/articles/france-decision--dbdfd2"+suffix),env,{coreBinding:createProviderFakeD1([],{includeArticle:false})});
+    assert.equal(missing.status,404);
+  }
+  for(const slug of ["-invalid","invalid-","invalid_slug","invalid%2Fslug"]) {
+    const response=await handleWorldconsSearchRequest(new Request("https://provider.example/api/articles/"+slug),env,{coreBinding:createProviderFakeD1([])});
+    assert.equal(response.status,404);
+  }
+});
+
 test("Vercel provider rejects invalid input and normalizes dependency failures", async () => {
   const invalid = await handleWorldconsSearchRequest(
     new Request("https://provider.example/api/search?q=test&pageSize=21"),
@@ -577,12 +591,12 @@ function searchDependencies(
 
 function createProviderFakeD1(
   calls: string[] = [],
-  options: { includeArticle?: boolean; cleanedText?: string | null } = {},
+  options: { includeArticle?: boolean; cleanedText?: string | null; slug?: string } = {},
 ): D1RuntimeDatabase {
   const article = {
     ...neubauerRow(),
     id: neubauerRow().id,
-    slug: neubauerRow().slug,
+    slug: options.slug ?? neubauerRow().slug,
     source_key: "de-bverfg",
     jurisdiction: "Germany",
     institution_name: "Bundesverfassungsgericht",

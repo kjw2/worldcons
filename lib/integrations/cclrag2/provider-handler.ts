@@ -53,7 +53,9 @@ const SEARCH_MODES = new Set<string>(WORLDCONS_SEARCH_MODES);
 const COUNT_MODES = new Set<string>(WORLDCONS_COUNT_MODES);
 const RANGE_VALUES = new Set<string>(WORLDCONS_RANGE_VALUES);
 const SOURCE_KEY_PATTERN = /^[a-z]{2}(?:-[a-z0-9]+)+$/u;
-const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+// Existing crawler slugs can contain repeated internal hyphens (e.g. a
+// truncated title ending in '-' followed by its content suffix).
+const SLUG_PATTERN = /^[a-z0-9]+(?:-+[a-z0-9]+)*$/u;
 const SAFE_FILTER_PATTERN = /^[\p{L}\p{M}\p{N} _./:·°§#-]+$/u;
 const SEARCH_CACHE_CONTROL = "no-store";
 const DETAIL_CACHE_CONTROL = "no-store";
@@ -165,7 +167,7 @@ export async function handleWorldconsSearchRequest(
       return await sourcesResponse(dependencies.coreBinding, requestId);
     }
 
-    const articleMatch = pathname.match(/^\/api\/articles\/([a-z0-9]+(?:-[a-z0-9]+)*)(\/source-text)?$/u);
+    const articleMatch = pathname.match(/^\/api\/articles\/([a-z0-9]+(?:-+[a-z0-9]+)*)(\/source-text)?$/u);
     if (articleMatch) {
       return await articleResponse(url, articleMatch[1], Boolean(articleMatch[2]), env, dependencies.coreBinding, requestId);
     }

@@ -1,4 +1,4 @@
-import {canonicalOfficialArticleUrl as canonicalNativeArticleUrl} from "../../../lib/search/official-case-url";
+import {canonicalOfficialArticleUrl as canonicalNativeArticleUrl,spainOfficialDecisionId} from "../../../lib/search/official-case-url";
 export {canonicalOfficialArticleUrl as canonicalNativeArticleUrl} from "../../../lib/search/official-case-url";
 import {normalizeCaseNumber} from "../../../lib/search/case-number";
 import { readArticleLifecycleFromD1, transitionArticleLifecycleInD1 } from "../../../lib/cloudflare/core-write/authority";
@@ -1592,6 +1592,7 @@ export function parseNativeStageCandidate(value: unknown): NativeStageCandidate 
   const record = candidate as Record<string, unknown>;
   if (typeof record.sourceKey !== "string" || !(NATIVE_CRAWLER_SOURCES as readonly string[]).includes(record.sourceKey)) return null;
   if (typeof record.url !== "string" || !record.url) return null;
+  if (record.sourceKey === "es-tribunal-constitucional" && spainOfficialDecisionId(record.url) === null) return null;
   if (typeof record.title !== "string") return null;
   if (record.contentType !== "decision" && record.contentType !== "opinion" && record.contentType !== "order") return null;
   if (record.publishedAt !== undefined && typeof record.publishedAt !== "string") return null;
