@@ -1,6 +1,7 @@
 import { getRuntimeD1Binding, type D1RuntimeDatabase } from "@/lib/cloudflare/d1/runtime-binding";
 import { resolveP5OperationalPolicy, type P5OperationalPolicy } from "@/lib/admin/p5/policy";
 import type { P5HealthEvidence, P5HealthEvidenceScope } from "@/lib/admin/p5/types";
+import { publicationParitySql, parsePublicationExclusions } from "@/lib/admin/p5/publication-parity";
 
 export function unavailableP5HealthEvidenceFromD1(start: string, end: string, scope: P5HealthEvidenceScope = "full"): P5HealthEvidence {
   return {
@@ -69,6 +70,8 @@ export async function getP5HealthEvidenceFromD1(input: {
 
   try {
     const full = scope === "full";
+    // Old/local schemas keep the raw fail-closed metric. Never infer exclusions from missing evidence.
+    const classifyPublication = !full && (await query(core, "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('e2e_source_policies_v1','e2e_generation_heads_v1','e2e_generations_v1','e2e_approval_evidence_v1')")).length === 4;
     const commandBefore = new Date(now.getTime() - policy.retention.commandTerminalDays * 86_400_000).toISOString();
     const lifecycleBefore = new Date(now.getTime() - policy.retention.lifecycleAuditDays * 86_400_000).toISOString();
     const publicationBefore = new Date(now.getTime() - policy.retention.publicationAuditDays * 86_400_000).toISOString();
@@ -94,51 +97,7 @@ export async function getP5HealthEvidenceFromD1(input: {
         (julianday(?) - julianday(MIN(COALESCE(lifecycle_attention_raised_at, lifecycle_review_changed_at)))) * 86400 AS oldest_review_age,
         (SELECT COUNT(*) FROM article_lifecycle_anomalies_p2 WHERE resolved_at IS NULL) AS unresolved_anomaly_count
         FROM articles WHERE lifecycle_attention_state IN ('active', 'anomaly') OR lifecycle_review_state = 'needs_review'`, [nowIso]),
-      query(core, `WITH legacy_public AS (
-        SELECT id AS article_id FROM articles
-        WHERE status = 'summarized' AND COALESCE(catalog_ai_stale_v4,0)=0
-          AND json_extract(source_metadata, '$.collection.publishable') = 1
-          AND NOT EXISTS (
-            SELECT 1 FROM case_catalog_publications_v1 c
-            JOIN article_publications_p3 p ON p.article_id=articles.id AND p.state='published'
-            JOIN article_content_versions_p3 v ON v.id=p.version_id AND v.article_id=p.article_id
-            LEFT JOIN article_content_versions_p3 anchor ON anchor.id=c.source_anchor_version_id
-            WHERE c.article_id=articles.id AND c.state='published'
-              AND NOT (COALESCE(v.version_role,'')='enrichment_full'
-                AND COALESCE(v.source_anchor_version_id,'')=c.source_anchor_version_id
-                AND COALESCE(anchor.source_content_hash,'')<>''
-                AND anchor.source_content_hash=v.enrichment_source_content_hash)
-          )
-      ), explicit_public AS (
-        SELECT p.article_id FROM article_publications_p3 p
-        JOIN article_content_versions_p3 v ON v.id = p.version_id AND v.article_id = p.article_id
-        WHERE p.state = 'published' AND (
-          (v.version_role IS NULL
-            AND EXISTS (SELECT 1 FROM legacy_version_freshness_classifications_v4 f WHERE f.version_id = v.id AND f.freshness = 'current')
-            AND NOT EXISTS (SELECT 1 FROM case_catalog_publications_v1 c WHERE c.article_id = v.article_id AND c.state = 'published'))
-          OR (v.version_role = 'enrichment_full'
-            AND EXISTS (SELECT 1 FROM case_catalog_publications_v1 c
-              JOIN article_content_versions_p3 anchor ON anchor.id = c.source_anchor_version_id
-              WHERE c.article_id = v.article_id AND c.state = 'published'
-                AND c.source_anchor_version_id = v.source_anchor_version_id
-                AND anchor.source_content_hash = v.enrichment_source_content_hash))
-        )
-      ), mismatch AS (
-        SELECT article_id FROM (SELECT article_id FROM legacy_public EXCEPT SELECT article_id FROM explicit_public)
-        UNION ALL
-        SELECT article_id FROM (SELECT article_id FROM explicit_public EXCEPT SELECT article_id FROM legacy_public)
-      )
-      SELECT
-        (SELECT COUNT(*) FROM legacy_public) AS legacy_public_count,
-        (SELECT COUNT(*) FROM explicit_public) AS explicit_public_count,
-        (SELECT COUNT(*) FROM mismatch) AS parity_mismatch_count,
-        (SELECT COUNT(*) FROM article_publication_quarantine_p3 q
-          WHERE NOT EXISTS (
-            SELECT 1 FROM article_publication_quarantine_resolutions_p3 r
-            WHERE r.article_id = q.article_id AND r.anomaly_code = q.anomaly_code
-          )) AS quarantine_count${full ? `,
-        (SELECT COUNT(*) || ':' || COALESCE((SELECT group_concat(article_id, ',') FROM (SELECT article_id FROM legacy_public ORDER BY article_id)), '') FROM legacy_public) AS legacy_digest,
-        (SELECT COUNT(*) || ':' || COALESCE((SELECT group_concat(article_id, ',') FROM (SELECT article_id FROM explicit_public ORDER BY article_id)), '') FROM explicit_public) AS explicit_digest` : ""}`),
+      query(core, publicationParitySql(full, classifyPublication)),
       query(core, `SELECT
         (SELECT COUNT(*) FROM article_cache_outbox_p3 WHERE status = 'pending') AS pending_count,
         (SELECT COUNT(*) FROM article_cache_outbox_p3 WHERE status = 'processing') AS processing_count,
@@ -263,6 +222,7 @@ export async function getP5HealthEvidenceFromD1(input: {
         legacyPublicCount: numberValue(publicationRow.legacy_public_count),
         explicitPublicCount: numberValue(publicationRow.explicit_public_count),
         parityMismatchCount: numberValue(publicationRow.parity_mismatch_count),
+        ...(parsePublicationExclusions(publicationRow.exclusion_reasons, publicationRow.explained_legacy_only_count, numberValue(publicationRow.parity_mismatch_count)) ?? {}),
         quarantineCount: numberValue(publicationRow.quarantine_count),
         legacyIdentityDigest: String(publicationRow.legacy_digest ?? ""),
         explicitIdentityDigest: String(publicationRow.explicit_digest ?? ""),

@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import { P5_OWNER_ROLES, type P5HealthEvidence, type P5RetirementGate, type P5RetirementReport, type P5SlaResult } from "@/lib/admin/p5/types";
 import type { P5OperationalPolicy } from "@/lib/admin/p5/policy";
+import { parsePublicationExclusions } from "@/lib/admin/p5/publication-parity";
 
 function metric(key: string, label: string, value: number | null, threshold: { warning: number; critical: number; owner: P5SlaResult["owner"] }, unit: P5SlaResult["unit"]): P5SlaResult {
   const status = value === null ? "unknown" : value > threshold.critical ? "critical" : value > threshold.warning ? "warning" : "healthy";
@@ -8,6 +9,13 @@ function metric(key: string, label: string, value: number | null, threshold: { w
 }
 
 export function evaluateP5Slas(evidence: P5HealthEvidence, policy: P5OperationalPolicy): P5SlaResult[] {
+  const publication = evidence.publication;
+  const explained = publication.explainedLegacyOnlyCount;
+  const unexplained = publication.unexplainedParityMismatchCount;
+  const classified = evidence.scope === "operational" && typeof explained === "number" && typeof unexplained === "number"
+    && Number.isSafeInteger(explained) && Number.isSafeInteger(unexplained) && explained >= 0 && unexplained >= 0
+    && explained + unexplained === publication.parityMismatchCount
+    && !!parsePublicationExclusions(JSON.stringify(publication.exclusionReasons), explained, publication.parityMismatchCount);
   const results = [
     metric("queue.latency", "명령 큐 대기 시간", evidence.queue.oldestQueuedAgeSeconds ?? ((evidence.queue.states.queued ?? 0) === 0 ? 0 : null), policy.queueLatencySeconds, "seconds"),
     metric("queue.heartbeat", "실행 임대 상태 신호 경과 시간", evidence.queue.oldestHeartbeatAgeSeconds ?? ((evidence.queue.states.running ?? 0) === 0 ? 0 : null), policy.leaseHeartbeatAgeSeconds, "seconds"),
@@ -15,7 +23,7 @@ export function evaluateP5Slas(evidence: P5HealthEvidence, policy: P5Operational
     metric("queue.retry", "재시도 대기 시간", evidence.queue.oldestRetryAgeSeconds ?? (evidence.queue.retryWaitingCount === 0 ? 0 : null), policy.retryAgeSeconds, "seconds"),
     metric("lifecycle.backlog", "기사 처리 주의 대기 건수", evidence.lifecycle.backlogCount, policy.lifecycleBacklogCount, "count"),
     metric("lifecycle.review", "최장 검토 대기 시간", evidence.lifecycle.oldestReviewAgeSeconds ?? (evidence.lifecycle.backlogCount === 0 ? 0 : null), policy.lifecycleReviewAgeSeconds, "seconds"),
-    metric("publication.parity", "공개 데이터 일치", evidence.publication.parityMismatchCount + evidence.publication.quarantineCount, policy.publicationParityCount, "count"),
+    metric("publication.parity", "공개 데이터 일치 (미설명 불일치·격리)", (classified ? unexplained : publication.parityMismatchCount) + publication.quarantineCount, policy.publicationParityCount, "count"),
     metric("outbox.delivery", "캐시 전달 지연", evidence.outbox.oldestUndeliveredAgeSeconds ?? (evidence.outbox.pendingCount + evidence.outbox.processingCount === 0 ? 0 : null), policy.outboxDeliveryAgeSeconds, "seconds"),
     metric("outbox.dead_letter", "캐시 전달 영구 실패", evidence.outbox.deadLetterCount, policy.outboxDeadLetterCount, "count"),
   ];

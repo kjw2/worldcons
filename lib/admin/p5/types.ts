@@ -64,6 +64,10 @@ export interface P5HealthEvidence {
     legacyPublicCount: number;
     explicitPublicCount: number;
     parityMismatchCount: number;
+    /** Operational, evidence-backed classification; raw parity and retirement gates stay unchanged. */
+    explainedLegacyOnlyCount?: number;
+    unexplainedParityMismatchCount?: number;
+    exclusionReasons?: Partial<Record<"source_only_review" | "protected_review" | "protected_draft" | "protected_withdrawn" | "verified_alias", number>>;
     quarantineCount: number;
     legacyIdentityDigest: string;
     explicitIdentityDigest: string;
