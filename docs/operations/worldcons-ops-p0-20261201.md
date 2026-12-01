@@ -30,3 +30,7 @@ P0 completion: 로컬 구현/관련 회귀/타입 검증, 변경 범위 및 근�
 운영 적용 순서와 실운영 검증은 P3에서 진행한다. Ops 마이그레이션을 Worker 전환 전에 적용해야 하며 최초 native 예약 슬롯은 실제 실행에서 채운다. 이 체크포인트의 검증은 로컬 fixture에 한정한다.
 
 로컬 회귀 213건이 통과했다. 발행/승인, staged pipeline, native Workflow 및 기존 heartbeat 경계, Watchdog, MasterDash, D1 마이그레이션 검증을 포함한다. 전체 `scripts/check.ts`는 기준 커밋의 `/admin` 페이지에 `AdminOperationsOverview`가 없다는 기존 단언에서 실패한다.
+
+독립 운영 대조: 2026-11-30 21:00:39 UTC의 legacy default discovery 3건(DE/FR/ES)을 읽기 전용으로 확인했다. 위 M2의 초기 구현에서 정확한 초 일치 조건을 보완하여 기존 기록은 예약 분 및 UTC 일자, default 요청 식별자를 함께 확인하며, 명시적 신규 예약 기록이 있으면 우선한다. 과거 default 기록은 예약 분에 근거한 호환 추론이므로 명시적 예약 lineage와 동일한 수준의 증거는 아니다. 수동 기록이 다른 분에 생성되면 예약 증거로 인정하지 않는다. 회귀 fixture에 39초 지연 및 명시적 실패 우선 사례를 추가했다. D1에서 동적 LIKE 패턴이 거부됨을 확인하여 고정 문자열 prefix/suffix 비교로 교체했고, 운영 SELECT 결과 3개국 succeeded, rows_written=0을 확인했다. 새 자동 발행 후보 SELECT는 eligible_count=0, rows_written=0이다.
+
+독립 최종 검증: `pnpm exec tsx --test tests/watchdog-d1.test.ts tests/m8-publication-recovery.test.ts tests/native-workflow-heartbeat.test.ts` 10/10 PASS, `pnpm m8:typecheck` PASS, `git -c core.whitespace=cr-at-eol diff --check` PASS. 초기 구현의 213건 중 중복되는 핵심 테스트를 보완 후 재실행한 결과이며 합산하지 않는다. 운영 마이그레이션, 배포, push는 수행하지 않았다.

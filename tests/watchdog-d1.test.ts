@@ -95,14 +95,16 @@ test("Watchdog evaluates native US and staged DE/FR/ES separately, preserving op
   const finished = "2026-11-30T21:18:00.000Z";
   const now = new Date("2026-11-30T23:40:00.000Z");
   const raw = { put: async () => null, get: async () => null };
-  const legacyDe = await enqueueIngestStageDiscovery(ingest, raw, { sourceKey: "de-bverfg", now: slot });
+  const legacyDe = await enqueueIngestStageDiscovery(ingest, raw, { sourceKey: "de-bverfg", now: "2026-11-30T21:00:39.000Z" });
   const fr = await enqueueIngestStageDiscovery(ingest, raw, { sourceKey: "fr-conseil-constitutionnel", now: slot, trigger: "cron" });
+  const legacyFr = await enqueueIngestStageDiscovery(ingest, raw, { sourceKey: "fr-conseil-constitutionnel", now: "2026-11-30T21:00:39.000Z" });
   const frReplay = await enqueueIngestStageDiscovery(ingest, raw, { sourceKey: "fr-conseil-constitutionnel", now: slot, trigger: "cron" });
   const manualEs = await enqueueIngestStageDiscovery(ingest, raw, { sourceKey: "es-tribunal-constitucional", now: "2026-11-30T20:00:00.000Z" });
   assert.equal(frReplay.created, false);
   assert.equal(frReplay.jobId, fr.jobId);
   ingest.db.prepare("UPDATE ingest_stage_jobs SET status='succeeded',completed_at=?,result_ref='fanout:de-bverfg:0' WHERE id=?").run(finished, legacyDe.jobId);
   ingest.db.prepare("UPDATE ingest_stage_jobs SET status='dead_letter',completed_at=? WHERE id=?").run(finished, fr.jobId);
+  ingest.db.prepare("UPDATE ingest_stage_jobs SET status='succeeded',completed_at=?,result_ref='fanout:fr-conseil-constitutionnel:0' WHERE id=?").run(finished, legacyFr.jobId);
   ingest.db.prepare("UPDATE ingest_stage_jobs SET status='succeeded',completed_at=?,result_ref='fanout:es-tribunal-constitucional:0' WHERE id=?").run(finished, manualEs.jobId);
   ingest.db.prepare("INSERT INTO ingestion_runs (id,source_key,started_at,finished_at,status,metadata) VALUES (?,?,?,?,?,?)").run(
     "us-scheduled", "us-scotus", slot, finished, "completed", JSON.stringify({ crawler: "worldcons-ingest-native-v1", idempotencyKey: `m8:crawler-daily:${slot}`, outcome: "success" }));

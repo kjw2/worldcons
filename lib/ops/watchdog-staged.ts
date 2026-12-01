@@ -23,16 +23,19 @@ export async function watchdogRows<T>(db: D1RuntimeDatabase, sql: string, ...val
 }
 
 export async function readWatchdogDiscovery(db: D1RuntimeDatabase, source: string, start: string, end: string) {
-  // Bootstrap writes the UTC cron timestamp as created_at and versions each
-  // request by that UTC day. Exact-slot legacy records still provide evidence.
+  // New scheduled jobs carry explicit lineage and the exact UTC cron slot.
+  // Legacy default requests used the actual dispatch time, including seconds
+  // (production 2026-11-30T21:00:39Z). Only accept the expected cron minute and
+  // matching UTC day, and prefer explicit scheduled evidence on that day.
   const latestSlot = new Date(latestM8ScheduledSlot("crawler-daily", Date.parse(end))!).toISOString();
   return watchdogRows<DiscoveryRow>(db, `SELECT j.status,j.created_at,j.completed_at,j.result_ref,s.observed_count
     FROM ingest_stage_jobs j LEFT JOIN ingest_discovery_scans_v1 s ON s.job_id=j.id
     WHERE j.stage='discovery' AND j.source_key=? AND j.created_at BETWEEN ? AND ?
-      AND (j.article_id LIKE 'scheduled-discovery:%' OR j.article_id LIKE 'native-discovery:%')
-      AND substr(j.created_at,12)=?
+      AND ((j.article_id LIKE 'scheduled-discovery:%' AND substr(j.created_at,12)=?)
+        OR (substr(j.article_id,1,length('native-discovery:' || j.source_key || ':'))='native-discovery:' || j.source_key || ':'
+          AND substr(j.article_id,-8)=':default' AND substr(j.created_at,12,5)=?))
       AND j.source_version='discovery-request-v1:' || substr(j.created_at,1,10)
-    ORDER BY j.created_at DESC,(j.article_id LIKE 'scheduled-discovery:%') DESC,j.id DESC`, source, start, end, latestSlot.slice(11));
+    ORDER BY substr(j.created_at,1,10) DESC,(j.article_id LIKE 'scheduled-discovery:%') DESC,j.created_at DESC,j.id DESC`, source, start, end, latestSlot.slice(11), latestSlot.slice(11,16));
 }
 
 export function discoveryObservedCount(row: DiscoveryRow | undefined) {
