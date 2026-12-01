@@ -99,6 +99,10 @@ function realMigrationSources(): D1MigrationSourceFile[] {
     }));
 }
 
+function dedupeMigrationSources(): D1MigrationSourceFile[] {
+  return realMigrationSources().filter(({ file }) => file === "0001_init.sql" || file === MIGRATION_FILE);
+}
+
 function migrationSource(database: D1Database, file: string, body: string): D1MigrationSourceFile {
   return { database, file, sql: body };
 }
@@ -123,8 +127,9 @@ test("the historical worldcons_ops 0001 baseline is unchanged and still declares
   );
   assert.deepEqual(
     migrations.map((migration) => migration.id),
-    ["0002"],
+    ["0002", "0003"],
   );
+  assert.equal(migrations[1].verify[0].name, "ops_native_workflow_runs_v1");
 });
 
 test("the worldcons_ops 0002 migration is a partial unique index that drops only that one index", () => {
@@ -197,7 +202,7 @@ test("dry-run reports the pending migration and writes nothing", async () => {
   const fake = createFakeWrangler({
     databases: [fakeDatabase("worldcons_ops", [indexObject(FULL_UNIQUE_SQL)])],
   });
-  const migrations = buildD1RemoteMigrations(realMigrationSources());
+  const migrations = buildD1RemoteMigrations(dedupeMigrationSources());
   const manifest = await buildD1MigrationApplyManifest({ runner: fake.runner, migrations });
 
   assert.equal(manifest.version, D1_REMOTE_MIGRATION_APPLY_VERSION);
@@ -231,7 +236,7 @@ test("dry-run verifies a migration whose partial index is already present as a n
   const fake = createFakeWrangler({
     databases: [fakeDatabase("worldcons_ops", [indexObject(PARTIAL_UNIQUE_SQL)])],
   });
-  const migrations = buildD1RemoteMigrations(realMigrationSources());
+  const migrations = buildD1RemoteMigrations(dedupeMigrationSources());
   const manifest = await buildD1MigrationApplyManifest({ runner: fake.runner, migrations });
 
   assert.equal(manifest.ok, true, JSON.stringify(manifest.errors));
@@ -263,7 +268,7 @@ test("apply executes only the pending migration, materializes it once and verifi
     },
   });
   const materialized: string[] = [];
-  const migrations = buildD1RemoteMigrations(realMigrationSources());
+  const migrations = buildD1RemoteMigrations(dedupeMigrationSources());
   const manifest = await buildD1MigrationApplyManifest({
     runner: fake.runner,
     migrations,
@@ -307,7 +312,7 @@ test("a rerun after apply is an idempotent no-op with zero writes", async () => 
       );
     },
   });
-  const migrations = buildD1RemoteMigrations(realMigrationSources());
+  const migrations = buildD1RemoteMigrations(dedupeMigrationSources());
   const first = await buildD1MigrationApplyManifest({
     runner: fake.runner,
     migrations,
@@ -336,7 +341,7 @@ test("apply against an already partial index materializes nothing and makes zero
     databases: [fakeDatabase("worldcons_ops", [indexObject(PARTIAL_UNIQUE_SQL)])],
   });
   let materializeCalls = 0;
-  const migrations = buildD1RemoteMigrations(realMigrationSources());
+  const migrations = buildD1RemoteMigrations(dedupeMigrationSources());
   const manifest = await buildD1MigrationApplyManifest({
     runner: fake.runner,
     migrations,
@@ -356,7 +361,7 @@ test("verification treats an index whose stored SQL lacks the predicate as pendi
   const fake = createFakeWrangler({
     databases: [fakeDatabase("worldcons_ops", [indexObject(FULL_UNIQUE_SQL)])],
   });
-  const migrations = buildD1RemoteMigrations(realMigrationSources());
+  const migrations = buildD1RemoteMigrations(dedupeMigrationSources());
   const manifest = await buildD1MigrationApplyManifest({ runner: fake.runner, migrations });
   assert.equal(manifest.targets[0].migrations[0].state, "pending");
   assert.equal(manifest.targets[0].migrations[0].verified, false);
@@ -372,7 +377,7 @@ test("apply requires a materializeMigration callback", async () => {
   const fake = createFakeWrangler({
     databases: [fakeDatabase("worldcons_ops", [indexObject(FULL_UNIQUE_SQL)])],
   });
-  const migrations = buildD1RemoteMigrations(realMigrationSources());
+  const migrations = buildD1RemoteMigrations(dedupeMigrationSources());
   await assert.rejects(
     () => buildD1MigrationApplyManifest({ runner: fake.runner, migrations, apply: true }),
     /materializeMigration/,
@@ -381,7 +386,7 @@ test("apply requires a materializeMigration callback", async () => {
 
 test("a missing remote database is refused and nothing is applied", async () => {
   const fake = createFakeWrangler({ databases: [fakeDatabase("worldcons_core", [])] });
-  const migrations = buildD1RemoteMigrations(realMigrationSources());
+  const migrations = buildD1RemoteMigrations(dedupeMigrationSources());
   const manifest = await buildD1MigrationApplyManifest({
     runner: fake.runner,
     migrations,
@@ -402,7 +407,7 @@ test("an ambiguous remote database is refused before any apply", async () => {
   const fake = createFakeWrangler({
     databases: [fakeDatabase("worldcons_ops", []), fakeDatabase("worldcons_ops", [])],
   });
-  const migrations = buildD1RemoteMigrations(realMigrationSources());
+  const migrations = buildD1RemoteMigrations(dedupeMigrationSources());
   const manifest = await buildD1MigrationApplyManifest({
     runner: fake.runner,
     migrations,
@@ -421,7 +426,7 @@ test("a preflight failure is reported without throwing", async () => {
   const runner: WranglerD1Runner = async () => {
     throw new Error("no auth");
   };
-  const migrations = buildD1RemoteMigrations(realMigrationSources());
+  const migrations = buildD1RemoteMigrations(dedupeMigrationSources());
   const manifest = await buildD1MigrationApplyManifest({ runner, migrations });
   assert.equal(manifest.ok, false);
   assert.ok(manifest.errors.some((error) => error.includes("preflight")));
@@ -435,7 +440,7 @@ test("an execute failure aborts the run and leaves the migration unverified", as
       throw new Error("execute failed");
     },
   });
-  const migrations = buildD1RemoteMigrations(realMigrationSources());
+  const migrations = buildD1RemoteMigrations(dedupeMigrationSources());
   const manifest = await buildD1MigrationApplyManifest({
     runner: fake.runner,
     migrations,
@@ -455,7 +460,7 @@ test("an execute failure aborts the run and leaves the migration unverified", as
 
 test("a selected database with no additive migrations is a clean no-op", async () => {
   const fake = createFakeWrangler({ databases: [fakeDatabase("worldcons_core", [])] });
-  const migrations = buildD1RemoteMigrations(realMigrationSources());
+  const migrations = buildD1RemoteMigrations(dedupeMigrationSources());
   const manifest = await buildD1MigrationApplyManifest({ runner: fake.runner, migrations, databases: ["worldcons_core"] });
   assert.equal(manifest.ok, true, JSON.stringify(manifest.errors));
   assert.equal(manifest.targets[0].name, "worldcons_core");

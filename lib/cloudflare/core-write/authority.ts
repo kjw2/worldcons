@@ -1,4 +1,7 @@
 import {protectedSourceRequired,recordRemovalAuthority} from "../e2e/manual-approval";
+import {
+  automaticPublicationCandidates,
+} from "../publication/automatic-eligibility";
 import {HUMAN_APPROVAL_POLICY,OFFICIAL_DATE_ONLY_POLICY,REMOVAL_AUTHORITY_POLICY,STAGED_APPROVAL_POLICY} from "../e2e/contracts";
 import { hasE2ETable } from "@/lib/cloudflare/e2e/generation-state";
 import {
@@ -541,10 +544,16 @@ export async function transitionArticlePublicationInD1(
   input: ArticlePublicationTransitionInput,
 ): Promise<ArticlePublicationResult<ArticlePublicationTransitionResult>> {
   try {
+    const automatic = input.automaticLegacyPublication === true;
+    if (automatic && (input.targetState !== "published" || input.actorType !== "compatibility"
+      || input.captureLegacy !== true || input.e2eApproval || input.officialDateOnlyCorrection)) {
+      return { ok: false, error: articlePublicationError("invalid_input") };
+    }
     if(input.e2eApproval!==undefined&&!validE2EApproval(input.e2eApproval))return {ok:false,error:articlePublicationError("invalid_input")};
     if(input.officialDateOnlyCorrection&&input.e2eApproval?.policyVersion===OFFICIAL_DATE_ONLY_POLICY)return {ok:false,error:articlePublicationError("invalid_input")};
     if(input.e2eApproval?.policyVersion===OFFICIAL_DATE_ONLY_POLICY&&!input.officialDateOnlyCorrection)return {ok:false,error:articlePublicationError("invalid_input")};
     const protectedSource=await protectedSourceRequired(binding,input.articleId);
+    if (automatic && protectedSource) return { ok: false, error: articlePublicationError("ineligible") };
     const sourceRule=await hasE2ETable(binding,"e2e_source_policies_v1")?
       await one<Row>(binding,"SELECT p.required FROM articles a JOIN e2e_source_policies_v1 p ON p.source_key=a.source_key WHERE a.id=?",[input.articleId]):null;
     const managed=await hasE2ETable(binding,"e2e_generation_heads_v1")?await one<Row>(binding,
@@ -626,6 +635,10 @@ export async function transitionArticlePublicationInD1(
     const currentVersionRevision = Math.max(p3Revision, v4Revision);
     if (currentVersionRevision !== input.expectedVersionRevision) {
       return { ok: false, error: articlePublicationError("stale_revision") };
+    }
+    const automaticCandidates = automatic ? await automaticPublicationCandidates(binding) : null;
+    if (automaticCandidates && !await one<Row>(binding, `SELECT a.id ${automaticCandidates} AND a.id=?`, [input.articleId])) {
+      return { ok: false, error: articlePublicationError("ineligible") };
     }
     let version: Row | null = null;
     let versionCreated = false;
@@ -951,6 +964,30 @@ export async function transitionArticlePublicationInD1(
     const generationCommit = input.e2eApproval ? await prepareGenerationCommit(binding, input,
       { article, p3Head, v4Head, publication }, { version, publicationId, publicationRevision, now }) : null;
     const statements: D1RuntimePreparedStatement[] = [];
+    const automaticGuardToken = automaticCandidates ? crypto.randomUUID() : null;
+    if (automaticGuardToken) {
+      // Legacy writes can change review or content while a publish is building
+      // its immutable version. Assert the observed snapshot within the D1 batch.
+      const captureColumns = ["updated_at", "lifecycle_revision", "case_key", "slug", "source_key",
+        "jurisdiction", "institution_name", "content_type", "original_url", "canonical_url", "original_language",
+        "original_title", "korean_title", "original_published_at", "discovered_at", "fetched_at", "summarized_at",
+        "cleaned_text", "summary_json", "source_metadata", "error_metadata", "error_class", "raw_text_storage_ref",
+        "raw_text_blob_hash", "raw_text_blob_size", "raw_text_externalized_at", "raw_text_blob_contract_version"];
+      statements.push(binding.prepare(`INSERT INTO e2e_commit_guards_v1 (token,assertion)
+        VALUES (?,CASE WHEN EXISTS (SELECT 1 ${automaticCandidates} AND a.id=?
+          AND ${captureColumns.map((column) => `a.${column} IS ?`).join(" AND ")}
+          AND p.id IS ? AND p.state IS ? AND p.version_id IS ? AND p.revision IS ?
+          AND (SELECT current_version_id FROM article_version_heads_p3 WHERE article_id=a.id) IS ?
+          AND (SELECT current_revision FROM article_version_heads_p3 WHERE article_id=a.id) IS ?
+          AND (SELECT current_version_id FROM article_revision_heads_v4 WHERE article_id=a.id) IS ?
+          AND (SELECT current_revision FROM article_revision_heads_v4 WHERE article_id=a.id) IS ?)
+        THEN 1 ELSE 0 END)`).bind(
+        automaticGuardToken, input.articleId, ...captureColumns.map((column) => article[column] ?? null),
+        publication?.id ?? null, publication?.state ?? null, publication?.version_id ?? null, publication?.revision ?? null,
+        p3Head?.current_version_id ?? null, p3Head?.current_revision ?? null,
+        v4Head?.current_version_id ?? null, v4Head?.current_revision ?? null,
+      ));
+    }
     // The narrow approval receipt commits in the SAME batch as the generation
     // guard, so any rejected date-only publication leaves no evidence behind.
     if (dateOnlyEvidenceInsert) statements.push(dateOnlyEvidenceInsert);
@@ -1096,6 +1133,7 @@ export async function transitionArticlePublicationInD1(
         binding.prepare("DELETE FROM e2e_commit_guards_v1 WHERE token=?").bind(guardToken),
       );
     }
+    if (automaticGuardToken) statements.push(binding.prepare("DELETE FROM e2e_commit_guards_v1 WHERE token=?").bind(automaticGuardToken));
     await batch(binding, statements);
     return {
       ok: true,

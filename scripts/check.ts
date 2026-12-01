@@ -931,7 +931,7 @@ assert(
     "the pre-summary approve-and-summarize branch must fail closed for protected sources (US is ALWAYS protected) before it can set collection.publishable, so an unreviewed hold can never be released without a snapshot-bound human preview",
   );
 }
-const publicationDrainSource = fs.readFileSync(path.join(process.cwd(), "lib/cloudflare/publication/d1-publication-drain.ts"), "utf8");
+const publicationDrainSource = fs.readFileSync(path.join(process.cwd(), "lib/cloudflare/publication/automatic-eligibility.ts"), "utf8");
 assert(
   publicationDrainSource.includes("a.source_key <> 'us-scotus'"),
   "the automatic publication drain must exclude us-scotus by source so no US article can be auto-published without a human receipt",

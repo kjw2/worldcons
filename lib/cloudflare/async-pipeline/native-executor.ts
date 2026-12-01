@@ -91,7 +91,7 @@ export async function executeM8TaskNative(
       return { kind: message.kind, ...result };
     }
     if (message.kind === "watchdog") {
-      const evaluation = await evaluateWatchdog(new Date(message.scheduledFor), true);
+      const evaluation = await evaluateWatchdog(new Date(), env as unknown as Record<string, string | undefined>);
       await recordWatchdogEventsToD1(evaluation, new Date(message.scheduledFor));
       return { kind: message.kind, evaluation, issueAction: null, compensation: null };
     }

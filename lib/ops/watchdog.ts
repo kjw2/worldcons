@@ -21,11 +21,15 @@ import {
   readLatestAdminOpsEventViaBoundary,
   writeAdminOpsEventViaBoundary,
 } from "@/lib/cloudflare/ops-write/admin-ops-events-client";
+import { latestM8ScheduledSlot } from "@/lib/cloudflare/async-pipeline/contracts";
+import { resolveM8CrawlerSourcePolicy } from "@/lib/cloudflare/async-pipeline/crawler-source-ownership";
+import { ingestStageGateFromEnvironment, isIngestStageEnabled, resolveIngestBootstrapSources } from "@/lib/cloudflare/ingest-stages/flags";
+import { enabledNativeWorkflowKinds, readNativeWorkflowIssues } from "@/lib/cloudflare/ops-write/native-workflow-runs";
+import { getCollectionControlState } from "@/lib/masterdash/store";
 import {
-  getWorkflowHeartbeats,
-  workflowHeartbeatIsStale,
-  WORKFLOW_KEYS,
-} from "@/lib/ops/workflow-heartbeat";
+  discoveryObservedCount, readWatchdogDiscovery, readWatchdogStageBacklog, watchdogRows,
+  type WatchdogStageBacklog,
+} from "./watchdog-staged";
 
 export const OPS_EVENT_RETENTION_DAYS = 30;
 const MISSED_WINDOW_HOURS = 26;
@@ -81,6 +85,10 @@ export interface WatchdogViolation {
 
 export interface WatchdogSourceStatus {
   sourceKey: string;
+  collectionPath: "native" | "staged" | "unassigned";
+  collectionState: "completed" | "failed" | "running" | "missing" | "unavailable" | "paused" | "unassigned";
+  discoveredCount: number | null;
+  stagedBacklog: WatchdogStageBacklog[] | null;
   lastRunStatus: string | null;
   lastRunOutcome: string | null;
   lastRunStartedAt: string | null;
@@ -112,6 +120,7 @@ interface IngestionRunRow {
   source_key: string;
   status: string | null;
   started_at: string | null;
+  scheduled_at: string;
   finished_at: string | null;
   discovered_count: number | null;
   fetched_count: number | null;
@@ -172,10 +181,10 @@ async function getSummaryBacklogBySource(): Promise<Map<string, SummaryBacklogSt
   const backlog = new Map<string, SummaryBacklogStatus>();
   const coreBinding = getRuntimeD1Binding("worldcons_core");
   if (coreBinding) {
-    const statement = coreBinding.prepare(`SELECT source_key, COUNT(*) AS count, MIN(created_at) AS oldest_created_at FROM articles WHERE status IN (?, ?) AND lower(CAST(json_extract(source_metadata, '$.collection.publishable') AS TEXT)) = 'true' GROUP BY source_key`).bind(...SUMMARY_BACKLOG_STATUSES);
+    const statement = coreBinding.prepare(`SELECT source_key, COUNT(*) AS count, MIN(created_at) AS oldest_created_at FROM articles WHERE status IN (?, ?) AND json_type(CASE WHEN json_valid(source_metadata) THEN source_metadata END,'$.collection.publishable')='true' GROUP BY source_key`).bind(...SUMMARY_BACKLOG_STATUSES);
     if (!statement.all) throw new Error("watchdog_summary_backlog_d1.unavailable");
     const result = await statement.all<Record<string, unknown>>();
-    if (!result || result.success === false || !Array.isArray(result.results)) throw new Error("watchdog_summary_backlog_d1.failed");
+    if (!result || result.success === false || result.error || !Array.isArray(result.results)) throw new Error("watchdog_summary_backlog_d1.failed");
     for (const row of result.results) {
       const sourceKey = textValue(row.source_key);
       if (sourceKey && INCREMENTAL_SOURCE_KEYS.includes(sourceKey as (typeof INCREMENTAL_SOURCE_KEYS)[number])) {
@@ -220,30 +229,23 @@ async function watchdogD1Rows(binding: NonNullable<ReturnType<typeof getRuntimeD
   const statement = binding.prepare(sql).bind(...values);
   if (!statement.all) throw new Error("watchdog_d1.read_unavailable");
   const result = await statement.all<Record<string, unknown>>();
-  if (!result || result.success === false || !Array.isArray(result.results)) throw new Error("watchdog_d1.read_failed");
+  if (!result || result.success === false || result.error || !Array.isArray(result.results)) throw new Error("watchdog_d1.read_failed");
   return result.results;
 }
 
-async function getD1CollectionControlState() {
-  const binding = getRuntimeD1Binding("worldcons_ops");
-  if (!binding) return { available: false, paused: false };
-  const [row] = await watchdogD1Rows(binding, "SELECT paused FROM masterdash_collection_control WHERE system_id = ? LIMIT 1", ["worldcons"]);
-  return { available: Boolean(row), paused: numberValue(row?.paused) === 1 };
-}
-
-export async function evaluateWatchdog(now = new Date(), nativeRuntime = false): Promise<WatchdogEvaluation> {
+export async function evaluateWatchdog(
+  now = new Date(),
+  environment: Record<string, string | undefined> = process.env,
+): Promise<WatchdogEvaluation> {
   const ingestBinding = getRuntimeD1Binding("worldcons_ingest");
-  const nativeD1 = Boolean(ingestBinding && getRuntimeD1Binding("worldcons_core") && getRuntimeD1Binding("worldcons_ops"));
-  void nativeRuntime;
+  const opsBinding = getRuntimeD1Binding("worldcons_ops");
+  const nativeD1 = ingestBinding && opsBinding && getRuntimeD1Binding("worldcons_core");
   const generatedAt = now.toISOString();
-  const policy = resolveP5OperationalPolicy();
+  const policy = resolveP5OperationalPolicy(environment);
   const freshnessWarningSeconds = policy.sourceFreshnessSeconds.warning;
   const freshnessCriticalSeconds = policy.sourceFreshnessSeconds.critical;
 
   const violations: WatchdogViolation[] = [];
-  const control = await getD1CollectionControlState();
-  const paused = control.available && control.paused;
-
   if (!nativeD1) {
     return {
       ok: false,
@@ -260,160 +262,163 @@ export async function evaluateWatchdog(now = new Date(), nativeRuntime = false):
     };
   }
 
+  const control = await getCollectionControlState();
+  const paused = control.available && control.paused;
+  if (!control.available) {
+    violations.push({ key: "collection-control-unavailable", severity: "warning", summary: "수집 일시 정지 상태를 조회할 수 없습니다." });
+  }
+
+  const nativePolicy = resolveM8CrawlerSourcePolicy(environment.M8_CRAWLER_SOURCE_EXCLUDE, INCREMENTAL_SOURCE_KEYS);
+  const stageGate = ingestStageGateFromEnvironment(environment);
+  const nativeKinds = enabledNativeWorkflowKinds(environment);
+  const nativeSources = nativeKinds.includes("crawler-daily") ? nativePolicy.effective : [];
+  const stagedSources = isIngestStageEnabled(stageGate, "discovery")
+    ? resolveIngestBootstrapSources(environment.WORLDCONS_INGEST_STAGE_SOURCE_ALLOWLIST, INCREMENTAL_SOURCE_KEYS)
+    : [];
   const lookbackStart = new Date(now.getTime() - LOOKBACK_HOURS * 3_600_000).toISOString();
-  let runRows: IngestionRunRow[] = [];
-  let runError: { message: string } | null = null;
-  try {
-    if (ingestBinding) {
-      runRows = (await watchdogD1Rows(ingestBinding, "SELECT source_key, status, started_at, finished_at, discovered_count, fetched_count, metadata FROM ingestion_runs WHERE started_at >= ? ORDER BY started_at DESC", [lookbackStart])).map((row) => ({
-        source_key: String(row.source_key ?? ""),
-        status: textValue(row.status),
-        started_at: textValue(row.started_at),
-        finished_at: textValue(row.finished_at),
-        discovered_count: nullableNumberValue(row.discovered_count),
-        fetched_count: nullableNumberValue(row.fetched_count),
-        metadata: jsonValue(row.metadata),
-      }));
-    }
-  } catch (error) {
-    runError = { message: error instanceof Error ? error.message : String(error) };
-  }
-
-  if (runError) {
-    return {
-      ok: false,
-      generatedAt,
-      paused,
-      controlAvailable: control.available,
-      violations: [{ key: "watchdog-database", severity: "critical", summary: `수집 실행 기록 조회 실패: ${runError.message}` }],
-      sources: [],
-      lastCompletedRunAt: null,
-      pendingCandidateCount: 0,
-      oldestOpenCandidateAt: null,
-      freshnessWarningSeconds,
-      freshnessCriticalSeconds,
-    };
-  }
-
-  const rowsBySource = new Map<string, IngestionRunRow[]>();
-  for (const row of (runRows ?? []) as IngestionRunRow[]) {
-    const key = row.source_key ?? "unknown";
-    const bucket = rowsBySource.get(key);
-    if (bucket) bucket.push(row);
-    else rowsBySource.set(key, [row]);
+  const dueCollectionSlot = new Date(latestM8ScheduledSlot("crawler-daily", now.getTime() - 2 * 3_600_000)!).toISOString();
+  const summaryBacklog = await getSummaryBacklogBySource().catch(() => null);
+  if (!summaryBacklog) {
+    violations.push({ key: "summary-backlog-unavailable", severity: "warning", summary: "요약 대기열을 조회할 수 없습니다." });
   }
 
   const sources: WatchdogSourceStatus[] = [];
   let lastCompletedRunAt: string | null = null;
-
-  const summaryBacklog = await getSummaryBacklogBySource();
-
   for (const sourceKey of INCREMENTAL_SOURCE_KEYS) {
-    const rows = rowsBySource.get(sourceKey) ?? [];
-    const lastRun = rows[0] ?? null;
-    const lastCompleted = rows.find((row) => row.status === "completed") ?? null;
-    const lastRunMetadata = record(lastRun?.metadata);
-    const lastCompletedMetadata = record(lastCompleted?.metadata);
-    const lastRunStatus = textValue(lastRun?.status);
-    const lastRunOutcome = textValue(lastRunMetadata?.outcome);
-    const lastRunStartedAt = lastRun?.started_at ?? null;
-    const lastCompletedStartedAt = lastCompleted?.started_at ?? null;
-    const nowMs = now.getTime();
-    const freshnessSeconds = lastCompletedStartedAt
-      ? Math.max(0, Math.floor((nowMs - parseTimestamp(lastCompletedStartedAt)!) / 1000))
-      : null;
-    const freshnessHours = freshnessSeconds === null ? null : freshnessSeconds / 3600;
-
-    if (lastCompletedStartedAt) {
-      const timestamp = parseTimestamp(lastCompletedStartedAt);
-      if (timestamp !== null && timestamp > parseTimestamp(lastCompletedRunAt)!) {
-        lastCompletedRunAt = lastCompletedStartedAt;
-      }
-    }
-
     const sourceViolations: WatchdogViolation[] = [];
-    const backlogStatus = summaryBacklog.get(sourceKey) ?? null;
-    if (backlogStatus) {
-      const backlogViolation = summaryBacklogViolation(sourceKey, backlogStatus, now);
-      if (backlogViolation) sourceViolations.push(backlogViolation);
-    }
+    const report = (key: string, severity: "warning" | "critical", summary: string) =>
+      sourceViolations.push({ key: `${key}:${sourceKey}`, severity, sourceKey, summary });
+    const native = nativeSources.includes(sourceKey);
+    const staged = stagedSources.includes(sourceKey);
+    const collectionPath = native === staged ? "unassigned" : native ? "native" : "staged";
+    let latest: IngestionRunRow | undefined;
+    let completed: IngestionRunRow | undefined;
+    let collectionState: WatchdogSourceStatus["collectionState"] = "unassigned";
+    let stagedBacklog: WatchdogStageBacklog[] | null = null;
 
-    if (lastRunStatus === "failed") {
-      sourceViolations.push({ key: `source-outcome:${sourceKey}`, severity: "critical", sourceKey, summary: "마지막 수집 실행이 실패(failed)했습니다." });
-    } else if (lastRunStatus === "completed" && lastRunOutcome === "failed") {
-      sourceViolations.push({ key: `source-outcome:${sourceKey}`, severity: "critical", sourceKey, summary: "마지막 수집 실행 결과가 실패(failed)입니다." });
-    } else if (lastRunOutcome === "degraded") {
-      sourceViolations.push({ key: `source-outcome:${sourceKey}`, severity: "warning", sourceKey, summary: "마지막 수집 실행이 일부 실패(degraded)했습니다. 미수집 항목이 있습니다." });
-    }
-
-    if (lastRunStatus === null) {
-      sourceViolations.push({ key: `source-silent:${sourceKey}`, severity: "critical", sourceKey, summary: `${LOOKBACK_HOURS}시간 내 수집 실행 기록이 없습니다.` });
-    } else if (lastRunStatus !== "running") {
-      if (freshnessHours !== null && freshnessHours * 3600 > freshnessCriticalSeconds) {
-        sourceViolations.push({
-          key: `source-freshness:${sourceKey}`,
-          severity: "critical",
-          sourceKey,
-          summary: `마지막 완료 실행이 ${hoursLabel(freshnessHours)} 전입니다 (치명 임계 ${Math.round(freshnessCriticalSeconds / 3600)}h).`,
-        });
-      } else if (freshnessHours !== null && freshnessHours * 3600 > freshnessWarningSeconds) {
-        sourceViolations.push({
-          key: `source-freshness:${sourceKey}`,
-          severity: "warning",
-          sourceKey,
-          summary: `마지막 완료 실행이 ${hoursLabel(freshnessHours)} 전입니다 (경고 임계 ${Math.round(freshnessWarningSeconds / 3600)}h).`,
-        });
+    if (collectionPath === "unassigned") {
+      report("source-ownership", "critical", native ? "예약 수집 경로가 중복 설정되었습니다." : "예약 수집 경로가 설정되지 않았습니다.");
+    } else {
+      try {
+        let rows: IngestionRunRow[];
+        if (collectionPath === "staged") {
+          const discovery = await readWatchdogDiscovery(ingestBinding, sourceKey, lookbackStart, generatedAt);
+          rows = discovery.map((row) => ({
+            source_key: sourceKey,
+            status: row.status === "succeeded" ? "completed"
+              : ["pending", "leased", "failed"].includes(row.status) && (row.status !== "failed" || !row.completed_at)
+                ? "running" : "failed",
+            started_at: row.created_at,
+            scheduled_at: row.created_at,
+            finished_at: row.completed_at,
+            discovered_count: discoveryObservedCount(row),
+            fetched_count: null,
+            metadata: { outcome: row.status === "succeeded" ? "success" : row.status },
+          }));
+        } else {
+          rows = await watchdogRows<IngestionRunRow>(ingestBinding, `
+            SELECT source_key,status,started_at,finished_at,discovered_count,fetched_count,metadata,
+              substr(json_extract(CASE WHEN json_valid(metadata) THEN metadata END,'$.idempotencyKey'),length('m8:crawler-daily:')+1) AS scheduled_at
+            FROM ingestion_runs WHERE source_key=? AND started_at BETWEEN ? AND ?
+              AND json_extract(CASE WHEN json_valid(metadata) THEN metadata END,'$.crawler')='worldcons-ingest-native-v1'
+              AND json_extract(CASE WHEN json_valid(metadata) THEN metadata END,'$.idempotencyKey') LIKE 'm8:crawler-daily:%'
+            ORDER BY scheduled_at DESC,started_at DESC,id DESC`, sourceKey, lookbackStart, generatedAt);
+        }
+        latest = rows[0];
+        completed = rows.find((row) => row.status === "completed"
+          && row.finished_at && (parseTimestamp(row.finished_at) ?? Infinity) <= now.getTime());
+        const outcome = record(jsonValue(latest?.metadata))?.outcome;
+        const failed = latest?.status === "failed" || outcome === "failed" || outcome === "degraded";
+        if (failed) {
+          report("source-outcome", "critical", "마지막 예약 수집 실행이 실패했습니다.");
+        } else if (outcome === "partial") {
+          report("source-outcome", "warning", "마지막 예약 수집 실행이 일부 실패했습니다.");
+        }
+        if (!paused && (!latest || latest.scheduled_at < dueCollectionSlot)) {
+          collectionState = "missing";
+          report("source-silent", "critical", `예약 수집 실행 기록이 없습니다 (${dueCollectionSlot}).`);
+        } else if (failed || outcome === "partial") {
+          collectionState = "failed";
+        } else if (paused) {
+          collectionState = "paused";
+        } else if (latest && completed !== latest) {
+          collectionState = "running";
+          if (now.getTime() - (parseTimestamp(latest.started_at) ?? now.getTime()) > 2 * 3_600_000) {
+            report("source-running-overdue", "critical", "예약 수집 실행이 2시간 내 완료되지 않았습니다.");
+          }
+        } else if (latest) {
+          collectionState = "completed";
+          if (collectionPath === "staged" && latest.discovered_count === null) {
+            collectionState = "unavailable";
+            report("source-evidence-unavailable", "warning", "완료된 탐색 실행의 발견 건수를 확인할 수 없습니다.");
+          }
+        }
+      } catch {
+        collectionState = "unavailable";
+        report("source-evidence-unavailable", "critical", "예약 수집 실행 기록을 조회할 수 없습니다.");
       }
     }
 
+    if (staged) {
+      stagedBacklog = await readWatchdogStageBacklog(ingestBinding, sourceKey, now).catch(() => null);
+      if (!stagedBacklog) report("staged-backlog-unavailable", "warning", "단계별 후속 처리 상태를 조회할 수 없습니다.");
+      for (const stage of stagedBacklog ?? []) {
+        if (stage.terminalCount > 0) report(`staged-failure:${stage.stage}`, "warning", `${stage.stage} 최종 실패 ${stage.terminalCount}건.`);
+        if (stage.stalledCount > 0) report(`staged-backlog:${stage.stage}`, "warning", `${stage.stage} 처리 기한을 2시간 이상 넘긴 작업 ${stage.stalledCount}건.`);
+      }
+    }
+
+    const lastCompletedStartedAt = completed?.started_at ?? null;
+    const completedMs = parseTimestamp(lastCompletedStartedAt);
+    const freshnessSeconds = completedMs === null ? null : Math.max(0, Math.floor((now.getTime() - completedMs) / 1000));
+    if (completedMs !== null && completedMs > (parseTimestamp(lastCompletedRunAt) ?? -Infinity)) {
+      lastCompletedRunAt = lastCompletedStartedAt;
+    }
+    const thresholds = policy.sourceFreshnessOverrides[sourceKey] ?? policy.sourceFreshnessSeconds;
+    if (!paused && freshnessSeconds !== null && freshnessSeconds > thresholds.warning) {
+      report("source-freshness", freshnessSeconds > thresholds.critical ? "critical" : "warning",
+        `마지막 완료 실행이 ${hoursLabel(freshnessSeconds / 3600)} 전입니다.`);
+    }
+
+    const backlogStatus = summaryBacklog?.get(sourceKey);
+    if (backlogStatus) {
+      const violation = summaryBacklogViolation(sourceKey, backlogStatus, now);
+      if (violation) sourceViolations.push(violation);
+    }
+    const completedMetadata = record(jsonValue(completed?.metadata));
     sources.push({
-      sourceKey,
-      lastRunStatus,
-      lastRunOutcome,
-      lastRunStartedAt,
-      lastCompletedStartedAt,
-      freshnessSeconds,
-      addedCount: numberValue(lastCompletedMetadata?.recordsAdded),
-      refreshedCount: numberValue(lastCompletedMetadata?.refreshedCount),
-      uncollectedCount: numberValue(lastCompletedMetadata?.uncollectedCandidateCount),
-      summaryBacklogCount: backlogStatus?.count ?? null,
+      sourceKey, collectionPath, collectionState, stagedBacklog,
+      discoveredCount: nullableNumberValue(latest?.discovered_count),
+      lastRunStatus: latest?.status ?? null,
+      lastRunOutcome: textValue(record(jsonValue(latest?.metadata))?.outcome),
+      lastRunStartedAt: latest?.started_at ?? null,
+      lastCompletedStartedAt, freshnessSeconds,
+      addedCount: numberValue(completedMetadata?.recordsAdded ?? completedMetadata?.insertedCount),
+      refreshedCount: numberValue(completedMetadata?.refreshedCount),
+      uncollectedCount: numberValue(completedMetadata?.uncollectedCandidateCount ?? completedMetadata?.uncollectedCount),
+      summaryBacklogCount: summaryBacklog ? backlogStatus?.count ?? 0 : null,
       oldestSummaryBacklogAt: backlogStatus?.oldestCreatedAt ?? null,
       healthy: sourceViolations.length === 0,
     });
     violations.push(...sourceViolations);
   }
 
-  if (!paused) {
+  if (!paused && !sources.some((source) => source.collectionState === "unavailable")) {
     const lastCompletedMs = parseTimestamp(lastCompletedRunAt);
-    if (lastCompletedMs === null) {
-      violations.push({ key: "missed-window", severity: "critical", summary: `${LOOKBACK_HOURS}시간 내 완료된 수집 실행이 없습니다.` });
-    } else if (now.getTime() - lastCompletedMs > MISSED_WINDOW_HOURS * 3_600_000) {
-      violations.push({
-        key: "missed-window",
-        severity: "critical",
-        summary: `마지막 완료 수집 실행이 ${hoursLabel((now.getTime() - lastCompletedMs) / 3_600_000)} 전입니다 (기대 주기 ${MISSED_WINDOW_HOURS}h).`,
-      });
+    if (lastCompletedMs === null || now.getTime() - lastCompletedMs > MISSED_WINDOW_HOURS * 3_600_000) {
+      violations.push({ key: "missed-window", severity: "critical", summary: `${MISSED_WINDOW_HOURS}시간 내 완료된 예약 수집 실행이 없습니다.` });
     }
   }
 
-  const workflowHeartbeats = await getWorkflowHeartbeats().catch(() => null);
-  if (workflowHeartbeats === null) {
-    violations.push({
-      key: "workflow-heartbeat-unavailable",
-      severity: "warning",
-      summary: "예약 워크플로 heartbeat를 조회할 수 없습니다.",
-    });
+  const heartbeatIssues = await readNativeWorkflowIssues(opsBinding, nativeKinds.filter((kind) => !paused || kind !== "crawler-daily"), now).catch(() => null);
+  if (heartbeatIssues === null) {
+    violations.push({ key: "workflow-heartbeat-unavailable", severity: "warning", summary: "예약 워크플로 heartbeat를 조회할 수 없습니다." });
   } else {
-    const heartbeatByKey = new Map(workflowHeartbeats.map((heartbeat) => [heartbeat.workflowKey, heartbeat]));
-    for (const workflowKey of WORKFLOW_KEYS) {
-      const heartbeat = heartbeatByKey.get(workflowKey);
-      if (!workflowHeartbeatIsStale(heartbeat, now.getTime())) continue;
+    for (const issue of heartbeatIssues) {
       violations.push({
-        key: `workflow-heartbeat:${workflowKey}`,
-        severity: heartbeat?.lastStatus === "failed" || !heartbeat ? "critical" : "warning",
-        summary: heartbeat
-          ? `${workflowKey} 예약 작업 heartbeat가 오래됐거나 실패했습니다 (마지막 상태 ${heartbeat.lastStatus}, 관측 ${heartbeat.lastCompletedAt ?? heartbeat.lastStartedAt}).`
-          : `${workflowKey} 예약 작업 heartbeat가 없습니다.`,
+        key: `workflow-heartbeat:${issue.kind}:${issue.reason}`,
+        severity: issue.reason === "deferred" ? "warning" : "critical",
+        summary: `${issue.kind} 예약 워크플로 상태 ${issue.reason} (${issue.scheduledAt}).`,
       });
     }
   }
@@ -460,7 +465,7 @@ export async function evaluateWatchdog(now = new Date(), nativeRuntime = false):
       oldestOpenCandidateAt = textValue(counts?.oldest_created_at);
     }
   } catch {
-    // Candidate queue metrics are best-effort; do not fail the evaluation.
+    violations.push({ key: "candidate-backlog-unavailable", severity: "warning", summary: "미수집 URL 후보 대기열을 조회할 수 없습니다." });
   }
 
   if (oldestOpenCandidateAt && pendingCandidateCount > 0) {

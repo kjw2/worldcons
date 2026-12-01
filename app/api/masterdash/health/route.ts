@@ -1,10 +1,6 @@
 import { NextResponse } from "next/server";
 import { getRuntimeD1Binding, type D1RuntimeDatabase } from "@/lib/cloudflare/d1/runtime-binding";
-import {
-  readOpsHeartbeatsFromD1,
-  type OpsHeartbeatReadRecord,
-  type OpsHeartbeatWorkflowKey,
-} from "@/lib/cloudflare/ops-write/heartbeat";
+import { readNativeWorkflowHealth } from "@/lib/cloudflare/ops-write/native-workflow-runs";
 import { getSourceUrlCandidateHealthMetrics } from "@/lib/db/source-url-candidates";
 import { getEmbeddingReadiness } from "@/lib/ingest/embedding-backlog";
 import {
@@ -21,13 +17,13 @@ export const revalidate = 0;
 
 const HEALTH_HEADERS = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 const VERSION = process.env.WORLDCONS_VERSION?.slice(0, 12) || "0.1.0";
-const WORKFLOW_EXPECTED_INTERVAL_SECONDS: Record<OpsHeartbeatWorkflowKey, number> = {
-  collection: 86_400,
-  summary: 21_600,
-  embedding: 21_600,
-  watchdog: 43_200,
-  catalog_backfill: 86_400,
-};
+const COLLECTOR_WORKFLOWS = {
+  collection: "crawler-daily",
+  summary: "translation-drain",
+  embedding: "embedding-backfill",
+  watchdog: "watchdog",
+} as const;
+type CollectorWorkflowKey = keyof typeof COLLECTOR_WORKFLOWS;
 
 function degradedHealth(message: string) {
   return NextResponse.json(
@@ -171,15 +167,7 @@ async function loadSummaryBacklog() {
 
 async function loadWorkflowHeartbeats() {
   const ops = getRuntimeD1Binding("worldcons_ops");
-  return ops ? readOpsHeartbeatsFromD1(ops) : null;
-}
-
-function workflowHeartbeatIsStale(record: OpsHeartbeatReadRecord | null | undefined, now = Date.now()) {
-  if (!record || record.lastStatus === "failed") return true;
-  const observedAt = record.lastCompletedAt ?? record.lastStartedAt;
-  const observedMs = Date.parse(observedAt);
-  if (!Number.isFinite(observedMs)) return true;
-  return now - observedMs > WORKFLOW_EXPECTED_INTERVAL_SECONDS[record.workflowKey] * 2.5 * 1_000;
+  return ops ? readNativeWorkflowHealth(ops, Object.values(COLLECTOR_WORKFLOWS), new Date()) : null;
 }
 
 export async function GET() {
@@ -217,14 +205,14 @@ export async function GET() {
       return !Number.isFinite(observedMs) || observedMs >= recencyCutoffMs;
     });
     const summaryStalled = summaryBacklogIsStale(metrics.summaryBacklogCount, metrics.oldestSummaryBacklogAt);
-    const heartbeatByKey = new Map((heartbeats ?? []).map((heartbeat) => [heartbeat.workflowKey, heartbeat]));
+    const heartbeatByKey = new Map((heartbeats ?? []).map((heartbeat) => [heartbeat.kind, heartbeat]));
     const stalledWorkflows = ([
-      ["collection", true],
+      ["collection", !paused],
       ["summary", (metrics.summaryBacklogCount ?? 0) > 0],
       ["embedding", (embeddingReadiness?.missingArticleCount ?? 0) > 0],
       ["watchdog", true],
     ] as const)
-      .filter(([key, required]) => required && workflowHeartbeatIsStale(heartbeatByKey.get(key)))
+      .filter(([key, required]) => required && heartbeatByKey.get(COLLECTOR_WORKFLOWS[key])?.issue)
       .map(([key]) => key);
     const workflowStalled = stalledWorkflows.length > 0;
     const embeddingIncomplete = (embeddingReadiness?.missingArticleCount ?? 0) > 0 ||
@@ -274,20 +262,20 @@ export async function GET() {
 }
 
 function workflowHealthFields(
-  heartbeats: Map<OpsHeartbeatWorkflowKey, OpsHeartbeatReadRecord>,
-  stalledWorkflows: OpsHeartbeatWorkflowKey[],
+  heartbeats: ReadonlyMap<string, Awaited<ReturnType<typeof readNativeWorkflowHealth>>[number]>,
+  stalledWorkflows: CollectorWorkflowKey[],
 ) {
-  const value = (key: OpsHeartbeatWorkflowKey) => heartbeats.get(key);
-  const observedAt = (key: OpsHeartbeatWorkflowKey) => value(key)?.lastCompletedAt ?? value(key)?.lastStartedAt ?? null;
+  const value = (key: CollectorWorkflowKey) => heartbeats.get(COLLECTOR_WORKFLOWS[key])?.latest;
+  const observedAt = (key: CollectorWorkflowKey) => value(key)?.completed_at ?? value(key)?.started_at ?? null;
   return {
     collectionWorkflowLastRunAt: observedAt("collection"),
-    collectionWorkflowLastStatus: value("collection")?.lastStatus ?? null,
+    collectionWorkflowLastStatus: value("collection")?.status ?? null,
     summaryWorkflowLastRunAt: observedAt("summary"),
-    summaryWorkflowLastStatus: value("summary")?.lastStatus ?? null,
+    summaryWorkflowLastStatus: value("summary")?.status ?? null,
     embeddingWorkflowLastRunAt: observedAt("embedding"),
-    embeddingWorkflowLastStatus: value("embedding")?.lastStatus ?? null,
+    embeddingWorkflowLastStatus: value("embedding")?.status ?? null,
     watchdogWorkflowLastRunAt: observedAt("watchdog"),
-    watchdogWorkflowLastStatus: value("watchdog")?.lastStatus ?? null,
+    watchdogWorkflowLastStatus: value("watchdog")?.status ?? null,
     stalledWorkflows,
   };
 }

@@ -122,7 +122,7 @@ export const WORKFLOW_EXPECTED_INTERVAL_SECONDS: Record<WorkflowKey, number> = {
   collection: 86_400,
   summary: 21_600,
   embedding: 21_600,
-  // The Cloudflare watchdog is scheduled every 15 minutes.
+  // Legacy GitHub heartbeat cadence. Native schedules are monitored separately.
   watchdog: 43_200,
   catalog_backfill: 86_400,
 };

@@ -18,6 +18,7 @@ import { NonRetryableError } from "cloudflare:workflows";
 import {
   isM8KindEnabled,
   isM8TaskMessage,
+  M8_CRAWLER_CRON,
   M8_INVALID_RETRY_DELAY_SECONDS,
   messagesForM8Cron,
   planM8QueueBatch,
@@ -53,6 +54,7 @@ import { runNativeSourceCollection, NATIVE_CRAWLER_SOURCES } from "./native-craw
 import { runNativeSearchProjectionSync } from "./search-projection-sync";
 import { runCheckpointedSearchProjectionSync, type SearchSyncCheckpointAdapter } from "./checkpointed-search-sync";
 import { needsSearchSyncAfterCrawler, needsSearchSyncAfterPublication } from "../../../lib/cloudflare/async-pipeline/search-sync-gate";
+import { nativeWorkflowOutcome, withNativeWorkflowHeartbeat } from "../../../lib/cloudflare/ops-write/native-workflow-runs";
 import { hasPendingP3Publication } from "./publication-recovery";
 import { runD1CacheOutboxDrain } from "./cache-outbox-drain";
 import { launch } from "@cloudflare/playwright";
@@ -143,6 +145,14 @@ export class WorldconsAsyncWorkflow extends WorkflowEntrypoint<Env, M8TaskMessag
       }));
       return { dispatched: false, kind: event.payload.kind, idempotencyKey: event.payload.idempotencyKey };
     }
+    return withNativeWorkflowHeartbeat(this.env.WORLDCONS_OPS, event.payload, event.instanceId,
+      (name, run) => step.do(name, {
+        retries: { limit: 3, delay: "30 seconds", backoff: "exponential" }, timeout: "1 minute",
+      }, async () => { await run(); return true; }),
+      () => this.execute(event, step), (result) => nativeWorkflowOutcome(event.payload.kind, result));
+  }
+
+  private async execute(event: WorkflowEvent<M8TaskMessage>, step: WorkflowStep) {
     if (event.payload.kind === "admin-job-drain") {
       return step.do("native-admin-job-drain", {
         retries: { limit: 5, delay: "30 seconds", backoff: "exponential" }, timeout: "25 minutes",
@@ -1169,7 +1179,8 @@ async function runIngestStageScheduled(controller: ScheduledController, env: Env
 async function runIngestStageDiscoveryBootstrap(controller: ScheduledController, env: Env): Promise<void> {
   const gate = ingestStageGateFromEnvironment(env as unknown as Record<string, string | undefined>);
   if (!isIngestStageEnabled(gate, "discovery")) return;
-  const now = new Date(controller.scheduledTime).toISOString();
+  const [schedule] = messagesForM8Cron(M8_CRAWLER_CRON, controller.scheduledTime);
+  const now = schedule.scheduledFor;
   try {
     const enqueued: Array<{ sourceKey: string; created: boolean }> = [];
     const rawBucket = env.WORLDCONS_RAW as unknown as Parameters<typeof enqueueIngestStageDiscovery>[1];
@@ -1183,6 +1194,7 @@ async function runIngestStageDiscoveryBootstrap(controller: ScheduledController,
         sourceKey: sourceKey as NativeCrawlerSource,
         limit: bootstrapLimit,
         now,
+        trigger: "cron",
       });
       enqueued.push({ sourceKey, created });
     }
@@ -1258,7 +1270,7 @@ export default {
     if (controller.cron === "*/15 * * * *") {
       await runIngestStageScheduled(controller, env);
     }
-    if (controller.cron === "0 21 * * *") {
+    if (controller.cron === M8_CRAWLER_CRON) {
       await runIngestStageDiscoveryBootstrap(controller, env);
     }
     const policy = gate(env);

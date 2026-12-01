@@ -36,17 +36,39 @@ export interface M8TaskMessage {
   kind: M8TaskKind;
   scheduledFor: string;
   idempotencyKey: string;
+  trigger?: "cron";
 }
 
+export const M8_CRAWLER_CRON = "0 21 * * *";
 const CRON_TASKS: Readonly<Record<string, readonly M8TaskKind[]>> = {
   "*/15 * * * *": ["admin-job-drain", "watchdog"],
-  "0 21 * * *": ["crawler-daily"],
+  [M8_CRAWLER_CRON]: ["crawler-daily"],
   "30 1 * * *": ["embedding-backfill"],
   "30 3,9,15,21 * * *": ["translation-drain"],
   "50 3,9,15,21 * * *": ["publication-drain"],
   "17 20 * * *": ["admin-health"],
   "0 2 * * *": ["analytics-retention"],
 };
+
+const scheduledMinutesByKind = new Map<M8TaskKind, number[]>();
+for (const [expression, kinds] of Object.entries(CRON_TASKS)) {
+  const [minuteField, hourField] = expression.split(" ");
+  const hours = hourField === "*" ? Array.from({ length: 24 }, (_, hour) => hour) : hourField.split(",").map(Number);
+  const minutes = minuteField.startsWith("*/")
+    ? Array.from({ length: 60 }, (_, minute) => minute).filter((minute) => minute % Number(minuteField.slice(2)) === 0)
+    : [Number(minuteField)];
+  for (const kind of kinds) scheduledMinutesByKind.set(kind, hours.flatMap((hour) => minutes.map((minute) => hour * 60 + minute)).sort((a, b) => b - a));
+}
+
+export const M8_SCHEDULED_KINDS = Object.freeze([...scheduledMinutesByKind.keys()]);
+
+export function latestM8ScheduledSlot(kind: M8TaskKind, now: number) {
+  const minutes = scheduledMinutesByKind.get(kind);
+  if (!minutes || !Number.isFinite(now)) return null;
+  const day = Math.floor(now / 86_400_000) * 86_400_000;
+  const minute = minutes.find((slot) => day + slot * 60_000 <= now);
+  return minute === undefined ? day - 86_400_000 + minutes[0] * 60_000 : day + minute * 60_000;
+}
 
 function scheduledMinute(scheduledTime: number) {
   const date = new Date(scheduledTime);
@@ -70,15 +92,17 @@ export function buildM8TaskMessage(kind: M8TaskKind, scheduledTime: number): M8T
 }
 
 export function messagesForM8Cron(cron: string, scheduledTime: number): M8TaskMessage[] {
-  return (CRON_TASKS[cron] ?? []).map((kind) => buildM8TaskMessage(kind, scheduledTime));
+  return (CRON_TASKS[cron] ?? []).map((kind) => ({ ...buildM8TaskMessage(kind, scheduledTime), trigger: "cron" }));
 }
 
 export function isM8TaskMessage(value: unknown): value is M8TaskMessage {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const candidate = value as Partial<M8TaskMessage>;
   if (candidate.schemaVersion !== M8_SCHEMA_VERSION) return false;
+  if (candidate.trigger !== undefined && candidate.trigger !== "cron") return false;
   if (!M8_TASK_KINDS.includes(candidate.kind as M8TaskKind)) return false;
-  if (typeof candidate.scheduledFor !== "string" || scheduledMinute(Date.parse(candidate.scheduledFor)) !== candidate.scheduledFor) {
+  if (typeof candidate.scheduledFor !== "string" || !Number.isFinite(Date.parse(candidate.scheduledFor))
+    || scheduledMinute(Date.parse(candidate.scheduledFor)) !== candidate.scheduledFor) {
     return false;
   }
   return candidate.idempotencyKey === buildM8IdempotencyKey(candidate.kind as M8TaskKind, candidate.scheduledFor);

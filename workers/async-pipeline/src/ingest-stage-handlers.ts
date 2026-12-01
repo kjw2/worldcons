@@ -1120,14 +1120,14 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
 export async function enqueueIngestStageDiscovery(
   ingestDb: D1RuntimeDatabase,
   rawBucket: IngestStageRawBucket,
-  input: { sourceKey: NativeCrawlerSource; limit?: number; rangeDays?: number; now: string },
+  input: { sourceKey: NativeCrawlerSource; limit?: number; rangeDays?: number; now: string; trigger?: "cron" },
 ): Promise<{ jobId: string; created: boolean }> {
   const request: IngestStageDiscoveryRequest = {
     sourceKey: input.sourceKey,
     ...(input.limit !== undefined ? { limit: input.limit } : {}),
     ...(input.rangeDays !== undefined ? { rangeDays: input.rangeDays } : {}),
   };
-  const requestId = `native-discovery:${input.sourceKey}:${input.limit ?? "default"}:${input.rangeDays ?? "default"}`;
+  const requestId = `${input.trigger === "cron" ? "scheduled-discovery" : "native-discovery"}:${input.sourceKey}:${input.limit ?? "default"}:${input.rangeDays ?? "default"}`;
   const contentHash = await sha256Hex(JSON.stringify({ sourceKey: input.sourceKey, limit: input.limit ?? null, rangeDays: input.rangeDays ?? null }));
   const payloadRef = `stages/ingest-discovery-request/${input.sourceKey}/${contentHash}.json`;
   await rawBucket.put(payloadRef, new TextEncoder().encode(JSON.stringify(request)), { httpMetadata: { contentType: "application/json" } });

@@ -48,6 +48,7 @@ export interface ArticlePublicationTransitionInput {
   targetState: ArticlePublicationState;
   versionId?: string | null;
   captureLegacy?: boolean;
+  automaticLegacyPublication?: boolean;
   /** Bounded, official-evidence-only date republish; never changes any other immutable field. */
   officialDateOnlyCorrection?: SpainDateOnlyCorrectionInput;
   /** Internal integrity repair of an already approved current snapshot. */

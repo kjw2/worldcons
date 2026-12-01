@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { emitDatabaseDdl } from "@/lib/cloudflare/d1/ddl";
@@ -66,6 +67,7 @@ function setup() {
   const core = new DatabaseSync(":memory:");
   const search = new DatabaseSync(":memory:");
   core.exec(emitDatabaseDdl("worldcons_core", d1Schema));
+  core.exec(readFileSync(new URL("../d1/worldcons_core/0004_e2e_generations.sql", import.meta.url), "utf8"));
   search.exec(emitDatabaseDdl("worldcons_search", d1Schema));
   const coreDb = binding(core);
   const searchDb = binding(search);
