@@ -220,7 +220,10 @@ async function getJson(fetcher: typeof fetch, url: string, now: () => number) {
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   let response: Response | undefined;
   try {
-    response = await fetcher(url, { method: "GET", redirect: "error", signal: controller.signal,
+    // Workers before compatibility date 2026-12-22 do not support redirect:"error".
+    // Manual mode sends exactly the approved request and never follows a redirect;
+    // the response check below rejects every 3xx before parsing any body.
+    response = await fetcher(url, { method: "GET", redirect: "manual", signal: controller.signal,
       headers: { accept: "application/json", "user-agent": "ConstitutionalCourtCurationBot/0.1 (+https://worldcons.cclib.workers.dev/)" } });
     if (response.redirected || (response.url && response.url !== url) || (response.status >= 300 && response.status < 400)) {
       throw Error("neuris.unexpected_response_url");

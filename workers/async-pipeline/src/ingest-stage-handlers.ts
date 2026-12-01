@@ -759,7 +759,9 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
       return failure ? { ...failure, errorSummary: evidenceRef }
         : { status: "succeeded", resultRef: evidenceRef, registerNext: false };
     }
-    if ((apiFailure || identityFailure) && websiteFailure) {
+    // An unavailable primary inventory is not a verified empty result. A
+    // successful but empty HTML listing cannot establish API coverage.
+    if ((apiFailure || identityFailure) && (websiteFailure || website.length === 0)) {
       const failure = (apiFailure ?? identityFailure)!;
       return { ...failure, status: "retry", errorSummary: evidenceRef };
     }

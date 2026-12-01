@@ -158,7 +158,7 @@ test("HTTP reconstructs fixed, filtered URLs and spaces multiple pages and detai
     calls.push(f.transport.clock());
     assert.equal(url.origin, NEURIS_ORIGIN);
     assert.equal(init?.method, "GET");
-    assert.equal(init?.redirect, "error");
+    assert.equal(init?.redirect, "manual", "compatible with production workerd; never follow redirects");
     assert.ok(init.signal);
     if (url.pathname === "/v1/rechtsprechung") {
       const page = calls.length - 1;
@@ -314,6 +314,31 @@ test("primary provider outage retains court website fallback and auditable coold
   assert.equal(manifest.retryNotBefore, Date.parse(now) + 600_000);
   assert.equal(manifest.websiteCount, 1);
   assert.equal((await readDiscoverySnapshot(f.ingest, f.bucket, String(job.id)))?.items[0].url, websiteUrl);
+});
+
+test("primary outage plus an empty court listing must retry, never seal an empty success", async t => {
+  const f = fixture(t);
+  const fetcher: typeof fetch = async (input, init) => {
+    if (String(input).startsWith(NEURIS_ORIGIN)) {
+      assert.equal(init?.redirect, "manual");
+      throw new TypeError("network unavailable");
+    }
+    const url = new URL(String(input));
+    if (url.pathname === "/robots.txt") return new Response("User-agent: *\nAllow: /");
+    return new Response("<main>No decision links exposed</main>");
+  };
+  await enqueueDailyStageDiscovery(f.ingest, f.bucket, { sources: [source], now, limit: 1, mode: "primary" });
+  const result = await runStage(f, "discovery", registry(f, "primary", fetcher));
+  assert.equal(result.completed, 0);
+  assert.equal(result.retried, 1);
+  const job = f.ingest.rows("ingest_stage_jobs")[0];
+  assert.equal(job.status, "pending");
+  assert.equal(job.last_error_code, "neuris.transport");
+  const evidence = f.getJson(String(job.last_error_summary));
+  assert.equal(evidence.inventoryComplete, false);
+  assert.equal(evidence.total, null);
+  assert.equal(evidence.websiteCount, 0);
+  assert.equal(await readDiscoverySnapshot(f.ingest, f.bucket, String(job.id)), null);
 });
 
 test("shadow Retry-After schedules a durable retry while the legacy discovery completes", async t => {
