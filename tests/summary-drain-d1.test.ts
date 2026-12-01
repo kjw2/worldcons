@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { setRuntimeD1Bindings, type D1RuntimeDatabase, type D1RuntimePreparedStatement } from "@/lib/cloudflare/d1/runtime-binding";
 import { runD1SummaryDrain, runD1SummarizeArticle, runD1SyncSummaryTags, SUMMARY_RETRY_EXHAUSTED_CODE, SUMMARY_RETRY_MAX_ATTEMPTS } from "@/lib/cloudflare/summary/d1-summary-drain";
 import type { GatewaySummaryConfig } from "@/lib/ai/gateway-summary";
@@ -72,6 +73,8 @@ function setup(options: {
     CREATE TABLE glossary_terms (id TEXT PRIMARY KEY, slug TEXT, term TEXT, korean_term TEXT, definition TEXT, jurisdiction TEXT, related_tags TEXT, created_at TEXT, updated_at TEXT);
     CREATE TABLE glossary_candidates (id TEXT PRIMARY KEY, tag_slug TEXT UNIQUE, tag_name TEXT, tag_type TEXT, article_count INTEGER, suggested_slug TEXT, source_languages TEXT, status TEXT, generated_at TEXT, reviewed_at TEXT, created_at TEXT, updated_at TEXT);
   `);
+  // The automatic publication transaction uses the same checked guard as the deployed Core schema.
+  core.exec(readFileSync(new URL("../d1/worldcons_core/0004_e2e_generations.sql", import.meta.url), "utf8"));
   const metadata = JSON.stringify(options.metadata ?? { collection: { publishable: true, sourceTextAvailable: true, sourceUrlVerified: true, strategy: "fetch" } });
   const insert = core.prepare(`INSERT INTO articles (id,slug,source_key,jurisdiction,institution_name,content_type,original_url,canonical_url,original_language,original_title,original_published_at,discovered_at,summarized_at,status,cleaned_text,source_metadata,created_at,updated_at,lifecycle_collection_state,lifecycle_processing_state,lifecycle_review_state,lifecycle_attention_state) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`);
     insert.run("11111111-1111-4111-8111-111111111111", "article-1", "scotus", "United States", "Supreme Court", "opinion", "https://example.test/1", "https://example.test/1", "en", "Decision", "2026-09-01T00:00:00.000Z", "2026-09-01T00:00:00.000Z", null, options.status ?? "cleaned", "x".repeat(600), metadata, options.createdAt ?? "2026-09-01T00:00:00.000Z", options.updatedAt ?? "2026-09-01T00:00:00.000Z", options.lifecycleMissing ? null : "source_text_ready", options.lifecycleMissing ? null : "ready", options.lifecycleMissing ? null : "unreviewed", options.lifecycleMissing ? null : "clear");
@@ -428,7 +431,7 @@ test("D1 translation/enrichment completion stays private until the separate publ
     );
 
     const publication = await runD1PublicationDrain({ limit: 10 });
-    assert.equal(publication.publishedCount, 1);
+    assert.equal(publication.publishedCount, 1, JSON.stringify(publication));
     assert.equal(publication.failedCount, 0);
     assert.equal(db.core.prepare("SELECT COUNT(*) count FROM article_publications_p3 WHERE state='published'").get()?.count, 1);
     assert.equal(db.core.prepare("SELECT COUNT(*) count FROM article_cache_outbox_p3 WHERE status='pending'").get()?.count, 1);

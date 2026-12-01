@@ -136,7 +136,7 @@ test("M9 named entrypoint owns internal requests while default fetch stays vinex
   assert.match(worker, /return searchServiceApp\.fetch\(request, env\)/u);
   assert.match(worker, /async searchCclMetasearch\(input: CclMetasearchSearchInput\)/u);
   assert.match(worker, /return searchCclMetasearchWithEnv\(validated/u);
-  assert.match(worker, /return handler\.fetch\(request, env, ctx\)/u);
+  assert.match(worker, /runWithRuntimeD1Bindings\(d1Bindings, \(\) =>\s*Promise\.resolve\(handler\.fetch\(request, env, ctx\)\)/u);
   assert.doesNotMatch(worker.slice(worker.indexOf("export default {"), worker.indexOf("const searchServiceApp")), /searchServiceApp|\/internal/u);
   assert.doesNotMatch(config, /"WORLDCONS_SEARCH_SERVICE"|"service":\s*"worldcons-search"/u);
   assert.match(config, /"index_name":\s*"worldcons-search"/u);

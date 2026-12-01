@@ -446,6 +446,15 @@ export function selectBverfgDiscoveryCandidates(
     const records = bverfgCandidateLookupUrls(candidate)
       .map((url) => tracked.get(url))
       .filter((record): record is BverfgTrackedCandidate => Boolean(record));
+    // Only suppress inferred third-party URLs with an evidence-backed
+    // operator disposition. An actual official listing remains eligible if
+    // the court later publishes a decision; unrelated ignored states do not
+    // become a source-wide exclusion.
+    if (candidate.metadata.discoveryIndex === "openlegaldata"
+      && records.some(record => record.status === "ignored"
+        && ["BVERFG_JOINED_CASE_CANONICAL_OWNER", "BVERFG_REASONS_SEPARATELY_TRANSMITTED"].includes(record.lastErrorCode ?? ""))) {
+      continue;
+    }
     const retrying = records.filter((record) => record.status === "retrying");
     if (retrying.length > 0) {
       if (shouldRetryBverfgCandidates(records, now)) due.push(candidate);

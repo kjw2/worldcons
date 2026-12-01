@@ -18,7 +18,7 @@ test("M2 local workerd D1: actual API batch/RETURNING and full publication rollb
   t.after(async () => { await runtime.dispose(); });
   const db: D1RuntimeDatabase = await runtime.getD1Database("WORLDCONS_CORE");
   for (const name of ["0001_init.sql","0002_translation_pipeline.sql","0003_ingest_core_bridge_ledger.sql",
-    "0004_e2e_generations.sql","0005_e2e_search_repair_outbox.sql"]) {
+    "0004_e2e_generations.sql","0005_e2e_search_repair_outbox.sql","0013_public_list_publishable.sql"]) {
     // These fixture migrations contain no semicolon in SQL literals/triggers.
     const statements = readFileSync(new URL(`../d1/worldcons_core/${name}`,import.meta.url),"utf8")
       .replace(/^\s*--[^\n]*$/gm,"").split(";").filter((sql) => sql.trim()).map((sql) => db.prepare(sql));

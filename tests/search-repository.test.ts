@@ -207,6 +207,7 @@ function createFakeD1ExactCase(options: {
   const articles: Record<string, unknown>[] = (options.articles ?? []).map((row) => ({
     source_metadata: { collection: { publishable: true } },
     catalog_ai_stale_v4: 0,
+    collection_publishable: 1,
     ...row,
   }));
   const tables: Record<string, Record<string, unknown>[]> = {

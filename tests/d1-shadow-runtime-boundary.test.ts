@@ -5,7 +5,8 @@ import test from "node:test";
 
 /**
  * M6.1 runtime-boundary guard: the Worker shadow path must stay free of Node
- * builtins and remote-operator modules, must read D1 (never write), and the
+ * builtins (except request-local AsyncLocalStorage supported by nodejs_compat)
+ * and remote-operator modules, must read D1 (never write), and the
  * Worker entry must wire all four bindings, the `waitUntil` scheduler and the
  * (default-off) shadow config.
  */
@@ -53,9 +54,17 @@ function code(file: string): string {
     .replace(/(^|[^:])\/\/[^\n]*/g, "$1");
 }
 
-test("M6.1 runtime-safe files import no Node builtin and no remote-operator module", () => {
+test("M6.1 runtime-safe files import only the supported request-scope builtin and no remote-operator module", () => {
   for (const file of RUNTIME_SAFE_FILES) {
-    const text = code(file);
+    let text = code(file);
+    if (file === "lib/cloudflare/d1/runtime-binding.ts") {
+      const scopeImport = /import \{ AsyncLocalStorage \} from "node:async_hooks";/u;
+      assert.match(text, scopeImport);
+      for (const config of ["wrangler.jsonc", "workers/async-pipeline/wrangler.jsonc"]) {
+        assert.match(source(config), /"nodejs_compat"/u);
+      }
+      text = text.replace(scopeImport, "");
+    }
     assert.doesNotMatch(text, /from\s+["']node:/, `${file} must not import a node: builtin`);
     assert.doesNotMatch(text, /cloudflare\/d1\/remote/, `${file} must not import the remote operator`);
     assert.doesNotMatch(text, /child_process/, `${file} must stay runtime-safe`);

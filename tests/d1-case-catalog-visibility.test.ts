@@ -40,7 +40,11 @@ function evaluate(sql: string, params: unknown[], tables: Record<string, Record<
     for (const predicate of whereMatch[1].split(" and ")) {
       const inMatch = new RegExp(`^(${IDENT}) in \\(([?](, \\?)*)\\)$`).exec(predicate);
       const cmpMatch = new RegExp(`^(${IDENT}) (=|>=|!=) \\?$`).exec(predicate);
-      if (inMatch) {
+      if (predicate === "slug = ? or name = ?") {
+        const slug = params[p++];
+        const name = params[p++];
+        rows = rows.filter((row) => row.slug === slug || row.name === name);
+      } else if (inMatch) {
         const values = params.slice(p, p + inMatch[2].split(",").length);
         p += values.length;
         rows = rows.filter((row) => values.includes(row[inMatch[1]]));

@@ -1,4 +1,4 @@
-﻿import assert from "node:assert/strict";
+import assert from "node:assert/strict";
 import test from "node:test";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import fs from "node:fs";
@@ -403,6 +403,62 @@ test("E: a live pending job delivered without a fence ack retries to a fresh dis
   } finally {
     harness.ingest.close(); harness.core.close();
   }
+});
+
+test("P2: D1 retry acknowledges only the released attempt and dispatches a new fence when due", async () => {
+  const h = createHarness();
+  try {
+    const { job } = await registerIngestStageJob(h.ingestDb, { stage:"crawl", articleId:"retry-one", sourceVersion:"v1", contentHash:"h1", now:NOW });
+    const sent: IngestStageQueueMessage[] = [];
+    const queue: IngestStageQueueSender = { async send(body) { sent.push(body); } };
+    const dispatch = (now:string) => dispatchIngestStagePass({ingestDb:h.ingestDb,queue,stage:"crawl",workerId:"retry-owner",limit:1,leaseSeconds:300,now});
+    await dispatch(NOW);
+    assert.equal(sent.length,1);
+    let runs=0, acks=0, retries=0;
+    const consume = (body:IngestStageQueueMessage, now:string, succeeds=false) => consumeIngestStageBatch({
+      queue:INGEST_STAGE_QUEUES.crawl,messages:[{body,ack:()=>{acks++;},retry:()=>{retries++;}}],
+    },{gate:resolveIngestStageRolloutGate(true,"production","crawl"),ingestDb:h.ingestDb,coreDb:h.coreDb,now,
+      handlers:{crawl:async()=>{runs++;return succeeds?{status:"succeeded",resultRef:"verified"}:{status:"retry",errorCode:"crawler.http_525"};}},env:{},invalidRetryDelaySeconds:300});
+    const first=await consume(sent[0],NOW);
+    assert.equal(first.retried,1);
+    assert.equal(acks,1);
+    assert.equal(retries,0);
+    const pending=await getIngestStageJobById(h.ingestDb,job.id);
+    assert.equal(pending?.status,"pending");
+    assert.equal(pending?.last_failure_retryable,1);
+    assert.equal(pending?.attempt_count,1);
+    assert.equal(pending?.next_attempt_at,"2026-10-08T00:01:00.000Z");
+    await consume(sent[0],"2026-10-08T00:00:20.000Z");
+    assert.equal(acks,2);
+    assert.equal(runs,1);
+    assert.equal((await dispatch("2026-10-08T00:00:59.000Z")).claimed,0);
+    assert.equal((await dispatch("2026-10-08T00:01:00.000Z")).enqueued,1);
+    assert.equal(sent[1].fencingToken,"2");
+    await consume(sent[1],"2026-10-08T00:01:01.000Z",true);
+    assert.equal((await getIngestStageJobById(h.ingestDb,job.id))?.status,"succeeded");
+    assert.equal(runs,2);
+    assert.equal(retries,0);
+    assert.equal(acks,3);
+  } finally {h.ingest.close();h.core.close();}
+});
+
+test("P2: exhausted retry records a D1 dead letter without redundant Queue retries", async () => {
+  const h=createHarness();
+  try {
+    const {job}=await registerIngestStageJob(h.ingestDb,{stage:"crawl",articleId:"exhausted",sourceVersion:"v1",contentHash:"h1",now:NOW});
+    h.ingest.prepare("UPDATE ingest_stage_jobs SET max_attempts=1 WHERE id=?").run(job.id);
+    const [claimed]=await claimIngestStageJobs(h.ingestDb,{stage:"crawl",workerId:"worker",limit:1,leaseSeconds:300,now:NOW});
+    const body=buildIngestStageQueueMessage({stage:"crawl",jobId:job.id,articleId:job.article_id,sourceVersion:job.source_version,contentHash:job.content_hash,fencingToken:claimed.claimed_fencing_token!,enqueuedAt:NOW});
+    let ack=0,retry=0;
+    const result=await consumeIngestStageBatch({queue:INGEST_STAGE_QUEUES.crawl,messages:[{body,ack:()=>{ack++;},retry:()=>{retry++;}}]},
+      {gate:resolveIngestStageRolloutGate(true,"production","crawl"),ingestDb:h.ingestDb,coreDb:h.coreDb,now:NOW,handlers:{crawl:async()=>({status:"retry",errorCode:"crawler.http_525"})},env:{},invalidRetryDelaySeconds:300});
+    assert.equal(result.blockedJobs,1);
+    assert.equal(ack,1);assert.equal(retry,0);
+    const terminal=await getIngestStageJobById(h.ingestDb,job.id);
+    assert.equal(terminal?.status,"dead_letter");
+    assert.equal(terminal?.last_failure_retryable,1);
+    assert.equal(terminal?.attempt_count,1);
+  } finally {h.ingest.close();h.core.close();}
 });
 
 test("F: dispatcher never completes a job and re-arms an outbox row superseded by a newer fence", async () => {

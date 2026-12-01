@@ -1856,7 +1856,19 @@ async function assertAdminRouteSecurityControls() {
     const adminPageSource = fs.readFileSync(path.join(process.cwd(), "app/admin/page.tsx"), "utf8");
     const adminOverviewSource = fs.readFileSync(path.join(process.cwd(), "components/admin-operations-overview.tsx"), "utf8");
     const adminShellSource = fs.readFileSync(path.join(process.cwd(), "components/admin-shell.tsx"), "utf8");
-    assert(adminPageSource.includes("AdminOperationsOverview"), "admin dashboard must render the redesigned operations overview");
+    // 1447f0d intentionally replaced the operations landing page with the
+    // four-menu source-growth dashboard. Assert the current contract without
+    // bringing the retired UI back or weakening authentication.
+    const adminGrowthDashboardSource = fs.readFileSync(path.join(process.cwd(), "components/admin-source-growth-dashboard.tsx"), "utf8");
+    const adminGrowthRepositorySource = fs.readFileSync(path.join(process.cwd(), "lib/admin/source-growth.ts"), "utf8");
+    assert(adminPageSource.includes("AdminSourceGrowthDashboard") && adminPageSource.includes("getAdminSourceGrowthSnapshot"), "admin dashboard must render the current source growth view");
+    assert(adminPageSource.includes("isAuthorizedPageRequest") && adminPageSource.includes("redirect(")
+      && adminPageSource.indexOf("if (!(await isAuthorizedPageRequest()))") < adminPageSource.indexOf("snapshot={await getAdminSourceGrowthSnapshot()}"), "admin source growth reads must follow authentication");
+    assert(adminGrowthDashboardSource.includes("!snapshot.available") && adminGrowthDashboardSource.includes("실제 0건으로 표시하지 않습니다."), "unavailable growth evidence must not appear as zero");
+    assert(adminGrowthRepositorySource.includes('getRuntimeD1Binding("worldcons_core")') && adminGrowthRepositorySource.includes("GROUP BY source_key, day"), "growth must use the owning D1 aggregate");
+    for (const destination of ["/admin", "/admin/articles", "/admin/ops", "/admin/llm"]) {
+      assert(adminShellSource.includes(`href: "${destination}"`), `admin shell must retain ${destination}`);
+    }
     assert(!adminPageSource.includes("AdminTabs"), "admin dashboard must not retain the old tab strip");
     assert(!fs.existsSync(path.join(process.cwd(), "components/admin-tabs.tsx")), "old admin tabs component must be removed");
     assert(!adminShellSource.includes("/admin/operations") && !adminShellSource.includes("/admin/jobs"), "new shell must not link retired admin screens");

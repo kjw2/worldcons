@@ -1127,6 +1127,19 @@ test("BVerfG discovery selection never lets already-fetched candidates starve ne
   assert.equal(selection.alreadyFetched, 1);
 });
 
+test("BVerfG inferred joined-case and unavailable-reasons URLs stay excluded without suppressing actual official discovery", () => {
+  const alias = bverfgCandidateFixture({metadata:{discoveryIndex:"openlegaldata",collection:{}}});
+  const fresh = bverfgCandidateFixture({url:"https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/09/rs20260916_2bvr160226.html"});
+  for(const code of ["BVERFG_JOINED_CASE_CANONICAL_OWNER","BVERFG_REASONS_SEPARATELY_TRANSMITTED"]) {
+    const tracked = new Map([[alias.url,{url:alias.url,status:"ignored",attemptCount:24,lastAttemptAt:null,lastErrorCode:code}]]);
+    assert.deepEqual(selectBverfgDiscoveryCandidates([alias,fresh],tracked,1,now).selected.map(x=>x.url),[fresh.url]);
+    const official = {...alias,metadata:{discoveryIndex:"official-listing",collection:{}}};
+    assert.deepEqual(selectBverfgDiscoveryCandidates([official],tracked,1,now).selected.map(x=>x.url),[alias.url]);
+  }
+  const unrelated = new Map([[alias.url,{url:alias.url,status:"ignored",attemptCount:1,lastErrorCode:"other"}]]);
+  assert.equal(selectBverfgDiscoveryCandidates([alias],unrelated,1,now).selected.length,1);
+});
+
 test("BVerfG discovery selection is bounded and deterministic", () => {
   const candidates = Array.from({ length: 5 }, (_, index) => bverfgCandidateFixture({
     url: `https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/09/rs202609${String(10 + index).padStart(2, "0")}_2bvr${String(100 + index).padStart(4, "0")}26.html`,

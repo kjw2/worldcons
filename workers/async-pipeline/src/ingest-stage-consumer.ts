@@ -12,10 +12,12 @@
  *
  * Correctness rules enforced here (audited M0-M2 fixes):
  * - A consumer may only complete a job while the row is still `leased` under the
- *   exact `fencingToken` in the message. If the row is `pending` (a live job
- *   nobody currently owns) the message is retried — never silently acked — so a
- *   fresh dispatch pass can claim it. If the row is already terminal, the message
- *   is ackable (the work is durably done).
+ *   exact `fencingToken` in the message. A durable retry releases the attempt
+ *   into indexed D1 pending work. Ack that attempt's message: the scheduled
+ *   dispatcher creates a new fenced delivery when due. Retrying the obsolete
+ *   physical message in parallel exhausts Queue retries before the D1 backoff.
+ *   An unexplained pending delivery still retries, and no uncommitted failure
+ *   is acknowledged.
  * - A missing handler is fail-closed: the job is moved to `dead_letter` with an
  *   explicit `ingest_stage.handler_missing` code (never false-completed, never
  *   silently acked while still live).
@@ -159,6 +161,27 @@ function isTerminal(job: IngestStageJobRow): boolean {
   return job.status === "succeeded" || job.status === "dead_letter" || job.status === "cancelled";
 }
 
+/** Acknowledging this delivery is not completing the job. A durable pending
+ * retry is owned by the scheduled D1 dispatcher, not by the old Queue lease. */
+function releasedRetry(job: IngestStageJobRow, body: IngestStageQueueMessage): boolean {
+  if (job.status !== "pending" || job.last_failure_retryable !== 1
+    || !job.next_attempt_at || !Number.isFinite(Date.parse(job.next_attempt_at))
+    || job.claimed_by !== null || job.claimed_attempt_id !== null || job.lease_expires_at !== null
+    || !job.claimed_fencing_token || !/^[1-9]\d*$/.test(job.claimed_fencing_token)
+    || !/^[1-9]\d*$/.test(body.fencingToken)) return false;
+  return BigInt(job.claimed_fencing_token) >= BigInt(body.fencingToken);
+}
+
+async function deliverySettled(db: D1RuntimeDatabase, body: IngestStageQueueMessage): Promise<boolean> {
+  const current = await getIngestStageJobById(db, body.jobId);
+  if (!current || current.idempotency_key !== body.idempotencyKey) return false;
+  if (isTerminal(current) || releasedRetry(current, body)) return true;
+  return current.status === "leased" && Boolean(current.claimed_fencing_token)
+    && /^[1-9]\d*$/.test(current.claimed_fencing_token!)
+    && /^[1-9]\d*$/.test(body.fencingToken)
+    && BigInt(current.claimed_fencing_token!) > BigInt(body.fencingToken);
+}
+
 /**
  * Consumes one stage queue batch. Malformed -> retry; gate-blocked -> ack;
  * eligible -> re-read the job and run the registered handler under the exact
@@ -205,9 +228,10 @@ export async function consumeIngestStageBatch(
       continue;
     }
     if (job.status !== "leased") {
-      // A live but unowned (pending) job. Do not silently ack: retry so a fresh
-      // dispatcher pass can re-lease and deliver it under a current fence.
-      message.retry();
+      // A proven durable retry already owns the next dispatch. Without that
+      // proof (e.g. a never-leased row), do not acknowledge the delivery.
+      if (releasedRetry(job, body)) message.ack();
+      else message.retry();
       result.stale += 1;
       continue;
     }
@@ -281,9 +305,9 @@ export async function consumeIngestStageBatch(
         message.ack();
         result.completed += 1;
       } else {
-        // Our lease no longer owns the job (expired/reclaimed). Do not ack.
-        const current = await getIngestStageJobById(deps.ingestDb, job.id);
-        if (current && isTerminal(current)) {
+        // A stale completion may only retire the delivery if durable state
+        // proves the job is terminal or another attempt owns its continuation.
+        if (await deliverySettled(deps.ingestDb, body)) {
           message.ack();
           result.ignored += 1;
         } else {
@@ -294,7 +318,7 @@ export async function consumeIngestStageBatch(
       continue;
     }
     if (outcome.status === "retry") {
-      await failIngestStageJob(deps.ingestDb, {
+      const failed = await failIngestStageJob(deps.ingestDb, {
         jobId: job.id,
         fencingToken: body.fencingToken,
         stage: body.stage,
@@ -303,8 +327,20 @@ export async function consumeIngestStageBatch(
         retry: true,
         now,
       });
-      message.retry();
-      result.retried += 1;
+      if (failed?.status === "pending") {
+        // D1 owns the retry budget/backoff; never retry this old Queue lease.
+        message.ack();
+        result.retried += 1;
+      } else if (failed?.status === "dead_letter") {
+        message.ack();
+        result.blockedJobs += 1;
+      } else if (await deliverySettled(deps.ingestDb, body)) {
+        message.ack();
+        result.stale += 1;
+      } else {
+        message.retry();
+        result.stale += 1;
+      }
       continue;
     }
     // Explicit terminal block: durably record it, then ack.
