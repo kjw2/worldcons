@@ -1,0 +1,414 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import test from "node:test";
+import type { D1RuntimeDatabase } from "../lib/cloudflare/d1/runtime-binding";
+import { readDiscoverySnapshot } from "../lib/cloudflare/ingest-stages/discovery-coverage";
+import { INGEST_STAGE_QUEUES, type IngestStage, type IngestStageQueueMessage } from "../lib/cloudflare/ingest-stages/contracts";
+import { dispatchIngestStagePass } from "../lib/cloudflare/ingest-stages/dispatcher";
+import { ingestStageGateFromEnvironment } from "../lib/cloudflare/ingest-stages/flags";
+import { registerIngestStageJob } from "../lib/cloudflare/ingest-stages/repository";
+import { runDiscoveryCoverageScheduled } from "../workers/async-pipeline/src/discovery-coverage-scheduled";
+import { consumeIngestStageBatch } from "../workers/async-pipeline/src/ingest-stage-consumer";
+import { enqueueDailyStageDiscovery } from "../workers/async-pipeline/src/ingest-stage-discovery-scheduled";
+import { createIngestStageHandlers, type IngestStageRawBucket } from "../workers/async-pipeline/src/ingest-stage-handlers";
+import type { NativeCrawlerBindings } from "../workers/async-pipeline/src/native-crawler";
+import {
+  createNeurisBverfgClient, NEURIS_MAX_BYTES, NEURIS_ORIGIN, NEURIS_POLICY, NeurisRequestError,
+  neurisDailyWindow, neurisDetailUrl, neurisMode, parseNeurisDetail, parseNeurisSearchPage,
+} from "../workers/async-pipeline/src/neuris-bverfg";
+import { compareNeurisCore, compareNeurisInventory, neurisStageCandidate, readBverfgCoreIdentities } from "../workers/async-pipeline/src/neuris-bverfg-stage";
+import { SqliteD1 } from "./helpers/e2e-core-fixture";
+
+const source = "de-bverfg";
+const firstDate = "2026-11-16";
+const firstId = "KVRE467482601";
+const firstEcli = "ECLI:DE:BVerfG:2026:rs20261116.1bvr180322";
+const dockets = ["1 BvR 2234/22", "1 BvR 2058/22", "1 BvR 1803/22"];
+const websiteUrl = "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/11/rk20261126_1bvr006626.html";
+const online = {
+  WORLDCONS_INGEST_STAGES_ENABLED: "true",
+  WORLDCONS_INGEST_STAGE_ENVIRONMENT: "production",
+  WORLDCONS_INGEST_STAGE_ALLOWLIST: "discovery,crawl,normalize,translate,public-judgment,publish,search",
+  WORLDCONS_INGEST_STAGE_SOURCE_ALLOWLIST: source,
+};
+const window = neurisDailyWindow("2026-12-01");
+const now = "2026-12-01T21:00:00.000Z";
+
+function searchItem(overrides: Record<string, unknown> = {}) {
+  return { item: { documentNumber: firstId, decisionDate: firstDate, ecli: firstEcli, fileNumbers: dockets,
+    documentType: "Urteil", courtType: "BVerfG", courtName: "BVerfG", ...overrides } };
+}
+
+function searchPage(member = [searchItem()], totalItems = member.length, next: string | null = null) {
+  return { member, totalItems, view: { next } };
+}
+
+function detail(overrides: Record<string, unknown> = {}) {
+  return { dokumentNummer: firstId, datum: firstDate, ecli: firstEcli, aktenzeichenListe: dockets, dokumenttyp: "Urteil",
+    gericht: "BVerfG", courtName: "BVerfG", vorabdokument: false, tenor: "<p>Der Antrag wird abgelehnt.</p>",
+    title: "untrusted search title", ...overrides };
+}
+
+function firstIdentity() {
+  return parseNeurisSearchPage(searchPage(), window, 0, 50).rows[0];
+}
+
+function fixture(t: { after(callback: () => void): void }) {
+  const ingest = new SqliteD1("ingest");
+  const core = new SqliteD1();
+  t.after(() => { ingest.close(); core.close(); });
+  let time = Date.parse(now);
+  const transport = { clock: () => time, sleep: async (ms: number) => { time += ms; } };
+  const values = new Map<string, Uint8Array>();
+  const bucket: IngestStageRawBucket = {
+    async put(key, value) { values.set(key, new Uint8Array(value)); },
+    async get(key) { const value = values.get(key); return value ? { arrayBuffer: async () => new Uint8Array(value).buffer } : null; },
+  };
+  const bindings = { WORLDCONS_INGEST: ingest, WORLDCONS_CORE: core, WORLDCONS_RAW: bucket } as unknown as NativeCrawlerBindings;
+  const getJson = (key: string) => JSON.parse(new TextDecoder().decode(values.get(key)));
+  return { ingest, core, bucket, transport, getJson, values, bindings };
+}
+
+function website(input: RequestInfo | URL) {
+  const url = new URL(String(input));
+  assert.equal(url.hostname, "www.bundesverfassungsgericht.de");
+  if (url.pathname === "/robots.txt") return new Response("User-agent: *\nAllow: /\nCrawl-delay: 30");
+  if (url.pathname === "/") return new Response('<a href="' + websiteUrl + '">1 BvR 66/26</a>');
+  assert.equal(String(input), websiteUrl);
+  return new Response("<main>ECLI:DE:BVerfG:2026:rk20261126.1bvr006626 " + "Gerichtliche Entscheidungsgründe. ".repeat(100) + "</main>");
+}
+
+function registry(f: ReturnType<typeof fixture>, mode: string, fetcher: typeof fetch) {
+  return createIngestStageHandlers({ crawlerBindings: f.bindings, rawBucket: f.bucket, bverfgNeurisMode: mode,
+    fetch: fetcher, now: () => now, neurisTransport: f.transport,
+    translation: { async summarize() { throw Error("AI must stay closed"); } },
+    publication: { async publish() { throw Error("publication must stay closed"); } } });
+}
+
+async function runStage(f: ReturnType<typeof fixture>, stage: IngestStage, handlers: ReturnType<typeof registry>) {
+  const messages: IngestStageQueueMessage[] = [];
+  await dispatchIngestStagePass({ ingestDb: f.ingest, queue: { async send(body) { messages.push(body); return { ok: true }; } },
+    stage, workerId: "test", limit: 20, leaseSeconds: 300, now });
+  const acked: string[] = [];
+  const result = await consumeIngestStageBatch({
+    queue: INGEST_STAGE_QUEUES[stage],
+    messages: messages.map(body => ({ body, ack: () => acked.push(body.jobId), retry: () => assert.fail("unexpected transport retry") })),
+  }, { gate: ingestStageGateFromEnvironment(online), ingestDb: f.ingest, coreDb: f.core, handlers, now, env: {} });
+  assert.equal(acked.length, messages.length);
+  return result;
+}
+
+test("strict BVerfG identity and inclusive daily window", () => {
+  assert.deepEqual(window, { from: "2026-10-03", to: "2026-12-01" });
+  assert.equal(firstIdentity().ecli, firstEcli.toLowerCase());
+  for (const [input, error] of [
+    [searchItem({ courtType: "BGH" }), /wrong_search_court/],
+    [searchItem({ courtName: "BGH" }), /wrong_search_court/],
+    [searchItem({ decisionDate: "2026-02-30" }), /invalid_date/],
+    [searchItem({ decisionDate: "2026-11-15" }), /invalid_ecli/],
+    [searchItem({ ecli: firstEcli.replace(":2026:", ":2025:") }), /invalid_ecli/],
+    [searchItem({ documentNumber: "../decision" }), /invalid_document_number/],
+    [searchItem({ ecli: null, decisionDate: "2026-10-02" }), /outside_window/],
+    [searchItem({ vorabdokument: true }), /provisional/],
+  ] as const) assert.throws(() => parseNeurisSearchPage(searchPage([input]), window, 0, 50), error);
+  const expected = firstIdentity();
+  for (const [changes, error] of [
+    [{ gericht: "BGH" }, /wrong_detail_court/], [{ courtName: "BGH" }, /wrong_detail_court/],
+    [{ dokumentNummer: "KVRE467492601" }, /detail_identity_mismatch/], [{ vorabdokument: true }, /provisional/],
+    [{ dokumenttyp: "Beschluss" }, /detail_identity_mismatch/],
+    [{ aktenzeichenListe: dockets.slice(1) }, /detail_identity_mismatch/],
+    [{ datum: "2026-11-15", ecli: firstEcli.replace("20261116", "20261115") }, /detail_identity_mismatch/],
+    [{ ecli: null }, /detail_identity_mismatch/],
+  ] as const) assert.throws(() => parseNeurisDetail(detail(changes), expected), error);
+  assert.equal(parseNeurisDetail(detail({ aktenzeichenListe: [...dockets].reverse() }), expected).identityVerified, true);
+});
+
+test("order-only, short and empty authoritative text remain unpadded", () => {
+  const expected = firstIdentity();
+  const oneOrder = parseNeurisDetail(detail(), expected);
+  assert.equal(oneOrder.content, "order_only");
+  assert.equal(oneOrder.body, "Der Antrag wird abgelehnt.");
+  const short = parseNeurisDetail(detail({ tenor: null, gruende: "<p>&Uuml;ber § 5.</p><script>ignore</script>" }), expected);
+  assert.deepEqual([short.content, short.body], ["short", "Über § 5."]);
+  const empty = parseNeurisDetail(detail({ tenor: null, ecli: null }), { ...expected, ecli: null });
+  assert.deepEqual([empty.content, empty.body, empty.identityVerified], ["missing", "", false]);
+  assert.throws(() => parseNeurisDetail(detail({ gruende: { html: "unknown" } }), expected), /invalid_body_field/);
+});
+
+test("search validates count, continuity, page budget and pagination", () => {
+  const prior = parseNeurisSearchPage(searchPage([searchItem()], 2, "/view?omits=filters"), window, 0, 1);
+  assert.equal(prior.more, true);
+  assert.throws(() => parseNeurisSearchPage(searchPage(), window, 1, 1, prior), /page_count/);
+  assert.throws(() => parseNeurisSearchPage(searchPage([searchItem()], 2), window, 1, 1, prior), /search_order/);
+  assert.throws(() => parseNeurisSearchPage(searchPage([searchItem()], 2), window, 0, 1), /pagination/);
+  assert.throws(() => parseNeurisSearchPage(searchPage([], 201), window, 0, 50), /page_budget/);
+  assert.throws(() => parseNeurisSearchPage(searchPage([], 1), window, 0, 50), /page_count/);
+  assert.equal(parseNeurisSearchPage(searchPage([]), window, 0, 50).total, 0);
+});
+
+test("HTTP reconstructs fixed, filtered URLs and spaces multiple pages and details", async t => {
+  const f = fixture(t);
+  const calls: number[] = [];
+  const list = Array.from({ length: 51 }, (_, i) => searchItem({ documentNumber: "KVRE" + String(467482600 + i) }));
+  const fetcher: typeof fetch = async (input, init) => {
+    const url = new URL(String(input));
+    calls.push(f.transport.clock());
+    assert.equal(url.origin, NEURIS_ORIGIN);
+    assert.equal(init?.method, "GET");
+    assert.equal(init?.redirect, "error");
+    assert.ok(init.signal);
+    if (url.pathname === "/v1/rechtsprechung") {
+      const page = calls.length - 1;
+      assert.deepEqual(Object.fromEntries(url.searchParams), {
+        court: "BVerfG", dateFrom: window.from, dateTo: window.to, sort: "documentNumber", size: "50", pageIndex: String(page),
+      });
+      return Response.json(page === 0 ? searchPage(list.slice(0, 50), 51, "https://untrusted.invalid/wrong")
+        : searchPage(list.slice(50), 51));
+    }
+    assert.equal(url.href, neurisDetailUrl(firstId));
+    return Response.json(detail());
+  };
+  const client = createNeurisBverfgClient(f.ingest, { ...f.transport, fetch: fetcher });
+  const result = await client.search(window, async bytes => String(bytes.length));
+  assert.equal(result.total, 51);
+  assert.equal(result.rows.length, 51);
+  assert.equal(result.pageRefs.length, 2);
+  assert.equal((await client.detail(firstIdentity())).document.identityVerified, true);
+  assert.deepEqual(calls.map(value => value - calls[0]), [0, 10_000, 20_000]);
+});
+
+test("HTTP rejects redirect and streamed overflow", async t => {
+  const f = fixture(t);
+  const response = new Response(new ReadableStream({
+    start(controller) { controller.enqueue(new Uint8Array(NEURIS_MAX_BYTES)); controller.enqueue(Uint8Array.of(123)); controller.close(); },
+  }), { headers: { "Content-Type": "application/json" } });
+  const replies = [Response.redirect("https://another.invalid/"), response, new Response("not JSON")];
+  const client = createNeurisBverfgClient(f.ingest, { ...f.transport, fetch: async () => replies.shift()! });
+  await assert.rejects(client.detail(firstIdentity()), /unexpected_response_url/);
+  await assert.rejects(client.detail(firstIdentity()), /response_too_large/);
+  await assert.rejects(client.detail(firstIdentity()), /expected_json/);
+});
+
+test("provider Retry-After persists across separate discovery and crawl clients", async t => {
+  const f = fixture(t);
+  const requests: number[] = [];
+  const date = new Date(Date.parse(now) + 300_000);
+  const fetcher: typeof fetch = async () => {
+    requests.push(f.transport.clock());
+    return new Response(null, { status: 503, headers: { "Retry-After": date.toUTCString() } });
+  };
+  const client = () => createNeurisBverfgClient(f.ingest, { ...f.transport, fetch: fetcher });
+  const expected = (error: unknown) => error instanceof NeurisRequestError && error.retryAt === date.getTime();
+  await assert.rejects(client().search(window, async () => "never"), expected);
+  await assert.rejects(client().detail(firstIdentity()), expected);
+  assert.equal(requests.length, 1);
+  const state = f.ingest.rows("source_request_governor_states")[0];
+  assert.equal(state.next_request_not_before, date.toISOString());
+});
+
+test("Core match requires ECLI and date and collisions retain review identities", async t => {
+  const f = fixture(t);
+  const row = firstIdentity();
+  const legacy = "https://www.bverfg.de/SharedDocs/Entscheidungen/DE/2026/11/rs20261116_1bvr180322.html?nn=68112";
+  f.core.db.prepare("UPDATE articles SET source_key=?,canonical_url=?,original_url=?,original_published_at=?,source_metadata=?")
+    .run(source, legacy, legacy, firstDate, JSON.stringify({ collection: { sourceUrlVerified: true } }));
+  const identities = await readBverfgCoreIdentities(f.core);
+  assert.equal(compareNeurisCore(row, identities).status, "existing");
+  assert.equal(compareNeurisCore({ ...row, ecli: null }, identities).status, "review");
+  const differentEcli = firstEcli.toLowerCase().replace(":rs", ":rk");
+  assert.equal(compareNeurisCore({ ...row, ecli: differentEcli }, identities).status, "review");
+  const anotherDay = { ...row, decisionDate: "2026-11-17", ecli: row.ecli!.replace("20261116", "20261117") };
+  assert.equal(compareNeurisCore(anotherDay, identities).status, "additional_candidate");
+  const anotherId = { ...row, documentNumber: "KVRE467492601" };
+  assert.deepEqual(compareNeurisInventory(row, [row, anotherId, anotherDay]), [anotherId.documentNumber]);
+  assert.equal(compareNeurisCore(row, [{ ...identities[0], date: "2026-11-17" }]).status, "review");
+  assert.equal(compareNeurisCore(row, [{ ...identities[0], providerUrl: neurisDetailUrl(anotherId.documentNumber) }]).status, "review");
+  f.core.db.prepare("UPDATE articles SET source_metadata='{}'").run();
+  assert.equal(compareNeurisCore(row, await readBverfgCoreIdentities(f.core)).status, "review", "unverified URL cannot supply ECLI");
+});
+
+test("shadow daily seed dispatches legacy and private probe once with recorded R2 evidence", async t => {
+  const f = fixture(t);
+  let apiCalls = 0;
+  const fetcher: typeof fetch = async input => {
+    if (!String(input).startsWith(NEURIS_ORIGIN)) return website(input);
+    apiCalls++;
+    return Response.json(String(input).includes("?") ? searchPage() : detail());
+  };
+  const request = { sources: [source], now, limit: 1, mode: "shadow" } as const;
+  assert.deepEqual((await enqueueDailyStageDiscovery(f.ingest, f.bucket, request)).map(job => job.created), [true, true]);
+  assert.deepEqual((await enqueueDailyStageDiscovery(f.ingest, f.bucket, request)).map(job => job.created), [false, false]);
+  const coreBefore = f.core.rows("articles");
+  assert.equal((await runStage(f, "discovery", registry(f, "shadow", fetcher))).completed, 2);
+  assert.equal(apiCalls, 2);
+  const jobs = f.ingest.rows("ingest_stage_jobs");
+  assert.equal(jobs.filter(job => job.stage === "crawl").length, 1, "legacy lane still fans out");
+  const probe = jobs.find(job => String(job.article_id).startsWith("scheduled-neuris-shadow:"))!;
+  const manifest = f.getJson(String(probe.result_ref));
+  assert.equal(manifest.policy, NEURIS_POLICY);
+  assert.equal(manifest.inventoryComplete, true);
+  assert.equal(manifest.total, 1);
+  assert.equal(manifest.countryCorpusComplete, false);
+  assert.equal(manifest.pageRefs.length, 1);
+  const receipt = f.getJson(manifest.shadowSample);
+  assert.equal(receipt.identityVerified, true);
+  assert.equal(receipt.content, "order_only");
+  assert.equal(receipt.reviewRequired, true);
+  assert.deepEqual(f.values.get(receipt.rawRef), new TextEncoder().encode(JSON.stringify(detail())));
+  const hash = Buffer.from(await crypto.subtle.digest("SHA-256", new Uint8Array(f.values.get(receipt.rawRef)!))).toString("hex");
+  assert.ok(receipt.rawRef.endsWith(hash + ".json"));
+  assert.deepEqual(f.core.rows("articles"), coreBefore);
+});
+
+test("primary snapshot pins all candidate IDs and acquires privately through bounded reservation", async t => {
+  const f = fixture(t);
+  const secondId = "KVRE467492601";
+  const fetcher: typeof fetch = async input => {
+    const url = String(input);
+    if (url.includes("?")) return Response.json(searchPage([searchItem(), searchItem({ documentNumber: secondId })]));
+    if (url.startsWith(NEURIS_ORIGIN)) return Response.json(detail({ dokumentNummer: url.split("/").at(-1) }));
+    return website(input);
+  };
+  await enqueueDailyStageDiscovery(f.ingest, f.bucket, { sources: [source], now, limit: 1, mode: "primary" });
+  const handlers = registry(f, "primary", fetcher);
+  assert.equal((await runStage(f, "discovery", handlers)).completed, 1);
+  const discovery = f.ingest.rows("ingest_stage_jobs")[0];
+  const snapshot = await readDiscoverySnapshot(f.ingest, f.bucket, String(discovery.id));
+  assert.equal(snapshot?.items.length, 3);
+  assert.equal(snapshot?.scope.evidenceRef, discovery.result_ref);
+  assert.equal(f.ingest.rows("ingest_stage_jobs").length, 1, "no direct discovery fanout");
+  // A legacy Core decision appears after discovery and before API acquisition.
+  const legacy = "https://www.bverfg.de/SharedDocs/Entscheidungen/DE/2026/11/rs20261116_1bvr180322.html";
+  f.core.db.prepare("UPDATE articles SET source_key=?,canonical_url=?,original_url=?,original_published_at=?,source_metadata=?")
+    .run(source, legacy, legacy, firstDate, JSON.stringify({ ecli: firstEcli }));
+  const coreBefore = f.core.rows("articles");
+  const reserved = await runDiscoveryCoverageScheduled({ ...online, WORLDCONS_BVERFG_NEURIS_MODE: "primary", WORLDCONS_INGEST: f.ingest, WORLDCONS_RAW: f.bucket }, () => now);
+  assert.equal("reserved" in reserved && reserved.reserved, 3);
+  assert.equal((await runStage(f, "crawl", handlers)).completed, 3);
+  const jobs = f.ingest.rows("ingest_stage_jobs");
+  assert.equal(jobs.filter(job => job.stage === "normalize").length, 1, "only the verified website lane proceeds");
+  assert.equal(jobs.filter(job => ["translate", "public-judgment", "publish", "search"].includes(String(job.stage))).length, 0);
+  const receipts = jobs.filter(job => String(job.result_ref).includes("/receipt/")).map(job => f.getJson(String(job.result_ref)));
+  assert.equal(receipts.length, 2);
+  for (const receipt of receipts) {
+    assert.equal(receipt.core.status, "existing");
+    assert.equal(receipt.inventoryConflicts.length, 1);
+    assert.equal(receipt.reviewRequired, true);
+  }
+  assert.deepEqual(f.core.rows("articles"), coreBefore);
+});
+
+test("primary provider outage retains court website fallback and auditable cooldown", async t => {
+  const f = fixture(t);
+  const fetcher: typeof fetch = async input => String(input).startsWith(NEURIS_ORIGIN)
+    ? new Response(null, { status: 503, headers: { "Retry-After": "600" } }) : website(input);
+  await enqueueDailyStageDiscovery(f.ingest, f.bucket, { sources: [source], now, limit: 1, mode: "primary" });
+  assert.equal((await runStage(f, "discovery", registry(f, "primary", fetcher))).completed, 1);
+  const job = f.ingest.rows("ingest_stage_jobs")[0];
+  const manifest = f.getJson(String(job.result_ref));
+  assert.equal(manifest.inventoryComplete, false);
+  assert.equal(manifest.inventoryError, "neuris.http_503");
+  assert.equal(manifest.retryNotBefore, Date.parse(now) + 600_000);
+  assert.equal(manifest.websiteCount, 1);
+  assert.equal((await readDiscoverySnapshot(f.ingest, f.bucket, String(job.id)))?.items[0].url, websiteUrl);
+});
+
+test("shadow Retry-After schedules a durable retry while the legacy discovery completes", async t => {
+  const f = fixture(t);
+  const fetcher: typeof fetch = async input => String(input).startsWith(NEURIS_ORIGIN)
+    ? new Response(null, { status: 429, headers: { "Retry-After": "1200" } }) : website(input);
+  await enqueueDailyStageDiscovery(f.ingest, f.bucket, { sources: [source], now, limit: 1, mode: "shadow" });
+  const result = await runStage(f, "discovery", registry(f, "shadow", fetcher));
+  assert.equal(result.completed, 1);
+  assert.equal(result.retried, 1);
+  const probe = f.ingest.rows("ingest_stage_jobs").find(job => String(job.article_id).startsWith("scheduled-neuris-shadow:"))!;
+  assert.equal(probe.status, "pending");
+  assert.equal(probe.next_attempt_at, "2026-12-01T21:20:00.000Z");
+  const manifest = f.getJson(String(probe.last_error_summary));
+  assert.equal(manifest.inventoryError, "neuris.http_429");
+  assert.equal(manifest.inventoryComplete, false);
+});
+
+test("invalid mode fails closed and API normalize payloads cannot write to Core", async t => {
+  const f = fixture(t);
+  assert.equal(neurisMode(undefined), "legacy");
+  assert.equal(neurisMode("PRIMARY"), "invalid");
+  assert.equal(neurisMode(""), "invalid");
+  const request = { sources: [source], now, limit: 1 } as const;
+  assert.equal((await enqueueDailyStageDiscovery(f.ingest, f.bucket, { ...request, mode: "bad" })).length, 0);
+  await enqueueDailyStageDiscovery(f.ingest, f.bucket, request);
+  const noNetwork: typeof fetch = async () => { assert.fail("not authorized to fetch"); };
+  assert.equal((await runStage(f, "discovery", registry(f, "bad", noNetwork))).blockedJobs, 1);
+  const candidate = neurisStageCandidate(firstIdentity(), []);
+  const payloadRef = "test-neuris-normalize";
+  await f.bucket.put(payloadRef, new TextEncoder().encode(JSON.stringify({ candidate, text: "sample text" })));
+  await registerIngestStageJob(f.ingest, { stage: "normalize", articleId: "native:unapproved", sourceKey: source,
+    sourceVersion: "review", contentHash: "test", payloadRef, now });
+  const coreBefore = f.core.rows("articles");
+  assert.equal((await runStage(f, "normalize", registry(f, "primary", noNetwork))).blockedJobs, 1);
+  assert.equal(f.ingest.rows("ingest_stage_jobs").at(-1)?.last_error_code, "neuris.source_approval_required");
+  assert.deepEqual(f.core.rows("articles"), coreBefore);
+});
+
+test("real Worker scheduled entry creates the German shadow and legacy discovery jobs in local D1 and R2", async t => {
+  const f = fixture(t);
+  const require = createRequire(import.meta.url);
+  const wranglerRequire = createRequire(require.resolve("wrangler/package.json"));
+  const { Miniflare, convertV4MiniflareOptions } = wranglerRequire("miniflare");
+  const root = path.resolve(import.meta.dirname, "..");
+  const parent = path.join(root, ".wrangler");
+  mkdirSync(parent, { recursive: true });
+  const dir = mkdtempSync(path.join(parent, "worldcons-neuris-local-"));
+  t.after(() => {
+    const target = path.resolve(dir);
+    assert.equal(path.dirname(target), parent);
+    assert.ok(path.basename(target).startsWith("worldcons-neuris-local-"));
+    rmSync(target, { recursive: true, force: true });
+  });
+  const config = path.join(root, `.neuris-scheduler-${crypto.randomUUID()}.json`);
+  t.after(() => rmSync(config, { force: true }));
+  const output = path.join(dir, "bundle");
+  writeFileSync(path.join(dir, "fixture.ts"), `import worker from "../../workers/async-pipeline/src/index";
+    export default { async fetch(request, env) {
+      await worker.scheduled(await request.json(), env);
+      return new Response("ok");
+    } };`);
+  writeFileSync(config, JSON.stringify({ name: "worldcons-neuris-local", main: `./.wrangler/${path.basename(dir)}/fixture.ts`,
+    compatibility_date: "2026-09-20", compatibility_flags: ["nodejs_compat"], tsconfig: "./tsconfig.json" }));
+  execFileSync(process.execPath, [path.join(root, "node_modules/wrangler/bin/wrangler.js"), "deploy", "--dry-run",
+    "--config", config, "--outdir", output], {
+    cwd: root, stdio: "pipe", timeout: 60_000, windowsHide: true, env: { ...process.env, WRANGLER_SEND_METRICS: "false" },
+  });
+  const script = path.join(output, readdirSync(output).find(name => name.endsWith(".js"))!);
+  const runtime = new Miniflare(convertV4MiniflareOptions({
+    modules: true, script: readFileSync(script, "utf8"),
+    compatibilityDate: "2026-09-20", compatibilityFlags: ["nodejs_compat"],
+    bindings: { ...online, M8_SCHEDULER_ENABLED: "false", WORLDCONS_BVERFG_NEURIS_MODE: "shadow" },
+    d1Databases: { WORLDCONS_INGEST: "neuris-scheduled-ingest" },
+    r2Buckets: { WORLDCONS_RAW: "neuris-scheduled-private" }, cf: false, unsafeRegisterWorker: false,
+  }));
+  t.after(() => runtime.dispose());
+  const db: D1RuntimeDatabase = await runtime.getD1Database("WORLDCONS_INGEST");
+  for (const row of f.ingest.db.prepare(
+    "SELECT sql FROM sqlite_master WHERE sql IS NOT NULL AND name LIKE 'ingest_stage_job%' ORDER BY rowid",
+  ).all()) await db.prepare(String(row.sql)).run!();
+  for (let i = 0; i < 2; i++) {
+    const response = await runtime.dispatchFetch("https://local.test/run-daily", {
+      method: "POST", body: JSON.stringify({ cron: "0 21 * * *", scheduledTime: Date.parse(now) }),
+    });
+    assert.equal(response.status, 200, await response.text());
+  }
+  const { results: jobs } = await db.prepare("SELECT article_id,source_key,status,payload_ref FROM ingest_stage_jobs ORDER BY article_id")
+    .all<{ article_id: string; source_key: string; status: string; payload_ref: string }>();
+  assert.ok(jobs);
+  assert.deepEqual(jobs.map(job => [job.article_id, job.source_key, job.status]), [
+    ["scheduled-discovery:de-bverfg:1:default", source, "pending"],
+    ["scheduled-neuris-shadow:de-bverfg:1:default", source, "pending"],
+  ]);
+  const r2 = await runtime.getR2Bucket("WORLDCONS_RAW");
+  const request = await r2.get(jobs[0].payload_ref);
+  assert.deepEqual(await request.json(), { sourceKey: source, limit: 1 });
+});

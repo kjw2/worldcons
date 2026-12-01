@@ -211,7 +211,7 @@ async function waitForSourcePermit(source: NativeCrawlerSource, url: string, fet
   previousRequest.set(origin, Date.now());
 }
 
-async function fetchHtml(source: NativeCrawlerSource, url: string, bindings: NativeCrawlerBindings, fetcher: typeof fetch, robotsCache: Map<string, string>, previousRequest: Map<string, number>, allowBrowser: boolean, browserNavigate?: CrawlerOptions["browserNavigate"]) {
+async function fetchHtml(source: NativeCrawlerSource, url: string, bindings: NativeCrawlerBindings, fetcher: typeof fetch, robotsCache: Map<string, string>, previousRequest: Map<string, number>, allowBrowser: boolean, browserNavigate?: CrawlerOptions["browserNavigate"], minDelayMs = 0) {
   if (!officialHost(source, url)) throw new Error("crawler.non_official_host");
   const origin = new URL(url).origin;
   let robots = robotsCache.get(origin);
@@ -221,7 +221,7 @@ async function fetchHtml(source: NativeCrawlerSource, url: string, bindings: Nat
   }
   const policy = parseRobots(robots, url);
   if (!policy.allowed) throw new Error("crawler.robots_disallowed");
-  const delay = Math.max(SOURCE_INFO[source].delayMs, policy.delayMs);
+  const delay = Math.max(SOURCE_INFO[source].delayMs, policy.delayMs, minDelayMs);
   const elapsed = Date.now() - (previousRequest.get(origin) ?? 0);
   if (elapsed < delay) await new Promise((resolve) => setTimeout(resolve, delay - elapsed));
   previousRequest.set(origin, Date.now());
@@ -1203,7 +1203,7 @@ function effectiveRange(source: NativeCrawlerSource, now: Date, configured?: num
   return Math.max(floor, configured ?? 0);
 }
 
-async function discoverCandidates(source: NativeCrawlerSource, bindings: NativeCrawlerBindings, fetcher: typeof fetch, robotsCache: Map<string, string>, lastRequest: Map<string, number>, allowBrowser: boolean, limit: number, rangeStart: number, now: Date, browserNavigate?: CrawlerOptions["browserNavigate"], bverfgOutcome?: BverfgDiscoverySelection) {
+async function discoverCandidates(source: NativeCrawlerSource, bindings: NativeCrawlerBindings, fetcher: typeof fetch, robotsCache: Map<string, string>, lastRequest: Map<string, number>, allowBrowser: boolean, limit: number, rangeStart: number, now: Date, browserNavigate?: CrawlerOptions["browserNavigate"], bverfgOutcome?: BverfgDiscoverySelection, bverfgOfficialOnly = false) {
   const base = SOURCE_INFO[source].baseUrl;
   if (source === "us-scotus") {
     const termYear = now.getUTCMonth() >= 9 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
@@ -1230,13 +1230,16 @@ async function discoverCandidates(source: NativeCrawlerSource, bindings: NativeC
   }
   if (source === "de-bverfg") {
     let windowCandidates: NativeArticleCandidate[] | null = null;
+    let checkedListing = false;
+    let transientError: unknown;
     // The official court homepage exposes SSR decision anchors even when the
     // generic decisions_node.html page is JS-only. / is robots-permitted;
     // /SiteGlobals/ search is explicitly disallowed and must not be queried.
     // Both fetches share the robots-aware, 30-second crawl-delay state.
     for (const url of [`${base}/`, `${base}/DE/Entscheidungen/entscheidungen_node.html`]) {
       try {
-        const result = await fetchHtml(source, url, bindings, fetcher, robotsCache, lastRequest, allowBrowser, browserNavigate);
+        const result = await fetchHtml(source, url, bindings, fetcher, robotsCache, lastRequest, allowBrowser, browserNavigate, bverfgOfficialOnly ? 30_000 : 0);
+        checkedListing = true;
         const listing = discoverBverfg(result.html, url, BVERFG_INDEX_SCAN_WINDOW)
           .filter((item) => withinRange(item.publishedAt, rangeStart));
         if (listing.length > 0) {
@@ -1245,7 +1248,12 @@ async function discoverCandidates(source: NativeCrawlerSource, bindings: NativeC
         }
       } catch (error) {
         if (!isTransientCrawlerHttpError(error)) throw error;
+        transientError = error;
       }
+    }
+    if (bverfgOfficialOnly) {
+      if (!checkedListing && transientError) throw transientError;
+      return windowCandidates ?? [];
     }
     if (!windowCandidates) {
       // Third-party index is discovery-only; scanning its finite newest window
@@ -1625,27 +1633,29 @@ export function parseNativeStageCandidate(value: unknown): NativeStageCandidate 
 export async function discoverNativeStageCandidates(
   source: NativeCrawlerSource,
   bindings: NativeCrawlerBindings,
-  options: { fetch?: typeof fetch; now?: Date; limit?: number; rangeDays?: number; browserNavigate?: CrawlerOptions["browserNavigate"]; retainAllObserved?: boolean },
+  options: { fetch?: typeof fetch; now?: Date; limit?: number; rangeDays?: number; browserNavigate?: CrawlerOptions["browserNavigate"]; retainAllObserved?: boolean; bverfgOfficialOnly?: boolean },
 ): Promise<NativeStageCandidate[]> {
   const fetcher = options.fetch ?? fetch;
   const now = options.now ?? new Date();
   // Source HTML/search pages and tail probes remain bounded. Dispatch limit must not discard observed candidates.
-  const retain = options.retainAllObserved === true && ["fr-conseil-constitutionnel","es-tribunal-constitucional"].includes(source);
+  const bverfgOfficialOnly = source === "de-bverfg" && options.bverfgOfficialOnly === true;
+  const retain = bverfgOfficialOnly || (options.retainAllObserved === true && ["fr-conseil-constitutionnel","es-tribunal-constitucional"].includes(source));
   const limit = retain ? Number.MAX_SAFE_INTEGER : Math.max(1, Math.min(20, Math.trunc(options.limit ?? 20)));
   const rangeDays = effectiveRange(source, now, options.rangeDays);
-  const rangeStart = now.getTime() - rangeDays * 86_400_000;
+  const rangeStart = now.getTime() - (rangeDays - Number(bverfgOfficialOnly)) * 86_400_000;
   const robotsCache = new Map<string, string>();
   const lastRequest = new Map<string, number>();
-  const discovered = await discoverCandidates(source, bindings, fetcher, robotsCache, lastRequest, true, limit, rangeStart, now, options.browserNavigate);
-  const primary = discovered.filter((item) => withinRange(item.publishedAt, rangeStart)
-    || (item.sourceKey === "es-tribunal-constitucional" && item.metadata.discoveryIndex === "official-search"));
+  const discovered = await discoverCandidates(source, bindings, fetcher, robotsCache, lastRequest, !bverfgOfficialOnly, limit, rangeStart, now, options.browserNavigate, undefined, bverfgOfficialOnly);
+  const primary = discovered.filter((item) => (!bverfgOfficialOnly || (item.publishedAt !== undefined && Date.parse(item.publishedAt) <= now.getTime()))
+    && (withinRange(item.publishedAt, rangeStart)
+      || (item.sourceKey === "es-tribunal-constitucional" && item.metadata.discoveryIndex === "official-search")));
   return primary.slice(0, limit).map((candidate) => ({
     sourceKey: candidate.sourceKey,
     url: candidate.url,
     title: candidate.title,
     ...(candidate.publishedAt ? { publishedAt: candidate.publishedAt } : {}),
     contentType: candidate.contentType,
-    metadata: candidate.metadata,
+    metadata: bverfgOfficialOnly ? { ...candidate.metadata, bverfgOfficialSupplement: true } : candidate.metadata,
   }));
 }
 
@@ -1671,7 +1681,8 @@ export async function crawlNativeStageCandidate(
     metadata: candidate.metadata,
   };
   if (!officialHost(candidate.sourceKey, candidate.url)) throw new Error("crawler.non_official_host");
-  const fetched = await fetchCandidate(internal, bindings, fetcher, robotsCache, lastRequest, true, options.browserNavigate);
+  const fetched = await fetchCandidate(internal, bindings, fetcher, robotsCache, lastRequest,
+    candidate.metadata.bverfgOfficialSupplement !== true, options.browserNavigate);
   const canonical = canonicalUrl(internal.url, internal.url);
   // A German fallback may resolve a different official URL, and Spanish JSON
   // may correct the title/date/provenance. Normalize must persist the verified

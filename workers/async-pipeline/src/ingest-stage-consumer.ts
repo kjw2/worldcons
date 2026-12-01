@@ -56,6 +56,7 @@ export interface IngestStageHandlerOutcome {
   nextArticleId?: string;
   errorCode?: string;
   errorSummary?: string | null;
+  retryNotBefore?: number;
   nextSourceVersion?: string;
   nextContentHash?: string;
   nextPayloadRef?: string | null;
@@ -325,6 +326,9 @@ export async function consumeIngestStageBatch(
         errorCode: outcome.errorCode ?? "ingest_stage.handler_retry",
         errorSummary: outcome.errorSummary ?? null,
         retry: true,
+        ...(outcome.retryNotBefore !== undefined
+          ? { backoffSeconds: Math.max(60, Math.ceil((outcome.retryNotBefore - Date.parse(now)) / 1000)) }
+          : {}),
         now,
       });
       if (failed?.status === "pending") {

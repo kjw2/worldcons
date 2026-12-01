@@ -37,6 +37,8 @@ import { dispatchIngestStagePass, reconcileIngestStageDispatch, type IngestStage
 import { countIngestCoreBridgeDeadLetters, countIngestStageDispatchDeadLetters } from "../../../lib/cloudflare/ingest-stages/outbox";
 import { consumeIngestStageBatch, type IngestStageHandlerRegistry } from "./ingest-stage-consumer";
 import { createIngestStageHandlers, enqueueIngestStageDiscovery, enqueueCanaryDiscovery, auditUsManualApprovalGuardOnce } from "./ingest-stage-handlers";
+import { enqueueDailyStageDiscovery } from "./ingest-stage-discovery-scheduled";
+import { neurisMode } from "./neuris-bverfg";
 import { canarySourceGateAllows, CANARY_SOURCE_KEYS } from "../../../lib/cloudflare/ingest-stages/canary";
 import { canaryDiscoveryId } from "../../../lib/cloudflare/ingest-stages/canary-discovery";
 import type { runD1PrivateUsSummary } from "../../../lib/cloudflare/summary/us-private-summary";
@@ -1072,6 +1074,7 @@ interface WorldconsOpsStageService {
 function ingestStageHandlersFor(env: Env): IngestStageHandlerRegistry {
   const appService = env.WORLDCONS_APP_SERVICE as unknown as WorldconsOpsStageService;
   return createIngestStageHandlers({
+    bverfgNeurisMode: env.WORLDCONS_BVERFG_NEURIS_MODE,
     e2e: stagedE2EOptionsFromEnvironment(env as unknown as E2ESearchConsumerEnvironment & {WORLDCONS_SEARCH:Env["WORLDCONS_SEARCH"]}),
     // Explicit operator-canary sources carry the candidate/artifact reference
     // across stages so one German/US case can complete a seven-stage lineage.
@@ -1182,22 +1185,15 @@ async function runIngestStageDiscoveryBootstrap(controller: ScheduledController,
   const [schedule] = messagesForM8Cron(M8_CRAWLER_CRON, controller.scheduledTime);
   const now = schedule.scheduledFor;
   try {
-    const enqueued: Array<{ sourceKey: string; created: boolean }> = [];
     const rawBucket = env.WORLDCONS_RAW as unknown as Parameters<typeof enqueueIngestStageDiscovery>[1];
     const allowedSources = resolveIngestBootstrapSources(
       env.WORLDCONS_INGEST_STAGE_SOURCE_ALLOWLIST,
       NATIVE_CRAWLER_SOURCES,
     );
     const bootstrapLimit = boundedStageInteger(env.WORLDCONS_INGEST_STAGE_BOOTSTRAP_LIMIT, 1, 1, 20);
-    for (const sourceKey of allowedSources) {
-      const { created } = await enqueueIngestStageDiscovery(env.WORLDCONS_INGEST, rawBucket, {
-        sourceKey: sourceKey as NativeCrawlerSource,
-        limit: bootstrapLimit,
-        now,
-        trigger: "cron",
-      });
-      enqueued.push({ sourceKey, created });
-    }
+    const enqueued = await enqueueDailyStageDiscovery(env.WORLDCONS_INGEST, rawBucket, {
+      sources: allowedSources as NativeCrawlerSource[], now, limit: bootstrapLimit, mode: env.WORLDCONS_BVERFG_NEURIS_MODE,
+    });
     console.log(JSON.stringify({ event: "ingest_stage_discovery_bootstrap", cron: controller.cron, sourceAllowlistCount: allowedSources.length, bootstrapLimit, enqueued }));
   } catch (error) {
     console.error(JSON.stringify({ event: "ingest_stage_discovery_bootstrap_failed", cron: controller.cron, error: error instanceof Error ? error.message.slice(0, 300) : String(error) }));
@@ -1233,6 +1229,7 @@ export default {
           stages: stageGate.policy.valid ? stageGate.policy.stages : [],
           bootstrapSources: resolveIngestBootstrapSources(env.WORLDCONS_INGEST_STAGE_SOURCE_ALLOWLIST, NATIVE_CRAWLER_SOURCES),
           bootstrapLimit: boundedStageInteger(env.WORLDCONS_INGEST_STAGE_BOOTSTRAP_LIMIT, 1, 1, 20),
+          bverfgNeurisMode: neurisMode(env.WORLDCONS_BVERFG_NEURIS_MODE),
           dispatchLimit: boundedStageInteger(env.WORLDCONS_INGEST_STAGE_DISPATCH_LIMIT, 25, 1, 100),
         },
       });

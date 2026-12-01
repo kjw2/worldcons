@@ -4,6 +4,11 @@ import { approvalIdentity, HUMAN_APPROVAL_POLICY, sha256Canonical, type E2EAppro
 import { approvalSourceMetadata } from "../../../lib/cloudflare/core-write/authority";
 import { evaluateSameCaseManualApprovalReceipt, US_SOURCE_KEY } from "../../../lib/cloudflare/ingest-stages/us-cutover-readiness";
 import { publishStagedApproved, finishStagedSearch, type StagedE2EOptions } from "./staged-e2e";
+import { createNeurisBverfgClient, NEURIS_POLICY, NEURIS_RANGE_DAYS, neurisDailyWindow, neurisMode, validNeurisDate, type NeurisTransportOptions } from "./neuris-bverfg";
+import {
+  acquireNeurisEvidence, archiveNeuris, BVERFG_SOURCE, compareNeurisCore, compareNeurisInventory, isNeurisCandidate,
+  neurisFailure, neurisStageCandidate, readBverfgCoreIdentities, SHADOW_DISCOVERY_PREFIX, stageNeurisIdentity,
+} from "./neuris-bverfg-stage";
 /**
  * Targeted staged-ingestion business handlers (M3).
  *
@@ -129,6 +134,8 @@ export interface IngestStageHandlerDependencies {
   search?: IngestStageSearchAdapter;
   now?: () => string;
   e2e?: StagedE2EOptions;
+  bverfgNeurisMode?: string;
+  neurisTransport?: NeurisTransportOptions;
   /**
    * Explicit operator-canary sources (`de-bverfg`, `us-scotus`). These are NOT
    * staged sources and are never auto-approved/published; they only carry the
@@ -604,6 +611,11 @@ async function evaluatePublicJudgment(coreDb: D1RuntimeDatabase, articleId: stri
  * present; everything else stays missing so the consumer fails closed.
  */
 export function createIngestStageHandlers(deps: IngestStageHandlerDependencies): IngestStageHandlerRegistry {
+  const germanMode = neurisMode(deps.bverfgNeurisMode);
+  const neurisClient = (context: IngestStageHandlerContext) =>
+    createNeurisBverfgClient(context.ingestDb, { fetch: deps.fetch, ...deps.neurisTransport });
+  const invalidGermanMode = { status: "blocked", errorCode: "neuris.invalid_mode" } as const;
+  const privateEvidenceOnly = { status: "blocked", errorCode: "neuris.source_approval_required" } as const;
   // Sources that carry a single-case approval artifact forward across stages.
   // FR/ES staged E2E plus the explicit operator-canary sources. This only
   // preserves the crawl candidate/artifact references; it never grants approval
@@ -671,8 +683,95 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
     };
   };
 
+  const germanDiscovery: IngestStageHandler = async context => {
+    const shadow = context.job.article_id.startsWith(SHADOW_DISCOVERY_PREFIX);
+    const day = context.job.source_version.split(":").at(-1) ?? "";
+    if (!validNeurisDate(day)) return { status: "blocked", errorCode: "neuris.invalid_discovery_date" };
+    const window = neurisDailyWindow(day);
+    const client = neurisClient(context);
+    const owner = { jobId: context.job.id, fencingToken: context.message.fencingToken, now: context.now,
+      clock: deps.now ?? (() => new Date().toISOString()) };
+    const capture = async (candidates: NativeStageCandidate[], evidenceRef?: string) => {
+      const snapshot = await captureDiscoverySnapshot(context.ingestDb, context.coreDb, deps.rawBucket, owner,
+        { sourceKey: BVERFG_SOURCE, candidates, rangeDays: NEURIS_RANGE_DAYS, recheckLimit: 1,
+          window: "NeuRIS 60-day decision dates and bounded official court listing", evidenceRef });
+      return { status: "succeeded" as const, resultRef: snapshot.scope.evidenceRef, registerNext: false };
+    };
+    if (!shadow && await readDiscoverySnapshot(context.ingestDb, deps.rawBucket, context.job.id)) return capture([]);
+
+    const pageRefs: string[] = [];
+    let inventory: Awaited<ReturnType<typeof client.search>> | undefined;
+    let apiFailure: IngestStageHandlerOutcome | undefined;
+    try {
+      inventory = await client.search(window, async bytes => {
+        const ref = await archiveNeuris(deps.rawBucket, "page", bytes);
+        pageRefs.push(ref);
+        return ref;
+      });
+    } catch (error) {
+      apiFailure = neurisFailure(error);
+    }
+    const observed = inventory?.rows ?? [];
+    const rows = observed.map(identity => ({ identity, inventoryConflicts: compareNeurisInventory(identity, observed),
+      core: null as ReturnType<typeof compareNeurisCore> | null }));
+    let identityFailure: IngestStageHandlerOutcome | undefined;
+    if (rows.length) {
+      try {
+        const core = await readBverfgCoreIdentities(context.coreDb);
+        for (const row of rows) row.core = compareNeurisCore(row.identity, core);
+      } catch (error) {
+        identityFailure = neurisFailure(error);
+      }
+    }
+    let shadowDetailRef: string | undefined;
+    let shadowDetailFailure: IngestStageHandlerOutcome | undefined;
+    let website: NativeStageCandidate[] = [];
+    let websiteFailure: string | undefined;
+    if (shadow) {
+      const eligible = rows.filter(row => row.core && row.identity.ecli !== null);
+      const sample = eligible[Math.floor(Date.parse(day) / 86_400_000) % eligible.length];
+      if (sample) {
+        try {
+          shadowDetailRef = await acquireNeurisEvidence(client, deps.rawBucket, context.coreDb, sample.identity, sample.inventoryConflicts);
+        } catch (error) {
+          shadowDetailFailure = neurisFailure(error);
+        }
+      }
+    } else {
+      try {
+        website = await discoverNativeStageCandidates(BVERFG_SOURCE, deps.crawlerBindings, {
+          fetch: deps.fetch, now: new Date(day + "T00:00:00Z"), rangeDays: NEURIS_RANGE_DAYS, bverfgOfficialOnly: true,
+        });
+      } catch (error) {
+        websiteFailure = (error instanceof Error ? error.message : String(error)).slice(0, 160);
+      }
+    }
+    const evidenceRef = await archiveNeuris(deps.rawBucket, "manifest", {
+      policy: NEURIS_POLICY, jobId: context.job.id, mode: germanMode, window, countryCorpusComplete: false,
+      inventoryComplete: Boolean(inventory), total: inventory?.total ?? null, pageRefs, rows,
+      inventoryError: apiFailure?.errorCode, identityError: identityFailure?.errorCode,
+      retryNotBefore: (apiFailure ?? shadowDetailFailure)?.retryNotBefore,
+      shadowSample: shadow ? (shadowDetailRef ?? shadowDetailFailure?.errorCode ?? "no_ecli_eligible_document") : undefined,
+      websiteCount: shadow ? undefined : website.length, websiteError: websiteFailure,
+    });
+    if (shadow) {
+      const failure = apiFailure ?? identityFailure ?? shadowDetailFailure;
+      return failure ? { ...failure, errorSummary: evidenceRef }
+        : { status: "succeeded", resultRef: evidenceRef, registerNext: false };
+    }
+    if ((apiFailure || identityFailure) && websiteFailure) {
+      const failure = (apiFailure ?? identityFailure)!;
+      return { ...failure, status: "retry", errorSummary: evidenceRef };
+    }
+    // An identity-read outage still retains the complete inventory in R2.
+    // Every API detail rechecks the identity before completing private acquisition.
+    const apiCandidates = rows.map(row => neurisStageCandidate(row.identity, row.inventoryConflicts));
+    return capture([...apiCandidates, ...website], evidenceRef);
+  };
+
   const discovery: IngestStageHandler = async (context) => {
     const payload = context.job.payload_ref ? await readJsonArtifact(deps.rawBucket, context.job.payload_ref) : null;
+    if (context.job.source_key === BVERFG_SOURCE && germanMode === "invalid") return invalidGermanMode;
     // ---- discover-one canary branch -------------------------------------
     // A discover-one discovery-request carries the explicit `canaryDiscovery`
     // marker. It runs a GENUINE official-homepage discovery for Germany only,
@@ -691,6 +790,15 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
     if (!request) {
       return { status: "blocked", errorCode: "ingest_stage.discovery_request_invalid", errorSummary: "Discovery job payload_ref must reference a {sourceKey,limit?,rangeDays?} JSON artifact." };
     }
+    if (request.sourceKey === BVERFG_SOURCE && context.job.source_key !== BVERFG_SOURCE) {
+      return { status: "blocked", errorCode: "neuris.discovery_source_mismatch" };
+    }
+    const shadow = context.job.article_id.startsWith(SHADOW_DISCOVERY_PREFIX);
+    if (request.sourceKey === BVERFG_SOURCE && context.job.source_key === BVERFG_SOURCE
+        && ((shadow && germanMode === "shadow") || (!shadow && germanMode === "primary"))) {
+      return germanDiscovery(context);
+    }
+    if (shadow) return { status: "blocked", errorCode: "neuris.shadow_disabled" };
     const protectedSource=deps.e2e?.sources.includes(request.sourceKey)===true;
     const clock=deps.now??(()=>new Date().toISOString());
     const owner={jobId:context.job.id,fencingToken:context.message.fencingToken,now:context.now,clock};
@@ -755,6 +863,22 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
     const candidate = parseNativeStageCandidate(payload);
     if (!candidate) {
       return { status: "blocked", errorCode: "ingest_stage.candidate_invalid", errorSummary: "Crawl payload_ref does not hold a valid candidate." };
+    }
+    if (candidate.sourceKey === BVERFG_SOURCE && germanMode === "invalid") return invalidGermanMode;
+    if (isNeurisCandidate(candidate)) {
+      if (germanMode !== "primary") return privateEvidenceOnly;
+      const identity = stageNeurisIdentity(candidate);
+      const conflicts = candidate.metadata.neurisInventoryConflicts;
+      if (context.job.source_key !== BVERFG_SOURCE || !identity || !Array.isArray(conflicts)
+          || conflicts.some(value => typeof value !== "string")) {
+        return { status: "blocked", errorCode: "neuris.invalid_candidate" };
+      }
+      try {
+        const ref = await acquireNeurisEvidence(neurisClient(context), deps.rawBucket, context.coreDb, identity, conflicts);
+        return { status: "succeeded", resultRef: ref, registerNext: false };
+      } catch (error) {
+        return neurisFailure(error);
+      }
     }
     let result;
     try {
@@ -825,6 +949,8 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
     if (!payload || !candidate || typeof payload.text !== "string") {
       return { status: "blocked", errorCode: "ingest_stage.crawl_artifact_invalid", errorSummary: "Crawl artifact is missing or malformed." };
     }
+    if (isNeurisCandidate(candidate)) return privateEvidenceOnly;
+    if (candidate.sourceKey === BVERFG_SOURCE && germanMode === "invalid") return invalidGermanMode;
     try {
       const persisted = await persistNativeStageRecord(candidate, payload.text, deps.crawlerBindings, {
         runId: `ingest-stage:${context.job.id}`,
@@ -1120,14 +1246,16 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
 export async function enqueueIngestStageDiscovery(
   ingestDb: D1RuntimeDatabase,
   rawBucket: IngestStageRawBucket,
-  input: { sourceKey: NativeCrawlerSource; limit?: number; rangeDays?: number; now: string; trigger?: "cron" },
+  input: { sourceKey: NativeCrawlerSource; limit?: number; rangeDays?: number; now: string; trigger?: "cron"; neurisShadow?: boolean },
 ): Promise<{ jobId: string; created: boolean }> {
   const request: IngestStageDiscoveryRequest = {
     sourceKey: input.sourceKey,
     ...(input.limit !== undefined ? { limit: input.limit } : {}),
     ...(input.rangeDays !== undefined ? { rangeDays: input.rangeDays } : {}),
   };
-  const requestId = `${input.trigger === "cron" ? "scheduled-discovery" : "native-discovery"}:${input.sourceKey}:${input.limit ?? "default"}:${input.rangeDays ?? "default"}`;
+  const prefix = input.neurisShadow && input.sourceKey === BVERFG_SOURCE && input.trigger === "cron"
+    ? "scheduled-neuris-shadow" : input.trigger === "cron" ? "scheduled-discovery" : "native-discovery";
+  const requestId = `${prefix}:${input.sourceKey}:${input.limit ?? "default"}:${input.rangeDays ?? "default"}`;
   const contentHash = await sha256Hex(JSON.stringify({ sourceKey: input.sourceKey, limit: input.limit ?? null, rangeDays: input.rangeDays ?? null }));
   const payloadRef = `stages/ingest-discovery-request/${input.sourceKey}/${contentHash}.json`;
   await rawBucket.put(payloadRef, new TextEncoder().encode(JSON.stringify(request)), { httpMetadata: { contentType: "application/json" } });
