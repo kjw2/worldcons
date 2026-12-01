@@ -96,7 +96,7 @@ async function runStage(f: ReturnType<typeof fixture>, stage: IngestStage, handl
   const result = await consumeIngestStageBatch({
     queue: INGEST_STAGE_QUEUES[stage],
     messages: messages.map(body => ({ body, ack: () => acked.push(body.jobId), retry: () => assert.fail("unexpected transport retry") })),
-  }, { gate: ingestStageGateFromEnvironment(online), ingestDb: f.ingest, coreDb: f.core, handlers, now, env: {} });
+  }, { gate: ingestStageGateFromEnvironment(online), ingestDb: f.ingest, coreDb: f.core, handlers, now, env: {}, invalidRetryDelaySeconds: 300 });
   assert.equal(acked.length, messages.length);
   return result;
 }

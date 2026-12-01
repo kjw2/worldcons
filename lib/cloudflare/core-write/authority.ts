@@ -967,22 +967,27 @@ export async function transitionArticlePublicationInD1(
     const automaticGuardToken = automaticCandidates ? crypto.randomUUID() : null;
     if (automaticGuardToken) {
       // Legacy writes can change review or content while a publish is building
-      // its immutable version. Assert the observed snapshot within the D1 batch.
+      // its immutable version. Assert both eligibility and the observed
+      // snapshot in the SAME D1 guard statement. Separate EXISTS predicates
+      // avoid exceeding D1's maximum expression-tree depth (100) when the
+      // automatic eligibility chain and all snapshot comparisons are combined.
       const captureColumns = ["updated_at", "lifecycle_revision", "case_key", "slug", "source_key",
         "jurisdiction", "institution_name", "content_type", "original_url", "canonical_url", "original_language",
         "original_title", "korean_title", "original_published_at", "discovered_at", "fetched_at", "summarized_at",
         "cleaned_text", "summary_json", "source_metadata", "error_metadata", "error_class", "raw_text_storage_ref",
         "raw_text_blob_hash", "raw_text_blob_size", "raw_text_externalized_at", "raw_text_blob_contract_version"];
       statements.push(binding.prepare(`INSERT INTO e2e_commit_guards_v1 (token,assertion)
-        VALUES (?,CASE WHEN EXISTS (SELECT 1 ${automaticCandidates} AND a.id=?
-          AND ${captureColumns.map((column) => `a.${column} IS ?`).join(" AND ")}
-          AND p.id IS ? AND p.state IS ? AND p.version_id IS ? AND p.revision IS ?
-          AND (SELECT current_version_id FROM article_version_heads_p3 WHERE article_id=a.id) IS ?
+        VALUES (?,CASE WHEN EXISTS (SELECT 1 ${automaticCandidates} AND a.id=?)
+          AND EXISTS (SELECT 1 FROM articles a LEFT JOIN article_publications_p3 p ON p.article_id=a.id
+          WHERE a.id=?
+          AND (${captureColumns.map((column) => `a.${column} IS ?`).join(" AND ")})
+          AND (p.id IS ? AND p.state IS ? AND p.version_id IS ? AND p.revision IS ?)
+          AND ((SELECT current_version_id FROM article_version_heads_p3 WHERE article_id=a.id) IS ?
           AND (SELECT current_revision FROM article_version_heads_p3 WHERE article_id=a.id) IS ?
           AND (SELECT current_version_id FROM article_revision_heads_v4 WHERE article_id=a.id) IS ?
-          AND (SELECT current_revision FROM article_revision_heads_v4 WHERE article_id=a.id) IS ?)
+          AND (SELECT current_revision FROM article_revision_heads_v4 WHERE article_id=a.id) IS ?))
         THEN 1 ELSE 0 END)`).bind(
-        automaticGuardToken, input.articleId, ...captureColumns.map((column) => article[column] ?? null),
+        automaticGuardToken, input.articleId, input.articleId, ...captureColumns.map((column) => article[column] ?? null),
         publication?.id ?? null, publication?.state ?? null, publication?.version_id ?? null, publication?.revision ?? null,
         p3Head?.current_version_id ?? null, p3Head?.current_revision ?? null,
         v4Head?.current_version_id ?? null, v4Head?.current_revision ?? null,

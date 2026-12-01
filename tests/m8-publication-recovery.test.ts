@@ -102,3 +102,20 @@ test("Watchdog probe fails closed on D1 query errors", async () => {
     },
   }), /m8\.pending_publication_probe_failed/u);
 });
+
+test("automatic publication keeps the eligibility and complete snapshot checks in separate atomic EXISTS predicates", async (t) => {
+  const core = fixture();
+  t.after(() => core.close());
+  await runWithRuntimeD1Bindings({ worldcons_core: core }, async () => {
+    assert.equal((await runD1PublicationDrain()).publishedCount, 1);
+    const guards = core.queries.filter(sql => sql.includes("INSERT INTO e2e_commit_guards_v1") && sql.includes("a.lifecycle_collection_state"));
+    assert.equal(guards.length, 1);
+    const guard = guards[0];
+    assert.match(guard, /EXISTS \(SELECT 1 FROM articles a LEFT JOIN article_publications_p3 p ON p.article_id=a.id[\s\S]*?AND a.id=\?\)\s+AND EXISTS \(SELECT 1 FROM articles a LEFT JOIN article_publications_p3 p ON p.article_id=a.id\s+WHERE a.id=\?/);
+    for (const column of ["updated_at","lifecycle_revision","cleaned_text","summary_json","source_metadata","error_metadata","raw_text_blob_hash","raw_text_blob_contract_version"]) {
+      assert.ok(guard.includes("a."+column+" IS ?"), column);
+    }
+    assert.match(guard, /article_version_heads_p3 WHERE article_id=a.id/);
+    assert.match(guard, /article_revision_heads_v4 WHERE article_id=a.id/);
+  });
+});

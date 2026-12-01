@@ -49,7 +49,7 @@ export const AUTOMATIC_PUBLICATION_PENDING = "(p.state IS NULL OR p.state IN ('d
 export async function automaticPublicationCandidates(db: D1RuntimeDatabase) {
   const ownership = await automaticPublicationOwnership(db);
   return `FROM articles a LEFT JOIN article_publications_p3 p ON p.article_id=a.id
-    WHERE ${AUTOMATIC_PUBLICATION_ELIGIBILITY} AND ${ownership} AND ${AUTOMATIC_PUBLICATION_PENDING}`;
+    WHERE (${AUTOMATIC_PUBLICATION_ELIGIBILITY}) AND (${ownership}) AND ${AUTOMATIC_PUBLICATION_PENDING}`;
 }
 
 export async function hasPendingP3Publication(db: D1RuntimeDatabase): Promise<boolean> {
