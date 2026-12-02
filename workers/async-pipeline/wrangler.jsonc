@@ -62,7 +62,7 @@
     "WORLDCONS_E2E_SEARCH_CONSUMER_ENABLED": "true",
     "WORLDCONS_E2E_VERIFIER_ENABLED": "true",
     "WORLDCONS_E2E_VERIFIER_API_BASE_URL": "https://worldcons.cclib.workers.dev/api/cclrag2",
-    "WORLDCONS_E2E_DEPLOYMENT_REF": "git:3b46235608e82cb7763eb8ea6d4d5a72d2b09232;worldcons:8bef807a-9c10-4d9c-8dac-4178e55b68ad",
+    "WORLDCONS_E2E_DEPLOYMENT_REF": "git:e7c5881177b4621fe1f801fea2aee31ab83709aa;worldcons:9acdcf08-69cc-4832-a66c-ce64875bb42c",
     "M8_ENABLED_KINDS": "admin-job-drain,watchdog,crawler-daily,search-projection-sync,admin-health,embedding-backfill,translation-drain,publication-drain,analytics-retention",
     "M8_CRAWLER_SOURCE_EXCLUDE": "fr-conseil-constitutionnel,es-tribunal-constitucional,de-bverfg",
     "TRANSLATION_DRAIN_LIMIT": "10",
