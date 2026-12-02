@@ -310,6 +310,10 @@ test("archived and new receipts enter the same bounded private normalize lane wi
   const scenarios = [
     { name: "archived", document: detail({ gruende: reasons }), state: "held_for_approval", archived: true },
     { name: "current", document: detail({ gruende: reasons }), state: "held_for_approval" },
+    { name: "interim order", document: detail({ gruende: reasons, dokumenttyp: "Einstweilige Anordnung" }), state: "held_for_approval" },
+    { name: "non-admission", document: detail({ gruende: reasons, dokumenttyp: "Nichtannahmebeschluss" }), state: "held_for_approval" },
+    { name: "cost order", document: detail({ gruende: reasons, dokumenttyp: "Gegenstandswertfestsetzung im verfassungsgerichtlichen Verfahren" }), state: "held_for_approval" },
+    { name: "unknown document type", document: detail({ gruende: reasons, dokumenttyp: "Unbekannter Dokumenttyp" }), state: "needs_review", reason: "document_type" },
     { name: "exact owner", document: detail({ gruende: reasons }), state: "existing_owner", ownerEcli: firstEcli },
     { name: "ambiguous owner", document: detail({ gruende: reasons }), state: "needs_review", ownerEcli: firstEcli.replace("180322", "111122"), reason: "core_identity_conflict" },
     { name: "ancillary-only padding", document: detail({ orientierungssatz: reasons, sonstigerLangtext: reasons }), state: "needs_review", reason: "order_only" },
@@ -326,7 +330,7 @@ test("archived and new receipts enter the same bounded private normalize lane wi
         assert.ok(url.endsWith("/robots.txt"));
         return new Response("User-agent: *\nDisallow: /");
       }
-      if (url.includes("?")) return Response.json(searchPage());
+      if (url.includes("?")) return Response.json(searchPage([searchItem({ documentType: scenario.document.dokumenttyp })]));
       return Response.json({ ...scenario.document, sonstigerOrientierungssatz: "excluded ancillary field" });
     };
     const handlers = registry(f, "primary", fetcher);

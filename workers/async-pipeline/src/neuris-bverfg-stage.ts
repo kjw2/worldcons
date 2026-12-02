@@ -119,7 +119,9 @@ export async function normalizeArchivedNeuris(context: IngestStageHandlerContext
     ...(!normalized.identityVerified ? ["missing_ecli"] : []),
     ...(identity.dockets.some(docket => !/^[12] Bv[A-Za-z]+ [1-9]\d{0,6}\/(?:\d{2}|\d{4})(?:\s*-\s*Vz [1-9]\d{0,6}\/\d{2})?$/iu.test(docket))
       ? ["unrecognized_docket"] : []),
-    ...(!["Urteil", "Beschluss"].includes(identity.documentType) ? ["document_type"] : []),
+    ...(!["Urteil", "Beschluss", "Einstweilige Anordnung", "Ablehnung einstweilige Anordnung",
+      "Kammerbeschluss", "Gegenstandswertfestsetzung im verfassungsgerichtlichen Verfahren",
+      "Beschwerdekammerbeschluss", "Nichtannahmebeschluss"].includes(identity.documentType) ? ["document_type"] : []),
     ...(normalized.content !== "body" ? [normalized.content] : []),
     ...(conflicts.length > 0 ? ["inventory_conflict"] : []),
     ...(core.status === "review" ? ["core_identity_conflict"] : []),
