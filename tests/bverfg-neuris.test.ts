@@ -19,6 +19,7 @@ import { enqueueDailyStageDiscovery } from "../workers/async-pipeline/src/ingest
 import { createIngestStageHandlers, type IngestStageRawBucket } from "../workers/async-pipeline/src/ingest-stage-handlers";
 import { persistNativeStageRecord, type NativeCrawlerBindings } from "../workers/async-pipeline/src/native-crawler";
 import { NEURIS_CORE_POLICY, runNeurisCorePromotion } from "../workers/async-pipeline/src/neuris-core-promotion";
+import { parseNeurisMetadataCommand, runNeurisMetadataOperator } from "../workers/async-pipeline/src/neuris-metadata-operator";
 import { handleStageCanary } from "../workers/async-pipeline/src/stage-canary-route";
 import {
   createNeurisBverfgClient, NEURIS_MAX_BYTES, NEURIS_ORIGIN, NEURIS_POLICY, NeurisRequestError,
@@ -493,6 +494,49 @@ test("operator canary verifies archived evidence, requires exact private approva
   assert.equal(f.core.rows("article_publications_p3").length, 0);
   assert.equal(f.core.rows("case_catalog_publications_v1").length, 0);
   assert.throws(() => f.core.db.prepare("UPDATE articles SET status='cleaned' WHERE id=?").run(articleId), /private_hold/);
+});
+
+test("IAM technical metadata admission is explicitly allowlisted, exact-evidence bound, private and idempotent", async t => {
+  const f = await promotionFixture(t);
+  const before = f.core.rows("articles");
+  const preview = parseNeurisMetadataCommand({ mode: "inspect-neuris-metadata-one", normalizeJobId: f.jobId })!;
+  const command = parseNeurisMetadataCommand({ mode: "admit-neuris-metadata-one", normalizeJobId: f.jobId, evidenceHash: f.inspected.evidenceHash })!;
+  const config = { mode: "primary", allowlist: f.jobId };
+  const run = (input: typeof command | typeof preview, policy = config) =>
+    runNeurisMetadataOperator(f.promotionBindings, input, policy, "fixture-iam-workflow", now);
+  assert.throws(() => parseNeurisMetadataCommand({ ...command, approval: true }), /invalid_metadata_operator_command/);
+  assert.throws(() => parseNeurisMetadataCommand({ ...command, evidenceHash: "bad" }), /invalid_metadata_operator_command/);
+  await assert.rejects(run(command, { mode: "legacy", allowlist: f.jobId }), /metadata_operator_not_enabled/);
+  await assert.rejects(run(command, { mode: "primary", allowlist: "" }), /metadata_operator_not_enabled/);
+  await assert.rejects(run(parseNeurisMetadataCommand({ mode: "admit-neuris-metadata-one", normalizeJobId: f.jobId, evidenceHash: "0".repeat(64) })!), /technical_admission_evidence_mismatch/);
+  assert.equal((await run(preview)).state, "held_for_approval");
+  assert.deepEqual(f.core.rows("articles"), before);
+  const admitted = await run(command);
+  assert.equal(admitted.state, "promoted_private");
+  assert.equal((await run(command)).state, "promoted_private");
+  const [receipt] = f.core.rows("bverfg_neuris_promotions_v1");
+  const article = f.core.rows("articles").find(row => row.id === receipt.article_id)!;
+  const audit = JSON.parse(String(receipt.approval));
+  assert.equal(audit.decision, "admit_metadata");
+  assert.equal(audit.humanApproval, false);
+  assert.equal(audit.piiReviewed, false);
+  assert.equal(audit.dataSafetyReviewed, false);
+  assert.equal(audit.aiAuthorized, false);
+  assert.equal(audit.publicationAuthorized, false);
+  assert.equal(article.cleaned_text, null);
+  assert.equal(article.summary_json, null);
+  assert.equal(article.collection_publishable, 0);
+  assert.equal(article.review_state, "closed_private");
+  assert.equal(article.translation_status, "not_required");
+  const noAi = async () => assert.fail("metadata admission cannot invoke AI");
+  await runWithRuntimeD1Bindings({ worldcons_core: f.core, worldcons_ingest: f.ingest }, async () => {
+    assert.equal((await runD1SummaryDrain({ sourceKey: source, apiKeys: ["fixture"], summarize: noAi })).attemptedCount, 0);
+    assert.equal((await runD1SummarizeArticle({ articleId: String(article.id), apiKeys: ["fixture"], summarize: noAi })).result.status, "skipped");
+    assert.equal((await runD1PublishArticle({ articleId: String(article.id) })).published, false);
+  });
+  assert.equal(f.core.rows("article_publications_p3").length, 0);
+  assert.equal(f.core.rows("case_catalog_publications_v1").length, 0);
+  assert.deepEqual(f.ingest.rows("ingest_stage_jobs").map(job => job.stage).sort(), ["crawl", "discovery", "normalize"]);
 });
 
 test("promotion rejects changed normalized, receipt, raw, manifest, and search-page bytes", async t => {

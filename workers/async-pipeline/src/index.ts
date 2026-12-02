@@ -40,6 +40,8 @@ import { createIngestStageHandlers, enqueueIngestStageDiscovery, enqueueCanaryDi
 import { enqueueDailyStageDiscovery } from "./ingest-stage-discovery-scheduled";
 import { neurisMode } from "./neuris-bverfg";
 import { registerArchivedNeurisNormalization } from "./neuris-bverfg-stage";
+import { parseNeurisMetadataCommand, runNeurisMetadataOperator } from "./neuris-metadata-operator";
+import type { NeurisBindings } from "./neuris-core-promotion";
 import { canarySourceGateAllows, CANARY_SOURCE_KEYS } from "../../../lib/cloudflare/ingest-stages/canary";
 import { canaryDiscoveryId } from "../../../lib/cloudflare/ingest-stages/canary-discovery";
 import type { runD1PrivateUsSummary } from "../../../lib/cloudflare/summary/us-private-summary";
@@ -537,6 +539,17 @@ export class WorldconsBackfillPublishWorkflow extends WorkflowEntrypoint<Env, Ba
  */
 export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, OperatorCanaryEvent | string> {
   async run(event: WorkflowEvent<OperatorCanaryEvent | string>, step: WorkflowStep) {
+    const metadataCommand = parseNeurisMetadataCommand(event.payload);
+    if (metadataCommand) {
+      return step.do(`neuris-metadata-${metadataCommand.mode}-${metadataCommand.normalizeJobId}`, { timeout: "3 minutes" }, () =>
+        runNeurisMetadataOperator({
+          coreDb: this.env.WORLDCONS_CORE, ingestDb: this.env.WORLDCONS_INGEST,
+          bucket: this.env.WORLDCONS_RAW as unknown as NeurisBindings["bucket"],
+        }, metadataCommand, {
+          mode: this.env.WORLDCONS_BVERFG_NEURIS_MODE,
+          allowlist: this.env.WORLDCONS_NEURIS_METADATA_ADMISSION_JOBS,
+        }, event.instanceId, new Date().toISOString()));
+    }
     const parsed = parseOperatorCanaryEvent(event.payload);
     if (!parsed.ok) throw new NonRetryableError(parsed.error);
     const payload = parsed.value;

@@ -12,6 +12,8 @@ import {
 } from "./neuris-bverfg-stage";
 
 export const NEURIS_CORE_POLICY = "bverfg-neuris-core-private-v1";
+export const NEURIS_METADATA_ADMISSION_POLICY = "bverfg-neuris-technical-metadata-v1";
+type TechnicalAdmission = { evidenceHash: string; workflowInstanceId: string };
 type Lineage = Awaited<ReturnType<typeof verifyArchivedNeuris>>["lineage"];
 export type NeurisBindings = { coreDb: D1RuntimeDatabase; ingestDb: D1RuntimeDatabase; bucket: IngestStageRawBucket };
 
@@ -101,7 +103,7 @@ function approvalFor(value: unknown, evidenceHash: string, completedAt: string |
 }
 
 export async function runNeurisCorePromotion(
-  bindings: NeurisBindings, jobId: string, now: string, options: { approval?: unknown; privateEnabled?: boolean } = {},
+  bindings: NeurisBindings, jobId: string, now: string, options: { approval?: unknown; privateEnabled?: boolean; technicalAdmission?: TechnicalAdmission } = {},
 ) {
   const { coreDb, ingestDb, bucket } = bindings;
   const job = await getIngestStageJobById(ingestDb, jobId);
@@ -141,6 +143,11 @@ export async function runNeurisCorePromotion(
   const evidence = { ...lineage, ...discovery, bodySha256, normalizeJobId: job.id, normalizedRef: job.result_ref,
     policy: NEURIS_CORE_POLICY, court: "BVerfG" };
   const evidenceHash = await sha256Canonical(evidence);
+  if (options.technicalAdmission && (options.approval !== undefined ||
+      options.technicalAdmission.evidenceHash !== evidenceHash ||
+      !/^[a-zA-Z0-9_-]{1,100}$/u.test(options.technicalAdmission.workflowInstanceId))) {
+    throw Error("neuris.technical_admission_evidence_mismatch");
+  }
   const epoch = await coreEpoch(coreDb);
   const ownership = compareNeurisCore(lineage.identity, await readBverfgCoreIdentities(coreDb));
   if (ownership.status === "review") return { state: "conflict" as const, articleIds: ownership.articleIds };
@@ -151,9 +158,16 @@ export async function runNeurisCorePromotion(
       : { state: "existing_owner" as const, articleIds: ownership.articleIds };
   }
   if (expectedState !== "held_for_approval") return { state: "conflict" as const, reviewReasons: ["archived_owner_missing"] };
-  if (options.approval === undefined) return { state: "held_for_approval" as const, evidence, evidenceHash };
-  if (!options.privateEnabled) throw Error("neuris.private_promotion_disabled");
-  const approval = approvalFor(options.approval, evidenceHash, job.completed_at, now);
+  if (options.approval === undefined && !options.technicalAdmission) return { state: "held_for_approval" as const, evidence, evidenceHash };
+  if (!options.technicalAdmission && !options.privateEnabled) throw Error("neuris.private_promotion_disabled");
+  // Technical admission records only official identifiers and references.
+  // Never represent it as human review or as permission for AI/public release.
+  const approval = options.technicalAdmission ? {
+    policy: NEURIS_METADATA_ADMISSION_POLICY, scope: "private_metadata", decision: "admit_metadata",
+    operatorId: "operator:cloudflare-iam-neuris-metadata", workflowInstanceId: options.technicalAdmission.workflowInstanceId,
+    admittedAt: now, evidenceHash, humanApproval: false, piiReviewed: false, dataSafetyReviewed: false,
+    reviewDecision: "pending", aiAuthorized: false, publicationAuthorized: false,
+  } : approvalFor(options.approval, evidenceHash, job.completed_at, now);
   if (!coreDb.batch) throw Error("neuris.core_batch_unavailable");
 
   const articleId = crypto.randomUUID();
