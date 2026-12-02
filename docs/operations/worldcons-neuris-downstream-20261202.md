@@ -57,3 +57,45 @@ The seven-day observation gate still applies to automated AI processing and publ
 - Ingest production version `14b33ba3-fab3-4d99-bc11-b29fd61e6020` (code `54673994f2eae27e08aec5de30e0518a10f11042`) is active at 100%. Health HTTP 200; unauthenticated POST to the existing stage-canary route HTTP 401. Existing scheduler/ownership settings and dispatch limit 1 preserved. `WORLDCONS_CANARY_TOKEN` is not configured in the deployed Worker; no new secret was created or existing auth altered. The real read-only inspection used Wrangler D1/R2, not this unavailable authenticated HTTP path.
 - 11:26 KST readback: 17/22 crawls succeeded, 5 pending, 9 private normalizations succeeded (4 held_for_approval, 5 existing_owner), 8 pending. All 18 physical queues empty. Core 2,477, German 1,449, P3 published 2,431, Search/FTS 2,430 each, translation pending 0. New ownership ledger rows 0; no production private promotion, AI invocation, or publication was authorized or performed. Embedding-backfill 10:30, analytics-retention 11:00 and latest watchdog/admin heartbeats succeeded.
 - Current work is a partial downstream implementation: atomic ownership and private metadata admission are implemented, deployed and inspected; a real approval-bound Core promotion remains unexecuted, and the restricted per-article AI and exact-version publication handoff is not yet implemented. Keep the current disabled release boundary; do not treat tests, a successful inspection, or the seven-day observation alone as approval.
+
+## Restricted AI and publication handoff
+
+Use the Core article UUID from a successful private ownership promotion. The downstream command revalidates the promotion, the successful normalize job, the archived discovery and acquisition chain, and the exact normalized R2 bytes before using any approval. The ordinary German website collection, public host policy and scheduled AI lanes continue to use their existing rules.
+
+The release gate verifies seven consecutive, fully elapsed 21:00 UTC scheduled discovery windows. It reads the fenced snapshot, manifest and every raw inventory page for each slot. The recorded first-run recovery can count only through the existing watchdog's exact recovery identity checks and the original archive readback. A gap, fallback-only slot, incomplete inventory or digest mismatch blocks the handoff. A new observation window changes the observation hash and requires a matching review.
+
+The controller applies Core migration 0018 before enabling this code. The existing authenticated ingest canary route relays a single article request through the root Ops service binding. Provision the same dedicated `WORLDCONS_NEURIS_OPERATOR_TOKEN` on both Workers through the existing secret management workflow; this credential authorizes only NeuRIS operations, never generic canary actions. The original generic canary credential remains independent and disabled when absent. A valid operator credential does not authorize AI or publication.
+
+Configure the following on the root Worker:
+
+- `WORLDCONS_NEURIS_AI_REVIEWER` and `WORLDCONS_NEURIS_PUBLIC_REVIEWER` each contain JSON with `id` and a P-256 public `publicKey` JWK. Use distinct authorized reviewer identities and distinct keys. The reviewers control their own signing keys.
+- `WORLDCONS_NEURIS_AI_ENABLED=true` and `WORLDCONS_NEURIS_PUBLIC_ENABLED=true` independently enable their respective write operations. Both default to disabled. The AI operation requires the existing G1 Workers AI Gateway binding and sends one request with payload logging and caching disabled.
+
+Run these commands from an authorized operator terminal:
+
+```powershell
+pnpm exec tsx scripts/neuris-downstream.ts inspect $env:WORLDCONS_INGEST_ORIGIN $env:WORLDCONS_NEURIS_ARTICLE_ID
+pnpm exec tsx scripts/neuris-downstream.ts ai $env:WORLDCONS_INGEST_ORIGIN $env:WORLDCONS_NEURIS_ARTICLE_ID $env:WORLDCONS_NEURIS_AI_REVIEW_FILE
+pnpm exec tsx scripts/neuris-downstream.ts inspect $env:WORLDCONS_INGEST_ORIGIN $env:WORLDCONS_NEURIS_ARTICLE_ID
+pnpm exec tsx scripts/neuris-downstream.ts publish $env:WORLDCONS_INGEST_ORIGIN $env:WORLDCONS_NEURIS_ARTICLE_ID $env:WORLDCONS_NEURIS_PUBLIC_REVIEW_FILE
+pnpm exec tsx scripts/neuris-downstream.ts inspect $env:WORLDCONS_INGEST_ORIGIN $env:WORLDCONS_NEURIS_ARTICLE_ID
+```
+
+The operator CLI accepts the approved ingest Worker origin and loopback for local testing. Treat the inspection response as private because it includes the summary after AI processing. The reviewer reads the official source body at the private `normalizedRef`. The source text is not sent to the operator terminal by the command.
+
+Each reviewer supplies a JSON envelope with `review` and `signature`. The signature is the lowercase hex encoding of the 64-byte P-256 ECDSA IEEE P1363 signature over UTF-8 `canonicalJson(review)`, using SHA-256. The repository canonicalizer sorts object keys recursively and writes compact JSON. The operator's bearer authenticates the request. The reviewer's signature authorizes the specific action.
+
+Both signed reviews require the following fields:
+
+- `policy` equal to `bverfg-neuris-restricted-downstream-v1`, `scope` equal to `ai` or `publish`, and `decision` equal to `approve`.
+- The exact `articleId`, `normalizeJobId`, `evidenceHash`, `bodySha256`, `normalizedRef` and `observationHash` from inspection.
+- `reviewerId`, an opaque `reviewRef`, a concise `note`, and UTC `reviewedAt` and `expiresAt`. Expiry must be within 24 hours of review. Keep case text and personal information out of the review record.
+- Explicitly attest `piiReviewed` and `dataSafetyReviewed` by setting each to `true` after review.
+
+The AI reviewer also attests `gatewayProcessingAllowed: true`. The publication reviewer signs the exact `summaryHash` and `approvalSnapshotHash` from the new inspection and attests `redistributionAllowed`, `legalAccuracyReviewed` and `riskFlagsReviewed`. The publication note should record the disposition of any risk flags. The deterministic legal evidence audit must pass.
+
+The AI permit is consumed before the Gateway call. On `ai_permit_consumed` or `neuris.ai_attempt_unconfirmed`, use inspection to look for a committed result. A replay cannot issue another Gateway call, including when the Worker cannot establish whether the first call completed. The article stays private until separately approved for publication.
+
+Publication atomically records the human approval, exact P3 version, publication, generation and Search repair outbox entry. The existing Search consumer and public API verifier complete the generation. Check `searchState` for `completed_verified`. The P3 transaction commits before the asynchronous verification. The public provider accepts the NeuRIS URL only through the matching current human-approved release. To stop new writes, disable the corresponding root flag. An existing release can use the normal E2E withdrawal authority. Restoring it requires a new release mechanism and authorization.
+
+Controller verification: NeuRIS 37/37, E2E M5 69/69, ingest stages 67/67, provider Search 21/21, D1 migrations 18/18. Gateway config test failed only on the old comment in strict-JSON parsing; removed that comment and preserved the G1-G4 bindings (4/4). Added scoped NeuRIS bearer and explicitly disabled root AI/publication flags; targeted private promotion and restricted release Workerd tests 2/2 passed, including denial of a generic canary action with the NeuRIS credential. Root/ingest typechecks and generated type checks passed. Local Gateway was mocked, not a live provider call.

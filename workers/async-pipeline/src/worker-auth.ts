@@ -27,14 +27,24 @@ export function bearerTokenFromRequest(request: Request): string {
  */
 export async function operatorCanaryAuthorized(request: Request, env: unknown): Promise<boolean> {
   const supplied = bearerTokenFromRequest(request);
+  return operatorCanaryTokenAuthorized(supplied, env);
+}
+
+export async function operatorCanaryTokenAuthorized(supplied: string, env: unknown): Promise<boolean> {
+  return operatorTokenAuthorized(supplied, (env as { WORLDCONS_CANARY_TOKEN?: string }).WORLDCONS_CANARY_TOKEN);
+}
+
+/** Separate NeuRIS bearer; never enables the generic canary operations. */
+export async function operatorNeurisTokenAuthorized(supplied: string, env: unknown): Promise<boolean> {
+  return operatorTokenAuthorized(supplied, (env as { WORLDCONS_NEURIS_OPERATOR_TOKEN?: string }).WORLDCONS_NEURIS_OPERATOR_TOKEN);
+}
+
+async function operatorTokenAuthorized(supplied: string, configured?: string): Promise<boolean> {
   if (!supplied) return false;
-  const expected = (env as { WORLDCONS_CANARY_TOKEN?: string }).WORLDCONS_CANARY_TOKEN?.trim();
+  const expected = configured?.trim();
   if (!expected) return false;
   const [left, right] = await Promise.all([digest(supplied), digest(expected)]);
   let difference = 0;
   for (let index = 0; index < left.length; index += 1) difference |= left[index] ^ right[index];
-  if (difference !== 0) {
-    console.warn(JSON.stringify({ event: "canary_auth_failed", suppliedLength: supplied.length, expectedLength: expected.length }));
-  }
   return difference === 0;
 }

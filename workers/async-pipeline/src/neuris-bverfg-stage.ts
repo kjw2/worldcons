@@ -19,7 +19,7 @@ const RECEIPT_PREFIX = `stages/private-neuris/${NEURIS_POLICY}/receipt/`;
 const NORMALIZED_PREFIX = `stages/private-neuris/${NEURIS_PROCESSING_POLICY}/`;
 type Client = ReturnType<typeof createNeurisBverfgClient>;
 
-async function sha256Bytes(bytes: ArrayBuffer) {
+export async function sha256Bytes(bytes: ArrayBuffer) {
   const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
   return Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
 }

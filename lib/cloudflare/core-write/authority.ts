@@ -539,9 +539,18 @@ async function auditStatements(
   return statements;
 }
 
+/** Internal capability from the verified NeuRIS release handler. Never decoded from request input. */
+export interface NeurisPublicationCommit {
+  reviewedArticle: Row;
+  approvalEvidence: D1RuntimePreparedStatement;
+  clock: () => string;
+  releaseStatements: (version: Row, now: string) => D1RuntimePreparedStatement[];
+}
+
 export async function transitionArticlePublicationInD1(
   binding: D1RuntimeDatabase,
   input: ArticlePublicationTransitionInput,
+  neuris?: NeurisPublicationCommit,
 ): Promise<ArticlePublicationResult<ArticlePublicationTransitionResult>> {
   try {
     const automatic = input.automaticLegacyPublication === true;
@@ -592,8 +601,14 @@ export async function transitionArticlePublicationInD1(
         },
       };
     }
-    const article = await one<Row>(binding, "SELECT * FROM articles WHERE id=?", [input.articleId]);
-    if (!article) return { ok: false, error: articlePublicationError("not_found") };
+    const storedArticle = await one<Row>(binding, "SELECT * FROM articles WHERE id=?", [input.articleId]);
+    if (!storedArticle) return { ok: false, error: articlePublicationError("not_found") };
+    if (neuris && (input.targetState !== "published" || input.actorType !== "human" ||
+      input.e2eApproval?.policyVersion !== HUMAN_APPROVAL_POLICY || input.captureLegacy !== true ||
+      storedArticle.status !== "metadata_only" || !jsonObject(storedArticle.source_metadata).neurisPromotion)) {
+      return { ok: false, error: articlePublicationError("ineligible") };
+    }
+    const article = neuris?.reviewedArticle ?? storedArticle;
     if (input.expectedLegacyUpdatedAt && String(article.updated_at ?? "") !== input.expectedLegacyUpdatedAt) {
       return { ok: false, error: articlePublicationError("stale_revision") };
     }
@@ -652,7 +667,7 @@ export async function transitionArticlePublicationInD1(
     let dateOnlyFreshnessInsert: D1RuntimePreparedStatement | null = null;
     let dateOnlyApproval: SpainDateOnlyApprovalEvidence | null = null;
     let dateOnlyPrevious: Row | null = null;
-    const now = new Date().toISOString();
+    const now = neuris?.clock() ?? new Date().toISOString();
     const dateOnly = input.officialDateOnlyCorrection;
     if (dateOnly) {
       if (input.targetState !== "published") return { ok: false, error: articlePublicationError("ineligible") };
@@ -962,7 +977,8 @@ export async function transitionArticlePublicationInD1(
     if(!input.e2eApproval&&protectedSource&&input.targetState!=="published")input={...input,e2eApproval:await recordRemovalAuthority(binding,
       {articleId:input.articleId,snapshot:version,actorType:input.actorType,actorId:input.actorId,requestId:input.idempotencyKey,targetState:input.targetState,now})};
     const generationCommit = input.e2eApproval ? await prepareGenerationCommit(binding, input,
-      { article, p3Head, v4Head, publication }, { version, publicationId, publicationRevision, now }) : null;
+      { article: storedArticle, p3Head, v4Head, publication },
+      { version, publicationId, publicationRevision, now, reviewedState: neuris ? "approved" : undefined }) : null;
     const statements: D1RuntimePreparedStatement[] = [];
     const automaticGuardToken = automaticCandidates ? crypto.randomUUID() : null;
     if (automaticGuardToken) {
@@ -996,12 +1012,14 @@ export async function transitionArticlePublicationInD1(
     // The narrow approval receipt commits in the SAME batch as the generation
     // guard, so any rejected date-only publication leaves no evidence behind.
     if (dateOnlyEvidenceInsert) statements.push(dateOnlyEvidenceInsert);
+    if (neuris) statements.push(neuris.approvalEvidence);
     // CHECK failure aborts the ENTIRE D1 batch before any P3/outbox/audit write.
     // Checking UPDATE changes after batch() would leave other writes committed.
     if (generationCommit) {
       statements.push(generationCommit.guard);
       if (generationCommit.authorization) statements.push(generationCommit.authorization);
     }
+    if (neuris) statements.push(...neuris.releaseStatements(version, now));
     if (dateOnlyArticleDateUpdate) statements.push(dateOnlyArticleDateUpdate);
     if (versionInsert) statements.push(versionInsert);
     if (dateOnlyFreshnessInsert) statements.push(dateOnlyFreshnessInsert);

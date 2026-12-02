@@ -8,6 +8,7 @@ import {e2eRows,hasE2ETable,type GenerationRow} from "./generation-state";
 export class HumanApprovalBlocked extends Error {}
 function object(value:unknown):GenerationRow {if(typeof value==="string"){try{return object(JSON.parse(value));}catch{return {};}}return value&&typeof value==="object"&&!Array.isArray(value)?value as GenerationRow:{};}
 export async function protectedSourceRequired(core:D1RuntimeDatabase,articleId:string) {
+  if(await hasE2ETable(core,"bverfg_neuris_promotions_v1")&&(await e2eRows(core,"SELECT article_id FROM bverfg_neuris_promotions_v1 WHERE article_id=?",articleId)).length)return true;
   if(await hasE2ETable(core,"e2e_generation_heads_v1")&&(await e2eRows(core,"SELECT article_id FROM e2e_generation_heads_v1 WHERE article_id=?",articleId)).length)return true;
   if(await hasE2ETable(core,"e2e_source_policies_v1")&&(await e2eRows(core,"SELECT a.id FROM articles a JOIN e2e_source_policies_v1 p ON p.source_key=a.source_key WHERE a.id=? AND p.required=1",articleId)).length>0)return true;
   // US (`us-scotus`) is ALWAYS protected for publication by SOURCE, independent of
@@ -26,15 +27,22 @@ export async function readHumanReviewSnapshot(core:D1RuntimeDatabase,input:{arti
   const identity=await approvalIdentity(String(article.id),snapshot,HUMAN_APPROVAL_POLICY);
   return {article,snapshot,identity};
 }
-async function persist(core:D1RuntimeDatabase,articleId:string,snapshot:GenerationRow,policy:string,mode:"human"|"automatic",document:GenerationRow,now:string):Promise<E2EApprovalContext> {
+export async function prepareApprovalEvidence(core:D1RuntimeDatabase,articleId:string,snapshot:GenerationRow,policy:string,mode:"human"|"automatic",document:GenerationRow,now:string) {
   const identity=await approvalIdentity(articleId,snapshot,policy),sourceArtifact={schema:"worldcons.reviewed-source.v1",articleId,canonicalUrl:snapshot.canonical_url,cleanedText:snapshot.cleaned_text??null};
   const hash=await sha256Canonical(sourceArtifact),ref="core:e2e-reviewed-source:"+hash;
   const candidateId="manual:"+articleId,pipelineRunId="review:"+await sha256Canonical(document.requestId??identity.approvalKey);
   const evidenceRef="core:e2e-approval:"+identity.approvalKey;
   document=Object.fromEntries(Object.entries(document).filter(([,value])=>value!==undefined));
   const proof={...document,...identity,articleId,policyVersion:policy,sourceArtifact,sourceArtifactHash:hash,sourceArtifactRef:ref,candidateId,pipelineRunId,observedAt:now};
-  await e2eRows(core,"INSERT INTO e2e_approval_evidence_v1(approval_key,article_id,approval_snapshot_hash,source_content_hash,policy_version,evidence_ref,source_artifact_ref,source_artifact_hash,discovery_candidate_id,pipeline_run_id,evidence_document,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(approval_key) DO NOTHING",
-    identity.approvalKey,articleId,identity.approvalSnapshotHash,identity.sourceContentHash,policy,evidenceRef,ref,hash,candidateId,pipelineRunId,canonicalJson(proof),now);
+  const insert=core.prepare("INSERT INTO e2e_approval_evidence_v1(approval_key,article_id,approval_snapshot_hash,source_content_hash,policy_version,evidence_ref,source_artifact_ref,source_artifact_hash,discovery_candidate_id,pipeline_run_id,evidence_document,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(approval_key) DO NOTHING")
+    .bind(identity.approvalKey,articleId,identity.approvalSnapshotHash,identity.sourceContentHash,policy,evidenceRef,ref,hash,candidateId,pipelineRunId,canonicalJson(proof),now);
+  const context:E2EApprovalContext={mode,hashSchema:APPROVAL_HASH_SCHEMA,policyVersion:policy,evidenceRef,sourceEvidenceRef:ref,pipelineRunId,discoveryCandidateId:candidateId};
+  return {insert,identity,context};
+}
+async function persist(core:D1RuntimeDatabase,articleId:string,snapshot:GenerationRow,policy:string,mode:"human"|"automatic",document:GenerationRow,now:string):Promise<E2EApprovalContext> {
+  const {insert,identity}=await prepareApprovalEvidence(core,articleId,snapshot,policy,mode,document,now);
+  const result=await insert.all();
+  if(result.success===false||result.error)throw new HumanApprovalBlocked("human_approval.evidence_unavailable");
   const saved=(await e2eRows(core,"SELECT * FROM e2e_approval_evidence_v1 WHERE approval_key=?",identity.approvalKey))[0];
   if(!saved||saved.approval_snapshot_hash!==identity.approvalSnapshotHash||saved.source_content_hash!==identity.sourceContentHash||saved.policy_version!==policy)throw new HumanApprovalBlocked("human_approval.evidence_mismatch");
   return {mode,hashSchema:APPROVAL_HASH_SCHEMA,policyVersion:policy,evidenceRef:String(saved.evidence_ref),sourceEvidenceRef:String(saved.source_artifact_ref),pipelineRunId:String(saved.pipeline_run_id),discoveryCandidateId:String(saved.discovery_candidate_id)};

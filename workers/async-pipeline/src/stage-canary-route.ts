@@ -28,9 +28,10 @@ import {
 import type { D1RuntimeDatabase } from "../../../lib/cloudflare/d1/runtime-binding";
 import type { IngestStageQueueSender } from "../../../lib/cloudflare/ingest-stages/dispatcher";
 import { NATIVE_CRAWLER_SOURCES } from "./native-crawler";
-import { operatorCanaryAuthorized } from "./worker-auth";
+import { bearerTokenFromRequest, operatorCanaryAuthorized, operatorNeurisTokenAuthorized } from "./worker-auth";
 import { runNeurisCorePromotion } from "./neuris-core-promotion";
 import type { IngestStageRawBucket } from "./ingest-stage-handlers";
+import type { NeurisDownstreamRequest } from "./neuris-downstream";
 
 export interface StageCanaryEnv {
   WORLDCONS_INGEST: unknown;
@@ -39,7 +40,9 @@ export interface StageCanaryEnv {
   STAGE_QUEUE_CRAWL: unknown;
   WORLDCONS_INGEST_STAGE_SOURCE_ALLOWLIST?: string;
   WORLDCONS_CANARY_TOKEN?: string;
+  WORLDCONS_NEURIS_OPERATOR_TOKEN?: string;
   WORLDCONS_BVERFG_NEURIS_PRIVATE_CORE_ENABLED?: string;
+  WORLDCONS_APP_SERVICE?: { runNeurisDownstream(input: NeurisDownstreamRequest, token: string): Promise<unknown> };
 }
 
 function json(value: unknown, status = 200) {
@@ -58,11 +61,15 @@ interface CanaryBody {
   canaryId?: unknown;
   advance?: unknown;
   neurisPromotion?: unknown;
+  neurisDownstream?: unknown;
+  articleId?: unknown;
   approval?: unknown;
 }
 
 export async function handleStageCanary(request: Request, env: StageCanaryEnv): Promise<Response> {
-  if (!(await operatorCanaryAuthorized(request, env))) {
+  const genericAuthorized = await operatorCanaryAuthorized(request, env);
+  const neurisAuthorized = await operatorNeurisTokenAuthorized(bearerTokenFromRequest(request), env);
+  if (!genericAuthorized && !neurisAuthorized) {
     return json({ error: "Unauthorized" }, 401);
   }
   if (!env.WORLDCONS_INGEST || !env.WORLDCONS_RAW) {
@@ -72,6 +79,23 @@ export async function handleStageCanary(request: Request, env: StageCanaryEnv): 
   const body = (await request.json().catch(() => null)) as CanaryBody | null;
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return json({ error: "Invalid canary request body." }, 400);
+  }
+  const neurisRequest = body.neurisDownstream !== undefined || body.neurisPromotion === true;
+  if (neurisRequest ? !neurisAuthorized : !genericAuthorized) return json({ error: "Unauthorized" }, 401);
+  if (body.neurisDownstream !== undefined) {
+    const action = body.neurisDownstream;
+    if ((action !== "inspect" && action !== "ai" && action !== "publish") || typeof body.articleId !== "string" ||
+      !/^[a-f0-9-]{36}$/.test(body.articleId) || (action === "inspect" && body.approval !== undefined) ||
+      (action !== "inspect" && body.approval === undefined)) return json({ error: "neuris.invalid_downstream_request" }, 400);
+    if (!env.WORLDCONS_APP_SERVICE?.runNeurisDownstream) return json({ error: "neuris.downstream_service_unavailable" }, 503);
+    try {
+      const result = await env.WORLDCONS_APP_SERVICE.runNeurisDownstream({
+        action, articleId: body.articleId, ...(action === "inspect" ? {} : { approval: body.approval }),
+      }, bearerTokenFromRequest(request));
+      return json(result, result && typeof result === "object" && "error" in result ? 422 : 200);
+    } catch {
+      return json({ error: "neuris.downstream_service_unavailable" }, 503);
+    }
   }
   if (body.neurisPromotion === true) {
     if (!env.WORLDCONS_CORE) return json({ error: "neuris.core_binding_unavailable" }, 503);

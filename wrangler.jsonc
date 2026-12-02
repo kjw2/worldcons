@@ -40,6 +40,8 @@
     "WORLDCONS_SUMMARY_BACKEND_G2": "cloudflare-ai-gateway",
     "WORLDCONS_SUMMARY_BACKEND_G3": "cloudflare-ai-gateway",
     "WORLDCONS_SUMMARY_BACKEND_G4": "cloudflare-ai-gateway",
+    "WORLDCONS_NEURIS_AI_ENABLED": "false",
+    "WORLDCONS_NEURIS_PUBLIC_ENABLED": "false",
     "WORLDCONS_AI_GATEWAY_ID": "default",
     "WORLDCONS_AI_GATEWAY_ROUTE": "gemini-flash-fallback",
     "APP_BASE_URL": "https://worldcons.cclib.workers.dev",
@@ -76,7 +78,6 @@
     "WORLDCONS_ADMIN_OPS_EVENTS_WRITE_AUTHORITY": "d1",
     "WORLDCONS_ADMIN_OPS_EVENTS_READ_AUTHORITY": "d1",
     "WORLDCONS_INGEST_RUN_WRITE_AUTHORITY": "d1",
-    // Read-side ownership for Watchdog and P5. Mirror the ingest worker's scheduler and staged gate.
     "M8_SCHEDULER_ENABLED": "true",
     "M8_ENABLED_KINDS": "admin-job-drain,watchdog,crawler-daily,search-projection-sync,admin-health,embedding-backfill,translation-drain,publication-drain,analytics-retention",
     "M8_CRAWLER_SOURCE_EXCLUDE": "fr-conseil-constitutionnel,es-tribunal-constitucional,de-bverfg",

@@ -46,7 +46,7 @@ function receipt(row: Row, created: boolean): E2EGenerationReceipt {
 
 export async function prepareGenerationCommit(binding: D1RuntimeDatabase, input: ArticlePublicationTransitionInput,
   observed: { article: Row; p3Head: Row | null; v4Head: Row | null; publication: Row | null },
-  committed: { version: Row; publicationId: string; publicationRevision: number; now: string }) {
+  committed: { version: Row; publicationId: string; publicationRevision: number; now: string; reviewedState?: string }) {
   const approval = input.e2eApproval!;
   const { article, p3Head, v4Head, publication } = observed;
   const { version, publicationId, publicationRevision, now } = committed;
@@ -58,7 +58,7 @@ export async function prepareGenerationCommit(binding: D1RuntimeDatabase, input:
   const projectionInputHash = await sha256Canonical({ schema: PROJECTION_INPUT_SCHEMA,
     articleId: input.articleId, versionId: version.id, versionRevision: Number(version.revision),
     approvalSnapshotHash: identity.approvalSnapshotHash, publicationId, publicationRevision,
-    publicationState: input.targetState, tags: approval.policyVersion===REMOVAL_AUTHORITY_POLICY?[]:JSON.parse(tagSnapshot), reviewState: approval.policyVersion===REMOVAL_AUTHORITY_POLICY?null:article.review_state ?? null,
+    publicationState: input.targetState, tags: approval.policyVersion===REMOVAL_AUTHORITY_POLICY?[]:JSON.parse(tagSnapshot), reviewState: approval.policyVersion===REMOVAL_AUTHORITY_POLICY?null:committed.reviewedState ?? article.review_state ?? null,
     projectionVersion: SEARCH_PROJECTION_VERSION, ftsInputVersion: FTS_INPUT_VERSION });
   const created = !previous || previous.approval_key !== identity.approvalKey
     || previous.projection_input_hash !== projectionInputHash;

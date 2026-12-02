@@ -565,6 +565,7 @@ async function persistSummarySuccess(
 
 async function summarizeCandidate(row: SummaryCandidateRow, options: { apiKeys: string[]; model?: string; gateway?: GatewaySummaryConfig; summarize?: typeof summarizeArticle; createEmbedding?: typeof createEmbeddingArtifact }) {
   const sourceMetadata = normalizeSourceMetadata(row.source_metadata);
+  if (sourceMetadata.neurisPromotion) return { status: "skipped" as const, reason: "NeuRIS requires scoped AI approval." };
   const collection = sourceCollection(sourceMetadata);
   const forceAllowed = row.status === "summarized"
     && typeof row.cleaned_text === "string"

@@ -1,5 +1,7 @@
 import { canonicalArticleCaseNumber } from "@/lib/search/case-number";
 import { assertPublicSearchFreshness, overlayPublicGenerationRows } from "@/lib/cloudflare/e2e/public-freshness";
+import { HUMAN_APPROVAL_POLICY } from "@/lib/cloudflare/e2e/contracts";
+import { e2eRows, hasE2ETable } from "@/lib/cloudflare/e2e/generation-state";
 import { normalizeEmbeddingVector } from "@/lib/ai/embedding-vector";
 import type { ArticleDetail } from "@/lib/db/types";
 import type { SupabaseArticleTagRow } from "@/lib/article-reads/shared";
@@ -214,7 +216,29 @@ const PROVIDER_SEARCH_COLUMNS = [
 
 const PROVIDER_TABLES = new Map(d1Schema.tables.map((table) => [table.name, table]));
 
-async function hydrateProviderSearchRows(binding: D1RuntimeDatabase, entries: readonly RankedSearchEntry[]) {
+const NEURIS_DECISION_URL = /^https:\/\/testphase\.rechtsinformationen\.bund\.de\/v1\/rechtsprechung\/[A-Z]{4}[0-9]{9}$/u;
+
+async function releasedNeurisUrls(binding: D1RuntimeDatabase | null | undefined, rows: readonly JsonRecord[]) {
+  const candidates = rows.filter(row => row.source_key === "de-bverfg" && row.canonical_url === row.original_url
+    && NEURIS_DECISION_URL.test(String(row.canonical_url)) && typeof row.content_hash === "string");
+  if (!binding || !candidates.length || !await hasE2ETable(binding, "bverfg_neuris_releases_v1")) return new Map<string, string>();
+  const releases = await e2eRows(binding, `SELECT r.article_id,v.canonical_url
+    FROM json_each(?) input
+    JOIN bverfg_neuris_releases_v1 r ON r.article_id=json_extract(input.value,'$.id')
+    JOIN article_publications_p3 p ON p.article_id=r.article_id AND p.version_id=r.version_id AND p.state='published'
+    JOIN article_content_versions_p3 v ON v.id=r.version_id AND v.article_id=r.article_id
+    JOIN e2e_generation_heads_v1 h ON h.article_id=r.article_id
+    JOIN e2e_generations_v1 g ON g.generation_id=h.generation_id AND g.article_id=r.article_id
+      AND g.approval_key=r.approval_key AND g.policy_version=? AND g.approval_mode='human'
+      AND g.expected_version_id=r.version_id AND g.expected_publication_state='published'
+      AND g.expected_publication_id=p.id AND g.expected_publication_revision=CAST(p.revision AS INTEGER)
+    WHERE r.version_hash=json_extract(input.value,'$.hash') AND v.content_hash=r.version_hash
+      AND v.canonical_url=json_extract(input.value,'$.url') AND v.original_url=v.canonical_url`,
+    JSON.stringify(candidates.map(row => ({ id: row.id, url: row.canonical_url, hash: row.content_hash }))), HUMAN_APPROVAL_POLICY);
+  return new Map(releases.map(row => [String(row.article_id), String(row.canonical_url)]));
+}
+
+async function hydrateProviderSearchRows(binding: D1RuntimeDatabase, entries: readonly RankedSearchEntry[]): Promise<JsonRecord[]> {
   const ids = [...new Set(entries.map((entry) => entry.id))];
   if (ids.length === 0) return [];
   const articleTable = PROVIDER_TABLES.get("articles");
@@ -334,7 +358,8 @@ async function searchResponse(
     input: rankedInput,
   });
   const hydrated = await hydrateProviderSearchRows(coreBinding, page.entries);
-  const items = hydrated.map((row) => mapSearchItem(row, env.PUBLIC_BASE_URL));
+  const neurisUrls = await releasedNeurisUrls(coreBinding, hydrated);
+  const items = hydrated.map((row) => mapSearchItem(row, env.PUBLIC_BASE_URL, neurisUrls.get(String(row.id))));
   await assertPublicSearchFreshness(coreBinding,searchBinding,page.entries.map(entry=>entry.id));
   const { hasMore, total, totalIsExact } = page;
   const databaseRetrievalMode = page.retrievalMode;
@@ -603,6 +628,11 @@ async function articleResponse(
     if (!row) {
       return errorResponse(404, "NOT_FOUND", "Article not found.", {}, requestId);
     }
+    if (row.sourceKey === "de-bverfg" && NEURIS_DECISION_URL.test(String(row.canonicalUrl)) &&
+      !(await releasedNeurisUrls(binding, [{ id: row.id, source_key: row.sourceKey,
+        canonical_url: row.canonicalUrl, original_url: row.originalUrl, content_hash: row.contentHash }])).has(String(row.id))) {
+      return errorResponse(404, "NOT_FOUND", "Article not found.", {}, requestId);
+    }
     const cleanedText = row.cleanedText;
     if (!cleanedText) {
       return errorResponse(404, "NOT_FOUND", "Source snapshot not found.", {}, requestId);
@@ -650,7 +680,8 @@ async function articleResponse(
   const codePoints = cleanedText === null ? null : Array.from(cleanedText);
   const limitedText = codePoints?.slice(0, detailInput.textLimit).join("") ?? null;
   const row = providerArticleRow(article, limitedText, detailInput.textLimit, codePoints?.length ?? 0);
-  const item = mapArticleDetail(row, env.PUBLIC_BASE_URL);
+  const neurisUrls = await releasedNeurisUrls(binding, [row]);
+  const item = mapArticleDetail(row, env.PUBLIC_BASE_URL, neurisUrls.get(String(article.id)));
   return jsonResponse({
     contractVersion: CONTRACT_VERSION,
     schemaVersion: 1,
@@ -749,13 +780,13 @@ function assertNoParameters(searchParams: URLSearchParams) {
   }
 }
 
-function mapSearchItem(value: unknown, publicBaseUrl: string) {
+function mapSearchItem(value: unknown, publicBaseUrl: string, releasedNeurisUrl?: string) {
   const row = requiredRecord(value, "search item");
   const id = requiredString(row.id, "id");
   const slug = requiredString(row.slug, "slug");
   const sourceKey = requiredString(row.source_key, "source_key");
   const context = sourceContextFor(sourceKey);
-  const officialUri = requiredOfficialUri(sourceKey, row.canonical_url, row.original_url);
+  const officialUri = releasedNeurisUrl ?? requiredOfficialUri(sourceKey, row.canonical_url, row.original_url);
   const rawSummaryJson = optionalRecord(row.summary_json);
   const rawSourceMetadata = optionalRecord(row.source_metadata);
   const summaryJson = boundedRecord(rawSummaryJson, MAX_SUMMARY_JSON_CHARS);
@@ -915,9 +946,9 @@ function providerArticleRow(
   };
 }
 
-function mapArticleDetail(value: unknown, publicBaseUrl: string) {
+function mapArticleDetail(value: unknown, publicBaseUrl: string, releasedNeurisUrl?: string) {
   const row = requiredRecord(value, "article detail");
-  const item = mapSearchItem(row, publicBaseUrl);
+  const item = mapSearchItem(row, publicBaseUrl, releasedNeurisUrl);
   const rawText = optionalString(row.cleaned_text);
   const boundedText = truncateUtf8(rawText ?? "", MAX_DETAIL_TEXT_BYTES);
   const offset = nonNegativeInteger(row.cleaned_text_offset) ?? 0;

@@ -83,6 +83,9 @@ import { countMissingEmbeddings, getEmbeddingReadiness, runEmbeddingBacklog } fr
 import { runD1RefreshTagCounts, runD1SummarizeArticle, runD1SummaryDrain } from "@/lib/cloudflare/summary/d1-summary-drain";
 import { runD1PrivateUsSummary } from "@/lib/cloudflare/summary/us-private-summary";
 import { resolveSummaryGateway, type GatewaySummaryAiBinding } from "@/lib/ai/gateway-summary";
+import { runNeurisDownstream, type NeurisDownstreamRequest, type NeurisReviewerConfig } from "../workers/async-pipeline/src/neuris-downstream";
+import type { NeurisBindings } from "../workers/async-pipeline/src/neuris-core-promotion";
+import { operatorNeurisTokenAuthorized } from "../workers/async-pipeline/src/worker-auth";
 import { setRuntimeGatewayEnvironment } from "@/lib/ai/gateway-runtime";
 import { runD1PublishArticle, runD1PublicationDrain } from "@/lib/cloudflare/publication/d1-publication-drain";
 import { syncSearchProjectionForArticle } from "@/lib/cloudflare/search-projection/d1-sync";
@@ -100,7 +103,8 @@ import { guardPublicListRequest, type RateLimitBinding } from "@/lib/cloudflare/
 
 export { RateLimitBucketDurableObject } from "@/lib/cloudflare/rate-limit/durable-object";
 
-interface WorldconsWorkerEnv {
+interface WorldconsWorkerEnv extends NeurisReviewerConfig {
+  WORLDCONS_CANARY_TOKEN?: string;
   AI?: GatewaySummaryAiBinding;
   WORLDCONS_SUMMARY_BACKEND?: string;
   WORLDCONS_SUMMARY_BACKEND_G1?: string;
@@ -457,6 +461,27 @@ export class WorldconsSearchService extends WorkerEntrypoint<WorldconsSearchServ
 }
 
 export class WorldconsOpsService extends WorkerEntrypoint<WorldconsWorkerEnv> {
+  async runNeurisDownstream(input: NeurisDownstreamRequest, token: string) {
+    const env = this.env;
+    if (typeof token !== "string" || !await operatorNeurisTokenAuthorized(token, env)) {
+      return { error: "neuris.downstream_unauthorized" };
+    }
+    if (!env.WORLDCONS_CORE || !env.WORLDCONS_INGEST || !env.WORLDCONS_RAW) {
+      return { error: "neuris.downstream_bindings_unavailable" };
+    }
+    try {
+      const gateway = input?.action === "ai" && env.WORLDCONS_NEURIS_AI_ENABLED === "true"
+        ? resolveSummaryGateway(env, "ingest") : undefined;
+      return await runNeurisDownstream({
+        coreDb: env.WORLDCONS_CORE, ingestDb: env.WORLDCONS_INGEST,
+        bucket: env.WORLDCONS_RAW as NeurisBindings["bucket"],
+      }, input, env, gateway);
+    } catch (error) {
+      return { error: error instanceof Error && /^neuris\.[a-z0-9_]+$/.test(error.message)
+        ? error.message : "neuris.downstream_verification_failed" };
+    }
+  }
+
   async revalidatePublicContentCache() {
     const outcome = invalidatePublicContentCaches();
     const env = this.env as Record<string, string | undefined>;

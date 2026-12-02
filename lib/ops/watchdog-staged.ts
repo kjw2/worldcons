@@ -20,10 +20,10 @@ interface DiscoveryRow {
 // The recovery below is the one verified manifest recorded in the first-run
 // incident report. A generic operator run cannot establish scheduled freshness.
 const NEURIS_FIRST_FAILED_JOB = "a93abb37-282b-44d8-ba2d-c61562542a46";
-const NEURIS_VERIFIED_RECOVERY_JOB = "cb785015-1d0f-49a0-958d-d14dd859d47e";
+export const NEURIS_VERIFIED_RECOVERY_JOB = "cb785015-1d0f-49a0-958d-d14dd859d47e";
 const NEURIS_FIRST_REQUEST_HASH = "b6913fac036ba0e246584b60df01b64b9f276c5ab1fbc3511f536675a9119adb";
 const NEURIS_MANIFEST_PREFIX = "stages/private-neuris/bverfg-neuris-private-v1/manifest/";
-const NEURIS_RECOVERY_MANIFEST = NEURIS_MANIFEST_PREFIX + "5ff6eca8ff22251d937cca375afe42a315811e4ee1524b7e34283f87007c9d4f.json";
+export const NEURIS_RECOVERY_MANIFEST = NEURIS_MANIFEST_PREFIX + "5ff6eca8ff22251d937cca375afe42a315811e4ee1524b7e34283f87007c9d4f.json";
 
 // D1's LIKE/GLOB pattern budget is smaller than a content-addressed path.
 // Prefix/length/suffix and a short hex-only pattern preserve strict identity

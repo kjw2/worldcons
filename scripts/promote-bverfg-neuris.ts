@@ -5,8 +5,8 @@ async function main() {
   if (!baseUrl || !jobId || extra.length || !/^[0-9a-f-]{36}$/i.test(jobId)) {
     throw Error("Usage: pnpm exec tsx scripts/promote-bverfg-neuris.ts <ingest-worker-origin> <normalize-job-id> [private-approval.json]");
   }
-  const token = process.env.WORLDCONS_CANARY_TOKEN?.trim();
-  if (!token) throw Error("Set WORLDCONS_CANARY_TOKEN in the operator environment.");
+  const token = process.env.WORLDCONS_NEURIS_OPERATOR_TOKEN?.trim();
+  if (!token) throw Error("Set WORLDCONS_NEURIS_OPERATOR_TOKEN in the operator environment.");
   const endpoint = new URL("/v1/stage-canary", baseUrl);
   const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(endpoint.hostname)
     && ["http:", "https:"].includes(endpoint.protocol);

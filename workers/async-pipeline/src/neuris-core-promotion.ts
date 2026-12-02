@@ -1,4 +1,5 @@
 import type { D1RuntimeDatabase } from "../../../lib/cloudflare/d1/runtime-binding";
+import { NEURIS_RECOVERY_MANIFEST, NEURIS_VERIFIED_RECOVERY_JOB } from "../../../lib/ops/watchdog-staged";
 import { sha256Canonical } from "../../../lib/cloudflare/e2e/contracts";
 import { e2eRows } from "../../../lib/cloudflare/e2e/generation-state";
 import { readDiscoverySnapshot } from "../../../lib/cloudflare/ingest-stages/discovery-coverage";
@@ -12,14 +13,14 @@ import {
 
 export const NEURIS_CORE_POLICY = "bverfg-neuris-core-private-v1";
 type Lineage = Awaited<ReturnType<typeof verifyArchivedNeuris>>["lineage"];
-type Bindings = { coreDb: D1RuntimeDatabase; ingestDb: D1RuntimeDatabase; bucket: IngestStageRawBucket };
+export type NeurisBindings = { coreDb: D1RuntimeDatabase; ingestDb: D1RuntimeDatabase; bucket: IngestStageRawBucket };
 
 function record(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("neuris.invalid_artifact");
   return value as Record<string, unknown>;
 }
 
-async function verifyDiscovery({ ingestDb, bucket }: Bindings, evidence: Lineage, candidateId: string) {
+async function verifyDiscovery({ ingestDb, bucket }: NeurisBindings, evidence: Lineage, candidateId: string) {
   const crawl = await getIngestStageJobById(ingestDb, evidence.crawlJobId);
   if (!crawl) throw Error("neuris.invalid_discovery_lineage");
   const items = await e2eRows(ingestDb, `SELECT i.job_id,d.result_ref,d.source_version
@@ -39,16 +40,25 @@ async function verifyDiscovery({ ingestDb, bucket }: Bindings, evidence: Lineage
   // The verified 2026-12-01 recovery predates explicit coverage markers.
   // Admit only that immutable manifest and exact recovery job, then verify
   // the complete original page inventory below just as for new snapshots.
-  const firstRecovery = discoveryJobId === "cb785015-1d0f-49a0-958d-d14dd859d47e"
+  const firstRecovery = discoveryJobId === NEURIS_VERIFIED_RECOVERY_JOB
     && discovery.source_version === "operator-neuris-transport-recovery-v1:2026-12-01"
-    && manifestRef === "stages/private-neuris/bverfg-neuris-private-v1/manifest/5ff6eca8ff22251d937cca375afe42a315811e4ee1524b7e34283f87007c9d4f.json"
+    && manifestRef === NEURIS_RECOVERY_MANIFEST
     && discovery.result_ref === manifestRef && snapshot?.scope.coverage === undefined;
   const explicitCoverage = snapshot?.scope.coverage === "api-window" && discovery.result_ref === `neuris:api-window:${manifestRef}`;
   if (!item || await sha256Canonical(item.candidate) !== crawl.content_hash ||
       item.artifactRef !== crawl.payload_ref || !manifestRef ||
       (!explicitCoverage && !firstRecovery)) throw Error("neuris.invalid_discovery_lineage");
+  const inventory = await verifyNeurisInventory(bucket, discoveryJobId, manifestRef, String(discovery.source_version).split(":").at(-1) ?? "");
+  const identity = inventory.find(row => row.documentNumber === evidence.identity.documentNumber);
+  if (!identity || await sha256Canonical(identity) !== await sha256Canonical(evidence.identity)) {
+    throw Error("neuris.invalid_discovery_inventory");
+  }
+  return { discoveryJobId, manifestRef, inventoryConflicts: compareNeurisInventory(identity, inventory) };
+}
+
+export async function verifyNeurisInventory(bucket: IngestStageRawBucket, discoveryJobId: string, manifestRef: string, day: string) {
   const manifest = record(await readNeurisAcquisitionArtifact(bucket, "manifest", manifestRef));
-  const window = neurisDailyWindow(String(discovery.source_version).split(":").at(-1) ?? "");
+  const window = neurisDailyWindow(day);
   if (manifest.policy !== NEURIS_POLICY || manifest.jobId !== discoveryJobId || manifest.mode !== "primary" ||
       manifest.inventoryComplete !== true || await sha256Canonical(manifest.window) !== await sha256Canonical(window) ||
       !Array.isArray(manifest.pageRefs) || manifest.pageRefs.length < 1 || manifest.pageRefs.length > 4) {
@@ -61,12 +71,10 @@ async function verifyDiscovery({ ingestDb, bucket }: Bindings, evidence: Lineage
     previous = parseNeurisSearchPage(await readNeurisAcquisitionArtifact(bucket, "page", ref), window, index, 50, previous);
     inventory.push(...previous.rows);
   }
-  const identity = inventory.find(row => row.documentNumber === evidence.identity.documentNumber);
-  if (!previous || previous.more || previous.total !== manifest.total || inventory.length !== manifest.total ||
-      !identity || await sha256Canonical(identity) !== await sha256Canonical(evidence.identity)) {
+  if (!previous || previous.more || previous.total !== manifest.total || inventory.length !== manifest.total) {
     throw Error("neuris.invalid_discovery_inventory");
   }
-  return { discoveryJobId, manifestRef, inventoryConflicts: compareNeurisInventory(identity, inventory) };
+  return inventory;
 }
 
 async function coreEpoch(db: D1RuntimeDatabase) {
@@ -93,7 +101,7 @@ function approvalFor(value: unknown, evidenceHash: string, completedAt: string |
 }
 
 export async function runNeurisCorePromotion(
-  bindings: Bindings, jobId: string, now: string, options: { approval?: unknown; privateEnabled?: boolean } = {},
+  bindings: NeurisBindings, jobId: string, now: string, options: { approval?: unknown; privateEnabled?: boolean } = {},
 ) {
   const { coreDb, ingestDb, bucket } = bindings;
   const job = await getIngestStageJobById(ingestDb, jobId);

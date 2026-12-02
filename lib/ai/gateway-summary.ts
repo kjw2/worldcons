@@ -13,6 +13,7 @@ export interface GatewaySummaryConfig {
   ai: GatewaySummaryAiBinding;
   gatewayId: string;
   route: string;
+  repairInvalidJson?: boolean;
 }
 
 export type SummaryLane = "ingest" | "scheduled" | "admin" | "us-private";
@@ -99,6 +100,7 @@ export async function completeGatewaySummaryJson(messages: LlmMessage[], config:
 
   let { envelope, content } = await callGateway(messages);
   let validJson = parseObject(content);
+  if (!validJson && config.repairInvalidJson === false) throw new Error("summary_gateway.invalid_json");
   if (!validJson) {
     // One bounded JSON repair through the SAME dynamic Gateway, never a
     // provider-specific or application-level DeepSeek/OpenAI fallback.
