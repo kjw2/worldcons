@@ -988,7 +988,8 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
         };
       }
       if (persisted.outcome === "preserved") {
-        return { status: "succeeded", resultRef: coreArticleId, registerNext: false };
+        return { status: "succeeded", resultRef: coreArticleId, registerNext: false,
+          nextContentHash: persisted.contentHash };
       }
       if (candidate.sourceKey === "es-tribunal-constitucional") {
         const read = await readOne(context.coreDb, `SELECT source_key,status,lifecycle_collection_state,
@@ -1020,6 +1021,9 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       const retryable = /r2_|artifact_blob|timeout|network|temporar|lifecycle_read|lifecycle_transition|query_failed/i.test(message);
+      if (/bverfg_neuris_(identity_conflict|private_hold)/.test(message)) {
+        return { status: "blocked", errorCode: "neuris.core_identity_conflict" };
+      }
       return {
         status: retryable ? "retry" : "blocked",
         errorCode: retryable ? "ingest_stage.normalize_retry" : "ingest_stage.normalize_failed",
@@ -1260,14 +1264,24 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
     return { status: "retry", errorCode: outcome.errorCode ?? "ingest_stage.search_failed", errorSummary: outcome.errorSummary ?? null };
   };
 
+  const holdPrivateNeuris = (handler: IngestStageHandler): IngestStageHandler => async context => {
+    if (context.job.source_key === BVERFG_SOURCE) {
+      const read = await readOne(context.coreDb, "SELECT source_metadata FROM articles WHERE id=?", [context.job.article_id]);
+      if (!read.ok) return { status: "retry", errorCode: "neuris.core_hold_read_failed" };
+      if (parseMetadata(read.row?.source_metadata).neurisPromotion) {
+        return { status: "blocked", errorCode: "neuris.private_core_hold" };
+      }
+    }
+    return handler(context);
+  };
   const registry: IngestStageHandlerRegistry = {
     discovery,
     crawl,
     normalize,
-    ...(deps.translation ? { translate } : {}),
-    "public-judgment": publicJudgment,
-    ...(deps.publication||deps.e2e ? { publish } : {}),
-    ...(deps.search||deps.e2e ? { search } : {}),
+    ...(deps.translation ? { translate: holdPrivateNeuris(translate) } : {}),
+    "public-judgment": holdPrivateNeuris(publicJudgment),
+    ...(deps.publication||deps.e2e ? { publish: holdPrivateNeuris(publish) } : {}),
+    ...(deps.search||deps.e2e ? { search: holdPrivateNeuris(search) } : {}),
   };
   return registry;
 }

@@ -1,0 +1,196 @@
+import type { D1RuntimeDatabase } from "../../../lib/cloudflare/d1/runtime-binding";
+import { sha256Canonical } from "../../../lib/cloudflare/e2e/contracts";
+import { e2eRows } from "../../../lib/cloudflare/e2e/generation-state";
+import { readDiscoverySnapshot } from "../../../lib/cloudflare/ingest-stages/discovery-coverage";
+import { getIngestStageJobById } from "../../../lib/cloudflare/ingest-stages/repository";
+import type { IngestStageRawBucket } from "./ingest-stage-handlers";
+import { NEURIS_POLICY, neurisDailyWindow, parseNeurisSearchPage } from "./neuris-bverfg";
+import {
+  BVERFG_SOURCE, NEURIS_PROCESSING_POLICY, compareNeurisCore, compareNeurisInventory, neurisIdentityDocketKeys,
+  readBverfgCoreIdentities, readNeurisAcquisitionArtifact, readNeurisNormalized, verifyArchivedNeuris,
+} from "./neuris-bverfg-stage";
+
+export const NEURIS_CORE_POLICY = "bverfg-neuris-core-private-v1";
+type Lineage = Awaited<ReturnType<typeof verifyArchivedNeuris>>["lineage"];
+type Bindings = { coreDb: D1RuntimeDatabase; ingestDb: D1RuntimeDatabase; bucket: IngestStageRawBucket };
+
+function record(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("neuris.invalid_artifact");
+  return value as Record<string, unknown>;
+}
+
+async function verifyDiscovery({ ingestDb, bucket }: Bindings, evidence: Lineage, candidateId: string) {
+  const crawl = await getIngestStageJobById(ingestDb, evidence.crawlJobId);
+  if (!crawl) throw Error("neuris.invalid_discovery_lineage");
+  const items = await e2eRows(ingestDb, `SELECT i.job_id,d.result_ref,d.source_version
+    FROM ingest_discovery_items_v1 i JOIN ingest_stage_jobs d ON d.id=i.job_id
+    WHERE i.candidate_id=? AND i.snapshot_hash=? AND i.artifact_ref=? AND i.canonical_url=?
+      AND (i.source_version=? OR i.crawl_job_id=?) AND i.status='reserved'
+      AND d.stage='discovery' AND d.status='succeeded' AND d.source_key=?
+    ORDER BY (i.crawl_job_id=?) DESC,d.completed_at,d.id LIMIT 1`,
+    candidateId, crawl.content_hash, crawl.payload_ref, evidence.canonicalUrl,
+    crawl.source_version, crawl.id, BVERFG_SOURCE, crawl.id);
+  const discovery = items[0];
+  if (!discovery) throw Error("neuris.invalid_discovery_lineage");
+  const discoveryJobId = String(discovery.job_id);
+  const snapshot = await readDiscoverySnapshot(ingestDb, bucket, discoveryJobId);
+  const item = snapshot?.items.find(item => item.candidateId === candidateId && item.snapshotHash === crawl.content_hash);
+  const manifestRef = snapshot?.scope.evidenceRef;
+  // The verified 2026-12-01 recovery predates explicit coverage markers.
+  // Admit only that immutable manifest and exact recovery job, then verify
+  // the complete original page inventory below just as for new snapshots.
+  const firstRecovery = discoveryJobId === "cb785015-1d0f-49a0-958d-d14dd859d47e"
+    && discovery.source_version === "operator-neuris-transport-recovery-v1:2026-12-01"
+    && manifestRef === "stages/private-neuris/bverfg-neuris-private-v1/manifest/5ff6eca8ff22251d937cca375afe42a315811e4ee1524b7e34283f87007c9d4f.json"
+    && discovery.result_ref === manifestRef && snapshot?.scope.coverage === undefined;
+  const explicitCoverage = snapshot?.scope.coverage === "api-window" && discovery.result_ref === `neuris:api-window:${manifestRef}`;
+  if (!item || await sha256Canonical(item.candidate) !== crawl.content_hash ||
+      item.artifactRef !== crawl.payload_ref || !manifestRef ||
+      (!explicitCoverage && !firstRecovery)) throw Error("neuris.invalid_discovery_lineage");
+  const manifest = record(await readNeurisAcquisitionArtifact(bucket, "manifest", manifestRef));
+  const window = neurisDailyWindow(String(discovery.source_version).split(":").at(-1) ?? "");
+  if (manifest.policy !== NEURIS_POLICY || manifest.jobId !== discoveryJobId || manifest.mode !== "primary" ||
+      manifest.inventoryComplete !== true || await sha256Canonical(manifest.window) !== await sha256Canonical(window) ||
+      !Array.isArray(manifest.pageRefs) || manifest.pageRefs.length < 1 || manifest.pageRefs.length > 4) {
+    throw Error("neuris.invalid_discovery_manifest");
+  }
+  const inventory = [];
+  let previous: ReturnType<typeof parseNeurisSearchPage> | undefined;
+  for (const [index, ref] of manifest.pageRefs.entries()) {
+    if (typeof ref !== "string" || (previous && !previous.more)) throw Error("neuris.invalid_discovery_pages");
+    previous = parseNeurisSearchPage(await readNeurisAcquisitionArtifact(bucket, "page", ref), window, index, 50, previous);
+    inventory.push(...previous.rows);
+  }
+  const identity = inventory.find(row => row.documentNumber === evidence.identity.documentNumber);
+  if (!previous || previous.more || previous.total !== manifest.total || inventory.length !== manifest.total ||
+      !identity || await sha256Canonical(identity) !== await sha256Canonical(evidence.identity)) {
+    throw Error("neuris.invalid_discovery_inventory");
+  }
+  return { discoveryJobId, manifestRef, inventoryConflicts: compareNeurisInventory(identity, inventory) };
+}
+
+async function coreEpoch(db: D1RuntimeDatabase) {
+  const [row] = await e2eRows(db, "SELECT revision FROM bverfg_identity_epoch_v1 WHERE singleton=1");
+  if (!Number.isSafeInteger(row?.revision)) throw Error("neuris.identity_guard_unavailable");
+  return Number(row.revision);
+}
+
+function approvalFor(value: unknown, evidenceHash: string, completedAt: string | null, now: string) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("neuris.invalid_private_approval");
+  const approval = value as Record<string, unknown>;
+  const { policy, scope, decision, operatorId, reviewRef, reason, reviewedAt, expiresAt, piiReviewed, dataSafetyReviewed } = approval;
+  const validDate = (value: unknown): value is string => typeof value === "string" &&
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(value) && Number.isFinite(Date.parse(value));
+  const validText = (value: unknown, max: number): value is string => typeof value === "string" &&
+    value === value.trim() && value.length > 0 && value.length <= max && !/[\u0000-\u001f\u007f]/u.test(value);
+  if (policy !== NEURIS_CORE_POLICY || scope !== "private_core" || decision !== "approve" ||
+      approval.evidenceHash !== evidenceHash || piiReviewed !== true || dataSafetyReviewed !== true ||
+      !validText(operatorId, 160) || !validText(reviewRef, 500) || !validText(reason, 1000) ||
+      !validDate(reviewedAt) || !validDate(expiresAt) || !validDate(completedAt) || !validDate(now) ||
+      Date.parse(reviewedAt) < Date.parse(completedAt) || Date.parse(reviewedAt) > Date.parse(now) ||
+      Date.parse(expiresAt) <= Date.parse(now)) throw Error("neuris.invalid_private_approval");
+  return { policy, scope, decision, operatorId, reviewRef, reason, reviewedAt, expiresAt, piiReviewed, dataSafetyReviewed, evidenceHash };
+}
+
+export async function runNeurisCorePromotion(
+  bindings: Bindings, jobId: string, now: string, options: { approval?: unknown; privateEnabled?: boolean } = {},
+) {
+  const { coreDb, ingestDb, bucket } = bindings;
+  const job = await getIngestStageJobById(ingestDb, jobId);
+  if (!job || job.stage !== "normalize" || job.status !== "succeeded" || !job.result_ref) {
+    throw Error("neuris.invalid_successful_normalize_job");
+  }
+  const normalized = record(await readNeurisNormalized(bucket, job.result_ref));
+  const { lineage, body, bodySha256, reviewReasons, receiptCoreStatus } = await verifyArchivedNeuris({ job, ingestDb }, bucket);
+  for (const [key, value] of Object.entries(lineage)) {
+    if (!Object.hasOwn(normalized, key) || await sha256Canonical(normalized[key]) !== await sha256Canonical(value)) {
+      throw Error("neuris.invalid_normalized_lineage");
+    }
+  }
+  const discovery = await verifyDiscovery(bindings, lineage, job.article_id);
+  const archivedCore = record(normalized.core);
+  const historicalCoreConflict = archivedCore.status === "review";
+  const expectedReasons = [...reviewReasons, ...(historicalCoreConflict ? ["core_identity_conflict"] : [])];
+  const expectedState = expectedReasons.length ? "needs_review" : archivedCore.status === "existing" ? "existing_owner" : "held_for_approval";
+  if (!["review", "existing", "additional_candidate"].includes(String(archivedCore.status)) ||
+      !["review", "existing", "additional_candidate"].includes(String(receiptCoreStatus)) ||
+      normalized.state !== expectedState || normalized.collectionPublishable !== false ||
+      !Array.isArray(normalized.reviewReasons) ||
+      await sha256Canonical(normalized.reviewReasons) !== await sha256Canonical(expectedReasons) ||
+      (expectedState === "held_for_approval" && (normalized.collectionState !== "source_text_ready" ||
+        normalized.body !== body || normalized.bodySha256 !== bodySha256))) {
+    throw Error("neuris.invalid_normalized_content");
+  }
+  const docketKeys = [...new Set(neurisIdentityDocketKeys(lineage.identity.dockets))];
+  const ecliDocket = /^([12]bv[a-z]+)(\d{1,7})(\d{2})$/.exec(lineage.identity.ecli?.split(".").at(-1) ?? "");
+  const ecliDocketMatches = ecliDocket && docketKeys.includes(`${ecliDocket[1]}${Number(ecliDocket[2])}${ecliDocket[3]}`);
+  if (expectedReasons.length || discovery.inventoryConflicts.length || receiptCoreStatus === "review" || !ecliDocketMatches) {
+    return { state: "conflict" as const, reviewReasons: [...expectedReasons,
+      ...(receiptCoreStatus === "review" ? ["receipt_core_identity_conflict"] : []),
+      ...(!ecliDocketMatches && lineage.identity.ecli ? ["ecli_docket_mismatch"] : []),
+      ...(discovery.inventoryConflicts.length && !expectedReasons.includes("inventory_conflict") ? ["inventory_conflict"] : [])] };
+  }
+  const evidence = { ...lineage, ...discovery, bodySha256, normalizeJobId: job.id, normalizedRef: job.result_ref,
+    policy: NEURIS_CORE_POLICY, court: "BVerfG" };
+  const evidenceHash = await sha256Canonical(evidence);
+  const epoch = await coreEpoch(coreDb);
+  const ownership = compareNeurisCore(lineage.identity, await readBverfgCoreIdentities(coreDb));
+  if (ownership.status === "review") return { state: "conflict" as const, articleIds: ownership.articleIds };
+  if (ownership.status === "existing") {
+    const [audit] = await e2eRows(coreDb, "SELECT article_id FROM bverfg_neuris_promotions_v1 WHERE normalize_job_id=? AND evidence_hash=?", job.id, evidenceHash);
+    return audit?.article_id === ownership.articleIds[0]
+      ? { state: "promoted_private" as const, articleId: String(audit.article_id), evidenceHash, replay: true }
+      : { state: "existing_owner" as const, articleIds: ownership.articleIds };
+  }
+  if (expectedState !== "held_for_approval") return { state: "conflict" as const, reviewReasons: ["archived_owner_missing"] };
+  if (options.approval === undefined) return { state: "held_for_approval" as const, evidence, evidenceHash };
+  if (!options.privateEnabled) throw Error("neuris.private_promotion_disabled");
+  const approval = approvalFor(options.approval, evidenceHash, job.completed_at, now);
+  if (!coreDb.batch) throw Error("neuris.core_batch_unavailable");
+
+  const articleId = crypto.randomUUID();
+  const { canonicalUrl, identity } = lineage;
+  const metadata = {
+    ecli: identity.ecli, dockets: identity.dockets, caseNumber: identity.dockets[0], documentType: identity.documentType,
+    neurisPromotion: { ...evidence, evidenceHash },
+    collection: { strategy: "official-neuris-api", source: canonicalUrl, sourceUrlVerified: true,
+      sourceTextAvailable: false, publishable: false },
+  };
+  const audit = JSON.stringify(approval);
+  const statements = [
+    coreDb.prepare(`SELECT CASE WHEN EXISTS (SELECT 1 FROM bverfg_identity_epoch_v1 WHERE singleton=1 AND revision=?)
+      THEN 1 ELSE json('neuris_identity_epoch_changed') END AS assertion`).bind(epoch),
+    coreDb.prepare(`INSERT INTO articles
+      (id,source_id,source_key,jurisdiction,institution_name,content_type,original_url,canonical_url,original_language,
+      original_title,original_published_at,discovered_at,fetched_at,status,slug,translation_status,content_hash,source_metadata,
+      review_state,lifecycle_collection_state,lifecycle_processing_state,lifecycle_review_state,lifecycle_attention_state,created_at,updated_at)
+      VALUES (?,(SELECT id FROM sources WHERE source_key=? LIMIT 1),?,'Germany','Federal Constitutional Court of Germany','decision',
+      ?,?,'de',?,?,?,?,'metadata_only',?,'not_required',?,?,'closed_private','metadata_only','not_ready','closed_private','clear',?,?)`)
+      .bind(articleId, BVERFG_SOURCE, BVERFG_SOURCE, canonicalUrl, canonicalUrl, identity.dockets.join("; "),
+        identity.decisionDate + "T00:00:00.000Z", job.created_at, job.completed_at, `germany-neuris-${identity.documentNumber.toLowerCase()}`,
+        bodySha256, JSON.stringify(metadata), now, now),
+    coreDb.prepare(`INSERT INTO bverfg_neuris_promotions_v1
+      (article_id,normalize_job_id,canonical_url,ecli,decision_date,docket_keys,evidence_hash,approval,promoted_at)
+      VALUES (?,?,?,?,?,?,?,?,?)`).bind(articleId, job.id, canonicalUrl, identity.ecli!.toLowerCase(), identity.decisionDate,
+        JSON.stringify(docketKeys), evidenceHash, audit, now),
+  ];
+  try {
+    const results = await coreDb.batch(statements);
+    if (results.length !== statements.length || results.some(result => result.success === false || result.error)) {
+      throw Error("neuris.core_batch_failed");
+    }
+  } catch (error) {
+    // Resolve a lost response, competing write, or trigger conflict using the
+    // committed owner. Never retry against the stale ownership snapshot.
+    const [prior] = await e2eRows(coreDb, "SELECT article_id FROM bverfg_neuris_promotions_v1 WHERE normalize_job_id=? AND evidence_hash=?", job.id, evidenceHash);
+    if (prior) return { state: "promoted_private" as const, articleId: String(prior.article_id), evidenceHash, replay: true };
+    const current = compareNeurisCore(identity, await readBverfgCoreIdentities(coreDb));
+    if (current.status === "existing") return { state: "existing_owner" as const, articleIds: current.articleIds };
+    if (current.status === "review" || String(error).includes("bverfg_neuris_identity_conflict")) {
+      return { state: "conflict" as const, articleIds: current.articleIds };
+    }
+    if (await coreEpoch(coreDb) !== epoch) throw Error("neuris.identity_changed_retry");
+    throw Error("neuris.core_batch_failed");
+  }
+  return { state: "promoted_private" as const, articleId, evidenceHash, replay: false };
+}

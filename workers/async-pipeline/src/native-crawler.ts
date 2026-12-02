@@ -1061,7 +1061,8 @@ async function persistArticle(bindings: NativeCrawlerBindings, candidate: Native
   ).bind(existing!.id, existing!.fetched_at ?? null, existing!.content_hash ?? null, existing!.source_metadata ?? null, existing!.updated_at ?? null, existing!.review_state ?? null, existing!.status ?? null, revision);
   const lifecycleBefore = existing ? await readArticleLifecycleFromD1(core as unknown as D1RuntimeDatabase, String(existing.id)) : null;
   if (lifecycleBefore && !lifecycleBefore.ok) throw new Error("crawler.lifecycle_read_failed");
-  const duplicate = existing ? null : await core.prepare("SELECT id FROM articles WHERE content_hash = ? LIMIT 1").bind(contentHash).first<{ id: string }>();
+  const duplicate = existing || candidate.sourceKey === "de-bverfg"
+    ? null : await core.prepare("SELECT id FROM articles WHERE content_hash = ? LIMIT 1").bind(contentHash).first<{ id: string }>();
   if (duplicate) return { outcome: "duplicate", articleId: duplicate.id, canonicalUrl: canonical, contentHash, status };
   const oldMetadata = (() => { try { return JSON.parse(String(existing?.source_metadata ?? "{}")) as Record<string, unknown>; } catch { return {}; } })();
   // A date-less refresh must never erase an existing source-backed decision date.

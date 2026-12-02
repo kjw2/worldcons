@@ -2,7 +2,7 @@ import type { D1RuntimeDatabase } from "../../../lib/cloudflare/d1/runtime-bindi
 import { e2eRows } from "../../../lib/cloudflare/e2e/generation-state";
 import { sha256Canonical } from "../../../lib/cloudflare/e2e/contracts";
 import { registerIngestStageJob } from "../../../lib/cloudflare/ingest-stages/repository";
-import { authoritativeCaseMetadata, caseNumberKey } from "../../../lib/search/case-number";
+import { caseNumberKey } from "../../../lib/search/case-number";
 import { bverfgDecisionIdentity, isOfficialHost } from "../../../lib/ingest/official-source-verify";
 import type { IngestStageHandlerContext, IngestStageHandlerOutcome } from "./ingest-stage-consumer";
 import type { IngestStageRawBucket } from "./ingest-stage-handlers";
@@ -74,13 +74,39 @@ export async function registerArchivedNeurisNormalization(db: D1RuntimeDatabase,
 }
 
 export async function normalizeArchivedNeuris(context: IngestStageHandlerContext, bucket: IngestStageRawBucket) {
-  const job = context.job;
+  const { lineage, body, bodySha256, reviewReasons: sourceReviewReasons } = await verifyArchivedNeuris(context, bucket);
+  const core = compareNeurisCore(lineage.identity, await readBverfgCoreIdentities(context.coreDb));
+  const reviewReasons = [...sourceReviewReasons, ...(core.status === "review" ? ["core_identity_conflict"] : [])];
+  const state = reviewReasons.length ? "needs_review" : core.status === "existing" ? "existing_owner" : "held_for_approval";
+  return archiveNeuris(bucket, "normalized", {
+    ...lineage, core, reviewReasons, state, collectionPublishable: false,
+    ...(state === "held_for_approval" ? { collectionState: "source_text_ready", body, bodySha256 } : {}),
+  });
+}
+
+export async function readNeurisNormalized(bucket: IngestStageRawBucket, ref: string) {
+  const tail = ref.slice(NORMALIZED_PREFIX.length);
+  if (!ref.startsWith(NORMALIZED_PREFIX) || !/^[a-f0-9]{64}\.json$/.test(tail)) throw Error("neuris.invalid_normalized_ref");
+  return readNeurisJson(bucket, ref, tail.slice(0, -5));
+}
+
+export async function readNeurisAcquisitionArtifact(bucket: IngestStageRawBucket, kind: "manifest" | "page", ref: string) {
+  const prefix = `stages/private-neuris/${NEURIS_POLICY}/${kind}/`;
+  const tail = ref.slice(prefix.length);
+  if (!ref.startsWith(prefix) || !/^[a-f0-9]{64}\.json$/.test(tail)) throw Error("neuris.invalid_discovery_artifact_ref");
+  return readNeurisJson(bucket, ref, tail.slice(0,-5));
+}
+
+export async function verifyArchivedNeuris(
+  { job, ingestDb }: Pick<IngestStageHandlerContext, "job" | "ingestDb">,
+  bucket: IngestStageRawBucket,
+) {
   const receiptRef = job.payload_ref ?? "";
   const receiptHash = neurisReceiptHash(receiptRef);
   if (job.source_key !== BVERFG_SOURCE || job.source_version !== NEURIS_PROCESSING_POLICY || !receiptHash || receiptHash !== job.content_hash) {
     throw Error("neuris.invalid_normalization_job");
   }
-  const [crawl] = await e2eRows(context.ingestDb, `SELECT id,payload_ref,content_hash FROM ingest_stage_jobs
+  const [crawl] = await e2eRows(ingestDb, `SELECT id,payload_ref,content_hash FROM ingest_stage_jobs
     WHERE stage='crawl' AND status='succeeded' AND source_key=? AND article_id=? AND result_ref=?
     ORDER BY completed_at,id LIMIT 1`, BVERFG_SOURCE, job.article_id, receiptRef);
   if (!crawl) throw Error("neuris.invalid_receipt_lineage");
@@ -98,6 +124,7 @@ export async function normalizeArchivedNeuris(context: IngestStageHandlerContext
   const receipt = await readNeurisJson(bucket, receiptRef, receiptHash) as Partial<{
     schema: string; identity: unknown; url: string; rawRef: string; approval: string;
     inventoryConflicts: unknown; identityVerified: boolean; content: string; bodyLength: number;
+    core: { status?: unknown };
   }> | null;
   const detailPrefix = `stages/private-neuris/${NEURIS_POLICY}/detail/`;
   const detailTail = typeof receipt?.rawRef === "string" ? receipt.rawRef.slice(detailPrefix.length) : null;
@@ -114,7 +141,6 @@ export async function normalizeArchivedNeuris(context: IngestStageHandlerContext
     throw Error("neuris.invalid_receipt_content");
   }
   const normalized = parseNeurisDetail(raw, identity, true);
-  const core = compareNeurisCore(identity, await readBverfgCoreIdentities(context.coreDb));
   const reviewReasons = [
     ...(!normalized.identityVerified ? ["missing_ecli"] : []),
     ...(identity.dockets.some(docket => !/^[12] Bv[A-Za-z]+ [1-9]\d{0,6}\/(?:\d{2}|\d{4})(?:\s*-\s*Vz [1-9]\d{0,6}\/\d{2})?$/iu.test(docket))
@@ -124,25 +150,23 @@ export async function normalizeArchivedNeuris(context: IngestStageHandlerContext
       "Beschwerdekammerbeschluss", "Nichtannahmebeschluss"].includes(identity.documentType) ? ["document_type"] : []),
     ...(normalized.content !== "body" ? [normalized.content] : []),
     ...(conflicts.length > 0 ? ["inventory_conflict"] : []),
-    ...(core.status === "review" ? ["core_identity_conflict"] : []),
   ];
-  const state = reviewReasons.length ? "needs_review" : core.status === "existing" ? "existing_owner" : "held_for_approval";
-  return archiveNeuris(bucket, "normalized", {
-    schema: NEURIS_PROCESSING_POLICY, acquisitionPolicy: NEURIS_POLICY, sourceKey: BVERFG_SOURCE,
-    canonicalUrl: candidate.url, originalPublishedAt: identity.decisionDate, identity,
-    receiptRef, receiptHash, rawRef: receipt.rawRef, crawlJobId: crawl.id,
-    core, reviewReasons, state, collectionPublishable: false,
-    ...(state === "held_for_approval" ? {
-      collectionState: "source_text_ready", body: normalized.body,
-      bodySha256: await sha256Bytes(new TextEncoder().encode(normalized.body).buffer),
-    } : {}),
-  });
+  return {
+    lineage: {
+      schema: NEURIS_PROCESSING_POLICY, acquisitionPolicy: NEURIS_POLICY, sourceKey: BVERFG_SOURCE,
+      canonicalUrl: candidate.url, originalPublishedAt: identity.decisionDate, identity,
+      receiptRef, receiptHash, rawRef: receipt.rawRef, crawlJobId: String(crawl.id),
+    },
+    receiptCoreStatus: receipt.core?.status, reviewReasons, body: normalized.body,
+    bodySha256: await sha256Bytes(new TextEncoder().encode(normalized.body).buffer),
+  };
 }
 
 type CoreIdentity = {
   id: string;
   date: string | null;
   ecli: string | null;
+  ecliAliases: string[];
   providerUrl: string | undefined;
   docketKeys: Set<string>;
   type?: string;
@@ -165,54 +189,73 @@ export async function readBverfgCoreIdentities(db: D1RuntimeDatabase): Promise<C
       'dockets', json_extract(source_metadata,'$.dockets'),
       'inventoryEcli', json_extract(source_metadata,'$.sourceInventory.ecli'),
       'inventoryCase', json_extract(source_metadata,'$.sourceInventory.caseNumber'),
+      'catalogEcli', json_extract(source_metadata,'$.case.ecli'),
+      'catalogCase', json_extract(source_metadata,'$.case.caseNumber'),
+      'catalogDockets', json_extract(source_metadata,'$.case.dockets'),
       'verified', json_extract(source_metadata,'$.collection.sourceUrlVerified'),
       'authority', json_extract(source_metadata,'$.officialIdentityVerification'),
       'type', json_extract(source_metadata,'$.documentType')
-    ) END AS identity_metadata
-    FROM articles WHERE source_key=? LIMIT 10001`, BVERFG_SOURCE);
+    ) END AS identity_metadata,
+    (SELECT json_group_array(json_object('type',ci.identifier_type,'value',ci.normalized_value,'raw',ci.raw_value))
+      FROM case_identifiers_v1 ci WHERE ci.article_id=a.id AND ci.source_key='de-bverfg'
+      AND ci.identifier_type IN ('ecli','docket','case_key')) AS catalog_identifiers
+    FROM articles a WHERE source_key=? LIMIT 10001`, BVERFG_SOURCE);
   if (rows.length > 10_000) throw Error("neuris.core_identity_budget_exceeded");
   return rows.map(row => {
     const metadata = typeof row.identity_metadata === "string" ? JSON.parse(row.identity_metadata) : {};
     const urls = [row.canonical_url, row.original_url].filter((v): v is string => typeof v === "string");
-    const verifiedUrl = metadata.verified === 1 || metadata.authority === "bverfg-ecli-exact-v1"
-      ? urls.filter(url => isOfficialHost(BVERFG_SOURCE, url)).map(bverfgDecisionIdentity).find(Boolean) : null;
+    const verifiedUrls = metadata.verified === 1 || metadata.authority === "bverfg-ecli-exact-v1"
+      ? urls.filter(url => isOfficialHost(BVERFG_SOURCE, url)).map(bverfgDecisionIdentity) : [];
     const storedDate = typeof row.original_published_at === "string" ? row.original_published_at.slice(0, 10) : null;
-    const rawEcli = metadata.ecli || metadata.inventoryEcli || verifiedUrl?.ecli;
+    const catalog = JSON.parse(String(row.catalog_identifiers ?? "[]")) as { type: string; value: string; raw: string }[];
+    const ecliValues = [metadata.ecli, metadata.inventoryEcli, metadata.catalogEcli, ...verifiedUrls.map(url => url?.ecli),
+      ...catalog.filter(item => item.type === "ecli").flatMap(item => [item.value, item.raw])];
+    const rawEcli = ecliValues.find(value => typeof value === "string" && value);
     const embedded = typeof rawEcli === "string" ? /:[a-z]{2}(20\d{2})(\d{2})(\d{2})\./i.exec(rawEcli) : null;
     const ecliDate = embedded ? embedded.slice(1).join("-") : null;
     const date = validNeurisDate(storedDate) ? storedDate : validNeurisDate(ecliDate) ? ecliDate : null;
     const docketKeys = new Set<string>();
     for (const value of [metadata.caseNumber, metadata.case_number, metadata.docketNumber, metadata.docket,
-      metadata.docket_number, metadata.decisionNumber, metadata.resolutionNumber, metadata.inventoryCase,
+      metadata.docket_number, metadata.decisionNumber, metadata.resolutionNumber, metadata.inventoryCase, metadata.catalogCase,
       ...(Array.isArray(metadata.fileNumbers) ? metadata.fileNumbers : []),
-      ...(Array.isArray(metadata.dockets) ? metadata.dockets : [])]) {
-      if (typeof value === "string") docketKeys.add(neurisDocketKey(value));
+      ...(Array.isArray(metadata.dockets) ? metadata.dockets : []),
+      ...(Array.isArray(metadata.catalogDockets) ? metadata.catalogDockets : []),
+      ...catalog.filter(item => item.type !== "ecli").flatMap(item => [item.value, item.raw])]) {
+      if (typeof value !== "string") continue;
+      docketKeys.add(neurisDocketKey(value));
+      const key = caseNumberKey(BVERFG_SOURCE, value);
+      if (key) docketKeys.add(key);
     }
-    const canonical = authoritativeCaseMetadata(BVERFG_SOURCE, metadata)?.caseKey;
-    if (canonical) docketKeys.add(canonical);
     if (typeof row.case_key === "string") docketKeys.add(row.case_key.toLowerCase());
     for (const url of urls.filter(url => isOfficialHost(BVERFG_SOURCE, url))) {
       const key = caseNumberKey(BVERFG_SOURCE, url);
       if (key) docketKeys.add(key);
     }
+    const ecliAliases = [...new Set<string>(ecliValues.flatMap(value => {
+      if (typeof value !== "string") return [];
+      const embeddedDate = /:[a-z]{2}(20\d{2})(\d{2})(\d{2})\./i.exec(value)?.slice(1).join("-");
+      const normalized = embeddedDate && normalizeNeurisEcli(value, embeddedDate);
+      return normalized ? [normalized] : [];
+    }))];
     return {
       id: String(row.id), date, ecli: validNeurisDate(ecliDate) ? normalizeNeurisEcli(rawEcli, ecliDate) : null,
+      ecliAliases,
       providerUrl: urls.find(isNeurisOrigin), docketKeys, type: typeof metadata.type === "string" ? metadata.type : undefined,
     };
   });
 }
 
-function keysFor(dockets: string[]) {
+export function neurisIdentityDocketKeys(dockets: string[]) {
   return dockets.flatMap(docket => [neurisDocketKey(docket), caseNumberKey(BVERFG_SOURCE, docket)])
     .filter((key): key is string => !!key);
 }
 
 export function compareNeurisCore(row: NeurisIdentity, core: CoreIdentity[]) {
-  const docketKeys = keysFor(row.dockets);
-  const related = core.filter(article => (row.ecli && article.ecli === row.ecli)
+  const docketKeys = neurisIdentityDocketKeys(row.dockets);
+  const related = core.filter(article => (row.ecli && article.ecliAliases.includes(row.ecli))
     || article.providerUrl === neurisDetailUrl(row.documentNumber)
     || (article.date === row.decisionDate && docketKeys.some(key => article.docketKeys.has(key))));
-  const exact = related.filter(article => row.ecli && article.ecli === row.ecli && article.date === row.decisionDate
+  const exact = related.filter(article => row.ecli && article.ecli === row.ecli && article.ecliAliases.length === 1 && article.date === row.decisionDate
     && (!article.docketKeys.size || docketKeys.some(key => article.docketKeys.has(key)))
     && (!article.type || article.type === row.documentType)
     && (!article.providerUrl || article.providerUrl === neurisDetailUrl(row.documentNumber)));
@@ -222,10 +265,10 @@ export function compareNeurisCore(row: NeurisIdentity, core: CoreIdentity[]) {
 }
 
 export function compareNeurisInventory(row: NeurisIdentity, inventory: NeurisIdentity[]) {
-  const dockets = keysFor(row.dockets);
+  const dockets = neurisIdentityDocketKeys(row.dockets);
   return inventory.filter(other => other.documentNumber !== row.documentNumber &&
     ((row.ecli && other.ecli === row.ecli) ||
-      (other.decisionDate === row.decisionDate && dockets.some(key => keysFor(other.dockets).includes(key)))))
+      (other.decisionDate === row.decisionDate && dockets.some(key => neurisIdentityDocketKeys(other.dockets).includes(key)))))
     .map(other => other.documentNumber);
 }
 

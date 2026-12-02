@@ -29,13 +29,17 @@ import type { D1RuntimeDatabase } from "../../../lib/cloudflare/d1/runtime-bindi
 import type { IngestStageQueueSender } from "../../../lib/cloudflare/ingest-stages/dispatcher";
 import { NATIVE_CRAWLER_SOURCES } from "./native-crawler";
 import { operatorCanaryAuthorized } from "./worker-auth";
+import { runNeurisCorePromotion } from "./neuris-core-promotion";
+import type { IngestStageRawBucket } from "./ingest-stage-handlers";
 
 export interface StageCanaryEnv {
   WORLDCONS_INGEST: unknown;
+  WORLDCONS_CORE?: unknown;
   WORLDCONS_RAW: CanaryRawBucket;
   STAGE_QUEUE_CRAWL: unknown;
   WORLDCONS_INGEST_STAGE_SOURCE_ALLOWLIST?: string;
   WORLDCONS_CANARY_TOKEN?: string;
+  WORLDCONS_BVERFG_NEURIS_PRIVATE_CORE_ENABLED?: string;
 }
 
 function json(value: unknown, status = 200) {
@@ -53,13 +57,15 @@ interface CanaryBody {
   jobId?: unknown;
   canaryId?: unknown;
   advance?: unknown;
+  neurisPromotion?: unknown;
+  approval?: unknown;
 }
 
 export async function handleStageCanary(request: Request, env: StageCanaryEnv): Promise<Response> {
   if (!(await operatorCanaryAuthorized(request, env))) {
     return json({ error: "Unauthorized" }, 401);
   }
-  if (!env.WORLDCONS_INGEST || !env.WORLDCONS_RAW || !env.STAGE_QUEUE_CRAWL) {
+  if (!env.WORLDCONS_INGEST || !env.WORLDCONS_RAW) {
     return json({ error: "Canary bindings are unavailable." }, 503);
   }
 
@@ -67,6 +73,28 @@ export async function handleStageCanary(request: Request, env: StageCanaryEnv): 
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return json({ error: "Invalid canary request body." }, 400);
   }
+  if (body.neurisPromotion === true) {
+    if (!env.WORLDCONS_CORE) return json({ error: "neuris.core_binding_unavailable" }, 503);
+    if (typeof body.jobId !== "string" || !/^[0-9a-f-]{36}$/i.test(body.jobId)) {
+      return json({ error: "neuris.invalid_normalize_job_id" }, 400);
+    }
+    try {
+      const result = await runNeurisCorePromotion({
+        coreDb: env.WORLDCONS_CORE as D1RuntimeDatabase,
+        ingestDb: env.WORLDCONS_INGEST as D1RuntimeDatabase,
+        bucket: env.WORLDCONS_RAW as IngestStageRawBucket,
+      }, body.jobId, new Date().toISOString(), {
+        approval: body.approval, privateEnabled: env.WORLDCONS_BVERFG_NEURIS_PRIVATE_CORE_ENABLED === "true",
+      });
+      return json(result, result.state === "conflict" ? 409 : 200);
+    } catch (error) {
+      const code = error instanceof Error && /^neuris\.[a-z0-9_]+$/.test(error.message)
+        ? error.message : "neuris.verification_failed";
+      const status = /unavailable|failed/.test(code) ? 503 : code.endsWith("_retry") ? 409 : 422;
+      return json({ error: code }, status);
+    }
+  }
+  if (!env.STAGE_QUEUE_CRAWL) return json({ error: "Canary queue is unavailable." }, 503);
   const operatorId = typeof body.operatorId === "string" ? body.operatorId.trim() : "";
   if (!operatorId) {
     return json({ error: "An operatorId is required for the immutable canary audit record." }, 400);

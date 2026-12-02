@@ -5,6 +5,9 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import test from "node:test";
 import type { D1RuntimeDatabase } from "../lib/cloudflare/d1/runtime-binding";
+import { runWithRuntimeD1Bindings } from "../lib/cloudflare/d1/runtime-binding";
+import { runD1SummaryDrain, runD1SummarizeArticle } from "../lib/cloudflare/summary/d1-summary-drain";
+import { runD1PublishArticle } from "../lib/cloudflare/publication/d1-publication-drain";
 import { readDiscoverySnapshot } from "../lib/cloudflare/ingest-stages/discovery-coverage";
 import { INGEST_STAGE_QUEUES, type IngestStage, type IngestStageQueueMessage } from "../lib/cloudflare/ingest-stages/contracts";
 import { dispatchIngestStagePass } from "../lib/cloudflare/ingest-stages/dispatcher";
@@ -14,13 +17,15 @@ import { runDiscoveryCoverageScheduled } from "../workers/async-pipeline/src/dis
 import { consumeIngestStageBatch } from "../workers/async-pipeline/src/ingest-stage-consumer";
 import { enqueueDailyStageDiscovery } from "../workers/async-pipeline/src/ingest-stage-discovery-scheduled";
 import { createIngestStageHandlers, type IngestStageRawBucket } from "../workers/async-pipeline/src/ingest-stage-handlers";
-import type { NativeCrawlerBindings } from "../workers/async-pipeline/src/native-crawler";
+import { persistNativeStageRecord, type NativeCrawlerBindings } from "../workers/async-pipeline/src/native-crawler";
+import { NEURIS_CORE_POLICY, runNeurisCorePromotion } from "../workers/async-pipeline/src/neuris-core-promotion";
+import { handleStageCanary } from "../workers/async-pipeline/src/stage-canary-route";
 import {
   createNeurisBverfgClient, NEURIS_MAX_BYTES, NEURIS_ORIGIN, NEURIS_POLICY, NeurisRequestError,
   neurisDailyWindow, neurisDetailUrl, neurisMode, parseNeurisDetail, parseNeurisSearchPage,
 } from "../workers/async-pipeline/src/neuris-bverfg";
 import {
-  compareNeurisCore, compareNeurisInventory, NEURIS_PROCESSING_POLICY, neurisStageCandidate,
+  archiveNeuris, compareNeurisCore, compareNeurisInventory, NEURIS_PROCESSING_POLICY, neurisStageCandidate,
   readBverfgCoreIdentities, registerArchivedNeurisNormalization,
 } from "../workers/async-pipeline/src/neuris-bverfg-stage";
 import { SqliteD1 } from "./helpers/e2e-core-fixture";
@@ -384,6 +389,207 @@ test("archived and new receipts enter the same bounded private normalize lane wi
     assert.deepEqual(f.core.rows("articles"), coreBefore);
     assert.deepEqual(f.ingest.rows("ingest_stage_jobs").map(job => job.stage).sort(), ["crawl", "discovery", "normalize"]);
   });
+});
+
+const ownershipMigration = new URL("../d1/worldcons_core/0017_bverfg_neuris_private_ownership.sql", import.meta.url);
+
+async function promotionFixture(t: { after(callback: () => void): void }) {
+  const f = fixture(t);
+  const migration = readFileSync(ownershipMigration, "utf8");
+  f.core.db.exec(migration);
+  f.core.db.exec(migration);
+  const reasons = "<p>" + "Das Gericht hat den Vortrag umfassend geprüft. ".repeat(20) + "</p>";
+  const handlers = registry(f, "primary", async input => {
+    const url = String(input);
+    if (!url.startsWith(NEURIS_ORIGIN)) return new Response("User-agent: *\nDisallow: /");
+    return Response.json(url.includes("?") ? searchPage() : detail({ gruende: reasons }));
+  });
+  await enqueueDailyStageDiscovery(f.ingest, f.bucket, { sources: [source], now, limit: 1, mode: "primary" });
+  assert.equal((await runStage(f, "discovery", handlers)).completed, 1);
+  await runDiscoveryCoverageScheduled({ ...online, WORLDCONS_BVERFG_NEURIS_MODE: "primary", WORLDCONS_INGEST: f.ingest,
+    WORLDCONS_RAW: f.bucket }, () => now);
+  assert.equal((await runStage(f, "crawl", handlers)).completed, 1);
+  assert.equal((await runStage(f, "normalize", handlers)).completed, 1);
+  const jobId = String(f.ingest.rows("ingest_stage_jobs").find(job => job.stage === "normalize")!.id);
+  const promotionBindings = { coreDb: f.core, ingestDb: f.ingest, bucket: f.bucket };
+  const inspected = await runNeurisCorePromotion(promotionBindings, jobId, now);
+  assert.equal(inspected.state, "held_for_approval");
+  assert.ok(inspected.evidenceHash);
+  const approval = { policy: NEURIS_CORE_POLICY, scope: "private_core", decision: "approve", operatorId: "fixture-reviewer",
+    reviewRef: "fixture:review-123", reason: "Reviewed exact fixture source and body.", evidenceHash: inspected.evidenceHash,
+    piiReviewed: true, dataSafetyReviewed: true, reviewedAt: now, expiresAt: "2026-12-02T00:00:00Z" };
+  return { ...f, jobId, promotionBindings, inspected, approval,
+    promote: () => runNeurisCorePromotion(promotionBindings, jobId, now, { approval, privateEnabled: true }) };
+}
+
+function writeWebsite(f: Awaited<ReturnType<typeof promotionFixture>>, day: number, prefix = "rs", verified = true) {
+  const date = `2026-11-${day}`;
+  const url = `https://www.bverfg.de/SharedDocs/Entscheidungen/DE/2026/11/${prefix}202611${day}_1bvr180322.html?nn=68112`;
+  return persistNativeStageRecord({ sourceKey: source, url, publishedAt: date + "T00:00:00.000Z",
+    title: "1 BvR 1803/22", contentType: "decision", metadata: {
+      caseNumber: "1 BvR 1803/22",
+      collection: { strategy: "official-listing", confidence: "high", sourceUrlVerified: verified, sourceTextAvailable: true, publishable: true },
+    } }, "Amtlicher Entscheidungstext. ".repeat(120), f.bindings, { runId: `website-${day}`, fetchedAt: now });
+}
+
+test("operator canary verifies archived evidence, requires exact private approval, and keeps the approved article private", async t => {
+  const f = await promotionFixture(t);
+  const before = f.core.rows("articles");
+  const route = (token: string) => handleStageCanary(new Request("https://ingest.invalid/v1/stage-canary", {
+    method: "POST", headers: { authorization: `Bearer ${token}` },
+    body: JSON.stringify({ neurisPromotion: true, jobId: f.jobId }),
+  }), { WORLDCONS_CORE: f.core, WORLDCONS_INGEST: f.ingest, WORLDCONS_RAW: f.bucket,
+    STAGE_QUEUE_CRAWL: {}, WORLDCONS_CANARY_TOKEN: "fixture-token" });
+  assert.equal((await route("")).status, 401);
+  const inspected = await (await route("fixture-token")).json();
+  assert.equal(inspected.evidenceHash, f.inspected.evidenceHash);
+  assert.equal(inspected.evidence.body, undefined);
+  await assert.rejects(runNeurisCorePromotion(f.promotionBindings, f.jobId, now, { approval: f.approval }), /private_promotion_disabled/);
+  for (const invalid of [{ piiReviewed: false }, { dataSafetyReviewed: false }, { scope: "public" },
+    { evidenceHash: "f".repeat(64) }, { expiresAt: now }, { reason: "" }, { reviewRef: "" }]) {
+    await assert.rejects(runNeurisCorePromotion(f.promotionBindings, f.jobId, now, {
+      approval: { ...f.approval, ...invalid }, privateEnabled: true,
+    }), /invalid_private_approval/);
+  }
+  assert.deepEqual(f.core.rows("articles"), before);
+  const promoted = await f.promote();
+  assert.equal(promoted.state, "promoted_private");
+  const articleId = promoted.articleId!;
+  assert.equal(promoted.replay, false);
+  assert.deepEqual(await f.promote(), { ...promoted, replay: true });
+  const article = f.core.rows("articles").find(row => row.id === articleId)!;
+  assert.equal(article.cleaned_text, null);
+  assert.equal(article.collection_publishable, 0);
+  assert.equal(article.status, "metadata_only");
+  assert.equal(article.review_state, "closed_private");
+  assert.equal(JSON.parse(String(article.source_metadata)).neurisPromotion.normalizedRef, f.inspected.evidence.normalizedRef);
+  const [audit] = f.core.rows("bverfg_neuris_promotions_v1");
+  assert.equal(audit.normalize_job_id, f.jobId);
+  assert.equal(JSON.parse(String(audit.approval)).operatorId, f.approval.operatorId);
+  assert.equal(audit.evidence_hash, f.inspected.evidenceHash);
+  assert.deepEqual(f.ingest.rows("ingest_stage_jobs").map(job => job.stage).sort(), ["crawl", "discovery", "normalize"]);
+  const noAi = async () => assert.fail("private NeuRIS must not be sent to AI");
+  await runWithRuntimeD1Bindings({ worldcons_core: f.core, worldcons_ingest: f.ingest }, async () => {
+    const drain = await runD1SummaryDrain({ sourceKey: source, apiKeys: ["fixture"], summarize: noAi });
+    assert.equal(drain.attemptedCount, 0);
+    assert.equal((await runD1SummarizeArticle({ articleId, apiKeys: ["fixture"], summarize: noAi })).result.status, "skipped");
+    assert.equal((await runD1PublishArticle({ articleId })).published, false);
+  });
+  const downstream = createIngestStageHandlers({ crawlerBindings: f.bindings, rawBucket: f.bucket,
+    translation: { summarize: noAi }, publication: { publish: noAi }, search: { project: noAi } });
+  for (const stage of ["translate", "public-judgment", "publish", "search"] as const) {
+    await registerIngestStageJob(f.ingest, { stage, articleId, sourceKey: source, sourceVersion: "fixture",
+      contentHash: String(article.content_hash), now });
+    assert.equal((await runStage(f, stage, downstream)).blockedJobs, 1);
+  }
+  assert.equal(f.core.rows("article_publications_p3").length, 0);
+  assert.equal(f.core.rows("case_catalog_publications_v1").length, 0);
+  assert.throws(() => f.core.db.prepare("UPDATE articles SET status='cleaned' WHERE id=?").run(articleId), /private_hold/);
+});
+
+test("promotion rejects changed normalized, receipt, raw, manifest, and search-page bytes", async t => {
+  const f = await promotionFixture(t);
+  const evidence = f.inspected.evidence;
+  for (const ref of [evidence.normalizedRef, evidence.receiptRef, evidence.rawRef, evidence.manifestRef,
+    ...f.getJson(evidence.manifestRef).pageRefs]) {
+    const bytes = f.values.get(ref)!;
+    f.values.set(ref, new TextEncoder().encode("{}"));
+    await assert.rejects(f.promote(), /invalid_archive_digest/);
+    f.values.set(ref, bytes);
+  }
+  const original = f.getJson(evidence.normalizedRef);
+  const alteredRef = await archiveNeuris(f.bucket, "normalized", { ...original, body: original.body + "\nAltered." });
+  f.ingest.db.prepare("UPDATE ingest_stage_jobs SET result_ref=? WHERE id=?").run(alteredRef, f.jobId);
+  await assert.rejects(f.promote(), /invalid_normalized_content/);
+  assert.equal(f.core.rows("bverfg_neuris_promotions_v1").length, 0);
+});
+
+test("German website ownership wins first, including legacy URL-only ECLI, and preserves the row", async t => {
+  const f = await promotionFixture(t);
+  const website = await writeWebsite(f, 16);
+  f.core.db.prepare("UPDATE articles SET source_metadata=? WHERE id=?").run(
+    JSON.stringify({ collection: { sourceUrlVerified: true, publishable: true } }), website.articleId);
+  const before = f.core.rows("articles");
+  assert.deepEqual(await f.promote(), { state: "existing_owner", articleIds: [website.articleId] });
+  assert.deepEqual(f.core.rows("articles"), before);
+  assert.equal(f.core.rows("bverfg_neuris_promotions_v1").length, 0);
+});
+
+test("same-date missing or divergent website ECLI requires review", async t => {
+  const f = await promotionFixture(t);
+  const website = await writeWebsite(f, 16, "rk", false);
+  assert.deepEqual(await f.promote(), { state: "conflict", articleIds: [website.articleId] });
+});
+
+test("NeuRIS ownership wins first against website and catalog aliases, but leaves another date independent", async t => {
+  const f = await promotionFixture(t);
+  const otherDay = await writeWebsite(f, 17);
+  const promoted = await f.promote();
+  assert.equal(promoted.state, "promoted_private");
+  const before = f.core.rows("articles");
+  await assert.rejects(writeWebsite(f, 16), /bverfg_neuris_identity_conflict/);
+  await assert.rejects(writeWebsite(f, 16, "rk", false), /bverfg_neuris_identity_conflict/);
+  assert.throws(() => f.core.db.prepare("UPDATE articles SET original_published_at=? WHERE id=?")
+    .run(firstDate, otherDay.articleId), /bverfg_neuris_identity_conflict/);
+  assert.deepEqual(f.core.rows("articles"), before);
+  const thirdDate = await writeWebsite(f, 18);
+  assert.equal(thirdDate.outcome, "inserted", "same website text must not merge across distinct dates");
+  const otherUrl = "https://www.bverfg.de/SharedDocs/Entscheidungen/DE/2026/11/rk20261116_1bvr009922.html";
+  f.core.db.prepare("UPDATE articles SET original_published_at=?,canonical_url=?,original_url=?,source_metadata='{}' WHERE id=?")
+    .run(firstDate, otherUrl, otherUrl, thirdDate.articleId);
+  assert.throws(() => f.core.db.prepare(`INSERT INTO case_identifiers_v1
+    (id,article_id,source_key,identifier_type,identifier_scope,raw_value,normalized_value,created_at)
+    VALUES ('crossed-catalog-docket',?,?,'docket','decision','Az. 1 BvR 2234/2022','1bvr223422',?)`)
+    .run(thirdDate.articleId, source, now), /bverfg_neuris_identity_conflict/);
+});
+
+test("German ownership remains atomic across interleaved writes, concurrent replays, and failed batches", async t => {
+  const f = await promotionFixture(t);
+  f.core.failAtEnd = true;
+  const original = f.core.rows("articles");
+  await assert.rejects(f.promote(), /core_batch_failed/);
+  assert.deepEqual(f.core.rows("articles"), original);
+  assert.equal(f.core.rows("bverfg_neuris_promotions_v1").length, 0);
+  f.core.failAtEnd = false;
+  const [one, two] = await Promise.all([f.promote(), f.promote()]);
+  assert.equal(one.articleId, two.articleId);
+  assert.deepEqual([one.replay, two.replay].sort(), [false, true]);
+  assert.equal(f.core.rows("bverfg_neuris_promotions_v1").length, 1);
+
+  const racing = await promotionFixture(t);
+  racing.core.beforeBatch = async () => {
+    racing.core.beforeBatch = undefined;
+    await writeWebsite(racing, 16);
+  };
+  assert.equal((await racing.promote()).state, "existing_owner");
+  assert.equal(racing.core.rows("bverfg_neuris_promotions_v1").length, 0);
+});
+
+test("local Workerd D1 executes the ownership migration and rejects a later website collision", async t => {
+  const f = await promotionFixture(t);
+  const require = createRequire(import.meta.url);
+  const { Miniflare, convertV4MiniflareOptions } = createRequire(require.resolve("wrangler/package.json"))("miniflare");
+  const runtime = new Miniflare(convertV4MiniflareOptions({
+    modules: true, script: "export default { fetch() { return new Response('ok'); } }",
+    compatibilityDate: "2026-09-20", d1Databases: { CORE: "neuris-promotion-core" },
+    cf: false, unsafeRegisterWorker: false,
+  }));
+  t.after(() => runtime.dispose());
+  const db: D1RuntimeDatabase = await runtime.getD1Database("CORE");
+  // sqlite_master preserves complete CREATE TRIGGER statements with their
+  // internal semicolons. Apply the migration's objects to the actual D1 API.
+  const schema = f.core.db.prepare("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY rowid").all();
+  for (const row of schema) await db.prepare(String(row.sql)).run!();
+  await db.prepare("INSERT INTO bverfg_identity_epoch_v1 VALUES (1,0)").run!();
+  const promoted = await runNeurisCorePromotion({ ...f.promotionBindings, coreDb: db }, f.jobId, now,
+    { approval: f.approval, privateEnabled: true });
+  assert.equal(promoted.state, "promoted_private");
+  const bindings = { ...f.bindings, WORLDCONS_CORE: db } as typeof f.bindings;
+  await assert.rejects(writeWebsite({ ...f, bindings }, 16, "rk", false), /bverfg_neuris_identity_conflict/);
+  const unrelated = await writeWebsite({ ...f, bindings }, 17);
+  assert.equal(unrelated.outcome, "inserted");
+  const { results } = await db.prepare("SELECT id FROM articles ORDER BY id").all<{ id: string }>();
+  assert.deepEqual(results?.map(row => row.id), [promoted.articleId, unrelated.articleId].sort());
 });
 
 test("primary provider outage retains court website fallback and auditable cooldown", async t => {

@@ -20,5 +20,36 @@ Production readback 2026-12-02T00:25:15Z:
 - Core total 2477, Germany 1449, API-origin Germany 0. No public Core mutation or AI dispatch from this lane.
 - Corrected read-only source observation query returned DE22/FR8/ES71/US0. First scheduled watchdog run after deployment was not yet observed at checkpoint.
 
-## Next
-Implement and verify receipt/body-bound privacy/data-safety approval and atomic cross-source identity ownership before Core promotion; then connect translation, public judgment, publication and search. The seven-day observation gate still applies to release; development need not wait for it. No release gate was relaxed.
+## Private Core canary
+
+`bverfg-neuris-core-private-v1` is the private ownership policy. It verifies the successful normalize job, original successful crawl, pinned discovery candidate, fenced snapshot, complete raw API inventory and acquisition receipt from existing private storage. It checks the BVerfG court, official API URL, ECLI, decision date, full docket set, document type and official body digest. The ECLI must encode one of the verified dockets. Short, order-only, missing, unknown or conflicting evidence is ineligible. The command reports `held_for_approval`, `existing_owner`, `conflict` or `promoted_private`; archive corruption returns an integrity error.
+
+The Core 0017 migration uses a German identity revision fence and an atomic Core insert plus approval audit. Both native website writes and historical Case Catalog writes advance the fence. Afterwards, D1 rejects website and Case Catalog writes that would duplicate a NeuRIS owner or introduce a divergent or missing ECLI for one of its same-date dockets. Older verified official URLs can establish an ECLI. Existing German rows and published versions keep their owners. The same docket on another date remains eligible as a distinct decision.
+
+### Controller sequence
+
+1. Review the local verification results, then apply the pending Core migration with `pnpm d1:migrate --database=worldcons_core --apply`. Confirm `0017_bverfg_neuris_private_ownership.sql` is applied and verified. Apply the migration before deploying the canary so every writer is already guarded when an API owner first commits.
+2. Deploy the ingest Worker with `pnpm exec wrangler deploy --config workers/async-pipeline/wrangler.jsonc`. Keep its dedicated `WORLDCONS_CANARY_TOKEN` available to the operator and leave `WORLDCONS_BVERFG_NEURIS_PRIVATE_CORE_ENABLED` unset or `false` for evidence inspection. The root Worker needs no deployment for this phase. Keep existing discovery, scheduling, source ownership and FR/ES release settings.
+3. Inspect the archived canary using the command below. Compare the response with the successful normalize job, and review the official body from its private `normalizedRef`. The checkpoint canary is KVRE467532601, 2 BvR 2197/26. Its recorded body SHA-256 is `2d48e59eecc72652f991d46f24abcf04e4cfcbe215c4241c0f080affee287734`. An existing owner needs no action. Stop and investigate `conflict` or an integrity error.
+4. For a `held_for_approval` candidate, an authorized reviewer records a private-only PII and data-safety decision and prepares the approval JSON described below. Redeploy the ingest configuration with `--var WORLDCONS_BVERFG_NEURIS_PRIVATE_CORE_ENABLED:true` appended to the deploy command, then pass the approval file as the third command argument. A successful replay reports the same Core article ID. Return the flag to `false` after the canary.
+5. Read back the matching `bverfg_neuris_promotions_v1` audit by `normalize_job_id`. Verify its evidence hash and Core ID, `metadata_only` status, `closed_private` review, `collection_publishable=0` and NULL `cleaned_text`. Verify zero rows for that ID in `article_publications_p3` and `case_catalog_publications_v1`, and zero downstream jobs in ingest. Repeating inspection is read-only.
+
+```powershell
+pnpm exec tsx scripts/promote-bverfg-neuris.ts $env:WORLDCONS_INGEST_ORIGIN e78de9bc-576e-487a-981e-129da51479c7
+pnpm exec tsx scripts/promote-bverfg-neuris.ts $env:WORLDCONS_INGEST_ORIGIN e78de9bc-576e-487a-981e-129da51479c7 $env:WORLDCONS_NEURIS_APPROVAL_FILE
+```
+
+The approval file requires `policy: "bverfg-neuris-core-private-v1"`, `scope: "private_core"`, `decision: "approve"`, and the exact `evidenceHash` returned by inspection. The reviewer supplies `operatorId`, `reviewRef`, `reason`, `reviewedAt` and `expiresAt` as strings and attests `piiReviewed: true` and `dataSafetyReviewed: true` only after reviewing the source. Use UTC ISO timestamps. Keep personal information and case text out of the approval record. The inspection response carries the source identity and archive references. Approval expiry prevents a new write.
+
+If activation causes a problem, disable the private Core flag and, if necessary, restore the prior ingest Worker version listed in the checkpoint. Keep migration 0017 and any ownership and audit rows in place so a rollback still protects an admitted private owner from the website and historical writers. The migration is additive and replayable. The raw and normalized source evidence remain private.
+
+### Release limitation
+
+The seven-day observation gate still applies to automated AI processing and publication, and to retirement of the existing website lane. The existing German legacy AI eligibility requires public-collection eligibility, and the protected staged automatic policy covers FR/ES. NeuRIS therefore stops at receipt-bound private Core ownership and registers no translate, public-judgment, publish or search job. Releasing an API owner requires the per-article restricted translation/summary handoff through the existing AI gateway, followed by a separate, explicit approval tied to the exact public version and the normal publication and search lineage. The private approval and its enable flag carry no authority for those steps.
+
+## Private ownership production preflight (2026-12-02)
+
+- Existing first-run recovery predates the explicit api-window marker. Accept only its exact archived recovery job, manifest reference and source version; the complete raw page inventory and candidate/receipt/detail hashes are still verified by the same parser. No migration of old artifacts or new source fetch.
+- Preserve the latest content hash on a stale normalize success without registering downstream work. E2E M5 rerun 69/69, NeuRIS 35/35, ingest stages 67/67, Worker typecheck and dry-run passed. Prior native crawler 43/43, E2E M4 29/29, US privacy 44/44, canary 49/49 passed.
+- Recovery bookmark archive read-back verified: `operations/worldcons/20261202/neuris-private-core-preflight-2026-12-02T02-17-38-331Z.json`. Core migration 0017 applied and schema verified; existing rows and publications unchanged. Prior Worker version 0f9a29b7-1dba-476d-a3e5-436763e5a3ac is the code rollback point.
+- Live read-only inspection of job e78de9bc-576e-487a-981e-129da51479c7 using the normal Wrangler authenticated session and actual R2 bytes succeeded: held_for_approval, no inventory conflicts, exact ECLI/docket and body evidence, no existing Core owner. No approval or Core row written. Explicit default private Core enable=false; the operator CLI permits only the approved production origin or local test origins.
