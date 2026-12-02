@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { evaluateWatchdog, recordWatchdogEventsToD1, type WatchdogEvaluation } from "@/lib/ops/watchdog";
+import { getP5HealthEvidenceFromD1 } from "@/lib/admin/p5/d1-health-repository";
+import { discoveryObservedCount, readWatchdogDiscovery } from "@/lib/ops/watchdog-staged";
 import { clearRuntimeD1Bindings, runWithRuntimeD1Bindings, setRuntimeD1Binding, type D1RuntimePreparedStatement, type D1RuntimeResult } from "@/lib/cloudflare/d1/runtime-binding";
 import { enqueueIngestStageDiscovery } from "@/workers/async-pipeline/src/ingest-stage-handlers";
 import { SqliteD1 } from "./helpers/e2e-core-fixture";
@@ -147,5 +149,99 @@ test("Watchdog evaluates native US and staged DE/FR/ES separately, preserving op
     const unavailable = await evaluate();
     assert.equal(unavailable.sources.find((s) => s.sourceKey === "de-bverfg")?.collectionState, "unavailable");
     assert.ok(unavailable.violations.some((v) => v.key === "source-evidence-unavailable:de-bverfg"));
+  });
+});
+
+test("verified NeuRIS recovery supplies its original UTC slot and P5 uses the owning path", async t => {
+  const core = new SqliteD1();
+  const ingest = new SqliteD1("ingest");
+  const ops = new SqliteD1("ops");
+  t.after(() => { core.close(); ingest.close(); ops.close(); });
+  const de = "de-bverfg", fr = "fr-conseil-constitutionnel", es = "es-tribunal-constitucional", us = "us-scotus";
+  const staged = [de, fr, es].join(",");
+  const environment = {
+    M8_SCHEDULER_ENABLED: "true", M8_ENABLED_KINDS: "crawler-daily,watchdog",
+    M8_CRAWLER_SOURCE_EXCLUDE: staged, WORLDCONS_INGEST_STAGE_SOURCE_ALLOWLIST: staged,
+    WORLDCONS_INGEST_STAGES_ENABLED: "true", WORLDCONS_INGEST_STAGE_ENVIRONMENT: "production",
+    WORLDCONS_INGEST_STAGE_ALLOWLIST: "*",
+  };
+  const slot = "2026-12-01T21:00:00.000Z";
+  const start = "2026-11-30T23:40:00.000Z";
+  const end = "2026-12-01T23:40:00.000Z";
+  const failedId = "a93abb37-282b-44d8-ba2d-c61562542a46";
+  const recoveryId = "cb785015-1d0f-49a0-958d-d14dd859d47e";
+  const requestHash = "b6913fac036ba0e246584b60df01b64b9f276c5ab1fbc3511f536675a9119adb";
+  const payload = `stages/ingest-discovery-request/de-bverfg/${requestHash}.json`;
+  const manifestPrefix = "stages/private-neuris/bverfg-neuris-private-v1/manifest/";
+  const failedRef = manifestPrefix + "a".repeat(64) + ".json";
+  const recoveredRef = manifestPrefix + "5ff6eca8ff22251d937cca375afe42a315811e4ee1524b7e34283f87007c9d4f.json";
+  const insertJob = ingest.db.prepare(`INSERT INTO ingest_stage_jobs
+    (id,idempotency_key,stage,article_id,source_key,source_version,content_hash,payload_ref,status,created_at,updated_at,completed_at,result_ref)
+    VALUES (?,?,'discovery',?,?,?,?,?,'succeeded',?,?,?,?)`);
+  for (const [id, version, started, finished, ref] of [
+    [failedId, "discovery-request-v1:2026-12-01", slot, "2026-12-01T21:45:00.000Z", failedRef],
+    [recoveryId, "operator-neuris-transport-recovery-v1:2026-12-01", "2026-12-01T22:10:00.000Z", "2026-12-01T22:15:00.000Z", recoveredRef],
+  ]) insertJob.run(id, id, "scheduled-discovery:de-bverfg:1:default", de, version, requestHash, payload, started, finished, finished, ref);
+  const insertScan = ingest.db.prepare(`INSERT INTO ingest_discovery_scans_v1
+    (job_id,source_key,manifest_ref,manifest_hash,observed_count,status,captured_at,updated_at) VALUES (?,?,?,?,?,'reserved',?,?)`);
+  const scanHash = "b".repeat(64);
+  const scanRef = (source: string) => `stages/ingest-discovery-snapshot/${source}/${scanHash}.json`;
+  insertScan.run(failedId, de, scanRef(de), scanHash, 0, slot, slot);
+  insertScan.run(recoveryId, de, scanRef(de), scanHash, 22, "2026-12-01T22:14:00.000Z", "2026-12-01T22:18:00.000Z");
+  const raw = { put: async () => null, get: async () => null };
+  for (const [source, day, count] of [[fr, slot, 8], [es, "2026-11-29T21:00:00.000Z", 71]] as const) {
+    const job = await enqueueIngestStageDiscovery(ingest, raw, { sourceKey: source, now: day, trigger: "cron" });
+    const finished = day.replace("21:00", "21:20");
+    ingest.db.prepare("UPDATE ingest_stage_jobs SET status='succeeded',completed_at=?,result_ref=? WHERE id=?")
+      .run(finished, `discovery-snapshot:${job.jobId}:${count}`, job.jobId);
+    insertScan.run(job.jobId, source, scanRef(source), scanHash, count, day, finished);
+  }
+  const native = ingest.db.prepare("INSERT INTO ingestion_runs (id,source_key,started_at,finished_at,status,metadata) VALUES (?,?,?,?,?,?)");
+  native.run("native-us", us, slot, end, "completed", JSON.stringify({ crawler: "worldcons-ingest-native-v1", idempotencyKey: `m8:crawler-daily:${slot}`, outcome: "success" }));
+  native.run("wrong-owner-es", es, end, end, "completed", JSON.stringify({ outcome: "success" }));
+  core.db.exec("DELETE FROM sources");
+  for (const source of [de, fr, es, us]) {
+    core.db.prepare("INSERT INTO sources (id,source_key,name,jurisdiction,base_url,language,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)")
+      .run(source, source, source, "XX", "https://example.test", "en", slot, slot);
+  }
+
+  await runWithRuntimeD1Bindings({ worldcons_core: core, worldcons_ingest: ingest, worldcons_ops: ops }, async () => {
+    const now = new Date(end);
+    const evidence = () => getP5HealthEvidenceFromD1({ observationStart: start, observationEnd: end, now, scope: "operational", environment });
+    const [deRow] = await readWatchdogDiscovery(ingest, de, start, end);
+    assert.equal(deRow.created_at, slot);
+    assert.equal(deRow.completed_at, "2026-12-01T22:15:00.000Z");
+    assert.equal(discoveryObservedCount(deRow), 22);
+    assert.equal((await evaluateWatchdog(now, environment)).sources.find(source => source.sourceKey === de)?.discoveredCount, 22);
+    const report = await evidence();
+    assert.equal(report.available, true);
+    assert.deepEqual(Object.fromEntries(report.sources.map(source => [source.sourceKey, source.latestRunAt])),
+      { [de]: slot, [fr]: slot, [es]: "2026-11-29T21:00:00.000Z", [us]: slot });
+    for (const [column, prior, wrong] of [
+      ["source_version", "operator-neuris-transport-recovery-v1:2026-12-01", "operator-neuris-transport-recovery-v1:2026-11-30"],
+      ["source_key", de, fr], ["content_hash", requestHash, "bad-hash"],
+      ["payload_ref", payload, "unrelated-payload"], ["status", "succeeded", "dead_letter"],
+    ]) {
+      const mutate = ingest.db.prepare(`UPDATE ingest_stage_jobs SET ${column}=? WHERE id=?`);
+      mutate.run(wrong, recoveryId);
+      const [row] = await readWatchdogDiscovery(ingest, de, start, end);
+      assert.equal(discoveryObservedCount(row), null, column);
+      assert.equal(row.coverage, "unverified");
+      assert.equal((await evidence()).sources.find(source => source.sourceKey === de)?.latestRunAt, null);
+      mutate.run(prior, recoveryId);
+    }
+    ingest.db.prepare("UPDATE ingest_stage_jobs SET status='dead_letter' WHERE source_key=?").run(fr);
+    ingest.db.prepare("DELETE FROM ingest_discovery_scans_v1 WHERE source_key=?").run(es);
+    const unhealthy = await evidence();
+    assert.equal(unhealthy.sources.find(source => source.sourceKey === fr)?.latestRunAt, null);
+    assert.equal(unhealthy.sources.find(source => source.sourceKey === es)?.latestRunAt, null);
+    assert.equal(ingest.db.prepare("SELECT result_ref FROM ingest_stage_jobs WHERE id=?").get(failedId)?.result_ref, failedRef);
+    ingest.db.prepare("UPDATE ingest_stage_jobs SET result_ref=? WHERE id=?").run(`neuris:website-fallback:${failedRef}`, failedId);
+    ingest.db.prepare("UPDATE ingest_discovery_scans_v1 SET observed_count=2 WHERE job_id=?").run(failedId);
+    const degraded = (await evaluateWatchdog(now, environment)).sources.find(source => source.sourceKey === de);
+    assert.equal(degraded?.collectionState, "failed");
+    assert.equal(degraded?.lastRunOutcome, "degraded");
+    assert.equal(degraded?.discoveredCount, 2);
+    assert.equal((await evidence()).sources.find(source => source.sourceKey === de)?.latestRunAt, null);
   });
 });

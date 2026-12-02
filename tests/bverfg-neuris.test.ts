@@ -19,7 +19,10 @@ import {
   createNeurisBverfgClient, NEURIS_MAX_BYTES, NEURIS_ORIGIN, NEURIS_POLICY, NeurisRequestError,
   neurisDailyWindow, neurisDetailUrl, neurisMode, parseNeurisDetail, parseNeurisSearchPage,
 } from "../workers/async-pipeline/src/neuris-bverfg";
-import { compareNeurisCore, compareNeurisInventory, neurisStageCandidate, readBverfgCoreIdentities } from "../workers/async-pipeline/src/neuris-bverfg-stage";
+import {
+  compareNeurisCore, compareNeurisInventory, NEURIS_PROCESSING_POLICY, neurisStageCandidate,
+  readBverfgCoreIdentities, registerArchivedNeurisNormalization,
+} from "../workers/async-pipeline/src/neuris-bverfg-stage";
 import { SqliteD1 } from "./helpers/e2e-core-fixture";
 
 const source = "de-bverfg";
@@ -278,7 +281,8 @@ test("primary snapshot pins all candidate IDs and acquires privately through bou
   const discovery = f.ingest.rows("ingest_stage_jobs")[0];
   const snapshot = await readDiscoverySnapshot(f.ingest, f.bucket, String(discovery.id));
   assert.equal(snapshot?.items.length, 3);
-  assert.equal(snapshot?.scope.evidenceRef, discovery.result_ref);
+  assert.equal(snapshot?.scope.coverage, "api-window");
+  assert.equal(discovery.result_ref, `neuris:api-window:${snapshot?.scope.evidenceRef}`);
   assert.equal(f.ingest.rows("ingest_stage_jobs").length, 1, "no direct discovery fanout");
   // A legacy Core decision appears after discovery and before API acquisition.
   const legacy = "https://www.bverfg.de/SharedDocs/Entscheidungen/DE/2026/11/rs20261116_1bvr180322.html";
@@ -289,7 +293,7 @@ test("primary snapshot pins all candidate IDs and acquires privately through bou
   assert.equal("reserved" in reserved && reserved.reserved, 3);
   assert.equal((await runStage(f, "crawl", handlers)).completed, 3);
   const jobs = f.ingest.rows("ingest_stage_jobs");
-  assert.equal(jobs.filter(job => job.stage === "normalize").length, 1, "only the verified website lane proceeds");
+  assert.equal(jobs.filter(job => job.stage === "normalize").length, 3);
   assert.equal(jobs.filter(job => ["translate", "public-judgment", "publish", "search"].includes(String(job.stage))).length, 0);
   const receipts = jobs.filter(job => String(job.result_ref).includes("/receipt/")).map(job => f.getJson(String(job.result_ref)));
   assert.equal(receipts.length, 2);
@@ -301,6 +305,83 @@ test("primary snapshot pins all candidate IDs and acquires privately through bou
   assert.deepEqual(f.core.rows("articles"), coreBefore);
 });
 
+test("archived and new receipts enter the same bounded private normalize lane without refetch", async t => {
+  const reasons = "<p>" + "Das Gericht hat den Vortrag des Beschwerdeführers umfassend geprüft. ".repeat(12) + "</p>";
+  const scenarios = [
+    { name: "archived", document: detail({ gruende: reasons }), state: "held_for_approval", archived: true },
+    { name: "current", document: detail({ gruende: reasons }), state: "held_for_approval" },
+    { name: "exact owner", document: detail({ gruende: reasons }), state: "existing_owner", ownerEcli: firstEcli },
+    { name: "ambiguous owner", document: detail({ gruende: reasons }), state: "needs_review", ownerEcli: firstEcli.replace("180322", "111122"), reason: "core_identity_conflict" },
+    { name: "ancillary-only padding", document: detail({ orientierungssatz: reasons, sonstigerLangtext: reasons }), state: "needs_review", reason: "order_only" },
+    { name: "short reasons", document: detail({ gruende: "<p>Die Klage ist unbegründet.</p>", leitsatz: reasons }), state: "needs_review", reason: "short" },
+    { name: "corrupt raw", document: detail({ gruende: reasons }), error: "neuris.invalid_archive_digest", corrupt: "raw" },
+    { name: "corrupt receipt", document: detail({ gruende: reasons }), error: "neuris.invalid_archive_digest", corrupt: "receipt" },
+    { name: "corrupt pinned candidate", document: detail({ gruende: reasons }), error: "neuris.invalid_pinned_candidate", corrupt: "candidate" },
+  ];
+  for (const scenario of scenarios) await t.test(scenario.name, async sub => {
+    const f = fixture(sub);
+    const fetcher: typeof fetch = async input => {
+      const url = String(input);
+      if (!url.startsWith(NEURIS_ORIGIN)) {
+        assert.ok(url.endsWith("/robots.txt"));
+        return new Response("User-agent: *\nDisallow: /");
+      }
+      if (url.includes("?")) return Response.json(searchPage());
+      return Response.json({ ...scenario.document, sonstigerOrientierungssatz: "excluded ancillary field" });
+    };
+    const handlers = registry(f, "primary", fetcher);
+    await enqueueDailyStageDiscovery(f.ingest, f.bucket, { sources: [source], now, limit: 1, mode: "primary" });
+    assert.equal((await runStage(f, "discovery", handlers)).completed, 1);
+    await runDiscoveryCoverageScheduled({ ...online, WORLDCONS_BVERFG_NEURIS_MODE: "primary", WORLDCONS_INGEST: f.ingest, WORLDCONS_RAW: f.bucket }, () => now);
+    const crawlHandlers = scenario.archived ? { ...handlers, normalize: undefined } : handlers;
+    assert.equal((await runStage(f, "crawl", crawlHandlers)).completed, 1);
+    const crawl = f.ingest.rows("ingest_stage_jobs").find(job => job.stage === "crawl")!;
+    const receiptRef = String(crawl.result_ref);
+    assert.equal(f.ingest.rows("ingest_stage_jobs").filter(job => job.stage === "normalize").length, scenario.archived ? 0 : 1);
+    await registerArchivedNeurisNormalization(f.ingest, now);
+    await registerArchivedNeurisNormalization(f.ingest, now);
+    assert.equal(f.ingest.rows("ingest_stage_jobs").filter(job => job.stage === "normalize").length, 1);
+    if (scenario.ownerEcli) {
+      f.core.db.prepare("UPDATE articles SET source_key=?,original_published_at=?,source_metadata=?")
+        .run(source, firstDate, JSON.stringify({ ecli: scenario.ownerEcli, dockets }));
+    }
+    const coreBefore = f.core.rows("articles");
+    const tamperRef = scenario.corrupt === "raw" ? f.getJson(receiptRef).rawRef :
+      scenario.corrupt === "receipt" ? receiptRef : scenario.corrupt === "candidate" ? String(crawl.payload_ref) : null;
+    if (tamperRef) {
+      const json = f.getJson(tamperRef);
+      f.values.set(tamperRef, new TextEncoder().encode(JSON.stringify({ ...json, tampersPinnedBytes: true })));
+    }
+    const result = await runStage(f, "normalize", registry(f, "primary", async () => assert.fail("normalize must not fetch")));
+    const normalized = f.ingest.rows("ingest_stage_jobs").find(job => job.stage === "normalize")!;
+    assert.equal(normalized.source_version, NEURIS_PROCESSING_POLICY);
+    if (scenario.error) {
+      assert.equal(result.blockedJobs, 1);
+      assert.equal(normalized.last_error_code, scenario.error);
+    } else {
+      assert.equal(result.completed, 1);
+      const artifact = f.getJson(String(normalized.result_ref));
+      assert.equal(artifact.state, scenario.state);
+      assert.equal(artifact.canonicalUrl, neurisDetailUrl(firstId));
+      assert.equal(artifact.originalPublishedAt, firstDate);
+      assert.deepEqual(artifact.identity.dockets, dockets);
+      assert.equal(artifact.receiptRef, receiptRef);
+      assert.equal(artifact.receiptHash, normalized.content_hash);
+      assert.equal(artifact.collectionPublishable, false);
+      if (scenario.reason) assert.ok(artifact.reviewReasons.includes(scenario.reason));
+      if (scenario.state === "held_for_approval") {
+        assert.equal(artifact.collectionState, "source_text_ready");
+        assert.match(artifact.body, /Beschwerdeführers/);
+        assert.doesNotMatch(artifact.body, /excluded ancillary field/);
+      } else {
+        assert.equal(artifact.body, undefined);
+      }
+    }
+    assert.deepEqual(f.core.rows("articles"), coreBefore);
+    assert.deepEqual(f.ingest.rows("ingest_stage_jobs").map(job => job.stage).sort(), ["crawl", "discovery", "normalize"]);
+  });
+});
+
 test("primary provider outage retains court website fallback and auditable cooldown", async t => {
   const f = fixture(t);
   const fetcher: typeof fetch = async input => String(input).startsWith(NEURIS_ORIGIN)
@@ -308,12 +389,15 @@ test("primary provider outage retains court website fallback and auditable coold
   await enqueueDailyStageDiscovery(f.ingest, f.bucket, { sources: [source], now, limit: 1, mode: "primary" });
   assert.equal((await runStage(f, "discovery", registry(f, "primary", fetcher))).completed, 1);
   const job = f.ingest.rows("ingest_stage_jobs")[0];
-  const manifest = f.getJson(String(job.result_ref));
+  const snapshot = await readDiscoverySnapshot(f.ingest, f.bucket, String(job.id));
+  assert.equal(snapshot?.scope.coverage, "website-fallback");
+  assert.equal(job.result_ref, `neuris:website-fallback:${snapshot?.scope.evidenceRef}`);
+  const manifest = f.getJson(snapshot!.scope.evidenceRef!);
   assert.equal(manifest.inventoryComplete, false);
   assert.equal(manifest.inventoryError, "neuris.http_503");
   assert.equal(manifest.retryNotBefore, Date.parse(now) + 600_000);
   assert.equal(manifest.websiteCount, 1);
-  assert.equal((await readDiscoverySnapshot(f.ingest, f.bucket, String(job.id)))?.items[0].url, websiteUrl);
+  assert.equal(snapshot?.items[0].url, websiteUrl);
 });
 
 test("primary outage plus an empty court listing must retry, never seal an empty success", async t => {

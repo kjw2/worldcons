@@ -1,26 +1,140 @@
 import type { D1RuntimeDatabase } from "../../../lib/cloudflare/d1/runtime-binding";
 import { e2eRows } from "../../../lib/cloudflare/e2e/generation-state";
+import { sha256Canonical } from "../../../lib/cloudflare/e2e/contracts";
+import { registerIngestStageJob } from "../../../lib/cloudflare/ingest-stages/repository";
 import { authoritativeCaseMetadata, caseNumberKey } from "../../../lib/search/case-number";
 import { bverfgDecisionIdentity, isOfficialHost } from "../../../lib/ingest/official-source-verify";
-import type { IngestStageHandlerOutcome } from "./ingest-stage-consumer";
+import type { IngestStageHandlerContext, IngestStageHandlerOutcome } from "./ingest-stage-consumer";
 import type { IngestStageRawBucket } from "./ingest-stage-handlers";
-import type { NativeStageCandidate } from "./native-crawler";
+import { nativeStageCandidateId, parseNativeStageCandidate, type NativeStageCandidate } from "./native-crawler";
 import {
   createNeurisBverfgClient, isNeurisOrigin, NEURIS_POLICY, NeurisRequestError, neurisDetailUrl,
-  neurisDocketKey, normalizeNeurisEcli, validNeurisDate, type NeurisIdentity,
+  NEURIS_MAX_BYTES, neurisDocketKey, normalizeNeurisEcli, parseNeurisDetail, validNeurisDate, type NeurisIdentity,
 } from "./neuris-bverfg";
 
 export const BVERFG_SOURCE = "de-bverfg";
 export const SHADOW_DISCOVERY_PREFIX = "scheduled-neuris-shadow:de-bverfg:";
+export const NEURIS_PROCESSING_POLICY = "bverfg-neuris-normalize-private-v1";
+const RECEIPT_PREFIX = `stages/private-neuris/${NEURIS_POLICY}/receipt/`;
+const NORMALIZED_PREFIX = `stages/private-neuris/${NEURIS_PROCESSING_POLICY}/`;
 type Client = ReturnType<typeof createNeurisBverfgClient>;
 
-export async function archiveNeuris(bucket: IngestStageRawBucket, kind: "page" | "detail" | "manifest" | "receipt", data: unknown) {
-  const bytes = data instanceof Uint8Array ? data : new TextEncoder().encode(JSON.stringify(data));
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new Uint8Array(bytes)));
-  const hash = Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
-  const ref = `stages/private-neuris/${NEURIS_POLICY}/${kind}/${hash}.json`;
+async function sha256Bytes(bytes: ArrayBuffer) {
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export async function archiveNeuris(bucket: IngestStageRawBucket, kind: "page" | "detail" | "manifest" | "receipt" | "normalized", data: unknown) {
+  const bytes = data instanceof Uint8Array ? new Uint8Array(data) : new TextEncoder().encode(JSON.stringify(data));
+  const hash = await sha256Bytes(bytes.buffer);
+  const prefix = kind === "normalized" ? NORMALIZED_PREFIX : `stages/private-neuris/${NEURIS_POLICY}/${kind}/`;
+  const ref = `${prefix}${hash}.json`;
   await bucket.put(ref, bytes, { httpMetadata: { contentType: "application/json" } });
   return ref;
+}
+
+export function neurisReceiptHash(ref: string) {
+  const tail = ref.slice(RECEIPT_PREFIX.length);
+  return ref.startsWith(RECEIPT_PREFIX) && /^[a-f0-9]{64}\.json$/.test(tail) ? tail.slice(0, -5) : null;
+}
+
+async function readNeurisJson(bucket: IngestStageRawBucket, ref: string, digest?: string) {
+  const object = await bucket.get(ref);
+  if (!object) throw Error("neuris.archive_missing");
+  const bytes = await object.arrayBuffer();
+  if (!bytes.byteLength || bytes.byteLength > NEURIS_MAX_BYTES || (digest && await sha256Bytes(bytes) !== digest)) {
+    throw Error("neuris.invalid_archive_digest");
+  }
+  try {
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as unknown;
+  } catch {
+    throw Error("neuris.invalid_archive_json");
+  }
+}
+
+// Historical receipts and the atomic crawl -> normalize transition use the same
+// key. A crash before dispatch leaves an ordinary pending normalize job.
+export async function registerArchivedNeurisNormalization(db: D1RuntimeDatabase, now: string) {
+  const [crawl] = await e2eRows(db, `SELECT c.article_id,c.result_ref
+    FROM ingest_stage_jobs c WHERE c.stage='crawl' AND c.source_key=? AND c.status='succeeded'
+      AND instr(c.result_ref,?)=1 AND length(c.result_ref)=? AND substr(c.result_ref,-5)='.json'
+      AND substr(c.result_ref,?,64) NOT GLOB '*[^0-9a-f]*'
+      AND NOT EXISTS (SELECT 1 FROM ingest_stage_jobs n WHERE n.stage='normalize'
+        AND n.article_id=c.article_id AND n.source_version=? AND n.payload_ref=c.result_ref)
+    ORDER BY c.completed_at,c.id LIMIT 1`, BVERFG_SOURCE, RECEIPT_PREFIX,
+    RECEIPT_PREFIX.length + 69, RECEIPT_PREFIX.length + 1, NEURIS_PROCESSING_POLICY);
+  if (!crawl) return;
+  const payloadRef = String(crawl.result_ref);
+  const contentHash = neurisReceiptHash(payloadRef);
+  if (!contentHash) throw Error("neuris.invalid_receipt_ref");
+  await registerIngestStageJob(db, {
+    stage: "normalize", sourceKey: BVERFG_SOURCE, articleId: String(crawl.article_id),
+    sourceVersion: NEURIS_PROCESSING_POLICY, payloadRef, contentHash, now,
+  });
+}
+
+export async function normalizeArchivedNeuris(context: IngestStageHandlerContext, bucket: IngestStageRawBucket) {
+  const job = context.job;
+  const receiptRef = job.payload_ref ?? "";
+  const receiptHash = neurisReceiptHash(receiptRef);
+  if (job.source_key !== BVERFG_SOURCE || job.source_version !== NEURIS_PROCESSING_POLICY || !receiptHash || receiptHash !== job.content_hash) {
+    throw Error("neuris.invalid_normalization_job");
+  }
+  const [crawl] = await e2eRows(context.ingestDb, `SELECT id,payload_ref,content_hash FROM ingest_stage_jobs
+    WHERE stage='crawl' AND status='succeeded' AND source_key=? AND article_id=? AND result_ref=?
+    ORDER BY completed_at,id LIMIT 1`, BVERFG_SOURCE, job.article_id, receiptRef);
+  if (!crawl) throw Error("neuris.invalid_receipt_lineage");
+  const pinned = await readNeurisJson(bucket, String(crawl.payload_ref));
+  const candidate = parseNativeStageCandidate(pinned);
+  const identity = candidate && stageNeurisIdentity(candidate);
+  const conflicts = candidate?.metadata.neurisInventoryConflicts;
+  if (!candidate || !identity || !Array.isArray(conflicts) || conflicts.some(v => typeof v !== "string")
+      || await sha256Canonical(pinned) !== crawl.content_hash
+      || crawl.payload_ref !== `stages/ingest-discovery/${BVERFG_SOURCE}/${crawl.content_hash}.json`
+      || await nativeStageCandidateId(BVERFG_SOURCE, candidate.url) !== job.article_id
+      || candidate.publishedAt !== identity.decisionDate + "T00:00:00.000Z") {
+    throw Error("neuris.invalid_pinned_candidate");
+  }
+  const receipt = await readNeurisJson(bucket, receiptRef, receiptHash) as Partial<{
+    schema: string; identity: unknown; url: string; rawRef: string; approval: string;
+    inventoryConflicts: unknown; identityVerified: boolean; content: string; bodyLength: number;
+  }> | null;
+  const detailPrefix = `stages/private-neuris/${NEURIS_POLICY}/detail/`;
+  const detailTail = typeof receipt?.rawRef === "string" ? receipt.rawRef.slice(detailPrefix.length) : null;
+  if (!receipt || receipt.schema !== NEURIS_POLICY || receipt.approval !== "required"
+      || receipt.url !== candidate.url || typeof receipt.rawRef !== "string" || !receipt.rawRef.startsWith(detailPrefix)
+      || !detailTail || !/^[a-f0-9]{64}\.json$/.test(detailTail) || !receipt.identity || !Array.isArray(receipt.inventoryConflicts)
+      || await sha256Canonical(receipt.identity) !== await sha256Canonical(identity)
+      || await sha256Canonical(receipt.inventoryConflicts) !== await sha256Canonical(conflicts)) {
+    throw Error("neuris.invalid_receipt_identity");
+  }
+  const raw = await readNeurisJson(bucket, receipt.rawRef, detailTail.slice(0, -5));
+  const acquired = parseNeurisDetail(raw, identity);
+  if (acquired.identityVerified !== receipt.identityVerified || acquired.content !== receipt.content || acquired.body.length !== receipt.bodyLength) {
+    throw Error("neuris.invalid_receipt_content");
+  }
+  const normalized = parseNeurisDetail(raw, identity, true);
+  const core = compareNeurisCore(identity, await readBverfgCoreIdentities(context.coreDb));
+  const reviewReasons = [
+    ...(!normalized.identityVerified ? ["missing_ecli"] : []),
+    ...(identity.dockets.some(docket => !/^[12] Bv[A-Za-z]+ [1-9]\d{0,6}\/(?:\d{2}|\d{4})(?:\s*-\s*Vz [1-9]\d{0,6}\/\d{2})?$/iu.test(docket))
+      ? ["unrecognized_docket"] : []),
+    ...(!["Urteil", "Beschluss"].includes(identity.documentType) ? ["document_type"] : []),
+    ...(normalized.content !== "body" ? [normalized.content] : []),
+    ...(conflicts.length > 0 ? ["inventory_conflict"] : []),
+    ...(core.status === "review" ? ["core_identity_conflict"] : []),
+  ];
+  const state = reviewReasons.length ? "needs_review" : core.status === "existing" ? "existing_owner" : "held_for_approval";
+  return archiveNeuris(bucket, "normalized", {
+    schema: NEURIS_PROCESSING_POLICY, acquisitionPolicy: NEURIS_POLICY, sourceKey: BVERFG_SOURCE,
+    canonicalUrl: candidate.url, originalPublishedAt: identity.decisionDate, identity,
+    receiptRef, receiptHash, rawRef: receipt.rawRef, crawlJobId: crawl.id,
+    core, reviewReasons, state, collectionPublishable: false,
+    ...(state === "held_for_approval" ? {
+      collectionState: "source_text_ready", body: normalized.body,
+      bodySha256: await sha256Bytes(new TextEncoder().encode(normalized.body).buffer),
+    } : {}),
+  });
 }
 
 type CoreIdentity = {

@@ -91,7 +91,7 @@ interface Item {
 }
 export interface DiscoverySnapshot {
   schema:"worldcons.discovery-snapshot.v1";jobId:string;sourceKey:string;observedAt:string;
-  scope:{rangeDays:number;countryCorpusComplete:false;window:string;evidenceRef?:string};items:Item[];
+  scope:{rangeDays:number;countryCorpusComplete:false;window:string;evidenceRef?:string;coverage?:"api-window"|"website-fallback"};items:Item[];
 }
 async function json(bucket:DiscoveryBucket,key:string) {
   const object=await bucket.get(key);if(!object)throw Error("discovery.snapshot_missing");
@@ -117,7 +117,7 @@ export async function readDiscoverySnapshot(db:D1RuntimeDatabase,bucket:Discover
 }
 /** Persist ALL observed candidates before the parent job can succeed. Replays use the pinned first snapshot. */
 export async function captureDiscoverySnapshot(db:D1RuntimeDatabase,core:D1RuntimeDatabase,bucket:DiscoveryBucket,owner:DiscoveryOwner,
-  input:{sourceKey:string;candidates:NativeStageCandidate[];recheckLimit:number;rangeDays:number;window?:string;evidenceRef?:string}):Promise<DiscoverySnapshot> {
+  input:{sourceKey:string;candidates:NativeStageCandidate[];recheckLimit:number;rangeDays:number;window?:string;evidenceRef?:string;coverage?:DiscoverySnapshot["scope"]["coverage"]}):Promise<DiscoverySnapshot> {
   owner={...owner,sourceKey:input.sourceKey};
   let snapshot=await readDiscoverySnapshot(db,bucket,owner.jobId);
   if(snapshot&&snapshot.sourceKey!==input.sourceKey)throw Error("discovery.parent_source_mismatch");
@@ -188,7 +188,7 @@ export async function captureDiscoverySnapshot(db:D1RuntimeDatabase,core:D1Runti
     const proposed:DiscoverySnapshot={schema:"worldcons.discovery-snapshot.v1",jobId:owner.jobId,sourceKey:input.sourceKey,observedAt:owner.now,
       scope:{rangeDays:input.rangeDays,countryCorpusComplete:false,
         window:input.window??"official listing; ES search at most four pages per type/year or bounded HJ tail; observed window only",
-        ...(input.evidenceRef?{evidenceRef:input.evidenceRef}:{})},items};
+        ...(input.evidenceRef?{evidenceRef:input.evidenceRef}:{}), ...(input.coverage?{coverage:input.coverage}:{})},items};
     const hash=await sha256Canonical(proposed),ref="stages/ingest-discovery-snapshot/"+input.sourceKey+"/"+hash+".json";
     await bucket.put(ref,new TextEncoder().encode(canonicalJson(proposed)),{httpMetadata:{contentType:"application/json"}});
     const token=crypto.randomUUID();

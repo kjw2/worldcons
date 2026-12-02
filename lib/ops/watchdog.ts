@@ -22,12 +22,10 @@ import {
   writeAdminOpsEventViaBoundary,
 } from "@/lib/cloudflare/ops-write/admin-ops-events-client";
 import { latestM8ScheduledSlot } from "@/lib/cloudflare/async-pipeline/contracts";
-import { resolveM8CrawlerSourcePolicy } from "@/lib/cloudflare/async-pipeline/crawler-source-ownership";
-import { ingestStageGateFromEnvironment, isIngestStageEnabled, resolveIngestBootstrapSources } from "@/lib/cloudflare/ingest-stages/flags";
 import { enabledNativeWorkflowKinds, readNativeWorkflowIssues } from "@/lib/cloudflare/ops-write/native-workflow-runs";
 import { getCollectionControlState } from "@/lib/masterdash/store";
 import {
-  discoveryObservedCount, readWatchdogDiscovery, readWatchdogStageBacklog, watchdogRows,
+  discoveryObservedCount, readNativeScheduledCollection, readWatchdogDiscovery, readWatchdogStageBacklog, resolveCollectionOwners, watchdogRows,
   type WatchdogStageBacklog,
 } from "./watchdog-staged";
 
@@ -268,13 +266,8 @@ export async function evaluateWatchdog(
     violations.push({ key: "collection-control-unavailable", severity: "warning", summary: "수집 일시 정지 상태를 조회할 수 없습니다." });
   }
 
-  const nativePolicy = resolveM8CrawlerSourcePolicy(environment.M8_CRAWLER_SOURCE_EXCLUDE, INCREMENTAL_SOURCE_KEYS);
-  const stageGate = ingestStageGateFromEnvironment(environment);
   const nativeKinds = enabledNativeWorkflowKinds(environment);
-  const nativeSources = nativeKinds.includes("crawler-daily") ? nativePolicy.effective : [];
-  const stagedSources = isIngestStageEnabled(stageGate, "discovery")
-    ? resolveIngestBootstrapSources(environment.WORLDCONS_INGEST_STAGE_SOURCE_ALLOWLIST, INCREMENTAL_SOURCE_KEYS)
-    : [];
+  const { nativeSources, stagedSources } = resolveCollectionOwners(environment);
   const lookbackStart = new Date(now.getTime() - LOOKBACK_HOURS * 3_600_000).toISOString();
   const dueCollectionSlot = new Date(latestM8ScheduledSlot("crawler-daily", now.getTime() - 2 * 3_600_000)!).toISOString();
   const summaryBacklog = await getSummaryBacklogBySource().catch(() => null);
@@ -313,19 +306,15 @@ export async function evaluateWatchdog(
             finished_at: row.completed_at,
             discovered_count: discoveryObservedCount(row),
             fetched_count: null,
-            metadata: { outcome: row.status === "succeeded" ? "success" : row.status },
+            metadata: { outcome: row.coverage === "website-fallback" || row.coverage === "unverified" ? "degraded"
+              : row.status === "succeeded" ? "success" : row.status },
           }));
         } else {
-          rows = await watchdogRows<IngestionRunRow>(ingestBinding, `
-            SELECT source_key,status,started_at,finished_at,discovered_count,fetched_count,metadata,
-              substr(json_extract(CASE WHEN json_valid(metadata) THEN metadata END,'$.idempotencyKey'),length('m8:crawler-daily:')+1) AS scheduled_at
-            FROM ingestion_runs WHERE source_key=? AND started_at BETWEEN ? AND ?
-              AND json_extract(CASE WHEN json_valid(metadata) THEN metadata END,'$.crawler')='worldcons-ingest-native-v1'
-              AND json_extract(CASE WHEN json_valid(metadata) THEN metadata END,'$.idempotencyKey') LIKE 'm8:crawler-daily:%'
-            ORDER BY scheduled_at DESC,started_at DESC,id DESC`, sourceKey, lookbackStart, generatedAt);
+          rows = await readNativeScheduledCollection<IngestionRunRow>(ingestBinding, sourceKey, lookbackStart, generatedAt);
         }
         latest = rows[0];
-        completed = rows.find((row) => row.status === "completed"
+        completed = rows.find((row) => row.status === "completed" &&
+          (collectionPath !== "staged" || (row.discovered_count !== null && record(jsonValue(row.metadata))?.outcome === "success"))
           && row.finished_at && (parseTimestamp(row.finished_at) ?? Infinity) <= now.getTime());
         const outcome = record(jsonValue(latest?.metadata))?.outcome;
         const failed = latest?.status === "failed" || outcome === "failed" || outcome === "degraded";
@@ -341,6 +330,9 @@ export async function evaluateWatchdog(
           collectionState = "failed";
         } else if (paused) {
           collectionState = "paused";
+        } else if (collectionPath === "staged" && latest?.status === "completed" && latest.discovered_count === null) {
+          collectionState = "unavailable";
+          report("source-evidence-unavailable", "warning", "Completed discovery is missing its observed count.");
         } else if (latest && completed !== latest) {
           collectionState = "running";
           if (now.getTime() - (parseTimestamp(latest.started_at) ?? now.getTime()) > 2 * 3_600_000) {
@@ -348,10 +340,6 @@ export async function evaluateWatchdog(
           }
         } else if (latest) {
           collectionState = "completed";
-          if (collectionPath === "staged" && latest.discovered_count === null) {
-            collectionState = "unavailable";
-            report("source-evidence-unavailable", "warning", "완료된 탐색 실행의 발견 건수를 확인할 수 없습니다.");
-          }
         }
       } catch {
         collectionState = "unavailable";
@@ -429,6 +417,7 @@ export async function evaluateWatchdog(
     now,
     policy,
     scope: "operational",
+    environment,
   });
   if (!evidence.available) {
     violations.push({

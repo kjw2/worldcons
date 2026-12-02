@@ -6,7 +6,7 @@ Worldcons collects from the federal NeuRIS trial API under the private acquisiti
 | --- | --- |
 | `legacy` or unset | Existing German discovery and acquisition. |
 | `shadow` | Existing German discovery and acquisition plus an independent, idempotent private NeuRIS discovery job. The probe records a counted inventory and verifies a rotating ECLI-bearing detail when the inventory contains one. |
-| `primary` | NeuRIS inventory first, followed by a bounded official court-site supplement. If the API is unavailable, the court listing can still feed the ordinary staged pipeline. A fenced snapshot pins both sets of candidates for the existing reservation tick. API crawl jobs stop after private evidence acquisition. |
+| `primary` | NeuRIS inventory first, followed by a bounded official court-site supplement. If the API is unavailable, the court listing can still feed the ordinary staged pipeline. A fenced snapshot pins both sets of candidates for the existing reservation tick. API crawl receipts feed private normalization. |
 
 Any other value blocks German staged collection. The Worker configuration selects `primary` for the explicitly authorized, private-acquisition-only cutover (2026-12-01). The existing production stage gates, source ownership, cron, and dispatch limits apply. The court-site supplement honors robots and at least 30 seconds between listing probes. It uses the court's own pages and official detail verification. Its collection continues through the approved website path.
 
@@ -16,4 +16,22 @@ The private Worker R2 binding keeps the exact JSON bytes under `stages/private-n
 
 The trial inventory has incomplete coverage and offers no corpus completeness guarantee. The earlier comparison observed 22 API records and eight German Core records in the window, with seven exact matches and 15 additional API candidates. One of those candidates, `1 BvR 1965/23 - Vz 1/26`, had a different ECLI and requires review. Changes and deletions via changelog, bulk ZIP ingestion, and historical expansion are outside this 60-day collection policy. The approved German historical policy applies to historical collection.
 
-The operator explicitly requested primary source replacement on 2026-12-01. After local regression and live read-only API verification, activate primary for private acquisition only; retain the approved official court-site supplement and fallback. The proposed seven-day observation period has not been completed and remains a release gate for automated API-origin downstream processing and any retirement of the existing website lane. Inspect manifests, detail receipts and coverage alongside the court-site results. Production discovery-to-publication verification and the existing P3-M3 issue remain release gates. API-origin records require a separate approved source policy and verified processing path before they can enter Core, external AI, approval, or publication. To roll back collection, set the mode to `shadow` or `legacy`. Previously captured API evidence stays private and pending API jobs cannot acquire under either mode.
+The operator enabled primary for private acquisition on 2026-12-01 with the approved court-site supplement and fallback. The seven-day observation period remains a release gate for automated AI processing, publication and any retirement of the existing website lane. To roll back primary collection and private normalization, set the mode to `shadow` or `legacy`. Previously captured API evidence stays private.
+
+## Private downstream processing
+
+In primary mode, a successful NeuRIS detail crawl hands its receipt to the existing normalize stage. The existing dispatch tick also registers at most one previously completed receipt per pass. Both paths use the same normalize job identity, derived from the candidate, policy and receipt SHA-256. Normalize reads the pinned discovery payload and both content-addressed R2 objects. It verifies the original candidate, receipt and detail before reading current Core identities. The raw detail remains in the acquisition archive.
+
+`bverfg-neuris-normalize-private-v1` accepts BVerfG judgments and decisions with an exact court, ECLI, date, type and full docket set. It retains tenor, the official `leitsatz` field, facts, reasons and dissent. The reasons, facts and dissent must provide at least 500 characters of substantive text after cleanup. Orientation notes, miscellaneous long text and embedded auxiliary content are excluded. The private record carries the exact API URL and date, complete dockets, source and processing policy versions, receipt hash and source-text hash when applicable.
+
+Section 5 of the German Copyright Act covers decisions and officially authored headnotes. The trial API is designed for reuse and covers part of the federal legal corpus. [UrhG § 5](https://www.gesetze-im-internet.de/urhg/__5.html) · [DigitalService trial announcement](https://digitalservice.bund.de/blog/neuris-service-fuer-rechtsinformationen-in-der-testphase-veroeffentlicht) · [Trial portal](https://testphase.rechtsinformationen.bund.de/)
+
+- `held_for_approval` contains the private source text and the hash needed to bind a later approval to those exact bytes.
+- `existing_owner` records the matching Core identity without adding an article or reprocessing it.
+- `needs_review` records the reasons and original evidence references for unresolved identity, document type or text. Archive integrity and identity failures are recorded on the normalize job.
+
+Every output remains in the private R2 namespace. The dispatcher uses the existing normalize lease and queue limits. No new service, cron, or schema is required for this phase. The rollout uses the existing primary source ownership and normalize-stage enable.
+
+Core promotion requires a separately verified policy and explicit activation for reviewed API-origin records, including PII/data-safety approval bound to the exact receipt and body, and an atomic identity guard shared by website and API writers. Translation, public judgment, publication and search for NeuRIS-origin articles remain closed pending those controls and an end-to-end run. The private artifact is ready for review during the seven-day observation window.
+
+Watchdog links the verified first-run recovery to its original daily slot using the recorded failed job, recovery job, matching request identity and archived evidence. It preserves both historical rows. New snapshots record API-window or website-fallback coverage. Website-only fallback is degraded coverage for that slot.

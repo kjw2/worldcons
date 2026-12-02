@@ -1,5 +1,9 @@
 import { latestM8ScheduledSlot } from "@/lib/cloudflare/async-pipeline/contracts";
 import type { D1RuntimeDatabase } from "@/lib/cloudflare/d1/runtime-binding";
+import { resolveM8CrawlerSourcePolicy } from "@/lib/cloudflare/async-pipeline/crawler-source-ownership";
+import { ingestStageGateFromEnvironment, isIngestStageEnabled, resolveIngestBootstrapSources } from "@/lib/cloudflare/ingest-stages/flags";
+import { enabledNativeWorkflowKinds } from "@/lib/cloudflare/ops-write/native-workflow-runs";
+import { INCREMENTAL_SOURCE_KEYS } from "@/lib/ingest/incremental";
 
 interface DiscoveryRow {
   status: string;
@@ -7,6 +11,26 @@ interface DiscoveryRow {
   completed_at: string | null;
   result_ref: string | null;
   observed_count: number | null;
+  recovery_completed_at: string | null;
+  recovery_observed_count: number | null;
+  coverage: "api-window" | "website-fallback" | "unverified" | null;
+}
+
+// The old worker recorded the first outage as a successful empty snapshot.
+// The recovery below is the one verified manifest recorded in the first-run
+// incident report. A generic operator run cannot establish scheduled freshness.
+const NEURIS_FIRST_FAILED_JOB = "a93abb37-282b-44d8-ba2d-c61562542a46";
+const NEURIS_VERIFIED_RECOVERY_JOB = "cb785015-1d0f-49a0-958d-d14dd859d47e";
+const NEURIS_FIRST_REQUEST_HASH = "b6913fac036ba0e246584b60df01b64b9f276c5ab1fbc3511f536675a9119adb";
+const NEURIS_MANIFEST_PREFIX = "stages/private-neuris/bverfg-neuris-private-v1/manifest/";
+const NEURIS_RECOVERY_MANIFEST = NEURIS_MANIFEST_PREFIX + "5ff6eca8ff22251d937cca375afe42a315811e4ee1524b7e34283f87007c9d4f.json";
+
+// D1's LIKE/GLOB pattern budget is smaller than a content-addressed path.
+// Prefix/length/suffix and a short hex-only pattern preserve strict identity
+// without requiring a long wildcard pattern.
+function exactManifestPath(prefix: string) {
+  return `instr(j.result_ref,'${prefix}')=1 AND length(j.result_ref)=${prefix.length + 69}
+    AND substr(j.result_ref,-5)='.json' AND substr(j.result_ref,${prefix.length+1},64) NOT GLOB '*[^0-9a-f]*'`;
 }
 
 export interface WatchdogStageBacklog {
@@ -28,21 +52,76 @@ export async function readWatchdogDiscovery(db: D1RuntimeDatabase, source: strin
   // (production 2026-11-30T21:00:39Z). Only accept the expected cron minute and
   // matching UTC day, and prefer explicit scheduled evidence on that day.
   const latestSlot = new Date(latestM8ScheduledSlot("crawler-daily", Date.parse(end))!).toISOString();
-  return watchdogRows<DiscoveryRow>(db, `SELECT j.status,j.created_at,j.completed_at,j.result_ref,s.observed_count
-    FROM ingest_stage_jobs j LEFT JOIN ingest_discovery_scans_v1 s ON s.job_id=j.id
+  const rows = await watchdogRows<DiscoveryRow>(db, `SELECT j.status,j.created_at,j.completed_at,j.result_ref,s.observed_count,
+    CASE WHEN rs.job_id IS NOT NULL THEN r.completed_at END AS recovery_completed_at,
+    rs.observed_count AS recovery_observed_count,
+    CASE
+      WHEN rs.job_id IS NOT NULL THEN 'api-window'
+      WHEN j.source_key='de-bverfg' AND (${exactManifestPath("neuris:website-fallback:" + NEURIS_MANIFEST_PREFIX)}) THEN 'website-fallback'
+      WHEN j.source_key='de-bverfg' AND (${exactManifestPath("neuris:api-window:" + NEURIS_MANIFEST_PREFIX)}) AND s.observed_count IS NOT NULL THEN 'api-window'
+      WHEN j.source_key='de-bverfg' AND (instr(j.result_ref,'${NEURIS_MANIFEST_PREFIX}')=1 OR j.result_ref LIKE 'neuris:%' OR j.id=?) THEN 'unverified'
+    END AS coverage
+    FROM ingest_stage_jobs j LEFT JOIN ingest_discovery_scans_v1 s ON s.job_id=j.id AND s.source_key=j.source_key AND s.status<>'capturing'
+      AND length(s.manifest_hash)=64 AND s.manifest_hash NOT GLOB '*[^0-9a-f]*'
+      AND s.manifest_ref='stages/ingest-discovery-snapshot/' || s.source_key || '/' || s.manifest_hash || '.json'
+    LEFT JOIN ingest_stage_jobs r ON j.id=? AND j.source_key='de-bverfg' AND s.observed_count=0
+      AND j.status='succeeded' AND j.source_version='discovery-request-v1:2026-12-01'
+      AND j.content_hash=? AND j.payload_ref='stages/ingest-discovery-request/de-bverfg/' || j.content_hash || '.json'
+      AND r.id=? AND r.stage=j.stage AND r.source_key=j.source_key AND r.article_id=j.article_id
+      AND r.content_hash=j.content_hash AND r.payload_ref=j.payload_ref
+      AND r.source_version='operator-neuris-transport-recovery-v1:' || substr(j.created_at,1,10)
+      AND r.status='succeeded' AND r.result_ref=? AND r.created_at>=j.completed_at
+      AND r.completed_at>=r.created_at AND r.completed_at<=? AND julianday(r.completed_at)<=julianday(j.created_at)+2.0/24
+    LEFT JOIN ingest_discovery_scans_v1 rs ON rs.job_id=r.id AND rs.source_key=r.source_key AND rs.status='reserved'
+      AND rs.observed_count=22 AND length(rs.manifest_hash)=64 AND rs.manifest_hash NOT GLOB '*[^0-9a-f]*'
+      AND rs.manifest_ref='stages/ingest-discovery-snapshot/de-bverfg/' || rs.manifest_hash || '.json'
+      AND rs.captured_at BETWEEN r.created_at AND r.completed_at AND rs.updated_at<=?
     WHERE j.stage='discovery' AND j.source_key=? AND j.created_at BETWEEN ? AND ?
-      AND ((j.article_id LIKE 'scheduled-discovery:%' AND substr(j.created_at,12)=?)
+      AND ((substr(j.article_id,1,length('scheduled-discovery:' || j.source_key || ':'))='scheduled-discovery:' || j.source_key || ':' AND substr(j.created_at,12)=?)
         OR (substr(j.article_id,1,length('native-discovery:' || j.source_key || ':'))='native-discovery:' || j.source_key || ':'
           AND substr(j.article_id,-8)=':default' AND substr(j.created_at,12,5)=?))
       AND j.source_version='discovery-request-v1:' || substr(j.created_at,1,10)
-    ORDER BY substr(j.created_at,1,10) DESC,(j.article_id LIKE 'scheduled-discovery:%') DESC,j.created_at DESC,j.id DESC`, source, start, end, latestSlot.slice(11), latestSlot.slice(11,16));
+    ORDER BY substr(j.created_at,1,10) DESC,(j.article_id LIKE 'scheduled-discovery:%') DESC,j.created_at DESC,j.id DESC`,
+  NEURIS_FIRST_FAILED_JOB, NEURIS_FIRST_FAILED_JOB, NEURIS_FIRST_REQUEST_HASH, NEURIS_VERIFIED_RECOVERY_JOB,
+  NEURIS_RECOVERY_MANIFEST, end, end, source, start, end, latestSlot.slice(11), latestSlot.slice(11,16));
+  return rows.map(row => row.recovery_completed_at ? {
+    ...row, completed_at: row.recovery_completed_at, observed_count: row.recovery_observed_count,
+  } : row);
+}
+
+export function readNativeScheduledCollection<T>(db: D1RuntimeDatabase, source: string, start: string, end: string) {
+  const slot = new Date(latestM8ScheduledSlot("crawler-daily", Date.parse(end))!).toISOString();
+  return watchdogRows<T>(db, `WITH native AS (
+      SELECT source_key,status,started_at,finished_at,discovered_count,fetched_count,metadata,id,
+        substr(json_extract(CASE WHEN json_valid(metadata) THEN metadata END,'$.idempotencyKey'),length('m8:crawler-daily:')+1) AS scheduled_at
+      FROM ingestion_runs WHERE source_key=? AND started_at BETWEEN ? AND ?
+        AND json_extract(CASE WHEN json_valid(metadata) THEN metadata END,'$.crawler')='worldcons-ingest-native-v1'
+        AND json_extract(CASE WHEN json_valid(metadata) THEN metadata END,'$.idempotencyKey') LIKE 'm8:crawler-daily:%'
+    )
+    SELECT * FROM native WHERE scheduled_at BETWEEN ? AND ? AND scheduled_at<=started_at AND substr(scheduled_at,12)=?
+    ORDER BY scheduled_at DESC,started_at DESC,id DESC`, source, start, end, start, end, slot.slice(11));
 }
 
 export function discoveryObservedCount(row: DiscoveryRow | undefined) {
-  if (!row || row.status !== "succeeded") return null;
+  if (!row || row.status !== "succeeded" || row.coverage === "unverified") return null;
   if (row.observed_count !== null) return row.observed_count;
   const count = /^fanout:[^:]+:(\d+)$/.exec(row.result_ref ?? "")?.[1];
   return count === undefined ? null : Number(count);
+}
+
+export function discoverySuccessful(row: DiscoveryRow | undefined, end: string) {
+  return Boolean(row?.completed_at && row.completed_at >= row.created_at && row.completed_at <= end &&
+    row.coverage !== "website-fallback" && discoveryObservedCount(row) !== null);
+}
+
+export function resolveCollectionOwners(environment: Record<string, string | undefined>) {
+  const policy = resolveM8CrawlerSourcePolicy(environment.M8_CRAWLER_SOURCE_EXCLUDE, INCREMENTAL_SOURCE_KEYS);
+  const gate = ingestStageGateFromEnvironment(environment);
+  return {
+    nativeSources: enabledNativeWorkflowKinds(environment).includes("crawler-daily") ? policy.effective : [],
+    stagedSources: isIngestStageEnabled(gate, "discovery")
+      ? resolveIngestBootstrapSources(environment.WORLDCONS_INGEST_STAGE_SOURCE_ALLOWLIST, INCREMENTAL_SOURCE_KEYS) : [],
+  };
 }
 
 export async function readWatchdogStageBacklog(db: D1RuntimeDatabase, source: string, now: Date) {

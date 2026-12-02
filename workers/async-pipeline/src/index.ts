@@ -39,6 +39,7 @@ import { consumeIngestStageBatch, type IngestStageHandlerRegistry } from "./inge
 import { createIngestStageHandlers, enqueueIngestStageDiscovery, enqueueCanaryDiscovery, auditUsManualApprovalGuardOnce } from "./ingest-stage-handlers";
 import { enqueueDailyStageDiscovery } from "./ingest-stage-discovery-scheduled";
 import { neurisMode } from "./neuris-bverfg";
+import { registerArchivedNeurisNormalization } from "./neuris-bverfg-stage";
 import { canarySourceGateAllows, CANARY_SOURCE_KEYS } from "../../../lib/cloudflare/ingest-stages/canary";
 import { canaryDiscoveryId } from "../../../lib/cloudflare/ingest-stages/canary-discovery";
 import type { runD1PrivateUsSummary } from "../../../lib/cloudflare/summary/us-private-summary";
@@ -1145,6 +1146,12 @@ async function runIngestStageScheduled(controller: ScheduledController, env: Env
   const leaseSeconds = boundedStageInteger(env.WORLDCONS_INGEST_STAGE_LEASE_SECONDS, 300, 30, 3600);
   const workerId = `worldcons-ingest:${controller.cron}:${now}`;
   try {
+    if (enabled.includes("normalize") && neurisMode(env.WORLDCONS_BVERFG_NEURIS_MODE) === "primary" &&
+        resolveIngestBootstrapSources(env.WORLDCONS_INGEST_STAGE_SOURCE_ALLOWLIST, NATIVE_CRAWLER_SOURCES).includes("de-bverfg")) {
+      await registerArchivedNeurisNormalization(env.WORLDCONS_INGEST, now).catch(() => {
+        console.error(JSON.stringify({ event: "neuris_normalization_registration_failed" }));
+      });
+    }
     const reconciliation = await reconcileIngestStageDispatch({
       ingestDb: env.WORLDCONS_INGEST,
       queueFor: (stage) => stageQueueSender(env, stage),

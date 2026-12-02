@@ -2,6 +2,8 @@ import { getRuntimeD1Binding, type D1RuntimeDatabase } from "@/lib/cloudflare/d1
 import { resolveP5OperationalPolicy, type P5OperationalPolicy } from "@/lib/admin/p5/policy";
 import type { P5HealthEvidence, P5HealthEvidenceScope } from "@/lib/admin/p5/types";
 import { publicationParitySql, parsePublicationExclusions } from "@/lib/admin/p5/publication-parity";
+import { INCREMENTAL_SOURCE_KEYS } from "@/lib/ingest/incremental";
+import { discoverySuccessful, readNativeScheduledCollection, readWatchdogDiscovery, resolveCollectionOwners } from "@/lib/ops/watchdog-staged";
 
 export function unavailableP5HealthEvidenceFromD1(start: string, end: string, scope: P5HealthEvidenceScope = "full"): P5HealthEvidence {
   return {
@@ -53,6 +55,7 @@ export async function getP5HealthEvidenceFromD1(input: {
   now?: Date;
   policy?: P5OperationalPolicy;
   scope?: P5HealthEvidenceScope;
+  environment?: Record<string, string | undefined>;
 }): Promise<P5HealthEvidence> {
   const scope: P5HealthEvidenceScope = input.scope === "operational" ? "operational" : "full";
   const fallback = unavailableP5HealthEvidenceFromD1(input.observationStart, input.observationEnd, scope);
@@ -182,17 +185,38 @@ export async function getP5HealthEvidenceFromD1(input: {
       status: "active" as const,
     })).filter((set) => /^[0-9a-f]{64}$/.test(set.evidenceDigest));
     const latestRunBySource = new Map(runSources.map((row) => [String(row.source_key ?? ""), row.started_at]));
-    const sources = sourceRows.map((row) => {
+    const environment = input.environment ?? process.env;
+    const ownershipConfigured = environment.WORLDCONS_INGEST_STAGES_ENABLED !== undefined || environment.M8_SCHEDULER_ENABLED !== undefined;
+    const { stagedSources, nativeSources } = resolveCollectionOwners(environment);
+    const slotEnd = observationEnd.toISOString();
+    const slotStart = new Date(observationEnd.getTime() - 31 * 86_400_000).toISOString();
+    const sources = (await Promise.all(sourceRows.map(async (row) => {
       const sourceKey = String(row.source_key ?? "");
-      const latestValue = latestRunBySource.get(sourceKey);
-      const latestRunAt = typeof latestValue === "string" ? latestValue : null;
+      let latestValue = latestRunBySource.get(sourceKey);
+      const incremental = INCREMENTAL_SOURCE_KEYS.find(key => key === sourceKey);
+      if (ownershipConfigured && incremental) {
+        const staged = stagedSources.includes(incremental);
+        const native = nativeSources.includes(incremental);
+        latestValue = null;
+        if (staged && !native) {
+          const [latest] = await readWatchdogDiscovery(ingest, sourceKey, slotStart, slotEnd);
+          if (discoverySuccessful(latest, slotEnd)) latestValue = latest.created_at;
+        } else if (native && !staged) {
+          const [latest] = await readNativeScheduledCollection<{
+            status: string; scheduled_at: string; started_at: string; finished_at: string | null; metadata: string;
+          }>(ingest, sourceKey, slotStart, slotEnd);
+          if (latest?.status === "completed" && latest.finished_at && latest.finished_at >= latest.started_at &&
+              latest.finished_at <= slotEnd && JSON.parse(latest.metadata).outcome === "success") latestValue = latest.scheduled_at;
+        }
+      }
+      const latestRunAt = typeof latestValue === "string" && Number.isFinite(Date.parse(latestValue)) && latestValue <= nowIso ? latestValue : null;
       return {
         sourceKey,
         active: numberValue(row.is_active) === 1,
         latestRunAt,
         freshnessAgeSeconds: latestRunAt ? Math.max(0, Math.floor((now.getTime() - Date.parse(latestRunAt)) / 1000)) : null,
       };
-    }).filter((source) => /^[a-z0-9][a-z0-9._-]{0,79}$/.test(source.sourceKey));
+    }))).filter((source) => /^[a-z0-9][a-z0-9._-]{0,79}$/.test(source.sourceKey));
     const states = typeof opsRow.queue_states === "string" ? JSON.parse(opsRow.queue_states) as Record<string, number> : {};
     const legacyInFlight = numberValue(opsRow.legacy_in_flight);
     const newInFlight = numberValue(opsRow.new_in_flight);

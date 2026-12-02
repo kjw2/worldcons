@@ -104,6 +104,7 @@ export async function executeM8TaskNative(
         observationEnd: end.toISOString(),
         now: end,
         scope: "operational",
+        environment: env as unknown as Record<string, string | undefined>,
       });
       if (!evidence.available) throw new Error("m8.admin_health_d1_evidence_unavailable");
       const slas = evaluateP5Slas(evidence, policy);

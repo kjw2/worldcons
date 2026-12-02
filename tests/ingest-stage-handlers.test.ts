@@ -607,6 +607,38 @@ test("I: consumer completes only under the exact lease and marks the job durably
   }
 });
 
+test("ES normalize completes metadata and policy holds without registering translate", async t => {
+  const decisionText = "Fundamentos jurídicos. El Tribunal examina la cuestión de constitucionalidad. ".repeat(40);
+  for (const scenario of [
+    { name: "metadata-only", text: "SENTENCIA 78/2026", metadata: {}, expected: "metadata_only" },
+    { name: "review hold", text: decisionText, metadata: { review: { required: true } }, expected: "metadata_only" },
+    { name: "source-only", text: decisionText, metadata: { catalog: { sourceOnly: true } }, expected: "cleaned" },
+    { name: "ready", text: decisionText, metadata: {}, expected: "cleaned", translate: true },
+  ]) await t.test(scenario.name, async sub => {
+    const harness = createFullHarness({
+      translation: () => ({ async summarize() { return { status: "skipped" }; } }),
+    });
+    sub.after(() => { harness.ingest.close(); harness.core.close(); });
+    const sourceKey = "es-tribunal-constitucional";
+    const url = "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32174";
+    const ref = "fixture:spanish-crawl";
+    await harness.rawBucket.put(ref, new TextEncoder().encode(JSON.stringify({
+      candidate: { sourceKey, url, title: "SENTENCIA 78/2026", publishedAt: NOW, contentType: "decision",
+        metadata: { collection: { sourceUrlVerified: true }, ...scenario.metadata } },
+      canonicalUrl: url, text: scenario.text, fetchedAt: NOW,
+    })));
+    const { job } = await registerIngestStageJob(harness.ingestDb, { stage: "normalize", sourceKey,
+      articleId: "native:es-hj-32174", sourceVersion: "fixture", contentHash: "fixture", payloadRef: ref, now: NOW });
+    const messages = await harness.messageFor("normalize");
+    const { result } = await harness.consumeStage("normalize", messages.map(body => ({ id: body.jobId, body })));
+    assert.equal(result.completed, 1);
+    const normalized = await getIngestStageJobById(harness.ingestDb, job.id);
+    assert.equal(normalized?.status, "succeeded");
+    assert.equal(harness.core.prepare("SELECT status FROM articles WHERE id=?").get(normalized?.result_ref ?? "")?.status, scenario.expected);
+    assert.equal(harness.ingest.prepare("SELECT COUNT(*) AS count FROM ingest_stage_jobs WHERE stage='translate'").get()?.count, scenario.translate ? 1 : 0);
+  });
+});
+
 /** Advances discovery -> crawl -> normalize and returns the verified core article id. */
 async function runToNormalize(harness: FullHarness): Promise<string> {
   await enqueueIngestStageDiscovery(harness.ingestDb, harness.rawBucket, { sourceKey: "fr-conseil-constitutionnel", limit: 1, now: NOW });

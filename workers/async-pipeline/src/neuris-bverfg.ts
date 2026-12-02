@@ -147,7 +147,9 @@ function plainText(html: string) {
     }).replace(/\r\n?/g, "\n").replace(/[^\S\n]+/gu, " ").replace(/ *\n */g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
-export function parseNeurisDetail(value: unknown, expected: NeurisIdentity) {
+const NORMALIZED_BODY_FIELDS = ["leitsatz", "tenor", "tatbestand", "entscheidungsgruende", "gruende", "abweichendeMeinung"] as const;
+
+export function parseNeurisDetail(value: unknown, expected: NeurisIdentity, forPrivateNormalization = false) {
   const data = object(value);
   if (data.gericht !== "BVerfG" || data.courtName !== "BVerfG") throw Error("neuris.wrong_detail_court");
   rejectProvisional(data.vorabdokument);
@@ -155,16 +157,20 @@ export function parseNeurisDetail(value: unknown, expected: NeurisIdentity) {
   if (actual.documentNumber !== expected.documentNumber || actual.decisionDate !== expected.decisionDate
       || actual.ecli !== expected.ecli || actual.documentType !== expected.documentType
       || docketSet(actual.dockets) !== docketSet(expected.dockets)) throw Error("neuris.detail_identity_mismatch");
-  const parts = BODY_FIELDS.flatMap(key => {
+  const parts = (forPrivateNormalization ? NORMALIZED_BODY_FIELDS : BODY_FIELDS).flatMap(key => {
     const field = data[key];
     if (field == null) return [];
     if (typeof field !== "string") throw Error("neuris.invalid_body_field");
-    const text = plainText(field);
+    const text = plainText(forPrivateNormalization
+      ? field.replace(/<(blockquote|figure|iframe|object|svg|template|script|style|noscript)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi, "")
+      : field);
     return text ? [{ field: key, text }] : [];
   });
   const body = [...new Set(parts.map(part => part.text))].join("\n\n");
+  const substantiveLength = [...new Set(parts.filter(part => part.field !== "tenor" && part.field !== "leitsatz")
+    .map(part => part.text))].join("\n\n").length;
   const content = !body ? "missing" : parts.every(part => part.field === "tenor") ? "order_only"
-    : body.length < 200 ? "short" : "body";
+    : (forPrivateNormalization ? substantiveLength < 500 : body.length < 200) ? "short" : "body";
   return { ...actual, body, content, identityVerified: actual.ecli !== null };
 }
 

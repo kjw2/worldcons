@@ -1,4 +1,4 @@
-import {captureDiscoverySnapshot,readDiscoverySnapshot} from "../../../lib/cloudflare/ingest-stages/discovery-coverage";
+import {captureDiscoverySnapshot,readDiscoverySnapshot,type DiscoverySnapshot} from "../../../lib/cloudflare/ingest-stages/discovery-coverage";
 import { AutomaticApprovalBlocked, recordAutomaticApproval } from "../../../lib/cloudflare/e2e/automatic-approval";
 import { approvalIdentity, HUMAN_APPROVAL_POLICY, sha256Canonical, type E2EApprovalContext, type E2EGenerationReceipt } from "../../../lib/cloudflare/e2e/contracts";
 import { approvalSourceMetadata } from "../../../lib/cloudflare/core-write/authority";
@@ -7,7 +7,8 @@ import { publishStagedApproved, finishStagedSearch, type StagedE2EOptions } from
 import { createNeurisBverfgClient, NEURIS_POLICY, NEURIS_RANGE_DAYS, neurisDailyWindow, neurisMode, validNeurisDate, type NeurisTransportOptions } from "./neuris-bverfg";
 import {
   acquireNeurisEvidence, archiveNeuris, BVERFG_SOURCE, compareNeurisCore, compareNeurisInventory, isNeurisCandidate,
-  neurisFailure, neurisStageCandidate, readBverfgCoreIdentities, SHADOW_DISCOVERY_PREFIX, stageNeurisIdentity,
+  NEURIS_PROCESSING_POLICY, neurisFailure, neurisReceiptHash, neurisStageCandidate, normalizeArchivedNeuris,
+  readBverfgCoreIdentities, SHADOW_DISCOVERY_PREFIX, stageNeurisIdentity,
 } from "./neuris-bverfg-stage";
 /**
  * Targeted staged-ingestion business handlers (M3).
@@ -691,11 +692,14 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
     const client = neurisClient(context);
     const owner = { jobId: context.job.id, fencingToken: context.message.fencingToken, now: context.now,
       clock: deps.now ?? (() => new Date().toISOString()) };
-    const capture = async (candidates: NativeStageCandidate[], evidenceRef?: string) => {
+    const capture = async (candidates: NativeStageCandidate[], evidenceRef?: string, coverage?: DiscoverySnapshot["scope"]["coverage"]) => {
       const snapshot = await captureDiscoverySnapshot(context.ingestDb, context.coreDb, deps.rawBucket, owner,
         { sourceKey: BVERFG_SOURCE, candidates, rangeDays: NEURIS_RANGE_DAYS, recheckLimit: 1,
-          window: "NeuRIS 60-day decision dates and bounded official court listing", evidenceRef });
-      return { status: "succeeded" as const, resultRef: snapshot.scope.evidenceRef, registerNext: false };
+          window: "NeuRIS 60-day decision dates and bounded official court listing", evidenceRef, coverage });
+      const scope = snapshot.scope;
+      return { status: "succeeded" as const,
+        resultRef: scope.coverage && scope.evidenceRef ? `neuris:${scope.coverage}:${scope.evidenceRef}` : scope.evidenceRef,
+        registerNext: false };
     };
     if (!shadow && await readDiscoverySnapshot(context.ingestDb, deps.rawBucket, context.job.id)) return capture([]);
 
@@ -768,7 +772,7 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
     // An identity-read outage still retains the complete inventory in R2.
     // Every API detail rechecks the identity before completing private acquisition.
     const apiCandidates = rows.map(row => neurisStageCandidate(row.identity, row.inventoryConflicts));
-    return capture([...apiCandidates, ...website], evidenceRef);
+    return capture([...apiCandidates, ...website], evidenceRef, inventory ? "api-window" : "website-fallback");
   };
 
   const discovery: IngestStageHandler = async (context) => {
@@ -877,7 +881,8 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
       }
       try {
         const ref = await acquireNeurisEvidence(neurisClient(context), deps.rawBucket, context.coreDb, identity, conflicts);
-        return { status: "succeeded", resultRef: ref, registerNext: false };
+        return { status: "succeeded", resultRef: ref, nextPayloadRef: ref,
+          nextSourceVersion: NEURIS_PROCESSING_POLICY, nextContentHash: neurisReceiptHash(ref)! };
       } catch (error) {
         return neurisFailure(error);
       }
@@ -946,6 +951,14 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
     if (!context.job.payload_ref) {
       return { status: "blocked", errorCode: "ingest_stage.normalize_payload_missing", errorSummary: "Normalize job has no crawl artifact payload_ref." };
     }
+    if (context.job.source_version === NEURIS_PROCESSING_POLICY || neurisReceiptHash(context.job.payload_ref)) {
+      if (germanMode !== "primary") return privateEvidenceOnly;
+      try {
+        return { status: "succeeded", resultRef: await normalizeArchivedNeuris(context, deps.rawBucket), registerNext: false };
+      } catch (error) {
+        return neurisFailure(error);
+      }
+    }
     const payload = await readJsonArtifact(deps.rawBucket, context.job.payload_ref);
     const candidate = parseNativeStageCandidate(payload?.candidate);
     if (!payload || !candidate || typeof payload.text !== "string") {
@@ -974,10 +987,31 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
           errorSummary: `Normalize produced outcome ${persisted.outcome} without a core article id.`,
         };
       }
+      if (persisted.outcome === "preserved") {
+        return { status: "succeeded", resultRef: coreArticleId, registerNext: false };
+      }
+      if (candidate.sourceKey === "es-tribunal-constitucional") {
+        const read = await readOne(context.coreDb, `SELECT source_key,status,lifecycle_collection_state,
+          lifecycle_processing_state,lifecycle_review_state,source_metadata FROM articles WHERE id=?`, [coreArticleId]);
+        if (!read.ok) return { status: "retry", errorCode: "ingest_stage.normalize_review_read_failed" };
+        const row = read.row;
+        if (!row || row.source_key !== candidate.sourceKey) {
+          return { status: "blocked", errorCode: "ingest_stage.normalize_article_source_mismatch" };
+        }
+        const metadata = parseMetadata(row.source_metadata);
+        const collection = collectionOf(metadata);
+        const sourceOnly = parseMetadata(metadata.catalog).sourceOnly;
+        if (persisted.status !== "cleaned" || row.status === "metadata_only" ||
+            row.lifecycle_collection_state !== "source_text_ready" || row.lifecycle_processing_state === "not_ready" ||
+            row.lifecycle_review_state === "needs_review" || row.lifecycle_review_state === "closed_private" ||
+            collection.publishable !== true || collection.sourceTextAvailable !== true ||
+            sourceOnly === true || sourceOnly === 1 || sourceOnly === "1") {
+          return { status: "succeeded", resultRef: coreArticleId, registerNext: false };
+        }
+      }
       return {
         status: "succeeded",
         resultRef: persisted.articleId,
-        ...(persisted.outcome === "preserved" ? { registerNext: false } : {}),
         nextArticleId: coreArticleId,
         nextSourceVersion: persisted.contentHash,
         nextContentHash: persisted.contentHash,
