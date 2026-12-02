@@ -36,7 +36,7 @@ import { HUMAN_APPROVAL_POLICY, sha256Canonical } from "@/lib/cloudflare/e2e/con
 import { consumeSearchRepair } from "@/lib/cloudflare/e2e/search-repair-consumer";
 import { verifySearchRepair } from "@/lib/cloudflare/e2e/search-verification";
 import { handleWorldconsSearchRequest } from "@/lib/integrations/cclrag2/provider-handler";
-import { runNeurisDownstream, NEURIS_DOWNSTREAM_POLICY, verifyNeurisObservation } from "../workers/async-pipeline/src/neuris-downstream";
+import { runNeurisDownstream, NEURIS_DOWNSTREAM_POLICY } from "../workers/async-pipeline/src/neuris-downstream";
 import { validSummary } from "./helpers/e2e-m4-summary";
 import { buildNeurisSummaryUserPrompt, buildSummaryUserPrompt, NEURIS_FULL_SOURCE_MAX_CHARS, NEURIS_FULL_SOURCE_MAX_BYTES } from "../lib/ai/prompts";
 import type { NormalizedArticle } from "../lib/sources/types";
@@ -804,7 +804,7 @@ test("real Worker scheduled entry creates the German shadow and legacy discovery
   const request = await r2.get(jobs[0].payload_ref);
   assert.deepEqual(await request.json(), { sourceKey: source, limit: 1 });
 });
-test("restricted NeuRIS releases only the signed snapshot through real D1 and E2E Search", { timeout: 90_000 }, async t => {
+test("NeuRIS releases only the signed snapshot through real D1 and E2E Search with one reviewer and no observation delay", { timeout: 90_000 }, async t => {
   const f = await promotionFixture(t);
   const { Miniflare, convertV4MiniflareOptions } = createRequire(createRequire(import.meta.url).resolve("wrangler/package.json"))("miniflare");
   const runtime = new Miniflare(convertV4MiniflareOptions({
@@ -832,13 +832,18 @@ test("restricted NeuRIS releases only the signed snapshot through real D1 and E2
   const sql = migration.replace(/^\s*--.*$/gm, "").trim().split(/\n(?=(?:CREATE|DROP) )/);
   for (const statement of sql) await core.prepare(statement.trim()).all();
   for (const statement of sql) await core.prepare(statement.trim()).all();
+  const policyMigration = readFileSync(new URL("../d1/worldcons_core/0019_bverfg_neuris_single_operator.sql", import.meta.url), "utf8");
+  const policySql = policyMigration.replace(/^\s*--.*$/gm, "").trim().split(/\n(?=(?:CREATE|DROP) )/);
+  for (const statement of policySql) await core.prepare(statement.trim()).all();
+  for (const statement of policySql) await core.prepare(statement.trim()).all();
+  const triggers = await core.prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND name LIKE 'bverfg_neuris_release_guard_%'").all();
+  assert.deepEqual(triggers.results?.map(row => row.name), ["bverfg_neuris_release_guard_v2"]);
 
   const keyPair = () => crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
   const [aiKey, publicKey] = await Promise.all([keyPair(), keyPair()]);
   const authorize = async (id: string, key: CryptoKey) => JSON.stringify({ id, publicKey: await crypto.subtle.exportKey("jwk", key) });
   const config = { WORLDCONS_NEURIS_AI_ENABLED: "true", WORLDCONS_NEURIS_PUBLIC_ENABLED: "true",
-    WORLDCONS_NEURIS_AI_REVIEWER: await authorize("ai-reviewer", aiKey.publicKey),
-    WORLDCONS_NEURIS_PUBLIC_REVIEWER: await authorize("legal-reviewer", publicKey.publicKey) };
+    WORLDCONS_NEURIS_REVIEWER: await authorize("operator-reviewer", aiKey.publicKey) };
   let calls = 0;
   const gateway = { gatewayId: "test", route: "fixture", ai: {
     async run(model: string, input: { messages: { content: string }[] }, options: { extraHeaders?: Record<string, string> }) {
@@ -849,11 +854,10 @@ test("restricted NeuRIS releases only the signed snapshot through real D1 and E2
       return { model: "fixture", choices: [{ message: { content: JSON.stringify({ ...validSummary, riskFlags: ["translation_uncertain"] }) } }] };
     },
   } };
-  const late = "2026-12-09T18:00:00.000Z";
-  const observation = { through: "2026-12-09T00:00:00.000Z", slots: Array.from({ length: 7 }, (_, index) =>
-    ({ day: `2026-12-0${index + 2}`, jobId: `fixture-${index}`, manifestRef: `fixture:archive:${index}` })) };
+  // Same day as first admission, with no seven-window observation evidence.
+  const late = "2026-12-01T22:00:00.000Z";
   const execute = (action: "inspect" | "ai" | "publish", approval?: unknown) =>
-    runNeurisDownstream(bindings, { action, articleId, approval }, config, gateway, () => late, async () => observation);
+    runNeurisDownstream(bindings, { action, articleId, approval }, config, gateway, () => late);
   const sign = async (review: Record<string, unknown>, key: CryptoKey) => ({
     review,
     signature: Buffer.from(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key,
@@ -861,12 +865,10 @@ test("restricted NeuRIS releases only the signed snapshot through real D1 and E2
   });
   const rows = async (table: string) => (await core.prepare(`SELECT * FROM ${table}`).all()).results!;
   const before = (await rows("articles"))[0];
-  assert.equal(await verifyNeurisObservation(bindings, now), null);
-  assert.equal(await verifyNeurisObservation(bindings, late), null);
-  await assert.rejects(runNeurisDownstream(bindings, { action: "ai", articleId }, config, gateway, () => now), /observation_required/);
   await assert.rejects(execute("ai"), /invalid_downstream_approval/);
   const inspected = await execute("inspect");
-  assert.ok("observationHash" in inspected);
+  assert.ok("observationRequired" in inspected);
+  assert.equal(inspected.observationRequired, false);
   const routeEnv = { WORLDCONS_INGEST: f.ingest, WORLDCONS_RAW: f.bucket, STAGE_QUEUE_CRAWL: null,
     WORLDCONS_NEURIS_OPERATOR_TOKEN: "fixture-route-token", WORLDCONS_APP_SERVICE: {
       async runNeurisDownstream(request: { action: "inspect" | "ai" | "publish"; approval?: unknown }, token: string) {
@@ -885,9 +887,9 @@ test("restricted NeuRIS releases only the signed snapshot through real D1 and E2
   });
   assert.equal((await handleStageCanary(genericRequest, routeEnv)).status, 401);
   const lineage = { articleId, normalizeJobId: inspected.normalizeJobId, evidenceHash: inspected.evidenceHash,
-    bodySha256: inspected.bodySha256, normalizedRef: inspected.normalizedRef, observationHash: inspected.observationHash };
-  const review = { ...lineage, policy: NEURIS_DOWNSTREAM_POLICY, scope: "ai", decision: "approve", reviewerId: "ai-reviewer",
-    reviewRef: "fixture:review", note: "Fixture review", reviewedAt: late, expiresAt: "2026-12-09T19:00:00.000Z",
+    bodySha256: inspected.bodySha256, normalizedRef: inspected.normalizedRef };
+  const review = { ...lineage, policy: NEURIS_DOWNSTREAM_POLICY, scope: "ai", decision: "approve", reviewerId: "operator-reviewer",
+    reviewRef: "fixture:review", note: "Fixture review", reviewedAt: late, expiresAt: "2026-12-01T23:00:00.000Z",
     piiReviewed: true, dataSafetyReviewed: true, gatewayProcessingAllowed: true };
   await assert.rejects(execute("ai", await sign(review, publicKey.privateKey)), /invalid_downstream_signature/);
   await assert.rejects(execute("ai", await sign({ ...review, evidenceHash: "0".repeat(64) }, aiKey.privateKey)), /invalid_downstream_approval/);
@@ -917,22 +919,24 @@ test("restricted NeuRIS releases only the signed snapshot through real D1 and E2
   assert.ok("approvalSnapshotHash" in preview);
   assert.deepEqual(preview.summary?.riskFlags, ["translation_uncertain"]);
   const publicReview = { ...lineage, policy: NEURIS_DOWNSTREAM_POLICY, scope: "publish", decision: "approve",
-    reviewerId: "legal-reviewer", reviewRef: "fixture:public-review", note: "Reviewed the exact source and acknowledged translation uncertainty.",
+    reviewerId: "operator-reviewer", reviewRef: "fixture:public-review", note: "Reviewed the exact source and acknowledged translation uncertainty.",
     reviewedAt: late, expiresAt: review.expiresAt, piiReviewed: true, dataSafetyReviewed: true, redistributionAllowed: true,
     legalAccuracyReviewed: true, riskFlagsReviewed: true, summaryHash: preview.summaryHash, approvalSnapshotHash: preview.approvalSnapshotHash };
   await assert.rejects(execute("publish"), /invalid_downstream_approval/);
-  await assert.rejects(execute("publish", await sign({ ...publicReview, summaryHash: "0".repeat(64) }, publicKey.privateKey)), /invalid_downstream_approval/);
-  await assert.rejects(execute("publish", await sign({ ...publicReview, riskFlagsReviewed: false }, publicKey.privateKey)), /invalid_downstream_approval/);
-  await assert.rejects(execute("publish", await sign({ ...publicReview, expiresAt: late }, publicKey.privateKey)), /invalid_downstream_approval/);
+  await assert.rejects(execute("publish", signed), /invalid_downstream_approval/);
+  await assert.rejects(execute("publish", await sign(publicReview, publicKey.privateKey)), /invalid_downstream_signature/);
+  await assert.rejects(execute("publish", await sign({ ...publicReview, summaryHash: "0".repeat(64) }, aiKey.privateKey)), /invalid_downstream_approval/);
+  await assert.rejects(execute("publish", await sign({ ...publicReview, riskFlagsReviewed: false }, aiKey.privateKey)), /invalid_downstream_approval/);
+  await assert.rejects(execute("publish", await sign({ ...publicReview, expiresAt: late }, aiKey.privateKey)), /invalid_downstream_approval/);
   assert.equal((await rows("article_publications_p3")).length, 0);
   assert.equal((await rows("e2e_approval_evidence_v1")).length, 0);
 
-  const signedPublic = await sign(publicReview, publicKey.privateKey);
+  const signedPublic = await sign(publicReview, aiKey.privateKey);
   const abortCore: D1RuntimeDatabase = { prepare: core.prepare.bind(core), batch: statements => core.batch!([
     ...statements, core.prepare("INSERT INTO e2e_commit_guards_v1 (token,assertion) VALUES ('fixture-abort',0)"),
   ]) };
   await assert.rejects(runNeurisDownstream({ ...bindings, coreDb: abortCore }, { action: "publish", articleId, approval: signedPublic },
-    config, gateway, () => late, async () => observation), /release_commit_failed/);
+    config, gateway, () => late), /release_commit_failed/);
   for (const table of ["article_publications_p3", "article_content_versions_p3", "e2e_approval_evidence_v1",
     "e2e_search_repair_outbox_v1", "bverfg_neuris_releases_v1"]) assert.equal((await rows(table)).length, 0);
   assert.deepEqual((await rows("articles"))[0], before);
@@ -965,34 +969,4 @@ test("restricted NeuRIS releases only the signed snapshot through real D1 and E2
   assert.ok("searchState" in settled);
   assert.equal(settled.searchState, "completed_verified");
   assert.equal((await search.prepare("SELECT COUNT(*) AS count FROM search_fts").all()).results![0].count, 1);
-});
-
-test("NeuRIS observation requires seven completed scheduled windows and intact archived inventories", async t => {
-  const f = fixture(t);
-  const pageRef = await archiveNeuris(f.bucket, "page", searchPage());
-  for (let index = 1; index <= 7; index++) {
-    const day = `2026-12-0${index}`, scheduled = day + "T21:00:00.000Z", completed = day + "T21:01:00.000Z";
-    const { job } = await registerIngestStageJob(f.ingest, { sourceKey: source, stage: "discovery",
-      articleId: "scheduled-discovery:de-bverfg:1:default", sourceVersion: "discovery-request-v1:" + day,
-      payloadRef: "fixture:discovery", contentHash: "fixture", now: scheduled });
-    const manifest = await archiveNeuris(f.bucket, "manifest", { policy: NEURIS_POLICY, jobId: job.id, mode: "primary",
-      window: neurisDailyWindow(day), pageRefs: [pageRef], total: 1, inventoryComplete: true });
-    const snapshot = { schema: "worldcons.discovery-snapshot.v1", jobId: job.id, sourceKey: source, observedAt: completed,
-      scope: { rangeDays: 60, countryCorpusComplete: false, window: "fixture", coverage: "api-window", evidenceRef: manifest }, items: [] };
-    const hash = await sha256Canonical(snapshot);
-    const ref = `stages/ingest-discovery-snapshot/${source}/${hash}.json`;
-    await f.bucket.put(ref, new TextEncoder().encode(canonicalJson(snapshot)));
-    f.ingest.db.prepare("UPDATE ingest_stage_jobs SET status='succeeded',result_ref=?,completed_at=? WHERE id=?")
-      .run(`neuris:api-window:${manifest}`, completed, job.id);
-    f.ingest.db.prepare(`INSERT INTO ingest_discovery_scans_v1
-      (job_id,source_key,manifest_ref,manifest_hash,observed_count,status,captured_at,updated_at)
-      VALUES (?,?,?,?,0,'reserved',?,?)`).run(job.id, source, ref, hash, completed, completed);
-  }
-  const bindings = { coreDb: f.core, ingestDb: f.ingest, bucket: f.bucket };
-  assert.equal(await verifyNeurisObservation(bindings, "2026-12-08T20:59:59.999Z"), null);
-  const checkedAt = "2026-12-08T21:00:00.000Z";
-  assert.equal((await verifyNeurisObservation(bindings, checkedAt))?.slots.length, 7);
-  assert.equal(await verifyNeurisObservation(bindings, "2026-12-09T21:00:00.000Z"), null);
-  f.values.set(pageRef, new TextEncoder().encode("{}"));
-  await assert.rejects(verifyNeurisObservation(bindings, checkedAt), /invalid_archive_digest/);
 });

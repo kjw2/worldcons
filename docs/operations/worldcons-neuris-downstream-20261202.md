@@ -1,5 +1,7 @@
 # NeuRIS downstream operation checkpoint — 2026-12-02
 
+**Current policy:** the operator explicitly removed the seven-day observation requirement and the two-distinct-reviewer requirement on 2026-12-02. All earlier checkpoints describing them are historical, not active instructions. Use the v2 procedure below. Do not reintroduce either gate without explicit operator instruction.
+
 The existing primary acquisition schedule and dispatch limit were preserved. No raw API refetch was added to normalization.
 
 ## Deployed
@@ -62,13 +64,13 @@ The seven-day observation gate still applies to automated AI processing and publ
 
 Use the Core article UUID from a successful private ownership promotion. The downstream command revalidates the promotion, the successful normalize job, the archived discovery and acquisition chain, and the exact normalized R2 bytes before using any approval. The ordinary German website collection, public host policy and scheduled AI lanes continue to use their existing rules.
 
-The release gate verifies seven consecutive, fully elapsed 21:00 UTC scheduled discovery windows. It reads the fenced snapshot, manifest and every raw inventory page for each slot. The recorded first-run recovery can count only through the existing watchdog's exact recovery identity checks and the original archive readback. A gap, fallback-only slot, incomplete inventory or digest mismatch blocks the handoff. A new observation window changes the observation hash and requires a matching review.
+Current policy (explicit operator instruction, 2026-12-02): no seven-day observation delay and no requirement for two different reviewers. Earlier checkpoints describing those gates are historical and superseded. Per-article lineage, archive integrity, distinct AI/publication authorization events and exact-version checks remain. Inspection reports `observationRequired: false`; no observation hash is required in a review.
 
-The controller applies Core migration 0018 before enabling this code. The existing authenticated ingest canary route relays a single article request through the root Ops service binding. Provision the same dedicated `WORLDCONS_NEURIS_OPERATOR_TOKEN` on both Workers through the existing secret management workflow; this credential authorizes only NeuRIS operations, never generic canary actions. The original generic canary credential remains independent and disabled when absent. A valid operator credential does not authorize AI or publication.
+The controller applies Core migrations 0018 and 0019 before enabling this code. The existing authenticated ingest canary route relays a single article request through the root Ops service binding. Provision the same dedicated `WORLDCONS_NEURIS_OPERATOR_TOKEN` on both Workers through the existing secret management workflow; this credential authorizes only NeuRIS operations, never generic canary actions. The original generic canary credential remains independent and disabled when absent. A valid operator credential does not authorize AI or publication.
 
 Configure the following on the root Worker:
 
-- `WORLDCONS_NEURIS_AI_REVIEWER` and `WORLDCONS_NEURIS_PUBLIC_REVIEWER` each contain JSON with `id` and a P-256 public `publicKey` JWK. Use distinct authorized reviewer identities and distinct keys. The reviewers control their own signing keys.
+- One authorized operator may use `WORLDCONS_NEURIS_REVIEWER` with JSON containing `id` and a P-256 public `publicKey` JWK. Either existing scope-specific reviewer setting alone is also sufficient; both are not required. The same operator and key may sign both actions.
 - `WORLDCONS_NEURIS_AI_ENABLED=true` and `WORLDCONS_NEURIS_PUBLIC_ENABLED=true` independently enable their respective write operations. Both default to disabled. The AI operation requires the existing G1 Workers AI Gateway binding and sends one request with payload logging and caching disabled.
 
 Run these commands from an authorized operator terminal:
@@ -87,8 +89,8 @@ Each reviewer supplies a JSON envelope with `review` and `signature`. The signat
 
 Both signed reviews require the following fields:
 
-- `policy` equal to `bverfg-neuris-restricted-downstream-v1`, `scope` equal to `ai` or `publish`, and `decision` equal to `approve`.
-- The exact `articleId`, `normalizeJobId`, `evidenceHash`, `bodySha256`, `normalizedRef` and `observationHash` from inspection.
+- `policy` equal to `bverfg-neuris-restricted-downstream-v2`, `scope` equal to `ai` or `publish`, and `decision` equal to `approve`.
+- The exact `articleId`, `normalizeJobId`, `evidenceHash`, `bodySha256` and `normalizedRef` from inspection.
 - `reviewerId`, an opaque `reviewRef`, a concise `note`, and UTC `reviewedAt` and `expiresAt`. Expiry must be within 24 hours of review. Keep case text and personal information out of the review record.
 - Explicitly attest `piiReviewed` and `dataSafetyReviewed` by setting each to `true` after review.
 
@@ -121,3 +123,10 @@ Controller verification: NeuRIS 37/37, E2E M5 69/69, ingest stages 67/67, provid
 - Verified the actual dedicated checkout at `6895329134bf03f36293000705ef7f5a1bd042c2`, rather than the older unrelated dirty base checkout. Fresh `pnpm test:bverfg-neuris` 39/39 and `pnpm test:ingest-stages` 67/67 passed; zero failures/skips. The full-source test, signed release E2E and seven-window observation guard passed locally. This is not a production Gateway invocation.
 - Independent Cloudflare API readback: Root `785ac463-9843-454d-b8b7-d29ffd5d9813` and Ingest `d3526e46-0ae6-4f6b-bd46-5ab6c38d8643` active at 100%. Core 2486, Germany 1458, NeuRIS promotions 9 and private metadata seals 9, P3 published 2431, Search/FTS 2430 each, NeuRIS Search documents 0. AI claims, results and release rows all 0. Live AI/public flags false; neither reviewer binding is present.
 - The first scheduled discovery and its recovery both show succeeded in Ingest D1, but the first full observation window has not elapsed. No source re-fetch, AI call, data mutation, approval, policy relaxation or deployment was performed in this verification. The remaining blockers are the existing observation/reviewer policy and actual provider acceptance; the nine-document input preparation and local regression gate are complete.
+
+### Operator-directed policy revision, 2026-12-02 20:01 KST
+
+- Removed the timed observation gate and distinct-reviewer requirement from the runtime. One authorized operator can sign two separate exact-evidence-bound actions. No observation hash or daily-slot expiration fence is required. Approval expiry, source/identity integrity, private seals, one-use AI claims and exact-version publication checks remain.
+- Core migration 0019 replaces only the release guard's distinct-reviewer condition. The replacement was installed before dropping the old trigger; existing tables and audit rows were preserved. The legacy observation JSON field is retained for schema compatibility and records `required:false` for new v2 events.
+- NeuRIS 38/38, D1 migration 18/18, ingest stages 67/67, Root and Ingest typechecks passed. Same-day single-reviewer AI/publication/Search integration passed with a mocked Gateway. Vinext build and generated-config Wrangler dry-run passed (raw source config dry-run is not a valid Vinext deployment path); Ingest dry-run passed.
+- Production 0019 applied and verified, Root version `8bef807a-9c10-4d9c-8dac-4178e55b68ad` active at 100%. Cloudflare API confirms only release guard v2 remains; Core 2486, Germany 1458, promotions 9, published 2431, Search/FTS 2430 each, AI claims/results/releases 0. AI and public enable flags unchanged (false). No production AI request, publication, or review attestation was issued in this policy revision.

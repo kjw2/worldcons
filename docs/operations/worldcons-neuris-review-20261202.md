@@ -35,7 +35,7 @@ All six raw API documents exist; none is an acquisition failure. Retain them as 
 
 ## Actual next operation and boundary
 - The private Core canary still requires an actual private-only source review and evidence-bound approval, and the explicit enable flag. It does not need to wait seven days. Use the existing scoped operator command and approved credential path. Prior authenticated smoke was blocked by the tool safety check, not passed; do not bypass that block.
-- The seven fully elapsed scheduled windows and two signed reviewer roles were selected operational safeguards in the earlier implementation, not independently established statutory requirements. Earliest possible observation acceptance is 2026-12-09 06:00 KST, if all seven windows are verified. Reviewer keys and actual approvals are still unconfigured/unissued; no invented reviewers.
+- The previously introduced seven-day observation gate and two distinct designated reviewers were explicitly removed by the operator on 2026-12-02. They are no longer processing prerequisites. The current v2 procedure permits one authorized operator to sign both actions separately; no invented approvals.
 - All acquisition/normalization tasks are complete for this batch. Do not initiate another refetch or add implementation scope simply to avoid the outstanding approval boundary. No production Worker deployment or data mutation except the R2 inventory archive in this step.
 
 ## Technical metadata admission
