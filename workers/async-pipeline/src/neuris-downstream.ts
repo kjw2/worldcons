@@ -2,7 +2,7 @@ import { canonicalJson } from "@/lib/backfill/canonical-json";
 import { buildNeurisSummaryUserPrompt, NEURIS_FULL_SOURCE_MAX_CHARS, NEURIS_FULL_SOURCE_MAX_BYTES, SUMMARY_SYSTEM_PROMPT } from "@/lib/ai/prompts";
 import { completeGatewaySummaryJson, type GatewaySummaryConfig } from "@/lib/ai/gateway-summary";
 import { auditLegalEvidence } from "@/lib/ai/legal-evidence-audit";
-import { SummarySchema } from "@/lib/ai/schema";
+import { normalizeSummaryCandidate, SummarySchema } from "@/lib/ai/schema";
 import { approvalSourceMetadata, transitionArticlePublicationInD1 } from "@/lib/cloudflare/core-write/authority";
 import { approvalIdentity, HUMAN_APPROVAL_POLICY, sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
 import { e2eRows } from "@/lib/cloudflare/e2e/generation-state";
@@ -35,6 +35,7 @@ export interface NeurisIamAiContext {
   bodySha256: string;
   workflowInstanceId: string;
   sourceReviewNote: string;
+  retry?: { priorWorkflowInstanceId: string; gatewayLogId: string };
 }
 const DAY = 86_400_000;
 // Preserve the existing audit-column contract without a time-based release gate.
@@ -178,15 +179,36 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
     LEFT JOIN e2e_generation_heads_v1 h ON h.article_id=r.article_id
     LEFT JOIN e2e_generation_progress_v1 g ON g.generation_id=h.generation_id WHERE r.article_id=?`, input.articleId);
   const replay = input.approval === undefined ? null : await sha256Canonical(input.approval);
+  let retryPrior: { approvalHash: string; expiresAt: number } | null = null;
   if (input.action === "ai" && result) {
     const previous = record(record(JSON.parse(String(result.approval))).review);
     const sameIam = iamAi && previous.authorizationKind === "iam_workflow" &&
       previous.workflowInstanceId === iamAi.workflowInstanceId && previous.normalizeJobId === iamAi.normalizeJobId &&
       previous.evidenceHash === iamAi.evidenceHash && previous.bodySha256 === iamAi.bodySha256 &&
       previous.sourceReviewNote === iamAi.sourceReviewNote;
-    if (!sameIam && result.approval_hash !== replay) throw Error("neuris.ai_permit_consumed");
-    return { state: result.summary_hash ? "summarized_private" : "ai_permit_consumed", ...evidence, summaryHash: result.summary_hash };
+    if (iamAi?.retry) {
+      if (previous.authorizationKind !== "iam_workflow" ||
+          previous.workflowInstanceId !== iamAi.retry.priorWorkflowInstanceId ||
+          previous.normalizeJobId !== iamAi.normalizeJobId || previous.evidenceHash !== iamAi.evidenceHash ||
+          previous.bodySha256 !== iamAi.bodySha256 ||
+          !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/u.test(iamAi.retry.gatewayLogId) ||
+          iamAi.workflowInstanceId === iamAi.retry.priorWorkflowInstanceId) throw Error("neuris.invalid_ai_recovery");
+      const [priorRetry] = await e2eRows(core, "SELECT * FROM bverfg_neuris_ai_retries_v1 WHERE article_id=?", input.articleId);
+      if (priorRetry) {
+        if (priorRetry.retry_workflow_instance_id !== iamAi.workflowInstanceId ||
+            priorRetry.gateway_log_id !== iamAi.retry.gatewayLogId) throw Error("neuris.ai_retry_consumed");
+        return { state: result.summary_hash ? "summarized_private" : "ai_retry_consumed", ...evidence, summaryHash: result.summary_hash };
+      }
+      if (result.summary_hash) throw Error("neuris.ai_already_summarized");
+      const expiresAt = Date.parse(String(previous.expiresAt));
+      if (!(expiresAt > Date.parse(now))) throw Error("neuris.approval_expired");
+      retryPrior = { approvalHash: String(result.approval_hash), expiresAt };
+    } else {
+      if (!sameIam && result.approval_hash !== replay) throw Error("neuris.ai_permit_consumed");
+      return { state: result.summary_hash ? "summarized_private" : "ai_permit_consumed", ...evidence, summaryHash: result.summary_hash };
+    }
   }
+  if (iamAi?.retry && !retryPrior) throw Error("neuris.invalid_ai_recovery");
   if (input.action === "publish" && release) {
     if (release.approval_hash !== replay || release.state !== "published") throw Error("neuris.release_already_decided");
     return { state: release.state, ...evidence, versionId: release.version_id, searchState: release.search_state };
@@ -235,20 +257,30 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
     if (Date.parse(claimedAt) >= review.expiresAt) {
       throw Error("neuris.approval_expired");
     }
-    const [claim] = await e2eRows(core, `INSERT INTO bverfg_neuris_ai_claims_v1
+    const resultApprovalHash = retryPrior?.approvalHash ?? review.approvalHash;
+    const permitExpiresAt = Math.min(retryPrior?.expiresAt ?? review.expiresAt, review.expiresAt);
+    const [claim] = retryPrior && iamAi?.retry ? await e2eRows(core, `INSERT INTO bverfg_neuris_ai_retries_v1
+      (article_id,prior_approval_hash,prior_workflow_instance_id,gateway_log_id,retry_workflow_instance_id,retry_approval,claimed_at)
+      SELECT ?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM bverfg_neuris_ai_results_v1 WHERE article_id=?)
+      AND NOT EXISTS (SELECT 1 FROM bverfg_neuris_ai_retries_v1 WHERE article_id=?)
+      RETURNING article_id`, input.articleId, retryPrior.approvalHash, iamAi.retry.priorWorkflowInstanceId,
+      iamAi.retry.gatewayLogId, iamAi.workflowInstanceId, canonicalJson(review.approval), claimedAt, input.articleId, input.articleId)
+      : await e2eRows(core, `INSERT INTO bverfg_neuris_ai_claims_v1
       (article_id,normalize_job_id,evidence_hash,body_sha256,normalized_ref,approval_hash,approval,observation,claimed_at)
       SELECT ?,?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM bverfg_neuris_ai_claims_v1 WHERE article_id=?)
       RETURNING article_id`, input.articleId, evidence.normalizeJobId, evidence.evidenceHash, bodySha256,
       normalizedRef, review.approvalHash, canonicalJson(review.approval), canonicalJson(OBSERVATION_REMOVED), claimedAt, input.articleId);
-    if (!claim) throw Error("neuris.ai_permit_consumed");
+    if (!claim) throw Error(retryPrior ? "neuris.ai_retry_consumed" : "neuris.ai_permit_consumed");
+    let phase = "gateway";
     try {
-      if (Date.parse(clock()) >= review.expiresAt) throw Error("neuris.approval_expired");
+      if (Date.parse(clock()) >= permitExpiresAt) throw Error("neuris.approval_expired");
       // Preserve the seal on malformed output instead of issuing a second provider request.
       const completion = await completeGatewaySummaryJson([
         { role: "system", content: SUMMARY_SYSTEM_PROMPT }, { role: "user", content: userPrompt },
       ], { ...gateway, repairInvalidJson: false });
+      phase = "summary";
       const completedAt = clock();
-      const parsed = SummarySchema.parse(JSON.parse(completion.content));
+      const parsed = SummarySchema.parse(normalizeSummaryCandidate(JSON.parse(completion.content)));
       if (!/[\uAC00-\uD7A3]/u.test(parsed.koreanTitle) || !parsed.summary.coreSummary.some(line => /[\uAC00-\uD7A3]/u.test(line))) {
         throw Error("neuris.invalid_private_summary");
       }
@@ -257,14 +289,20 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
         aiMetadata: { provider: completion.provider, model, generatedAt: completedAt } };
       const summaryJson = JSON.stringify(saved);
       // The public provider must be able to return the exact summary for E2E verification.
-      if (summaryJson.length > 12_000 || Date.parse(completedAt) >= review.expiresAt) throw Error("neuris.invalid_private_summary");
+      if (summaryJson.length > 12_000 || Date.parse(completedAt) >= permitExpiresAt) throw Error("neuris.invalid_private_summary");
       const summaryHash = await sha256Canonical(saved);
+      phase = "persist";
       await e2eRows(core, `INSERT INTO bverfg_neuris_ai_results_v1
         (article_id,approval_hash,summary_hash,summary_json,completed_at) VALUES (?,?,?,?,?)`,
-        input.articleId, review.approvalHash, summaryHash, summaryJson, completedAt);
+        input.articleId, resultApprovalHash, summaryHash, summaryJson, completedAt);
       return { state: "summarized_private", ...evidence, summaryHash };
-    } catch {
-      throw Error("neuris.ai_attempt_unconfirmed");
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (phase === "gateway" && message === "summary_gateway.invalid_json") throw Error("neuris.gateway_invalid_json");
+      if (phase === "gateway" && message === "summary_gateway.empty_response") throw Error("neuris.gateway_empty_response");
+      if (phase === "gateway" && message === "summary_gateway.invalid_response") throw Error("neuris.gateway_invalid_response");
+      throw Error(phase === "persist" ? "neuris.private_result_persist_failed" :
+        phase === "summary" ? "neuris.invalid_private_summary" : "neuris.ai_attempt_unconfirmed");
     }
   }
 

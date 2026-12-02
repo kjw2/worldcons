@@ -8,7 +8,9 @@ export type NeurisMetadataCommand =
 
 export type NeurisAiOperatorCommand =
   | { mode: "inspect-neuris-ai-one"; articleId: string; normalizeJobId: string }
-  | { mode: "summarize-neuris-ai-one"; articleId: string; normalizeJobId: string; evidenceHash: string; bodySha256: string; sourceReviewNote: string };
+  | { mode: "summarize-neuris-ai-one"; articleId: string; normalizeJobId: string; evidenceHash: string; bodySha256: string; sourceReviewNote: string }
+  | { mode: "retry-neuris-ai-one"; articleId: string; normalizeJobId: string; evidenceHash: string; bodySha256: string; sourceReviewNote: string;
+      priorWorkflowInstanceId: string; gatewayLogId: string };
 
 export function parseNeurisAiOperatorCommand(payload: unknown): NeurisAiOperatorCommand | null {
   let value = payload;
@@ -17,17 +19,23 @@ export function parseNeurisAiOperatorCommand(payload: unknown): NeurisAiOperator
   }
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const v = value as Record<string, unknown>;
-  if (v.mode !== "inspect-neuris-ai-one" && v.mode !== "summarize-neuris-ai-one") return null;
+  if (v.mode !== "inspect-neuris-ai-one" && v.mode !== "summarize-neuris-ai-one" && v.mode !== "retry-neuris-ai-one") return null;
   const inspect = v.mode === "inspect-neuris-ai-one";
+  const retry = v.mode === "retry-neuris-ai-one";
   const keys = inspect ? ["mode", "articleId", "normalizeJobId"] :
-    ["mode", "articleId", "normalizeJobId", "evidenceHash", "bodySha256", "sourceReviewNote"];
+    ["mode", "articleId", "normalizeJobId", "evidenceHash", "bodySha256", "sourceReviewNote",
+      ...(retry ? ["priorWorkflowInstanceId", "gatewayLogId"] : [])];
   if (Object.keys(v).length !== keys.length || Object.keys(v).some(k => !keys.includes(k)) ||
       typeof v.articleId !== "string" || !UUID.test(v.articleId) ||
       typeof v.normalizeJobId !== "string" || !UUID.test(v.normalizeJobId) ||
       (!inspect && (typeof v.evidenceHash !== "string" || !HASH.test(v.evidenceHash) ||
         typeof v.bodySha256 !== "string" || !HASH.test(v.bodySha256) ||
         typeof v.sourceReviewNote !== "string" || !v.sourceReviewNote.trim() ||
-        v.sourceReviewNote.length > 300 || /[\u0000-\u001f\u007f]/u.test(v.sourceReviewNote)))) {
+        v.sourceReviewNote.length > 300 || /[\u0000-\u001f\u007f]/u.test(v.sourceReviewNote))) ||
+      (retry && (typeof v.priorWorkflowInstanceId !== "string" ||
+        !/^[a-zA-Z0-9_-]{1,100}$/u.test(v.priorWorkflowInstanceId) ||
+        typeof v.gatewayLogId !== "string" ||
+        !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/u.test(v.gatewayLogId)))) {
     throw Error("neuris.invalid_iam_ai_command");
   }
   return v as NeurisAiOperatorCommand;

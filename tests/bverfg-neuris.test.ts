@@ -510,6 +510,45 @@ test("IAM private AI operation is exact-evidence scoped, durable, replay-safe an
   assert.equal(f.core.rows("articles").find(row => row.id === articleId)?.review_state, "closed_private");
 });
 
+test("terminal IAM AI failure allows one audited exact-source recovery and local schema normalization", async t => {
+  const f = await promotionFixture(t);
+  for (const migration of ["0008_e2e_core_writer_guards.sql", "0018_bverfg_neuris_restricted_release.sql",
+    "0019_bverfg_neuris_single_operator.sql", "0020_bverfg_neuris_ai_retry.sql"]) {
+    f.core.db.exec(readFileSync(new URL("../d1/worldcons_core/" + migration, import.meta.url), "utf8"));
+  }
+  const promoted = await f.promote();
+  assert.equal(promoted.state, "promoted_private");
+  const articleId = promoted.articleId!;
+  const config = { WORLDCONS_NEURIS_AI_ENABLED: "true", WORLDCONS_NEURIS_PUBLIC_ENABLED: "false", WORLDCONS_NEURIS_AI_IAM_JOBS: f.jobId };
+  const inspected = await runNeurisDownstream(f.promotionBindings, { action: "inspect", articleId }, config, undefined, () => now);
+  let calls = 0;
+  const gateway = { gatewayId: "test", route: "fixture", ai: { async run() {
+    calls++;
+    const content = calls === 1 ? "not JSON" : JSON.stringify({ ...validSummary, summary: {
+      ...validSummary.summary, coreSummary: validSummary.summary.coreSummary.join(" ")
+    } });
+    return { model: "fixture", choices: [{ message: { content } }] };
+  } } };
+  const context = { normalizeJobId: f.jobId, evidenceHash: inspected.evidenceHash, bodySha256: inspected.bodySha256,
+    workflowInstanceId: "fixture-failed-iam", sourceReviewNote: "Exact synthetic source." };
+  const execute = (ctx: Parameters<typeof runNeurisDownstream>[5] = context) =>
+    runNeurisDownstream(f.promotionBindings, { action: "ai", articleId }, config, gateway, () => now, ctx);
+  await assert.rejects(execute(), /gateway_invalid_json/);
+  assert.equal((await execute()).state, "ai_permit_consumed");
+  const retry = { ...context, workflowInstanceId: "fixture-retry-iam", retry: {
+    priorWorkflowInstanceId: context.workflowInstanceId, gatewayLogId: crypto.randomUUID() } };
+  await assert.rejects(execute({ ...retry, retry: { ...retry.retry, priorWorkflowInstanceId: "wrong" } }), /invalid_ai_recovery/);
+  assert.equal((await execute(retry)).state, "summarized_private");
+  assert.equal((await execute(retry)).state, "summarized_private");
+  await assert.rejects(execute({ ...retry, workflowInstanceId: "fixture-second-retry" }), /ai_retry_consumed/);
+  assert.equal(calls, 2);
+  assert.equal(f.core.rows("bverfg_neuris_ai_claims_v1").length, 1);
+  assert.equal(f.core.rows("bverfg_neuris_ai_retries_v1").length, 1);
+  assert.equal(f.core.rows("bverfg_neuris_ai_results_v1").length, 1);
+  assert.equal(f.core.rows("bverfg_neuris_releases_v1").length, 0);
+  assert.equal(f.core.rows("article_publications_p3").length, 0);
+});
+
 function writeWebsite(f: Awaited<ReturnType<typeof promotionFixture>>, day: number, prefix = "rs", verified = true) {
   const date = `2026-11-${day}`;
   const url = `https://www.bverfg.de/SharedDocs/Entscheidungen/DE/2026/11/${prefix}202611${day}_1bvr180322.html?nn=68112`;

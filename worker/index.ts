@@ -493,6 +493,8 @@ export class WorldconsOpsService extends WorkerEntrypoint<WorldconsWorkerEnv> {
         resolveSummaryGateway(env, "ingest"), undefined, {
           normalizeJobId: command.normalizeJobId, evidenceHash: command.evidenceHash,
           bodySha256: command.bodySha256, workflowInstanceId, sourceReviewNote: command.sourceReviewNote,
+          ...(command.mode === "retry-neuris-ai-one" ? { retry: { priorWorkflowInstanceId: command.priorWorkflowInstanceId,
+            gatewayLogId: command.gatewayLogId } } : {}),
         });
     } catch (error) {
       return { error: error instanceof Error && /^neuris\.[a-z0-9_]+$/.test(error.message)
