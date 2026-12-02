@@ -38,6 +38,8 @@ import { verifySearchRepair } from "@/lib/cloudflare/e2e/search-verification";
 import { handleWorldconsSearchRequest } from "@/lib/integrations/cclrag2/provider-handler";
 import { runNeurisDownstream, NEURIS_DOWNSTREAM_POLICY, verifyNeurisObservation } from "../workers/async-pipeline/src/neuris-downstream";
 import { validSummary } from "./helpers/e2e-m4-summary";
+import { buildNeurisSummaryUserPrompt, buildSummaryUserPrompt, NEURIS_FULL_SOURCE_MAX_CHARS, NEURIS_FULL_SOURCE_MAX_BYTES } from "../lib/ai/prompts";
+import type { NormalizedArticle } from "../lib/sources/types";
 
 const source = "de-bverfg";
 const firstDate = "2026-11-16";
@@ -117,6 +119,25 @@ async function runStage(f: ReturnType<typeof fixture>, stage: IngestStage, handl
   assert.equal(acked.length, messages.length);
   return result;
 }
+
+test("NeuRIS bounded full-source prompt preserves all 69326 characters and legacy prompt stays unchanged", () => {
+  const suffix = " ECLI:DE:BVerfG:2026:rk20261008.2bvr052424. Ende der Entscheidungsgründe.";
+  const body = "A".repeat(69_326 - suffix.length) + suffix;
+  const article: NormalizedArticle = {
+    sourceKey: source, jurisdiction: "Germany", institutionName: "Federal Constitutional Court of Germany",
+    contentType: "decision", originalLanguage: "de", originalTitle: "2 BvR 524/24",
+    originalUrl: neurisDetailUrl(firstId), canonicalUrl: neurisDetailUrl(firstId),
+    originalPublishedAt: firstDate, cleanedText: body,
+  };
+  const prompt = buildNeurisSummaryUserPrompt(article);
+  assert.equal(body.length, 69_326);
+  assert.ok(prompt.includes(body));
+  assert.ok(prompt.includes(suffix));
+  assert.ok(!buildSummaryUserPrompt(article).includes(suffix));
+  assert.throws(() => buildNeurisSummaryUserPrompt({ ...article, cleanedText: "A".repeat(NEURIS_FULL_SOURCE_MAX_CHARS + 1) }), /source_exceeds_summary_limit/);
+  assert.throws(() => buildNeurisSummaryUserPrompt({ ...article, cleanedText: "漢".repeat(NEURIS_FULL_SOURCE_MAX_BYTES / 3) + "x" }), /source_exceeds_summary_limit/);
+  assert.throws(() => buildNeurisSummaryUserPrompt({ ...article, cleanedText: "" }), /source_exceeds_summary_limit/);
+});
 
 test("strict BVerfG identity and inclusive daily window", () => {
   assert.deepEqual(window, { from: "2026-10-03", to: "2026-12-01" });

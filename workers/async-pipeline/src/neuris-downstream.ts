@@ -1,5 +1,5 @@
 import { canonicalJson } from "@/lib/backfill/canonical-json";
-import { buildSummaryUserPrompt, SUMMARY_SYSTEM_PROMPT } from "@/lib/ai/prompts";
+import { buildNeurisSummaryUserPrompt, NEURIS_FULL_SOURCE_MAX_CHARS, NEURIS_FULL_SOURCE_MAX_BYTES, SUMMARY_SYSTEM_PROMPT } from "@/lib/ai/prompts";
 import { completeGatewaySummaryJson, type GatewaySummaryConfig } from "@/lib/ai/gateway-summary";
 import { auditLegalEvidence } from "@/lib/ai/legal-evidence-audit";
 import { SummarySchema } from "@/lib/ai/schema";
@@ -144,6 +144,13 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
   }
   const evidence = { articleId: input.articleId, normalizeJobId: String(owner.normalize_job_id),
     evidenceHash: String(owner.evidence_hash), bodySha256, normalizedRef };
+  const inputBytes = new TextEncoder().encode(body).byteLength;
+  const inputCapacity = {
+    bodyChars: body.length, bodyBytes: inputBytes,
+    maxChars: NEURIS_FULL_SOURCE_MAX_CHARS, maxBytes: NEURIS_FULL_SOURCE_MAX_BYTES,
+    withinLimit: body.length <= NEURIS_FULL_SOURCE_MAX_CHARS && inputBytes <= NEURIS_FULL_SOURCE_MAX_BYTES,
+    mode: "full-source" as const,
+  };
   const [result] = await e2eRows(core, `SELECT c.approval_hash,c.approval,s.summary_hash,s.summary_json,s.completed_at
     FROM bverfg_neuris_ai_claims_v1 c LEFT JOIN bverfg_neuris_ai_results_v1 s ON s.article_id=c.article_id
     WHERE c.article_id=?`, input.articleId);
@@ -184,7 +191,7 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
   const observationHash = observation ? await sha256Canonical(observation) : null;
   if (input.action === "inspect") return {
     state: release?.state ?? (summary ? "summarized_private" : result ? "ai_permit_consumed" : "held_private"),
-    ...evidence, canonicalUrl: url, observation, observationHash, summary, summaryHash: result?.summary_hash ?? null,
+    ...evidence, canonicalUrl: url, observation, observationHash, inputCapacity, summary, summaryHash: result?.summary_hash ?? null,
     approvalSnapshotHash: version?.approvalSnapshotHash ?? null, versionId: release?.version_id ?? null,
     searchState: release?.search_state ?? null, legalFindings: legalAudit?.findings ?? [],
     aiEnabled: config.WORLDCONS_NEURIS_AI_ENABLED === "true", publicationEnabled: config.WORLDCONS_NEURIS_PUBLIC_ENABLED === "true",
@@ -194,7 +201,13 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
     article.cleaned_text !== null || article.summary_json !== null) throw Error("neuris.private_hold_required");
   if (input.action === "ai") {
     if (config.WORLDCONS_NEURIS_AI_ENABLED !== "true" || !gateway) throw Error("neuris.ai_unavailable");
-    if (body.length > 40_000) throw Error("neuris.source_exceeds_summary_limit");
+    if (!inputCapacity.withinLimit) throw Error("neuris.source_exceeds_summary_limit");
+    const source: NormalizedArticle = { sourceKey: "de-bverfg", jurisdiction: String(article.jurisdiction),
+      institutionName: String(article.institution_name), contentType: "decision", originalUrl: url, canonicalUrl: url,
+      originalLanguage: "de", originalTitle: String(article.original_title),
+      originalPublishedAt: String(article.original_published_at), cleanedText: body };
+    // Validate and construct the complete bounded request before consuming the permit.
+    const userPrompt = buildNeurisSummaryUserPrompt(source);
     const review = await verifyReview(input.approval, config, "ai", { ...evidence, observationHash },
       [observation.through, String(owner.promoted_at)].sort().at(-1)!, clock());
     const claimedAt = clock();
@@ -210,13 +223,9 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
     if (!claim) throw Error("neuris.ai_permit_consumed");
     try {
       if (Date.parse(clock()) >= review.expiresAt) throw Error("neuris.approval_expired");
-      const source: NormalizedArticle = { sourceKey: "de-bverfg", jurisdiction: String(article.jurisdiction),
-        institutionName: String(article.institution_name), contentType: "decision", originalUrl: url, canonicalUrl: url,
-        originalLanguage: "de", originalTitle: String(article.original_title),
-        originalPublishedAt: String(article.original_published_at), cleanedText: body };
       // Preserve the seal on malformed output instead of issuing a second provider request.
       const completion = await completeGatewaySummaryJson([
-        { role: "system", content: SUMMARY_SYSTEM_PROMPT }, { role: "user", content: buildSummaryUserPrompt(source) },
+        { role: "system", content: SUMMARY_SYSTEM_PROMPT }, { role: "user", content: userPrompt },
       ], { ...gateway, repairInvalidJson: false });
       const completedAt = clock();
       const parsed = SummarySchema.parse(JSON.parse(completion.content));

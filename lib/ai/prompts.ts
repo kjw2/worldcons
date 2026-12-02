@@ -45,6 +45,24 @@ Terminology rules:
 ${SUMMARY_SCHEMA_RULES}`;
 
 export function buildSummaryUserPrompt(article: NormalizedArticle) {
+  return buildSummaryPromptWithText(article, (article.cleanedText ?? "").slice(0, 40_000));
+}
+
+/** The bounded NeuRIS private lane must never silently discard a decision's reasons. */
+export const NEURIS_FULL_SOURCE_MAX_CHARS = 80_000;
+export const NEURIS_FULL_SOURCE_MAX_BYTES = 240_000;
+
+export function buildNeurisSummaryUserPrompt(article: NormalizedArticle) {
+  const body = article.cleanedText;
+  if (article.sourceKey !== "de-bverfg" || typeof body !== "string" || !body.trim() ||
+      body.length > NEURIS_FULL_SOURCE_MAX_CHARS ||
+      new TextEncoder().encode(body).byteLength > NEURIS_FULL_SOURCE_MAX_BYTES) {
+    throw Error("neuris.source_exceeds_summary_limit");
+  }
+  return buildSummaryPromptWithText(article, body);
+}
+
+function buildSummaryPromptWithText(article: NormalizedArticle, sourceText: string) {
   const dateLabel = article.sourceKey === "es-tribunal-constitucional" ? "Decision date (HJ FECHA_REGISTRO)" : "Published date";
   return `Source jurisdiction: ${article.jurisdiction}
 Institution: ${article.institutionName}
@@ -55,7 +73,7 @@ Original title: ${article.originalTitle ?? ""}
 ${dateLabel}: ${article.originalPublishedAt ?? ""}
 
 Cleaned source text:
-${(article.cleanedText ?? "").slice(0, 40_000)}
+${sourceText}
 
 Required output:
 Return valid JSON with:
