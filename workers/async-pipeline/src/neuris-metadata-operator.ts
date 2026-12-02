@@ -6,6 +6,41 @@ export type NeurisMetadataCommand =
   | { mode: "inspect-neuris-metadata-one"; normalizeJobId: string }
   | { mode: "admit-neuris-metadata-one"; normalizeJobId: string; evidenceHash: string };
 
+export type NeurisAiOperatorCommand =
+  | { mode: "inspect-neuris-ai-one"; articleId: string; normalizeJobId: string }
+  | { mode: "summarize-neuris-ai-one"; articleId: string; normalizeJobId: string; evidenceHash: string; bodySha256: string; sourceReviewNote: string };
+
+export function parseNeurisAiOperatorCommand(payload: unknown): NeurisAiOperatorCommand | null {
+  let value = payload;
+  if (typeof value === "string") {
+    try { value = JSON.parse(value); } catch { return null; }
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const v = value as Record<string, unknown>;
+  if (v.mode !== "inspect-neuris-ai-one" && v.mode !== "summarize-neuris-ai-one") return null;
+  const inspect = v.mode === "inspect-neuris-ai-one";
+  const keys = inspect ? ["mode", "articleId", "normalizeJobId"] :
+    ["mode", "articleId", "normalizeJobId", "evidenceHash", "bodySha256", "sourceReviewNote"];
+  if (Object.keys(v).length !== keys.length || Object.keys(v).some(k => !keys.includes(k)) ||
+      typeof v.articleId !== "string" || !UUID.test(v.articleId) ||
+      typeof v.normalizeJobId !== "string" || !UUID.test(v.normalizeJobId) ||
+      (!inspect && (typeof v.evidenceHash !== "string" || !HASH.test(v.evidenceHash) ||
+        typeof v.bodySha256 !== "string" || !HASH.test(v.bodySha256) ||
+        typeof v.sourceReviewNote !== "string" || !v.sourceReviewNote.trim() ||
+        v.sourceReviewNote.length > 300 || /[\u0000-\u001f\u007f]/u.test(v.sourceReviewNote)))) {
+    throw Error("neuris.invalid_iam_ai_command");
+  }
+  return v as NeurisAiOperatorCommand;
+}
+
+export function assertNeurisAiOperatorAllowed(command: NeurisAiOperatorCommand,
+  config: { mode?: string; allowlist?: string }) {
+  const ids = (config.allowlist ?? "").split(",").filter(Boolean);
+  if (config.mode !== "primary" || !ids.length || ids.length > 9 ||
+      ids.some(id => !UUID.test(id)) || new Set(ids).size !== ids.length ||
+      !ids.includes(command.normalizeJobId)) throw Error("neuris.iam_ai_not_enabled");
+}
+
 // Control plane only: called from the existing IAM-created operator Workflow.
 // No HTTP route or new bearer authority, no arbitrary URL/content/review fields.
 export function parseNeurisMetadataCommand(payload: unknown): NeurisMetadataCommand | null {

@@ -40,7 +40,7 @@ import { createIngestStageHandlers, enqueueIngestStageDiscovery, enqueueCanaryDi
 import { enqueueDailyStageDiscovery } from "./ingest-stage-discovery-scheduled";
 import { neurisMode } from "./neuris-bverfg";
 import { registerArchivedNeurisNormalization } from "./neuris-bverfg-stage";
-import { parseNeurisMetadataCommand, runNeurisMetadataOperator } from "./neuris-metadata-operator";
+import { parseNeurisMetadataCommand, runNeurisMetadataOperator, parseNeurisAiOperatorCommand, assertNeurisAiOperatorAllowed, type NeurisAiOperatorCommand } from "./neuris-metadata-operator";
 import type { NeurisBindings } from "./neuris-core-promotion";
 import { canarySourceGateAllows, CANARY_SOURCE_KEYS } from "../../../lib/cloudflare/ingest-stages/canary";
 import { canaryDiscoveryId } from "../../../lib/cloudflare/ingest-stages/canary-discovery";
@@ -539,6 +539,21 @@ export class WorldconsBackfillPublishWorkflow extends WorkflowEntrypoint<Env, Ba
  */
 export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, OperatorCanaryEvent | string> {
   async run(event: WorkflowEvent<OperatorCanaryEvent | string>, step: WorkflowStep) {
+    const aiCommand = parseNeurisAiOperatorCommand(event.payload);
+    if (aiCommand) {
+      assertNeurisAiOperatorAllowed(aiCommand, {
+        mode: this.env.WORLDCONS_BVERFG_NEURIS_MODE,
+        allowlist: this.env.WORLDCONS_NEURIS_METADATA_ADMISSION_JOBS,
+      });
+      const service = this.env.WORLDCONS_APP_SERVICE as unknown as {
+        runNeurisAiOperator(command: NeurisAiOperatorCommand, workflowInstanceId: string): Promise<{
+          state?: string; error?: string; articleId?: string; normalizeJobId?: string; summaryHash?: string | null;
+        }>;
+      };
+      return step.do(`neuris-ai-${aiCommand.mode}-${aiCommand.articleId}`,
+        { timeout: "3 minutes", retries: { limit: 0, delay: "1 second" } }, () =>
+          service.runNeurisAiOperator(aiCommand, event.instanceId));
+    }
     const metadataCommand = parseNeurisMetadataCommand(event.payload);
     if (metadataCommand) {
       return step.do(`neuris-metadata-${metadataCommand.mode}-${metadataCommand.normalizeJobId}`, { timeout: "3 minutes" }, () =>

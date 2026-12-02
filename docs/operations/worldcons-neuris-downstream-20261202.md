@@ -2,6 +2,8 @@
 
 **Current policy:** the operator explicitly removed the seven-day observation requirement and the two-distinct-reviewer requirement on 2026-12-02. All earlier checkpoints describing them are historical, not active instructions. Use the v2 procedure below. Do not reintroduce either gate without explicit operator instruction.
 
+The subsequent operator instruction to continue private AI processing authorizes only the nine already admitted official-source cases. The existing account-IAM operator Workflow now supports `inspect-neuris-ai-one` and `summarize-neuris-ai-one`; Root and Ingest both enforce the exact normalize-job allowlist. The apply command requires articleId, normalizeJobId, evidenceHash, bodySha256, and a truthful source-specific review note. It repeats the original source lineage and direct-identifier screening before the existing one-use AI claim. The IAM instance is the authorization reference, not a human signature or an attestation of comprehensive privacy/legal review. The immutable audit explicitly records humanApproval=false and publicationAuthorized=false. The ordinary signed HTTP path is unchanged; no bearer secret is extracted or disclosed. All results remain in the private AI-result ledger; no IAM publication operation exists. No new waiting period or reviewer appointment is introduced.
+
 The existing primary acquisition schedule and dispatch limit were preserved. No raw API refetch was added to normalization.
 
 ## Deployed

@@ -84,6 +84,7 @@ import { runD1RefreshTagCounts, runD1SummarizeArticle, runD1SummaryDrain } from 
 import { runD1PrivateUsSummary } from "@/lib/cloudflare/summary/us-private-summary";
 import { resolveSummaryGateway, type GatewaySummaryAiBinding } from "@/lib/ai/gateway-summary";
 import { runNeurisDownstream, type NeurisDownstreamRequest, type NeurisReviewerConfig } from "../workers/async-pipeline/src/neuris-downstream";
+import { parseNeurisAiOperatorCommand, assertNeurisAiOperatorAllowed, type NeurisAiOperatorCommand } from "../workers/async-pipeline/src/neuris-metadata-operator";
 import type { NeurisBindings } from "../workers/async-pipeline/src/neuris-core-promotion";
 import { operatorNeurisTokenAuthorized } from "../workers/async-pipeline/src/worker-auth";
 import { setRuntimeGatewayEnvironment } from "@/lib/ai/gateway-runtime";
@@ -461,6 +462,44 @@ export class WorldconsSearchService extends WorkerEntrypoint<WorldconsSearchServ
 }
 
 export class WorldconsOpsService extends WorkerEntrypoint<WorldconsWorkerEnv> {
+  // Private service binding entrypoint; only an account-IAM Workflow can invoke
+  // this scoped operation through the configured Ingest control plane.
+  async runNeurisAiOperator(input: NeurisAiOperatorCommand, workflowInstanceId: string) {
+    const env = this.env;
+    try {
+      const command = parseNeurisAiOperatorCommand(input);
+      if (!command || typeof workflowInstanceId !== "string" ||
+          !/^[a-zA-Z0-9_-]{1,100}$/u.test(workflowInstanceId)) throw Error("neuris.invalid_iam_ai_command");
+      assertNeurisAiOperatorAllowed(command, {
+        mode: "primary", allowlist: env.WORLDCONS_NEURIS_AI_IAM_JOBS,
+      });
+      if (!env.WORLDCONS_CORE || !env.WORLDCONS_INGEST || !env.WORLDCONS_RAW) {
+        throw Error("neuris.downstream_bindings_unavailable");
+      }
+      const bindings = { coreDb: env.WORLDCONS_CORE, ingestDb: env.WORLDCONS_INGEST,
+        bucket: env.WORLDCONS_RAW as NeurisBindings["bucket"] };
+      if (command.mode === "inspect-neuris-ai-one") {
+        const inspected = await runNeurisDownstream(bindings, { action: "inspect", articleId: command.articleId }, env);
+        if (!("inputCapacity" in inspected) || inspected.normalizeJobId !== command.normalizeJobId) {
+          throw Error("neuris.invalid_iam_ai_authorization");
+        }
+        // Do not persist original text or generated summary in Workflow logs.
+        const { summary: _summary, legalFindings, ...metadata } = inspected;
+        const legalFindingCount = legalFindings?.length ?? 0;
+        return { ...metadata, legalFindingCount };
+      }
+      if (env.WORLDCONS_NEURIS_AI_ENABLED !== "true") throw Error("neuris.ai_unavailable");
+      return await runNeurisDownstream(bindings, { action: "ai", articleId: command.articleId }, env,
+        resolveSummaryGateway(env, "ingest"), undefined, {
+          normalizeJobId: command.normalizeJobId, evidenceHash: command.evidenceHash,
+          bodySha256: command.bodySha256, workflowInstanceId, sourceReviewNote: command.sourceReviewNote,
+        });
+    } catch (error) {
+      return { error: error instanceof Error && /^neuris\.[a-z0-9_]+$/.test(error.message)
+        ? error.message : "neuris.downstream_verification_failed" };
+    }
+  }
+
   async runNeurisDownstream(input: NeurisDownstreamRequest, token: string) {
     const env = this.env;
     if (typeof token !== "string" || !await operatorNeurisTokenAuthorized(token, env)) {

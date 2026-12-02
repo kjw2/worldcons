@@ -36,7 +36,8 @@ import { HUMAN_APPROVAL_POLICY, sha256Canonical } from "@/lib/cloudflare/e2e/con
 import { consumeSearchRepair } from "@/lib/cloudflare/e2e/search-repair-consumer";
 import { verifySearchRepair } from "@/lib/cloudflare/e2e/search-verification";
 import { handleWorldconsSearchRequest } from "@/lib/integrations/cclrag2/provider-handler";
-import { runNeurisDownstream, NEURIS_DOWNSTREAM_POLICY } from "../workers/async-pipeline/src/neuris-downstream";
+import { runNeurisDownstream, NEURIS_DOWNSTREAM_POLICY, screenNeurisPrivateAiSource } from "../workers/async-pipeline/src/neuris-downstream";
+import { parseNeurisAiOperatorCommand, assertNeurisAiOperatorAllowed } from "../workers/async-pipeline/src/neuris-metadata-operator";
 import { validSummary } from "./helpers/e2e-m4-summary";
 import { buildNeurisSummaryUserPrompt, buildSummaryUserPrompt, NEURIS_FULL_SOURCE_MAX_CHARS, NEURIS_FULL_SOURCE_MAX_BYTES } from "../lib/ai/prompts";
 import type { NormalizedArticle } from "../lib/sources/types";
@@ -55,6 +56,22 @@ const online = {
 };
 const window = neurisDailyWindow("2026-12-01");
 const now = "2026-12-01T21:00:00.000Z";
+
+test("IAM private AI operator command accepts only one exact evidence-bound case and screens direct identifiers", () => {
+  const articleId = crypto.randomUUID(), normalizeJobId = crypto.randomUUID();
+  const payload = { mode: "summarize-neuris-ai-one", articleId, normalizeJobId,
+    evidenceHash: "a".repeat(64), bodySha256: "b".repeat(64), sourceReviewNote: "Official source checked." };
+  const parsed = parseNeurisAiOperatorCommand(payload)!;
+  assert.equal(parsed.mode, payload.mode);
+  assertNeurisAiOperatorAllowed(parsed, { mode: "primary", allowlist: normalizeJobId });
+  assert.throws(() => assertNeurisAiOperatorAllowed(parsed, { mode: "primary", allowlist: crypto.randomUUID() }), /not_enabled/);
+  assert.throws(() => parseNeurisAiOperatorCommand({ ...payload, publicationAuthorized: true }), /invalid_iam_ai_command/);
+  assert.equal(parseNeurisAiOperatorCommand({ ...payload, mode: "publish-neuris-one" }), null);
+  assert.throws(() => parseNeurisAiOperatorCommand({ ...payload, bodySha256: "wrong" }), /invalid_iam_ai_command/);
+  assert.equal(screenNeurisPrivateAiSource("Der Antrag ist unzulässig.").email, 0);
+  assert.equal(screenNeurisPrivateAiSource("Kontakt: fixture@example.invalid").email, 1);
+  assert.equal(screenNeurisPrivateAiSource("geboren am 01.01.2000").birthDate, 1);
+});
 
 function searchItem(overrides: Record<string, unknown> = {}) {
   return { item: { documentNumber: firstId, decisionDate: firstDate, ecli: firstEcli, fileNumbers: dockets,
@@ -451,6 +468,47 @@ async function promotionFixture(t: { after(callback: () => void): void }) {
   return { ...f, jobId, promotionBindings, inspected, approval,
     promote: () => runNeurisCorePromotion(promotionBindings, jobId, now, { approval, privateEnabled: true }) };
 }
+
+test("IAM private AI operation is exact-evidence scoped, durable, replay-safe and never a human publication approval", async t => {
+  const f = await promotionFixture(t);
+  f.core.db.exec(readFileSync(new URL("../d1/worldcons_core/0008_e2e_core_writer_guards.sql", import.meta.url), "utf8"));
+  f.core.db.exec(readFileSync(new URL("../d1/worldcons_core/0018_bverfg_neuris_restricted_release.sql", import.meta.url), "utf8"));
+  f.core.db.exec(readFileSync(new URL("../d1/worldcons_core/0019_bverfg_neuris_single_operator.sql", import.meta.url), "utf8"));
+  const promoted = await f.promote();
+  assert.equal(promoted.state, "promoted_private");
+  const articleId = promoted.articleId!;
+  const config = { WORLDCONS_NEURIS_AI_ENABLED: "true", WORLDCONS_NEURIS_PUBLIC_ENABLED: "false",
+    WORLDCONS_NEURIS_AI_IAM_JOBS: f.jobId };
+  const inspected = await runNeurisDownstream(f.promotionBindings, { action: "inspect", articleId }, config, undefined, () => now);
+  let calls = 0;
+  const gateway = { gatewayId: "test", route: "fixture", ai: { async run() {
+    calls++;
+    return { model: "fixture", choices: [{ message: { content: JSON.stringify(validSummary) } }] };
+  } } };
+  const context = { normalizeJobId: f.jobId, evidenceHash: inspected.evidenceHash, bodySha256: inspected.bodySha256,
+    workflowInstanceId: "fixture-iam-ai", sourceReviewNote: "Reviewed exact synthetic fixture." };
+  const execute = (ctx = context, cfg = config) => runNeurisDownstream(f.promotionBindings, { action: "ai", articleId },
+    cfg, gateway, () => now, ctx);
+  await assert.rejects(execute({ ...context, evidenceHash: "0".repeat(64) }), /invalid_iam_ai_authorization/);
+  await assert.rejects(execute(context, { ...config, WORLDCONS_NEURIS_AI_IAM_JOBS: "" }), /invalid_iam_ai_authorization/);
+  await assert.rejects(execute(context, { ...config, WORLDCONS_NEURIS_AI_ENABLED: "false" }), /ai_unavailable/);
+  await assert.rejects(runNeurisDownstream(f.promotionBindings, { action: "publish", articleId }, config, gateway, () => now, context),
+    /invalid_iam_ai_authorization/);
+  assert.equal(calls, 0);
+  assert.equal((await execute()).state, "summarized_private");
+  assert.equal((await execute()).state, "summarized_private");
+  await assert.rejects(execute({ ...context, workflowInstanceId: "another-instance" }), /ai_permit_consumed/);
+  assert.equal(calls, 1);
+  const [claim] = f.core.rows("bverfg_neuris_ai_claims_v1");
+  const review = JSON.parse(String(claim.approval)).review;
+  assert.equal(review.authorizationKind, "iam_workflow");
+  assert.equal(review.humanApproval, false);
+  assert.equal(review.publicationAuthorized, false);
+  assert.equal(f.core.rows("bverfg_neuris_ai_results_v1").length, 1);
+  assert.equal(f.core.rows("bverfg_neuris_releases_v1").length, 0);
+  assert.equal(f.core.rows("article_publications_p3").length, 0);
+  assert.equal(f.core.rows("articles").find(row => row.id === articleId)?.review_state, "closed_private");
+});
 
 function writeWebsite(f: Awaited<ReturnType<typeof promotionFixture>>, day: number, prefix = "rs", verified = true) {
   const date = `2026-11-${day}`;

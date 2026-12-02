@@ -25,6 +25,16 @@ export interface NeurisReviewerConfig {
   WORLDCONS_NEURIS_PUBLIC_REVIEWER?: string;
   WORLDCONS_NEURIS_AI_ENABLED?: string;
   WORLDCONS_NEURIS_PUBLIC_ENABLED?: string;
+  WORLDCONS_NEURIS_AI_IAM_JOBS?: string;
+}
+// Only the account-IAM operator Workflow may supply this internal context.
+// It is never parsed from the public bearer route and never authorizes publication.
+export interface NeurisIamAiContext {
+  normalizeJobId: string;
+  evidenceHash: string;
+  bodySha256: string;
+  workflowInstanceId: string;
+  sourceReviewNote: string;
 }
 const DAY = 86_400_000;
 // Preserve the existing audit-column contract without a time-based release gate.
@@ -34,6 +44,45 @@ const HASH = /^[a-f0-9]{64}$/u;
 
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+
+export function screenNeurisPrivateAiSource(body: string) {
+  const patterns = {
+    email: /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/giu,
+    iban: /\bDE(?:\s*\d){20}\b/gu,
+    phone: /\b(?:Telefon|Tel\.|Mobiltelefon|Fax|Handynummer|Rufnummer)\s*[:.]?\s*(?:\+49|0049|0)[\d\s/()-]{6,}/giu,
+    birthDate: /\b(?:geboren\s+am|Geburtsdatum)\s*:?\s*\d{1,2}\.\s*\d{1,2}\.\s*\d{4}/giu,
+    address: /\b(?:wohnhaft|Wohnanschrift|Privatanschrift)\s*(?:in|:)?\s*[^\n.;]{0,90}\d{1,4}\b/giu,
+  };
+  return Object.fromEntries(Object.entries(patterns).map(([name, pattern]) => [name, [...body.matchAll(pattern)].length]));
+}
+
+async function verifyIamAiReview(context: NeurisIamAiContext, config: NeurisReviewerConfig,
+  evidence: { articleId: string; normalizeJobId: string; evidenceHash: string; bodySha256: string; normalizedRef: string },
+  body: string, now: string) {
+  const ids = (config.WORLDCONS_NEURIS_AI_IAM_JOBS ?? "").split(",").filter(Boolean);
+  if (!ids.length || ids.length > 9 || ids.some(id => !UUID.test(id)) || new Set(ids).size !== ids.length ||
+      !ids.includes(evidence.normalizeJobId) || context.normalizeJobId !== evidence.normalizeJobId ||
+      context.evidenceHash !== evidence.evidenceHash || context.bodySha256 !== evidence.bodySha256 ||
+      !/^[a-zA-Z0-9_-]{1,100}$/u.test(context.workflowInstanceId) ||
+      typeof context.sourceReviewNote !== "string" || !context.sourceReviewNote.trim() ||
+      context.sourceReviewNote.length > 300 || /[\u0000-\u001f\u007f]/u.test(context.sourceReviewNote)) {
+    throw Error("neuris.invalid_iam_ai_authorization");
+  }
+  const screening = screenNeurisPrivateAiSource(body);
+  if (Object.values(screening).some(count => count !== 0)) throw Error("neuris.source_identifiers_require_review");
+  const expiresAt = Date.parse(now) + DAY;
+  const approval = { review: {
+    ...evidence, policy: NEURIS_DOWNSTREAM_POLICY, scope: "ai", decision: "approve",
+    reviewerId: "cloudflare-iam-operator", authorizationKind: "iam_workflow",
+    workflowInstanceId: context.workflowInstanceId, reviewRef: "workflow:" + context.workflowInstanceId,
+    reviewedAt: now, expiresAt: new Date(expiresAt).toISOString(),
+    humanApproval: false, publicationAuthorized: false,
+    sourceReviewNote: context.sourceReviewNote, screening,
+    screeningLimit: "direct_identifier_patterns_only", gatewayProcessingAllowed: true,
+  } };
+  return { approval, approvalHash: await sha256Canonical(approval), actorId: "cloudflare-iam-operator",
+    note: context.sourceReviewNote, expiresAt };
 }
 
 function reviewer(value?: string) {
@@ -84,9 +133,11 @@ async function verifyReview(value: unknown, config: NeurisReviewerConfig, scope:
 }
 
 export async function runNeurisDownstream(bindings: NeurisBindings, input: NeurisDownstreamRequest,
-  config: NeurisReviewerConfig, gateway?: GatewaySummaryConfig, clock = () => new Date().toISOString()) {
+  config: NeurisReviewerConfig, gateway?: GatewaySummaryConfig, clock = () => new Date().toISOString(),
+  iamAi?: NeurisIamAiContext) {
   const { coreDb: core, bucket } = bindings;
   if (!UUID.test(input.articleId) || !["inspect", "ai", "publish"].includes(input.action)) throw Error("neuris.invalid_downstream_request");
+  if (iamAi && (input.action !== "ai" || input.approval !== undefined)) throw Error("neuris.invalid_iam_ai_authorization");
   const [owner] = await e2eRows(core, "SELECT * FROM bverfg_neuris_promotions_v1 WHERE article_id=?", input.articleId);
   if (!owner) throw Error("neuris.private_owner_required");
   const now = clock();
@@ -128,7 +179,12 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
     LEFT JOIN e2e_generation_progress_v1 g ON g.generation_id=h.generation_id WHERE r.article_id=?`, input.articleId);
   const replay = input.approval === undefined ? null : await sha256Canonical(input.approval);
   if (input.action === "ai" && result) {
-    if (result.approval_hash !== replay) throw Error("neuris.ai_permit_consumed");
+    const previous = record(record(JSON.parse(String(result.approval))).review);
+    const sameIam = iamAi && previous.authorizationKind === "iam_workflow" &&
+      previous.workflowInstanceId === iamAi.workflowInstanceId && previous.normalizeJobId === iamAi.normalizeJobId &&
+      previous.evidenceHash === iamAi.evidenceHash && previous.bodySha256 === iamAi.bodySha256 &&
+      previous.sourceReviewNote === iamAi.sourceReviewNote;
+    if (!sameIam && result.approval_hash !== replay) throw Error("neuris.ai_permit_consumed");
     return { state: result.summary_hash ? "summarized_private" : "ai_permit_consumed", ...evidence, summaryHash: result.summary_hash };
   }
   if (input.action === "publish" && release) {
@@ -173,7 +229,8 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
       originalPublishedAt: String(article.original_published_at), cleanedText: body };
     // Validate and construct the complete bounded request before consuming the permit.
     const userPrompt = buildNeurisSummaryUserPrompt(source);
-    const review = await verifyReview(input.approval, config, "ai", evidence, String(owner.promoted_at), clock());
+    const review = iamAi ? await verifyIamAiReview(iamAi, config, evidence, body, clock())
+      : await verifyReview(input.approval, config, "ai", evidence, String(owner.promoted_at), clock());
     const claimedAt = clock();
     if (Date.parse(claimedAt) >= review.expiresAt) {
       throw Error("neuris.approval_expired");
