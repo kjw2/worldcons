@@ -7,6 +7,8 @@ export const PROJECTION_INPUT_SCHEMA = "worldcons.projection-input.v1";
 // Bump when FTS encoding changes independently of search_documents.
 export const FTS_INPUT_VERSION = 1;
 export const HUMAN_APPROVAL_POLICY = "worldcons.human-reviewed-publication.v1";
+/** Exact, operator-directed NeuRIS release; not a human legal-review attestation. */
+export const NEURIS_OPERATOR_APPROVAL_POLICY = "worldcons.neuris-operator-publication.v1";
 export const REMOVAL_AUTHORITY_POLICY = "worldcons.private-transition.v1";
 export const STAGED_APPROVAL_POLICY = "worldcons.fr-es-staged-approval.v1";
 /** Narrow automatic policy: only an official date changes on an otherwise identical immutable snapshot. */

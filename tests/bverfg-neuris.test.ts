@@ -32,7 +32,7 @@ import {
 import { SqliteD1 } from "./helpers/e2e-core-fixture";
 import { canonicalJson } from "@/lib/backfill/canonical-json";
 import { transitionArticlePublicationInD1 } from "@/lib/cloudflare/core-write/authority";
-import { HUMAN_APPROVAL_POLICY, sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
+import { HUMAN_APPROVAL_POLICY, NEURIS_OPERATOR_APPROVAL_POLICY, sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
 import { consumeSearchRepair } from "@/lib/cloudflare/e2e/search-repair-consumer";
 import { verifySearchRepair } from "@/lib/cloudflare/e2e/search-verification";
 import { handleWorldconsSearchRequest } from "@/lib/integrations/cclrag2/provider-handler";
@@ -66,7 +66,9 @@ test("IAM private AI operator command accepts only one exact evidence-bound case
   assertNeurisAiOperatorAllowed(parsed, { mode: "primary", allowlist: normalizeJobId });
   assert.throws(() => assertNeurisAiOperatorAllowed(parsed, { mode: "primary", allowlist: crypto.randomUUID() }), /not_enabled/);
   assert.throws(() => parseNeurisAiOperatorCommand({ ...payload, publicationAuthorized: true }), /invalid_iam_ai_command/);
-  assert.equal(parseNeurisAiOperatorCommand({ ...payload, mode: "publish-neuris-one" }), null);
+  assert.throws(() => parseNeurisAiOperatorCommand({ ...payload, mode: "publish-neuris-one" }), /invalid_iam_ai_command/);
+  assert.equal(parseNeurisAiOperatorCommand({ ...payload, mode: "publish-neuris-one",
+    privateSummaryHash: "c".repeat(64), publicationSummary: validSummary })?.mode, "publish-neuris-one");
   assert.throws(() => parseNeurisAiOperatorCommand({ ...payload, bodySha256: "wrong" }), /invalid_iam_ai_command/);
   assert.equal(screenNeurisPrivateAiSource("Der Antrag ist unzulässig.").email, 0);
   assert.equal(screenNeurisPrivateAiSource("Kontakt: fixture@example.invalid").email, 1);
@@ -901,7 +903,7 @@ test("real Worker scheduled entry creates the German shadow and legacy discovery
   const request = await r2.get(jobs[0].payload_ref);
   assert.deepEqual(await request.json(), { sourceKey: source, limit: 1 });
 });
-test("NeuRIS releases only the signed snapshot through real D1 and E2E Search with one reviewer and no observation delay", { timeout: 90_000 }, async t => {
+for (const publicationMode of ["signed", "iam"] as const) test("NeuRIS releases only the exact " + publicationMode + " snapshot through real D1 and E2E Search", { timeout: 120_000 }, async t => {
   const f = await promotionFixture(t);
   const { Miniflare, convertV4MiniflareOptions } = createRequire(createRequire(import.meta.url).resolve("wrangler/package.json"))("miniflare");
   const runtime = new Miniflare(convertV4MiniflareOptions({
@@ -933,6 +935,10 @@ test("NeuRIS releases only the signed snapshot through real D1 and E2E Search wi
   const policySql = policyMigration.replace(/^\s*--.*$/gm, "").trim().split(/\n(?=(?:CREATE|DROP) )/);
   for (const statement of policySql) await core.prepare(statement.trim()).all();
   for (const statement of policySql) await core.prepare(statement.trim()).all();
+  const operatorMigration = readFileSync(new URL("../d1/worldcons_core/0021_bverfg_neuris_operator_publication.sql", import.meta.url), "utf8");
+  const operatorSql = operatorMigration.replace(/^\s*--.*$/gm, "").trim().split(/\n(?=(?:CREATE|DROP) )/);
+  for (const statement of operatorSql) await core.prepare(statement.trim()).all();
+  for (const statement of operatorSql) await core.prepare(statement.trim()).all();
   const triggers = await core.prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND name LIKE 'bverfg_neuris_release_guard_%'").all();
   assert.deepEqual(triggers.results?.map(row => row.name), ["bverfg_neuris_release_guard_v2"]);
 
@@ -940,7 +946,8 @@ test("NeuRIS releases only the signed snapshot through real D1 and E2E Search wi
   const [aiKey, publicKey] = await Promise.all([keyPair(), keyPair()]);
   const authorize = async (id: string, key: CryptoKey) => JSON.stringify({ id, publicKey: await crypto.subtle.exportKey("jwk", key) });
   const config = { WORLDCONS_NEURIS_AI_ENABLED: "true", WORLDCONS_NEURIS_PUBLIC_ENABLED: "true",
-    WORLDCONS_NEURIS_REVIEWER: await authorize("operator-reviewer", aiKey.publicKey) };
+    WORLDCONS_NEURIS_REVIEWER: await authorize("operator-reviewer", aiKey.publicKey),
+    WORLDCONS_NEURIS_PUBLIC_IAM_JOBS: f.jobId };
   let calls = 0;
   const gateway = { gatewayId: "test", route: "fixture", ai: {
     async run(model: string, input: { messages: { content: string }[] }, options: { extraHeaders?: Record<string, string> }) {
@@ -1029,23 +1036,42 @@ test("NeuRIS releases only the signed snapshot through real D1 and E2E Search wi
   assert.equal((await rows("e2e_approval_evidence_v1")).length, 0);
 
   const signedPublic = await sign(publicReview, aiKey.privateKey);
+  const editorial = { ...validSummary, originalTitle: String(before.original_title),
+    koreanTitle: "독일 연방헌법재판소 결정: 검토된 요약", riskFlags: [], aiMetadata: undefined };
+  const iamPublication = { ...lineage, privateSummaryHash: String(preview.summaryHash), publicationSummary: editorial,
+    workflowInstanceId: "fixture-iam-release", sourceReviewNote: "Exact synthetic source and editorial summary checked." };
+  const publishExact = (db = core) => publicationMode === "iam"
+    ? runNeurisDownstream({ ...bindings, coreDb: db }, { action: "publish", articleId }, config, gateway, () => late, undefined, iamPublication)
+    : runNeurisDownstream({ ...bindings, coreDb: db }, { action: "publish", articleId, approval: signedPublic }, config, gateway, () => late);
+  if (publicationMode === "iam") {
+    await assert.rejects(runNeurisDownstream(bindings, { action: "publish", articleId },
+      config, gateway, () => late, undefined, { ...iamPublication, privateSummaryHash: "0".repeat(64) }), /invalid_iam_publication_authorization/);
+    await assert.rejects(runNeurisDownstream(bindings, { action: "publish", articleId },
+      { ...config, WORLDCONS_NEURIS_PUBLIC_IAM_JOBS: "" }, gateway, () => late, undefined, iamPublication), /invalid_iam_publication_authorization/);
+  }
   const abortCore: D1RuntimeDatabase = { prepare: core.prepare.bind(core), batch: statements => core.batch!([
     ...statements, core.prepare("INSERT INTO e2e_commit_guards_v1 (token,assertion) VALUES ('fixture-abort',0)"),
   ]) };
-  await assert.rejects(runNeurisDownstream({ ...bindings, coreDb: abortCore }, { action: "publish", articleId, approval: signedPublic },
-    config, gateway, () => late), /release_commit_failed/);
+  await assert.rejects(publishExact(abortCore), /release_commit_failed/);
   for (const table of ["article_publications_p3", "article_content_versions_p3", "e2e_approval_evidence_v1",
     "e2e_search_repair_outbox_v1", "bverfg_neuris_releases_v1"]) assert.equal((await rows(table)).length, 0);
   assert.deepEqual((await rows("articles"))[0], before);
-  const releases = await Promise.allSettled([execute("publish", signedPublic), execute("publish", signedPublic)]);
+  const releases = await Promise.allSettled([publishExact(), publishExact()]);
   const released = releases.find(result => result.status === "fulfilled")?.value;
   assert.ok(released && "versionId" in released);
   assert.equal(released.state, "published");
-  const replayed = await execute("publish", signedPublic);
+  const replayed = await publishExact();
   assert.ok("versionId" in replayed);
   assert.equal(replayed.versionId, released.versionId);
   assert.equal((await rows("article_publications_p3")).length, 1);
-  assert.equal((await rows("e2e_approval_evidence_v1"))[0].policy_version, HUMAN_APPROVAL_POLICY);
+  assert.equal((await rows("e2e_approval_evidence_v1"))[0].policy_version, publicationMode === "iam" ? NEURIS_OPERATOR_APPROVAL_POLICY : HUMAN_APPROVAL_POLICY);
+  if (publicationMode === "iam") {
+    const approval = JSON.parse(String((await rows("e2e_approval_evidence_v1"))[0].evidence_document));
+    assert.equal(approval.humanApproval, false);
+    assert.equal((await rows("article_publications_p3"))[0].decided_by_type, "system");
+    assert.equal(JSON.parse(String((await rows("article_content_versions_p3"))[0].summary_json)).koreanTitle, editorial.koreanTitle);
+    assert.equal(JSON.parse(String((await rows("bverfg_neuris_ai_results_v1"))[0].summary_json)).koreanTitle, validSummary.koreanTitle);
+  }
   assert.equal((await rows("e2e_commit_guards_v1")).length, 0);
   assert.equal((await rows("articles"))[0].cleaned_text, null);
   assert.equal((await rows("articles"))[0].summary_json, null);

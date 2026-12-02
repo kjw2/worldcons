@@ -1,6 +1,6 @@
 import { canonicalArticleCaseNumber } from "@/lib/search/case-number";
 import { assertPublicSearchFreshness, overlayPublicGenerationRows } from "@/lib/cloudflare/e2e/public-freshness";
-import { HUMAN_APPROVAL_POLICY } from "@/lib/cloudflare/e2e/contracts";
+import { HUMAN_APPROVAL_POLICY, NEURIS_OPERATOR_APPROVAL_POLICY } from "@/lib/cloudflare/e2e/contracts";
 import { e2eRows, hasE2ETable } from "@/lib/cloudflare/e2e/generation-state";
 import { normalizeEmbeddingVector } from "@/lib/ai/embedding-vector";
 import type { ArticleDetail } from "@/lib/db/types";
@@ -229,12 +229,13 @@ async function releasedNeurisUrls(binding: D1RuntimeDatabase | null | undefined,
     JOIN article_content_versions_p3 v ON v.id=r.version_id AND v.article_id=r.article_id
     JOIN e2e_generation_heads_v1 h ON h.article_id=r.article_id
     JOIN e2e_generations_v1 g ON g.generation_id=h.generation_id AND g.article_id=r.article_id
-      AND g.approval_key=r.approval_key AND g.policy_version=? AND g.approval_mode='human'
+      AND g.approval_key=r.approval_key
+      AND ((g.policy_version=? AND g.approval_mode='human') OR (g.policy_version=? AND g.approval_mode='automatic'))
       AND g.expected_version_id=r.version_id AND g.expected_publication_state='published'
       AND g.expected_publication_id=p.id AND g.expected_publication_revision=CAST(p.revision AS INTEGER)
     WHERE r.version_hash=json_extract(input.value,'$.hash') AND v.content_hash=r.version_hash
       AND v.canonical_url=json_extract(input.value,'$.url') AND v.original_url=v.canonical_url`,
-    JSON.stringify(candidates.map(row => ({ id: row.id, url: row.canonical_url, hash: row.content_hash }))), HUMAN_APPROVAL_POLICY);
+    JSON.stringify(candidates.map(row => ({ id: row.id, url: row.canonical_url, hash: row.content_hash }))), HUMAN_APPROVAL_POLICY, NEURIS_OPERATOR_APPROVAL_POLICY);
   return new Map(releases.map(row => [String(row.article_id), String(row.canonical_url)]));
 }
 

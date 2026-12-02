@@ -3,7 +3,7 @@ import { allPredicates } from "./sql-predicates";
 import type { D1RuntimeDatabase } from "../d1/runtime-binding";
 import { canonicalJson } from "@/lib/backfill/canonical-json";
 import { canonicalArticleCaseNumber, normalizeCaseNumber } from "@/lib/search/case-number";
-import { approvalIdentity, sha256Canonical, HUMAN_APPROVAL_POLICY, OFFICIAL_DATE_ONLY_POLICY, REMOVAL_AUTHORITY_POLICY, STAGED_APPROVAL_POLICY } from "./contracts";
+import { approvalIdentity, sha256Canonical, HUMAN_APPROVAL_POLICY, NEURIS_OPERATOR_APPROVAL_POLICY, OFFICIAL_DATE_ONLY_POLICY, REMOVAL_AUTHORITY_POLICY, STAGED_APPROVAL_POLICY } from "./contracts";
 import { currentGenerations, e2eRows, type GenerationRow } from "./generation-state";
 import { desiredSearchProjection } from "./search-repair-consumer";
 import { projectionFingerprints, projectionMatches, inspectSearchProjection, searchIdentity } from "./search-generation-guard";
@@ -148,6 +148,20 @@ export async function verifySearchRepair(core:D1RuntimeDatabase,search:D1Runtime
       &&["sourceTextMatches","officialHost","publicPermission","translationPersisted","summarySchema","noRiskFlags","noReviewBlock"].every(key=>checks[key]===true);
     const human=proof.schema==="worldcons.human-approval.v1"&&g.policy_version===HUMAN_APPROVAL_POLICY&&g.approval_mode==="human"&&typeof proof.actorId==="string"&&proof.actorId.length>0
       &&["reviewedExactSnapshot","officialHost","publicPermission","summarySchema","riskFlagsAcknowledged"].every(key=>checks[key]===true);
+    const neurisOperator=proof.schema==="worldcons.neuris-operator-approval.v1"&&g.policy_version===NEURIS_OPERATOR_APPROVAL_POLICY&&g.approval_mode==="automatic"
+      &&version.source_key==="de-bverfg"&&proof.humanApproval===false&&proof.authorizationKind==="iam_workflow"
+      &&typeof proof.operatorWorkflowInstanceId==="string"&&proof.operatorWorkflowInstanceId.length>0
+      &&["operatorAuthorized","officialHost","sourceIntegrity","summarySchema","automatedLegalAuditPassed","directIdentifierScreenPassed"].every(key=>checks[key]===true)
+      &&proof.publicSummaryHash===await sha256Canonical(JSON.parse(String(version.summary_json)));
+    if(neurisOperator){
+      const release=(await e2eRows(core,`SELECT r.approval_hash,r.approval,s.summary_hash
+        FROM bverfg_neuris_releases_v1 r JOIN bverfg_neuris_ai_results_v1 s ON s.article_id=r.article_id
+        WHERE r.article_id=? AND r.version_id=? AND r.approval_key=?`,g.article_id,g.expected_version_id,g.approval_key))[0];
+      const review=release?record(record(JSON.parse(String(release.approval))).review):{};
+      if(!release||release.approval_hash!==proof.neurisReviewHash||release.summary_hash!==proof.privateSummaryHash||
+        review.publicSummaryHash!==proof.publicSummaryHash||review.workflowInstanceId!==proof.operatorWorkflowInstanceId||
+        review.publicSummaryJson!==version.summary_json)throw new Error("e2e.approval_evidence_mismatch");
+    }
     const removal=proof.schema==="worldcons.removal-authority.v1"&&g.policy_version===REMOVAL_AUTHORITY_POLICY&&g.expected_publication_state!=="published"
       &&proof.noPublicApproval===true&&proof.targetState===g.expected_publication_state&&checks.exactSnapshot===true&&checks.removalOnly===true;
     const dateOnly=proof.schema==="worldcons.official-date-only-approval.v1"&&g.policy_version===OFFICIAL_DATE_ONLY_POLICY
@@ -157,8 +171,8 @@ export async function verifySearchRepair(core:D1RuntimeDatabase,search:D1Runtime
       &&checks.dateOnlyChange===true&&checks.officialHeadingIdentity===true&&checks.officialDateMatches===true
       &&checks.boeDistinct===true&&checks.sourceContentUnchanged===true
       &&(proof.authorizationBasis==="managed_generation"?checks.previousApprovalBound===true:checks.operatorAuthorized===true);
-    if(!automatic&&!human&&!removal&&!dateOnly)throw new Error("e2e.approval_evidence_mismatch");
-    if((human||removal)&&(await sha256Canonical(proof.sourceArtifact)!==approval.source_artifact_hash
+    if(!automatic&&!human&&!neurisOperator&&!removal&&!dateOnly)throw new Error("e2e.approval_evidence_mismatch");
+    if((human||neurisOperator||removal)&&(await sha256Canonical(proof.sourceArtifact)!==approval.source_artifact_hash
       ||record(proof.sourceArtifact).cleanedText!==version.cleaned_text||record(proof.sourceArtifact).canonicalUrl!==version.canonical_url))throw new Error("e2e.approval_evidence_mismatch");
     const projection=await desiredSearchProjection(core,g),fingerprints=await projectionFingerprints(projection.document,projection.fts);
     if (fingerprints.documentFingerprint!==receipt.document_fingerprint||fingerprints.ftsFingerprint!==receipt.fts_fingerprint

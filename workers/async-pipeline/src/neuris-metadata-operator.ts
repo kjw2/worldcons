@@ -10,7 +10,9 @@ export type NeurisAiOperatorCommand =
   | { mode: "inspect-neuris-ai-one"; articleId: string; normalizeJobId: string }
   | { mode: "summarize-neuris-ai-one"; articleId: string; normalizeJobId: string; evidenceHash: string; bodySha256: string; sourceReviewNote: string }
   | { mode: "retry-neuris-ai-one"; articleId: string; normalizeJobId: string; evidenceHash: string; bodySha256: string; sourceReviewNote: string;
-      priorWorkflowInstanceId: string; gatewayLogId: string };
+      priorWorkflowInstanceId: string; gatewayLogId: string }
+  | { mode: "publish-neuris-one"; articleId: string; normalizeJobId: string; evidenceHash: string; bodySha256: string;
+      privateSummaryHash: string; publicationSummary: unknown; sourceReviewNote: string };
 
 export function parseNeurisAiOperatorCommand(payload: unknown): NeurisAiOperatorCommand | null {
   let value = payload;
@@ -19,12 +21,14 @@ export function parseNeurisAiOperatorCommand(payload: unknown): NeurisAiOperator
   }
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const v = value as Record<string, unknown>;
-  if (v.mode !== "inspect-neuris-ai-one" && v.mode !== "summarize-neuris-ai-one" && v.mode !== "retry-neuris-ai-one") return null;
+  if (v.mode !== "inspect-neuris-ai-one" && v.mode !== "summarize-neuris-ai-one" && v.mode !== "retry-neuris-ai-one" && v.mode !== "publish-neuris-one") return null;
   const inspect = v.mode === "inspect-neuris-ai-one";
   const retry = v.mode === "retry-neuris-ai-one";
+  const publish = v.mode === "publish-neuris-one";
   const keys = inspect ? ["mode", "articleId", "normalizeJobId"] :
     ["mode", "articleId", "normalizeJobId", "evidenceHash", "bodySha256", "sourceReviewNote",
-      ...(retry ? ["priorWorkflowInstanceId", "gatewayLogId"] : [])];
+      ...(retry ? ["priorWorkflowInstanceId", "gatewayLogId"] : []),
+      ...(publish ? ["privateSummaryHash", "publicationSummary"] : [])];
   if (Object.keys(v).length !== keys.length || Object.keys(v).some(k => !keys.includes(k)) ||
       typeof v.articleId !== "string" || !UUID.test(v.articleId) ||
       typeof v.normalizeJobId !== "string" || !UUID.test(v.normalizeJobId) ||
@@ -32,6 +36,9 @@ export function parseNeurisAiOperatorCommand(payload: unknown): NeurisAiOperator
         typeof v.bodySha256 !== "string" || !HASH.test(v.bodySha256) ||
         typeof v.sourceReviewNote !== "string" || !v.sourceReviewNote.trim() ||
         v.sourceReviewNote.length > 300 || /[\u0000-\u001f\u007f]/u.test(v.sourceReviewNote))) ||
+      (publish && (typeof v.privateSummaryHash !== "string" || !HASH.test(v.privateSummaryHash) ||
+        !v.publicationSummary || typeof v.publicationSummary !== "object" || Array.isArray(v.publicationSummary) ||
+        JSON.stringify(v.publicationSummary).length > 12000)) ||
       (retry && (typeof v.priorWorkflowInstanceId !== "string" ||
         !/^[a-zA-Z0-9_-]{1,100}$/u.test(v.priorWorkflowInstanceId) ||
         typeof v.gatewayLogId !== "string" ||

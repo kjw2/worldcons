@@ -2,7 +2,7 @@ import {protectedSourceRequired,recordRemovalAuthority} from "../e2e/manual-appr
 import {
   automaticPublicationCandidates,
 } from "../publication/automatic-eligibility";
-import {HUMAN_APPROVAL_POLICY,OFFICIAL_DATE_ONLY_POLICY,REMOVAL_AUTHORITY_POLICY,STAGED_APPROVAL_POLICY} from "../e2e/contracts";
+import {HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,OFFICIAL_DATE_ONLY_POLICY,REMOVAL_AUTHORITY_POLICY,STAGED_APPROVAL_POLICY} from "../e2e/contracts";
 import { hasE2ETable } from "@/lib/cloudflare/e2e/generation-state";
 import {
   assertSpainDateOnlyAuthorization,
@@ -559,6 +559,7 @@ export async function transitionArticlePublicationInD1(
       return { ok: false, error: articlePublicationError("invalid_input") };
     }
     if(input.e2eApproval!==undefined&&!validE2EApproval(input.e2eApproval))return {ok:false,error:articlePublicationError("invalid_input")};
+    if(input.e2eApproval?.policyVersion===NEURIS_OPERATOR_APPROVAL_POLICY&&(!neuris||input.actorType!=="system"||input.e2eApproval.mode!=="automatic"||input.targetState!=="published"))return {ok:false,error:articlePublicationError("ineligible")};
     if(input.officialDateOnlyCorrection&&input.e2eApproval?.policyVersion===OFFICIAL_DATE_ONLY_POLICY)return {ok:false,error:articlePublicationError("invalid_input")};
     if(input.e2eApproval?.policyVersion===OFFICIAL_DATE_ONLY_POLICY&&!input.officialDateOnlyCorrection)return {ok:false,error:articlePublicationError("invalid_input")};
     const protectedSource=await protectedSourceRequired(binding,input.articleId);
@@ -570,7 +571,7 @@ export async function transitionArticlePublicationInD1(
     if(input.e2eApproval&&((input.e2eApproval.policyVersion===HUMAN_APPROVAL_POLICY&&input.e2eApproval.mode!=="human")
       ||([STAGED_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY].includes(input.e2eApproval.policyVersion)&&input.e2eApproval.mode!=="automatic")))return {ok:false,error:articlePublicationError("invalid_input")};
     if(input.e2eApproval?.policyVersion===REMOVAL_AUTHORITY_POLICY&&input.targetState==="published")return {ok:false,error:articlePublicationError("ineligible")};
-    if(Number(sourceRule?.required)===1&&input.e2eApproval&&![STAGED_APPROVAL_POLICY,HUMAN_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,OFFICIAL_DATE_ONLY_POLICY].includes(input.e2eApproval.policyVersion))return {ok:false,error:articlePublicationError("ineligible")};
+    if(Number(sourceRule?.required)===1&&input.e2eApproval&&![STAGED_APPROVAL_POLICY,HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,OFFICIAL_DATE_ONLY_POLICY].includes(input.e2eApproval.policyVersion))return {ok:false,error:articlePublicationError("ineligible")};
     let reusedApproval=false;
     if(!input.e2eApproval&&!input.officialDateOnlyCorrection&&protectedSource&&input.targetState==="published") {
       if(!managed||managed.expected_publication_state!=="published")return {ok:false,error:articlePublicationError("ineligible")};
@@ -603,8 +604,10 @@ export async function transitionArticlePublicationInD1(
     }
     const storedArticle = await one<Row>(binding, "SELECT * FROM articles WHERE id=?", [input.articleId]);
     if (!storedArticle) return { ok: false, error: articlePublicationError("not_found") };
-    if (neuris && (input.targetState !== "published" || input.actorType !== "human" ||
-      input.e2eApproval?.policyVersion !== HUMAN_APPROVAL_POLICY || input.captureLegacy !== true ||
+    if (neuris && (input.targetState !== "published" ||
+      !((input.actorType==="human"&&input.e2eApproval?.policyVersion===HUMAN_APPROVAL_POLICY) ||
+        (input.actorType==="system"&&input.e2eApproval?.policyVersion===NEURIS_OPERATOR_APPROVAL_POLICY&&input.e2eApproval.mode==="automatic")) ||
+      input.captureLegacy !== true ||
       storedArticle.status !== "metadata_only" || !jsonObject(storedArticle.source_metadata).neurisPromotion)) {
       return { ok: false, error: articlePublicationError("ineligible") };
     }
@@ -624,7 +627,9 @@ export async function transitionArticlePublicationInD1(
       if (input.e2eApproval.mode === "automatic") {
         // M1 accepts recorded approval evidence only for the initial FR/ES
         // legacy cohort. Full content/provenance policy validation is M4.
-        const host = article.source_key === "fr-conseil-constitutionnel" ? "www.conseil-constitutionnel.fr"
+        const host = article.source_key === "de-bverfg" && input.e2eApproval.policyVersion===NEURIS_OPERATOR_APPROVAL_POLICY && (neuris || reusedApproval)
+          ? "testphase.rechtsinformationen.bund.de"
+          : article.source_key === "fr-conseil-constitutionnel" ? "www.conseil-constitutionnel.fr"
           : article.source_key === "es-tribunal-constitucional" ? "hj.tribunalconstitucional.es" : null;
         let url: URL;
         try { url = new URL(String(article.canonical_url ?? "")); }
@@ -956,7 +961,8 @@ export async function transitionArticlePublicationInD1(
       || (input.repairProjection===true&&protectedSource&&oldState===input.targetState&&(reusedApproval||input.targetState!=="published"));
     const reviewedHumanPublish=input.targetState==="published"&&input.actorType==="human"&&input.e2eApproval?.policyVersion===HUMAN_APPROVAL_POLICY
       &&(oldState===null||oldState==="draft");
-    if (publicationApplied && !reviewedHumanPublish && !(input.repairProjection===true&&reusedApproval&&oldState==="published"&&input.targetState==="published") && !publicationTransitionAllowed(oldState, input.targetState, input.actorType, versionId !== oldVersionId)) {
+    const reviewedNeurisOperatorPublish=Boolean(neuris)&&input.targetState==="published"&&input.actorType==="system"&&input.e2eApproval?.policyVersion===NEURIS_OPERATOR_APPROVAL_POLICY&&oldState===null;
+    if (publicationApplied && !reviewedHumanPublish && !reviewedNeurisOperatorPublish && !(input.repairProjection===true&&reusedApproval&&oldState==="published"&&input.targetState==="published") && !publicationTransitionAllowed(oldState, input.targetState, input.actorType, versionId !== oldVersionId)) {
       return { ok: false, error: articlePublicationError("illegal_transition") };
     }
     if (oldState === "withdrawn" && input.targetState === "published" && input.reason.trim().length < 8) {

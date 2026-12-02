@@ -4,7 +4,7 @@ import { completeGatewaySummaryJson, type GatewaySummaryConfig } from "@/lib/ai/
 import { auditLegalEvidence } from "@/lib/ai/legal-evidence-audit";
 import { normalizeSummaryCandidate, SummarySchema } from "@/lib/ai/schema";
 import { approvalSourceMetadata, transitionArticlePublicationInD1 } from "@/lib/cloudflare/core-write/authority";
-import { approvalIdentity, HUMAN_APPROVAL_POLICY, sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
+import { approvalIdentity, HUMAN_APPROVAL_POLICY, NEURIS_OPERATOR_APPROVAL_POLICY, sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
 import { e2eRows } from "@/lib/cloudflare/e2e/generation-state";
 import { prepareApprovalEvidence } from "@/lib/cloudflare/e2e/manual-approval";
 import type { NormalizedArticle } from "@/lib/sources/types";
@@ -26,6 +26,16 @@ export interface NeurisReviewerConfig {
   WORLDCONS_NEURIS_AI_ENABLED?: string;
   WORLDCONS_NEURIS_PUBLIC_ENABLED?: string;
   WORLDCONS_NEURIS_AI_IAM_JOBS?: string;
+  WORLDCONS_NEURIS_PUBLIC_IAM_JOBS?: string;
+}
+export interface NeurisIamPublicationContext {
+  normalizeJobId: string;
+  evidenceHash: string;
+  bodySha256: string;
+  privateSummaryHash: string;
+  publicationSummary: unknown;
+  workflowInstanceId: string;
+  sourceReviewNote: string;
 }
 // Only the account-IAM operator Workflow may supply this internal context.
 // It is never parsed from the public bearer route and never authorizes publication.
@@ -135,10 +145,11 @@ async function verifyReview(value: unknown, config: NeurisReviewerConfig, scope:
 
 export async function runNeurisDownstream(bindings: NeurisBindings, input: NeurisDownstreamRequest,
   config: NeurisReviewerConfig, gateway?: GatewaySummaryConfig, clock = () => new Date().toISOString(),
-  iamAi?: NeurisIamAiContext) {
+  iamAi?: NeurisIamAiContext, iamPublication?: NeurisIamPublicationContext) {
   const { coreDb: core, bucket } = bindings;
   if (!UUID.test(input.articleId) || !["inspect", "ai", "publish"].includes(input.action)) throw Error("neuris.invalid_downstream_request");
   if (iamAi && (input.action !== "ai" || input.approval !== undefined)) throw Error("neuris.invalid_iam_ai_authorization");
+  if (iamPublication && (input.action !== "publish" || input.approval !== undefined || iamAi)) throw Error("neuris.invalid_iam_publication_authorization");
   const [owner] = await e2eRows(core, "SELECT * FROM bverfg_neuris_promotions_v1 WHERE article_id=?", input.articleId);
   if (!owner) throw Error("neuris.private_owner_required");
   const now = clock();
@@ -174,7 +185,7 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
   const [result] = await e2eRows(core, `SELECT c.approval_hash,c.approval,s.summary_hash,s.summary_json,s.completed_at
     FROM bverfg_neuris_ai_claims_v1 c LEFT JOIN bverfg_neuris_ai_results_v1 s ON s.article_id=c.article_id
     WHERE c.article_id=?`, input.articleId);
-  const [release] = await e2eRows(core, `SELECT r.approval_hash,r.version_id,p.state,g.state AS search_state
+  const [release] = await e2eRows(core, `SELECT r.approval_hash,r.approval,r.version_id,p.state,g.state AS search_state
     FROM bverfg_neuris_releases_v1 r LEFT JOIN article_publications_p3 p ON p.article_id=r.article_id
     LEFT JOIN e2e_generation_heads_v1 h ON h.article_id=r.article_id
     LEFT JOIN e2e_generation_progress_v1 g ON g.generation_id=h.generation_id WHERE r.article_id=?`, input.articleId);
@@ -210,12 +221,24 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
   }
   if (iamAi?.retry && !retryPrior) throw Error("neuris.invalid_ai_recovery");
   if (input.action === "publish" && release) {
-    if (release.approval_hash !== replay || release.state !== "published") throw Error("neuris.release_already_decided");
+    const previous = record(record(JSON.parse(String(release.approval))).review);
+    const sameIam = iamPublication && previous.authorizationKind === "iam_workflow" &&
+      previous.workflowInstanceId === iamPublication.workflowInstanceId && previous.normalizeJobId === iamPublication.normalizeJobId &&
+      previous.evidenceHash === iamPublication.evidenceHash && previous.bodySha256 === iamPublication.bodySha256 &&
+      previous.summaryHash === iamPublication.privateSummaryHash && previous.sourceReviewNote === iamPublication.sourceReviewNote &&
+      previous.editorialInputHash === await sha256Canonical(SummarySchema.parse(iamPublication.publicationSummary));
+    if ((!sameIam && release.approval_hash !== replay) || release.state !== "published") throw Error("neuris.release_already_decided");
     return { state: release.state, ...evidence, versionId: release.version_id, searchState: release.search_state };
   }
 
-  const summary = result?.summary_json ? SummarySchema.parse(JSON.parse(String(result.summary_json))) : null;
-  if (summary && await sha256Canonical(summary) !== result.summary_hash) throw Error("neuris.invalid_private_summary");
+  const privateSummary = result?.summary_json ? SummarySchema.parse(JSON.parse(String(result.summary_json))) : null;
+  if (privateSummary && await sha256Canonical(privateSummary) !== result.summary_hash) throw Error("neuris.invalid_private_summary");
+  const editorial = iamPublication ? SummarySchema.parse(iamPublication.publicationSummary) : null;
+  if (editorial && (editorial.aiMetadata || editorial.originalTitle !== article.original_title ||
+    !editorial.koreanTitle.trim() || !editorial.summary.coreSummary.length || editorial.riskFlags.length)) throw Error("neuris.invalid_publication_summary");
+  const summary = editorial ? { ...editorial, aiMetadata: { provider: "editorial-assistant", model: "gpt-6.2",
+    generatedAt: now } } : privateSummary;
+  const publicSummaryJson = editorial ? JSON.stringify(summary) : typeof result?.summary_json === "string" ? result.summary_json : null;
   const legalAudit = summary && auditLegalEvidence({
     sourceKey: "de-bverfg", originalTitle: String(article.original_title), cleanedText: body,
   }, summary);
@@ -227,12 +250,13 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
     [1, true, "1"].includes(catalog.sourceOnly as never)) throw Error("neuris.source_policy_blocked");
 
   const articleMetadata = { ...metadata, collection: { ...collection, sourceTextAvailable: true, publishable: true } };
-  const reviewed = { ...article, source_metadata: articleMetadata, cleaned_text: body, summary_json: result?.summary_json ?? null,
+  const reviewed = { ...article, source_metadata: articleMetadata, cleaned_text: body, summary_json: publicSummaryJson,
     korean_title: summary?.koreanTitle ?? null, summarized_at: result?.completed_at ?? null, status: "summarized",
     translation_status: "translated", review_state: "approved", lifecycle_review_state: "approved",
     lifecycle_collection_state: "source_text_ready", lifecycle_processing_state: "complete" };
   const snapshot = { ...reviewed, source_metadata: approvalSourceMetadata(articleMetadata, true) };
-  const version = summary ? await approvalIdentity(input.articleId, snapshot, HUMAN_APPROVAL_POLICY) : null;
+  const publicationPolicy = iamPublication ? NEURIS_OPERATOR_APPROVAL_POLICY : HUMAN_APPROVAL_POLICY;
+  const version = summary ? await approvalIdentity(input.articleId, snapshot, publicationPolicy) : null;
   if (input.action === "inspect") return {
     state: release?.state ?? (summary ? "summarized_private" : result ? "ai_permit_consumed" : "held_private"),
     ...evidence, canonicalUrl: url, policy: NEURIS_DOWNSTREAM_POLICY, observationRequired: false, inputCapacity, summary, summaryHash: result?.summary_hash ?? null,
@@ -307,20 +331,50 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
   }
 
   if (config.WORLDCONS_NEURIS_PUBLIC_ENABLED !== "true") throw Error("neuris.publication_disabled");
-  if (!summary || !version || !result?.completed_at) throw Error("neuris.private_summary_required");
+  if (!privateSummary || !summary || !version || !result?.completed_at) throw Error("neuris.private_summary_required");
   if (legalAudit?.status !== "pass") throw Error("neuris.legal_evidence_blocked");
-  const review = await verifyReview(input.approval, config, "publish", { ...evidence,
+  let iamProof: Record<string, unknown> | undefined;
+  let iamReview: { approval: unknown; approvalHash: string; actorId: string; note: string; expiresAt: number } | undefined;
+  if (iamPublication && editorial) {
+    const ids = (config.WORLDCONS_NEURIS_PUBLIC_IAM_JOBS ?? "").split(",").filter(Boolean);
+    if (!ids.length || ids.length > 9 || ids.some(id => !UUID.test(id)) || new Set(ids).size !== ids.length ||
+      !ids.includes(evidence.normalizeJobId) || iamPublication.normalizeJobId !== evidence.normalizeJobId ||
+      iamPublication.evidenceHash !== evidence.evidenceHash || iamPublication.bodySha256 !== evidence.bodySha256 ||
+      iamPublication.privateSummaryHash !== result.summary_hash || !/^[a-zA-Z0-9_-]{1,100}$/u.test(iamPublication.workflowInstanceId) ||
+      typeof iamPublication.sourceReviewNote !== "string" || !iamPublication.sourceReviewNote.trim() ||
+      iamPublication.sourceReviewNote.length > 300 || /[\u0000-\u001f\u007f]/u.test(iamPublication.sourceReviewNote)) throw Error("neuris.invalid_iam_publication_authorization");
+    if (!publicSummaryJson || publicSummaryJson.length > 12000) throw Error("neuris.invalid_publication_summary");
+    const screening = screenNeurisPrivateAiSource(body + "\n" + publicSummaryJson);
+    if (Object.values(screening).some(count => count !== 0)) throw Error("neuris.source_identifiers_require_review");
+    const reviewedAt = clock(), expiresAt = Date.parse(reviewedAt) + DAY;
+    const publicSummaryHash = await sha256Canonical(summary);
+    const approval = { review: { ...evidence, policy: NEURIS_OPERATOR_APPROVAL_POLICY, scope: "publish", decision: "approve",
+      reviewerId: "cloudflare-iam-operator", authorizationKind: "iam_workflow", workflowInstanceId: iamPublication.workflowInstanceId,
+      humanApproval: false, publicationAuthorized: true, summaryHash: result.summary_hash, publicSummaryHash,
+      publicSummaryJson, editorialInputHash: await sha256Canonical(editorial), approvalSnapshotHash: version.approvalSnapshotHash,
+      sourceReviewNote: iamPublication.sourceReviewNote, reviewedAt, expiresAt: new Date(expiresAt).toISOString(), screening,
+      screeningLimit: "direct_identifier_patterns_only" } };
+    iamReview = { approval, approvalHash: await sha256Canonical(approval), actorId: "cloudflare-iam-operator",
+      note: iamPublication.sourceReviewNote, expiresAt };
+    iamProof = { schema: "worldcons.neuris-operator-approval.v1", authorizationKind: "iam_workflow", humanApproval: false,
+      operatorWorkflowInstanceId: iamPublication.workflowInstanceId, privateSummaryHash: result.summary_hash, publicSummaryHash,
+      checks: { operatorAuthorized: true, officialHost: true, sourceIntegrity: true, summarySchema: true,
+        automatedLegalAuditPassed: true, directIdentifierScreenPassed: true }, screeningLimit: "direct_identifier_patterns_only" };
+  }
+  const review = iamReview ?? await verifyReview(input.approval, config, "publish", { ...evidence,
     summaryHash: result.summary_hash, approvalSnapshotHash: version.approvalSnapshotHash },
     String(result.completed_at), clock());
   const requestId = "neuris-release:" + review.approvalHash;
-  const proof = await prepareApprovalEvidence(core, input.articleId, snapshot, HUMAN_APPROVAL_POLICY, "human", {
-    schema: "worldcons.human-approval.v1", actorId: review.actorId, note: review.note, requestId,
+  const proof = await prepareApprovalEvidence(core, input.articleId, snapshot, publicationPolicy, iamPublication ? "automatic" : "human", {
+    ...(iamProof ?? { schema: "worldcons.human-approval.v1",
     checks: { reviewedExactSnapshot: true, officialHost: true, publicPermission: true, summarySchema: true,
-      riskFlagsAcknowledged: true, piiReviewed: true, legalAccuracyReviewed: true, dataSafetyReviewed: true },
+      riskFlagsAcknowledged: true, piiReviewed: true, legalAccuracyReviewed: true, dataSafetyReviewed: true } }),
+    actorId: review.actorId, note: review.note, requestId,
     riskFlags: summary.riskFlags, neurisReviewHash: review.approvalHash,
   }, clock());
   const published = await transitionArticlePublicationInD1(core, {
-    articleId: input.articleId, targetState: "published", actorType: "human", actorId: review.actorId,
+    articleId: input.articleId, targetState: "published", actorType: iamPublication ? "system" : "human", actorId: review.actorId,
+    ...(iamPublication ? { provenanceActorType: "llm" as const, provenanceActorId: "editorial-assistant", modelRef: "gpt-6.2" } : {}),
     captureLegacy: true, expectedVersionRevision: 0, expectedPublicationRevision: 0,
     expectedLegacyUpdatedAt: String(article.updated_at), reason: review.note, idempotencyKey: requestId, e2eApproval: proof.context,
   }, {

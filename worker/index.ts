@@ -471,7 +471,7 @@ export class WorldconsOpsService extends WorkerEntrypoint<WorldconsWorkerEnv> {
       if (!command || typeof workflowInstanceId !== "string" ||
           !/^[a-zA-Z0-9_-]{1,100}$/u.test(workflowInstanceId)) throw Error("neuris.invalid_iam_ai_command");
       assertNeurisAiOperatorAllowed(command, {
-        mode: "primary", allowlist: env.WORLDCONS_NEURIS_AI_IAM_JOBS,
+        mode: "primary", allowlist: command.mode === "publish-neuris-one" ? env.WORLDCONS_NEURIS_PUBLIC_IAM_JOBS : env.WORLDCONS_NEURIS_AI_IAM_JOBS,
       });
       if (!env.WORLDCONS_CORE || !env.WORLDCONS_INGEST || !env.WORLDCONS_RAW) {
         throw Error("neuris.downstream_bindings_unavailable");
@@ -487,6 +487,12 @@ export class WorldconsOpsService extends WorkerEntrypoint<WorldconsWorkerEnv> {
         const { summary: _summary, legalFindings, ...metadata } = inspected;
         const legalFindingCount = legalFindings?.length ?? 0;
         return { ...metadata, legalFindingCount };
+      }
+      if (command.mode === "publish-neuris-one") {
+        return await runNeurisDownstream(bindings, { action: "publish", articleId: command.articleId }, env,
+          undefined, undefined, undefined, { normalizeJobId: command.normalizeJobId,
+            evidenceHash: command.evidenceHash, bodySha256: command.bodySha256, privateSummaryHash: command.privateSummaryHash,
+            publicationSummary: command.publicationSummary, workflowInstanceId, sourceReviewNote: command.sourceReviewNote });
       }
       if (env.WORLDCONS_NEURIS_AI_ENABLED !== "true") throw Error("neuris.ai_unavailable");
       return await runNeurisDownstream(bindings, { action: "ai", articleId: command.articleId }, env,
