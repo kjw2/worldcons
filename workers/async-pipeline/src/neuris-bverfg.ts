@@ -171,7 +171,8 @@ export function parseNeurisDetail(value: unknown, expected: NeurisIdentity, forP
     .map(part => part.text))].join("\n\n").length;
   const content = !body ? "missing" : parts.every(part => part.field === "tenor") ? "order_only"
     : (forPrivateNormalization ? substantiveLength < 500 : body.length < 200) ? "short" : "body";
-  return { ...actual, body, content, identityVerified: actual.ecli !== null };
+  return { ...actual, body, content, identityVerified: actual.ecli !== null,
+    hasOfficialTenor: parts.some(part => part.field === "tenor") };
 }
 
 export class NeurisRequestError extends Error {

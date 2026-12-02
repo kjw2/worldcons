@@ -103,7 +103,7 @@ function approvalFor(value: unknown, evidenceHash: string, completedAt: string |
 }
 
 export async function runNeurisCorePromotion(
-  bindings: NeurisBindings, jobId: string, now: string, options: { approval?: unknown; privateEnabled?: boolean; technicalAdmission?: TechnicalAdmission } = {},
+  bindings: NeurisBindings, jobId: string, now: string, options: { approval?: unknown; privateEnabled?: boolean; technicalAdmission?: TechnicalAdmission; includeVerifiedShortBody?: boolean } = {},
 ) {
   const { coreDb, ingestDb, bucket } = bindings;
   const job = await getIngestStageJobById(ingestDb, jobId);
@@ -111,7 +111,7 @@ export async function runNeurisCorePromotion(
     throw Error("neuris.invalid_successful_normalize_job");
   }
   const normalized = record(await readNeurisNormalized(bucket, job.result_ref));
-  const { lineage, body, bodySha256, reviewReasons, receiptCoreStatus } = await verifyArchivedNeuris({ job, ingestDb }, bucket);
+  const { lineage, body, bodySha256, reviewReasons, receiptCoreStatus, shortForm } = await verifyArchivedNeuris({ job, ingestDb }, bucket);
   for (const [key, value] of Object.entries(lineage)) {
     if (!Object.hasOwn(normalized, key) || await sha256Canonical(normalized[key]) !== await sha256Canonical(value)) {
       throw Error("neuris.invalid_normalized_lineage");
@@ -134,13 +134,18 @@ export async function runNeurisCorePromotion(
   const docketKeys = [...new Set(neurisIdentityDocketKeys(lineage.identity.dockets))];
   const ecliDocket = /^([12]bv[a-z]+)(\d{1,7})(\d{2})$/.exec(lineage.identity.ecli?.split(".").at(-1) ?? "");
   const ecliDocketMatches = ecliDocket && docketKeys.includes(`${ecliDocket[1]}${Number(ecliDocket[2])}${ecliDocket[3]}`);
-  if (expectedReasons.length || discovery.inventoryConflicts.length || receiptCoreStatus === "review" || !ecliDocketMatches) {
+  // Short and operative-only official decisions are genuine court records.
+  // Resolve only the length/content-form exception; keep every identity,
+  // archive and ownership check, and leave historical v1 artifacts intact.
+  const acceptedShort = expectedReasons.length === 1 && shortForm === expectedReasons[0] && !!body.trim();
+  if ((!acceptedShort && expectedReasons.length) || discovery.inventoryConflicts.length || receiptCoreStatus === "review" || !ecliDocketMatches) {
     return { state: "conflict" as const, reviewReasons: [...expectedReasons,
       ...(receiptCoreStatus === "review" ? ["receipt_core_identity_conflict"] : []),
       ...(!ecliDocketMatches && lineage.identity.ecli ? ["ecli_docket_mismatch"] : []),
       ...(discovery.inventoryConflicts.length && !expectedReasons.includes("inventory_conflict") ? ["inventory_conflict"] : [])] };
   }
   const evidence = { ...lineage, ...discovery, bodySha256, normalizeJobId: job.id, normalizedRef: job.result_ref,
+    ...(acceptedShort ? { sourceTextKind: shortForm } : {}),
     policy: NEURIS_CORE_POLICY, court: "BVerfG" };
   const evidenceHash = await sha256Canonical(evidence);
   if (options.technicalAdmission && (options.approval !== undefined ||
@@ -154,10 +159,11 @@ export async function runNeurisCorePromotion(
   if (ownership.status === "existing") {
     const [audit] = await e2eRows(coreDb, "SELECT article_id FROM bverfg_neuris_promotions_v1 WHERE normalize_job_id=? AND evidence_hash=?", job.id, evidenceHash);
     return audit?.article_id === ownership.articleIds[0]
-      ? { state: "promoted_private" as const, articleId: String(audit.article_id), evidenceHash, replay: true }
+      ? { state: "promoted_private" as const, articleId: String(audit.article_id), evidenceHash, replay: true,
+          ...(acceptedShort && options.includeVerifiedShortBody ? { verifiedShortBody: body } : {}) }
       : { state: "existing_owner" as const, articleIds: ownership.articleIds };
   }
-  if (expectedState !== "held_for_approval") return { state: "conflict" as const, reviewReasons: ["archived_owner_missing"] };
+  if (expectedState !== "held_for_approval" && !acceptedShort) return { state: "conflict" as const, reviewReasons: ["archived_owner_missing"] };
   if (options.approval === undefined && !options.technicalAdmission) return { state: "held_for_approval" as const, evidence, evidenceHash };
   if (!options.technicalAdmission && !options.privateEnabled) throw Error("neuris.private_promotion_disabled");
   // Technical admission records only official identifiers and references.

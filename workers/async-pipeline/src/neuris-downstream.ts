@@ -72,7 +72,7 @@ async function verifyIamAiReview(context: NeurisIamAiContext, config: NeurisRevi
   evidence: { articleId: string; normalizeJobId: string; evidenceHash: string; bodySha256: string; normalizedRef: string },
   body: string, now: string) {
   const ids = (config.WORLDCONS_NEURIS_AI_IAM_JOBS ?? "").split(",").filter(Boolean);
-  if (!ids.length || ids.length > 9 || ids.some(id => !UUID.test(id)) || new Set(ids).size !== ids.length ||
+  if (!ids.length || ids.some(id => !UUID.test(id)) || new Set(ids).size !== ids.length ||
       !ids.includes(evidence.normalizeJobId) || context.normalizeJobId !== evidence.normalizeJobId ||
       context.evidenceHash !== evidence.evidenceHash || context.bodySha256 !== evidence.bodySha256 ||
       !/^[a-zA-Z0-9_-]{1,100}$/u.test(context.workflowInstanceId) ||
@@ -153,7 +153,7 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
   const [owner] = await e2eRows(core, "SELECT * FROM bverfg_neuris_promotions_v1 WHERE article_id=?", input.articleId);
   if (!owner) throw Error("neuris.private_owner_required");
   const now = clock();
-  const checked = await runNeurisCorePromotion(bindings, String(owner.normalize_job_id), now);
+  const checked = await runNeurisCorePromotion(bindings, String(owner.normalize_job_id), now, { includeVerifiedShortBody: true });
   if (checked.state !== "promoted_private" || checked.articleId !== input.articleId || checked.evidenceHash !== owner.evidence_hash) {
     throw Error("neuris.downstream_lineage_changed");
   }
@@ -162,14 +162,16 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
   const promotion = record(metadata.neurisPromotion);
   const normalizedRef = String(promotion.normalizedRef);
   const normalized = record(await readNeurisNormalized(bucket, normalizedRef));
-  const body = normalized.body;
+  const shortForm = promotion.sourceTextKind === "short" || promotion.sourceTextKind === "order_only";
+  const verifiedShortBody = "verifiedShortBody" in checked ? checked.verifiedShortBody : undefined;
+  const body = shortForm ? verifiedShortBody : normalized.body;
   const identity = record(normalized.identity);
   const url = neurisDetailUrl(String(identity.documentNumber));
-  const bodySha256 = String(normalized.bodySha256);
+  const bodySha256 = String(shortForm ? promotion.bodySha256 : normalized.bodySha256);
   if (article.source_key !== "de-bverfg" || article.canonical_url !== url || article.original_url !== url ||
     owner.canonical_url !== url || promotion.evidenceHash !== owner.evidence_hash ||
-    normalized.state !== "held_for_approval" || normalized.collectionPublishable !== false ||
-    typeof body !== "string" || body.trim().length < 500 || !HASH.test(bodySha256) || article.content_hash !== bodySha256 ||
+    normalized.state !== (shortForm ? "needs_review" : "held_for_approval") || normalized.collectionPublishable !== false ||
+    typeof body !== "string" || (shortForm ? !body.trim() : body.trim().length < 500) || !HASH.test(bodySha256) || article.content_hash !== bodySha256 ||
     promotion.bodySha256 !== bodySha256 || await sha256Bytes(new TextEncoder().encode(body).buffer) !== bodySha256) {
     throw Error("neuris.downstream_lineage_changed");
   }
@@ -249,7 +251,8 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
     collection.robotsDisallowed === true || safety.publishable === false || metadata.sourceTextStatus === "not_available" ||
     [1, true, "1"].includes(catalog.sourceOnly as never)) throw Error("neuris.source_policy_blocked");
 
-  const articleMetadata = { ...metadata, collection: { ...collection, sourceTextAvailable: true, publishable: true } };
+  const articleMetadata = { ...metadata, collection: { ...collection, sourceTextAvailable: true, publishable: true,
+    ...(shortForm ? { sourceTextPolicy: "official-neuris-" + promotion.sourceTextKind } : {}) } };
   const reviewed = { ...article, source_metadata: articleMetadata, cleaned_text: body, summary_json: publicSummaryJson,
     korean_title: summary?.koreanTitle ?? null, summarized_at: result?.completed_at ?? null, status: "summarized",
     translation_status: "translated", review_state: "approved", lifecycle_review_state: "approved",
@@ -300,7 +303,9 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
       if (Date.parse(clock()) >= permitExpiresAt) throw Error("neuris.approval_expired");
       // Preserve the seal on malformed output instead of issuing a second provider request.
       const completion = await completeGatewaySummaryJson([
-        { role: "system", content: SUMMARY_SYSTEM_PROMPT }, { role: "user", content: userPrompt },
+        { role: "system", content: SUMMARY_SYSTEM_PROMPT + (shortForm
+          ? "\nThe official document is a short or operative-only court decision. Summarize only what is actually stated. If reasons are not supplied, explicitly say so and never invent reasoning."
+          : "") }, { role: "user", content: userPrompt },
       ], { ...gateway, repairInvalidJson: false });
       phase = "summary";
       const completedAt = clock();
@@ -337,7 +342,7 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
   let iamReview: { approval: unknown; approvalHash: string; actorId: string; note: string; expiresAt: number } | undefined;
   if (iamPublication && editorial) {
     const ids = (config.WORLDCONS_NEURIS_PUBLIC_IAM_JOBS ?? "").split(",").filter(Boolean);
-    if (!ids.length || ids.length > 9 || ids.some(id => !UUID.test(id)) || new Set(ids).size !== ids.length ||
+    if (!ids.length || ids.some(id => !UUID.test(id)) || new Set(ids).size !== ids.length ||
       !ids.includes(evidence.normalizeJobId) || iamPublication.normalizeJobId !== evidence.normalizeJobId ||
       iamPublication.evidenceHash !== evidence.evidenceHash || iamPublication.bodySha256 !== evidence.bodySha256 ||
       iamPublication.privateSummaryHash !== result.summary_hash || !/^[a-zA-Z0-9_-]{1,100}$/u.test(iamPublication.workflowInstanceId) ||

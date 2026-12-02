@@ -51,7 +51,7 @@ export function parseNeurisAiOperatorCommand(payload: unknown): NeurisAiOperator
 export function assertNeurisAiOperatorAllowed(command: NeurisAiOperatorCommand,
   config: { mode?: string; allowlist?: string }) {
   const ids = (config.allowlist ?? "").split(",").filter(Boolean);
-  if (config.mode !== "primary" || !ids.length || ids.length > 9 ||
+  if (config.mode !== "primary" || !ids.length ||
       ids.some(id => !UUID.test(id)) || new Set(ids).size !== ids.length ||
       !ids.includes(command.normalizeJobId)) throw Error("neuris.iam_ai_not_enabled");
 }
@@ -80,7 +80,7 @@ export function parseNeurisMetadataCommand(payload: unknown): NeurisMetadataComm
 export async function runNeurisMetadataOperator(bindings: NeurisBindings, command: NeurisMetadataCommand,
   config: { mode?: string; allowlist?: string }, workflowInstanceId: string, now: string) {
   const ids = (config.allowlist ?? "").split(",").filter(Boolean);
-  if (config.mode !== "primary" || !ids.length || ids.length > 9 || ids.some(id => !UUID.test(id)) ||
+  if (config.mode !== "primary" || !ids.length || ids.some(id => !UUID.test(id)) ||
       new Set(ids).size !== ids.length || !ids.includes(command.normalizeJobId)) {
     throw Error("neuris.metadata_operator_not_enabled");
   }

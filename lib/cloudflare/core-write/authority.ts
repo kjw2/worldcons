@@ -435,7 +435,7 @@ function publicationTransitionAllowed(
   return false;
 }
 
-function publicationEligible(article: Row, version: Row) {
+function publicationEligible(article: Row, version: Row, verifiedNeuris = false) {
   const metadata = jsonObject(version.source_metadata);
   const collection = jsonObject(metadata.collection);
   const language = String(article.original_language ?? version.original_language ?? "").trim().toLowerCase();
@@ -457,7 +457,10 @@ function publicationEligible(article: Row, version: Row) {
     && String(version.original_language ?? "").trim().length > 0
     && String(version.korean_title ?? version.original_title ?? "").trim().length > 0
     && Boolean(version.summary_json)
-    && String(version.cleaned_text ?? "").trim().length >= 500
+    && (String(version.cleaned_text ?? "").trim().length >= 500 ||
+      (verifiedNeuris && article.source_key === "de-bverfg" &&
+        ["short","order_only"].includes(String(jsonObject(jsonObject(article.source_metadata).neurisPromotion).sourceTextKind)) &&
+        String(version.cleaned_text ?? "").trim().length > 0))
     && collection.publishable === true
     && collection.sourceTextAvailable === true
     && collection.sourceUrlVerified === true
@@ -968,7 +971,7 @@ export async function transitionArticlePublicationInD1(
     if (oldState === "withdrawn" && input.targetState === "published" && input.reason.trim().length < 8) {
       return { ok: false, error: articlePublicationError("illegal_transition") };
     }
-    if (input.targetState === "published" && !publicationEligible(article, version)) {
+    if (input.targetState === "published" && !publicationEligible(article, version, Boolean(neuris))) {
       return { ok: false, error: articlePublicationError("ineligible") };
     }
     const publicationId = publication ? String(publication.id) : crypto.randomUUID();

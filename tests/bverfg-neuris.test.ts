@@ -442,7 +442,7 @@ test("archived and new receipts enter the same bounded private normalize lane wi
 
 const ownershipMigration = new URL("../d1/worldcons_core/0017_bverfg_neuris_private_ownership.sql", import.meta.url);
 
-async function promotionFixture(t: { after(callback: () => void): void }) {
+async function promotionFixture(t: { after(callback: () => void): void }, form: "body" | "short" | "order_only" = "body") {
   const f = fixture(t);
   const migration = readFileSync(ownershipMigration, "utf8");
   f.core.db.exec(migration);
@@ -451,7 +451,8 @@ async function promotionFixture(t: { after(callback: () => void): void }) {
   const handlers = registry(f, "primary", async input => {
     const url = String(input);
     if (!url.startsWith(NEURIS_ORIGIN)) return new Response("User-agent: *\nDisallow: /");
-    return Response.json(url.includes("?") ? searchPage() : detail({ gruende: reasons }));
+    return Response.json(url.includes("?") ? searchPage() : detail({ gruende: form === "body" ? reasons :
+      form === "short" ? "Der Antrag ist nicht begründet." : null }));
   });
   await enqueueDailyStageDiscovery(f.ingest, f.bucket, { sources: [source], now, limit: 1, mode: "primary" });
   assert.equal((await runStage(f, "discovery", handlers)).completed, 1);
@@ -464,6 +465,7 @@ async function promotionFixture(t: { after(callback: () => void): void }) {
   const inspected = await runNeurisCorePromotion(promotionBindings, jobId, now);
   assert.equal(inspected.state, "held_for_approval");
   assert.ok(inspected.evidenceHash);
+  if (form !== "body") assert.equal(inspected.evidence?.sourceTextKind, form);
   const approval = { policy: NEURIS_CORE_POLICY, scope: "private_core", decision: "approve", operatorId: "fixture-reviewer",
     reviewRef: "fixture:review-123", reason: "Reviewed exact fixture source and body.", evidenceHash: inspected.evidenceHash,
     piiReviewed: true, dataSafetyReviewed: true, reviewedAt: now, expiresAt: "2026-12-02T00:00:00Z" };
@@ -724,6 +726,8 @@ test("German ownership remains atomic across interleaved writes, concurrent repl
   assert.equal(f.core.rows("bverfg_neuris_promotions_v1").length, 0);
   f.core.failAtEnd = false;
   const [one, two] = await Promise.all([f.promote(), f.promote()]);
+  assert.equal(one.state, "promoted_private");
+  assert.equal(two.state, "promoted_private");
   assert.equal(one.articleId, two.articleId);
   assert.deepEqual([one.replay, two.replay].sort(), [false, true]);
   assert.equal(f.core.rows("bverfg_neuris_promotions_v1").length, 1);
@@ -903,8 +907,8 @@ test("real Worker scheduled entry creates the German shadow and legacy discovery
   const request = await r2.get(jobs[0].payload_ref);
   assert.deepEqual(await request.json(), { sourceKey: source, limit: 1 });
 });
-for (const publicationMode of ["signed", "iam"] as const) test("NeuRIS releases only the exact " + publicationMode + " snapshot through real D1 and E2E Search", { timeout: 120_000 }, async t => {
-  const f = await promotionFixture(t);
+for (const form of ["body", "short", "order_only"] as const) for (const publicationMode of (form === "body" ? ["signed", "iam"] : ["iam"])) test("NeuRIS releases only the exact " + publicationMode + " " + form + " snapshot through real D1 and E2E Search", { timeout: 120_000 }, async t => {
+  const f = await promotionFixture(t, form);
   const { Miniflare, convertV4MiniflareOptions } = createRequire(createRequire(import.meta.url).resolve("wrangler/package.json"))("miniflare");
   const runtime = new Miniflare(convertV4MiniflareOptions({
     modules: true, script: "export default { fetch() { return new Response('ok'); } }",
@@ -954,7 +958,8 @@ for (const publicationMode of ["signed", "iam"] as const) test("NeuRIS releases 
       calls++;
       assert.equal(model, "dynamic/fixture");
       assert.equal(options.extraHeaders?.["cf-aig-collect-log-payload"], "false");
-      assert.match(input.messages[1].content, /Das Gericht hat den Vortrag/);
+      assert.match(input.messages[1].content, form === "body" ? /Das Gericht hat den Vortrag/ : /Der Antrag wird abgelehnt/);
+      if (form !== "body") assert.match(input.messages[0].content, /never invent reasoning/);
       return { model: "fixture", choices: [{ message: { content: JSON.stringify({ ...validSummary, riskFlags: ["translation_uncertain"] }) } }] };
     },
   } };
@@ -1058,7 +1063,7 @@ for (const publicationMode of ["signed", "iam"] as const) test("NeuRIS releases 
   assert.deepEqual((await rows("articles"))[0], before);
   const releases = await Promise.allSettled([publishExact(), publishExact()]);
   const released = releases.find(result => result.status === "fulfilled")?.value;
-  assert.ok(released && "versionId" in released);
+  assert.ok(released && "versionId" in released, JSON.stringify(releases.map(r => r.status === "rejected" ? String(r.reason) : r.value)));
   assert.equal(released.state, "published");
   const replayed = await publishExact();
   assert.ok("versionId" in replayed);

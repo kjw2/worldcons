@@ -158,6 +158,8 @@ export async function verifyArchivedNeuris(
       receiptRef, receiptHash, rawRef: receipt.rawRef, crawlJobId: String(crawl.id),
     },
     receiptCoreStatus: receipt.core?.status, reviewReasons, body: normalized.body,
+    shortForm: normalized.hasOfficialTenor && (normalized.content === "short" || normalized.content === "order_only")
+      ? normalized.content : null,
     bodySha256: await sha256Bytes(new TextEncoder().encode(normalized.body).buffer),
   };
 }
