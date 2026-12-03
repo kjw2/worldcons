@@ -12,14 +12,14 @@ import { SqliteD1,articleId,publish } from "./helpers/e2e-core-fixture";
 import { validSummary } from "./helpers/e2e-m4-summary";
 import { consumeE2ESearchRepairBatch } from "../workers/async-pipeline/src/e2e-search-repair-queue";
 import { publishStagedApproved } from "../workers/async-pipeline/src/staged-e2e";
-async function fixture(t:test.TestContext,source="fr-conseil-constitutionnel",legacy=false) {
+async function fixture(t:test.TestContext,source="fr-conseil-constitutionnel",legacy=false,sourceText="official constitutional decision text ".repeat(100)) {
   const core=new SqliteD1(),search=new SqliteD1("search");t.after(()=>{core.close();search.close();});
   const url=source.startsWith("fr")?"https://www.conseil-constitutionnel.fr/decision/2026/2026912QPC.htm"
     :"https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32114";
   const title=source.startsWith("fr")?"Décision n° 2026-912 QPC":"Sentencia 99/2026";
   const caseNumber=source.startsWith("fr")?"2026-912 QPC":"99/2026";
   core.db.prepare(`UPDATE articles SET source_key=?,original_title=?,canonical_url=?,original_url=?,cleaned_text=?,summary_json=?,korean_title=?,source_metadata=?`).run(
-    source,title,url,url,"official constitutional decision text ".repeat(100),JSON.stringify(validSummary),validSummary.koreanTitle,
+    source,title,url,url,sourceText,JSON.stringify(validSummary),validSummary.koreanTitle,
     JSON.stringify({caseNumber,collection:{strategy:"fetch",publishable:true,sourceTextAvailable:true,sourceUrlVerified:true,robotsDisallowed:false}}));
   let approval=await recordAutomaticApproval(core,{articleId,sourceKey:source,candidateId:"native:fixture",pipelineRunId:"ingest-stage:fixture",
     sourceArtifactRef:`stages/ingest-crawl/${source}/fixture.json`,sourceArtifactHash:await sha256Canonical({source}),
@@ -151,6 +151,47 @@ test("M4 summary risks, private/review states, source mismatch and incomplete pr
       cleanedSourceText:mutation==="body"?"mismatched":String(article.cleaned_text),candidateTitle:String(article.original_title),
       candidateUrl:mutation==="host"?"https://unofficial.example/decision":String(article.canonical_url),canonicalUrl:String(article.canonical_url),
       now:new Date().toISOString()}),AutomaticApprovalBlocked);
+    assert.equal(f.core.rows("e2e_approval_evidence_v1").length,1);
+    assert.equal(f.core.rows("e2e_generations_v1").length,1);
+  }
+});
+
+test("M4 verified short FR/ES sources receive automatic approval and complete publication/Search",async t=>{
+  for (const source of ["fr-conseil-constitutionnel","es-tribunal-constitucional"]) {
+    for (const length of [500,1773,1999,2000]) {
+      const sourceText="official decision ".repeat(200).slice(0,length-1)+".";
+      const f=await fixture(t,source,false,sourceText);
+      assert.equal(sourceText.length,length);
+      assert.equal(f.approval.mode,"automatic");
+      const proof=JSON.parse(String(f.core.rows("e2e_approval_evidence_v1")[0].evidence_document));
+      assert.equal(proof.schema,"worldcons.automatic-approval.v1");
+      assert.equal(proof.checks.sourceTextMatches,true);
+      assert.equal(f.core.rows("article_content_versions_p3")[0].cleaned_text,sourceText);
+      assert.equal((await f.verify()).status,"completed_verified",`${source}: ${length}`);
+      assert.equal(f.core.rows("e2e_generations_v1").length,1);
+    }
+  }
+});
+
+test("M4 short source length never overrides other automatic approval checks",async t=>{
+  for (const mutation of ["risk","private","review","processing","body","host","case","collection","invalid-summary"]) {
+    const sourceText="official decision ".repeat(200).slice(0,1772)+".";
+    const f=await fixture(t,"es-tribunal-constitucional",false,sourceText),article=f.core.rows("articles")[0];
+    if(mutation==="risk")f.core.db.prepare("UPDATE articles SET summary_json=?").run(JSON.stringify({...validSummary,riskFlags:["translation_uncertain"]}));
+    if(mutation==="invalid-summary")f.core.db.exec("UPDATE articles SET summary_json='{}'");
+    if(mutation==="private")f.core.db.exec("UPDATE articles SET review_state='closed_private'");
+    if(mutation==="review")f.core.db.exec("UPDATE articles SET lifecycle_review_state='needs_review'");
+    if(mutation==="processing")f.core.db.exec("UPDATE articles SET lifecycle_processing_state='ready'");
+    if(mutation==="collection"){
+      const metadata=JSON.parse(String(article.source_metadata));metadata.collection.publishable=false;
+      f.core.db.prepare("UPDATE articles SET source_metadata=?").run(JSON.stringify(metadata));
+    }
+    await assert.rejects(()=>recordAutomaticApproval(f.core,{articleId,sourceKey:String(article.source_key),candidateId:"native:short-quality",
+      pipelineRunId:"ingest-stage:short-quality",sourceArtifactRef:"stages/ingest-crawl/short-quality.json",sourceArtifactHash:"a".repeat(64),
+      cleanedSourceText:mutation==="body"?"mismatched":sourceText,
+      candidateTitle:mutation==="case"?"AUTO 1/2026":String(article.original_title),
+      candidateUrl:mutation==="host"?"https://unofficial.example/decision":String(article.canonical_url),canonicalUrl:String(article.canonical_url),
+      now:new Date().toISOString()}),AutomaticApprovalBlocked,mutation);
     assert.equal(f.core.rows("e2e_approval_evidence_v1").length,1);
     assert.equal(f.core.rows("e2e_generations_v1").length,1);
   }

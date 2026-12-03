@@ -25,7 +25,7 @@ export async function recordAutomaticApproval(core:D1RuntimeDatabase,input:Autom
   const host=input.sourceKey==="fr-conseil-constitutionnel"?"www.conseil-constitutionnel.fr"
     :input.sourceKey==="es-tribunal-constitucional"?"hj.tribunalconstitucional.es":null;
   if (!host||article.source_key!==input.sourceKey||canonicalOfficialArticleUrl(input.sourceKey,String(article.canonical_url))!==canonicalOfficialArticleUrl(input.sourceKey,input.canonicalUrl)
-    || typeof article.cleaned_text!=="string"||article.cleaned_text!==input.cleanedSourceText||input.cleanedSourceText.length<2000
+    || typeof article.cleaned_text!=="string"||article.cleaned_text!==input.cleanedSourceText
     || article.status!=="summarized"||article.translation_status!=="translated"
     || article.lifecycle_collection_state!=="source_text_ready"||article.lifecycle_processing_state!=="complete"
     || !["unreviewed","approved"].includes(String(article.lifecycle_review_state))||article.lifecycle_attention_state!=="clear"
