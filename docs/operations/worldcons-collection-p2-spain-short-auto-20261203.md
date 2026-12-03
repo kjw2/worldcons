@@ -1,10 +1,12 @@
 # WorldCons collection P2 — verified short Spanish AUTO recovery
 
+> Historical snapshot through 19:06 KST. The user's subsequent instruction removed the automatic-approval source-length rejection. HJ 32148 is now automatically approved, published and Search-verified. See [the 22:09 KST follow-up](worldcons-automatic-approval-length-rule-removal-20261203.md). The manual-only next action below is superseded.
+
 - Date: 2026-12-03 (KST)
 - Runtime commits: `cd1045bf9c9967954a1e76c0e803157849d800a9`, `0d40de173f10ac870c5566465bc1e082f7204ecc`
 - Ingest deployment: `a2b2a7bf-53fe-481d-aa05-3c0ced06d867`, 100%, 18:57:00 KST.
 - Root deployment retained: `52566354-b5c9-4a19-9ba0-660c6764fdbf`.
-- Outcome: source recovery and Korean summary completed; publication requires authenticated human review. This is not a completed publication/Search E2E run.
+- Historical outcome at 19:06 KST: source recovery and Korean summary completed; the then-current 2,000-character automatic-approval rule rejected publication. Publication/Search had not completed at that observation time.
 
 ## Target and before/after
 
@@ -97,4 +99,4 @@ No schema migration, binding, cron or Root deployment change was needed. The eig
 
 ## Follow-up
 
-Collection and summary stabilization is deployed and verified. Keep this case unpublished until an authenticated reviewer approves the current preview. After that explicit decision, use the existing admin path, then verify publication/version/generation/Search consistency and exact HJ 32148 public retrieval. Broader short-AUTO automatic publication is a separate policy decision.
+The prior manual-only follow-up is superseded by the user's explicit source-length-rule removal and the completed automatic publication/Search run. See [the follow-up record](worldcons-automatic-approval-length-rule-removal-20261203.md) for the policy change, normal audited retry, public retrieval and replay evidence. Earlier observations above are retained as history.
