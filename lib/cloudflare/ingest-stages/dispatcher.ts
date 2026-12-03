@@ -234,6 +234,8 @@ export interface CompleteStageInput {
    */
   registerNext?: boolean;
   now: string;
+  /** Sample after the durable job lookup, before the parent/child transaction. */
+  clock?: () => string;
 }
 
 /**
@@ -254,8 +256,9 @@ export async function completeStageAndRegisterNext(
   input: CompleteStageInput,
 ): Promise<{ completed: boolean; nextStage: IngestStage | null; nextJobId: string | null }> {
   const job = await getIngestStageJobById(input.ingestDb, input.jobId);
+  const now = input.clock?.() ?? input.now;
   if (!job || job.status !== "leased" || job.claimed_fencing_token !== input.fencingToken
-      || !job.lease_expires_at || job.lease_expires_at <= input.now) {
+      || !job.lease_expires_at || !(Date.parse(job.lease_expires_at) > Date.parse(now))) {
     return { completed: false, nextStage: null, nextJobId: null };
   }
   if (!input.ingestDb.batch) {
@@ -274,7 +277,7 @@ export async function completeStageAndRegisterNext(
               completed_at = ?, updated_at = ?
         WHERE id = ? AND status = 'leased' AND claimed_fencing_token = ?
           AND lease_expires_at > ?`,
-    ).bind(input.resultRef ?? null, input.now, input.now, job.id, input.fencingToken, input.now),
+    ).bind(input.resultRef ?? null, now, now, job.id, input.fencingToken, now),
   ];
   let nextKey: string | null = null;
   if (nextStage) {
@@ -298,7 +301,7 @@ export async function completeStageAndRegisterNext(
     ).bind(
       newIngestStageId(), nextKey, nextStage, nextArticleId,
       nextSourceVersion, nextContentHash, INGEST_STAGE_MAX_ATTEMPTS,
-      input.now, input.nextPayloadRef ?? null, input.now, input.now,
+      now, input.nextPayloadRef ?? null, now, now,
       job.id, input.fencingToken,
     ));
   }
@@ -311,7 +314,7 @@ export async function completeStageAndRegisterNext(
      ON CONFLICT(id) DO NOTHING`,
   ).bind(
     "job-succeeded:" + job.id + ":" + input.fencingToken,
-    job.id, job.claimed_attempt_id, job.stage, input.fencingToken, input.now,
+    job.id, job.claimed_attempt_id, job.stage, input.fencingToken, now,
     job.id, input.fencingToken,
   ));
   if (nextStage && nextKey) {
@@ -331,7 +334,7 @@ export async function completeStageAndRegisterNext(
           ? { resolvedArticleId: nextArticleId, fromArticleId: job.article_id }
           : {}),
       }),
-      input.now, job.id, input.fencingToken,
+      now, job.id, input.fencingToken,
     ));
   }
   const results = await input.ingestDb.batch(statements);

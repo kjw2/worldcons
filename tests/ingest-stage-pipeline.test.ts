@@ -1,5 +1,5 @@
-﻿import assert from "node:assert/strict";
-import test from "node:test";
+import assert from "node:assert/strict";
+import test, { type TestContext } from "node:test";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import {
   INGEST_STAGE_NEXT,
@@ -50,6 +50,7 @@ import {
 import {
   consumeIngestStageBatch,
   planIngestStageBatch,
+  type IngestStageHandlerOutcome,
 } from "../workers/async-pipeline/src/ingest-stage-consumer";
 import type { D1RuntimeDatabase, D1RuntimePreparedStatement } from "../lib/cloudflare/d1/runtime-binding";
 import {
@@ -66,7 +67,7 @@ const INGEST_SCHEMA = fs.readFileSync(path.join(process.cwd(), "d1", "worldcons_
 const INGEST_RETRY_SCHEMA = fs.readFileSync(path.join(process.cwd(), "d1", "worldcons_ingest", "0007_ingest_retry_and_outbox_terminal.sql"), "utf8");
 const CORE_SCHEMA = fs.readFileSync(path.join(process.cwd(), "d1", "worldcons_core", "0003_ingest_core_bridge_ledger.sql"), "utf8");
 
-function binding(database: DatabaseSync): D1RuntimeDatabase {
+function binding(database: DatabaseSync, afterRead?: (sql: string) => void): D1RuntimeDatabase {
   return {
     prepare(sql: string): D1RuntimePreparedStatement {
       let values: unknown[] = [];
@@ -78,6 +79,7 @@ function binding(database: DatabaseSync): D1RuntimeDatabase {
         async all<T>() {
           try {
             const rows = database.prepare(sql).all(...(values as SQLInputValue[])) as T[];
+            afterRead?.(sql);
             return { success: true, results: rows };
           } catch (error) {
             return { success: false, results: [], error: error instanceof Error ? error.message : String(error) };
@@ -715,5 +717,161 @@ test("planIngestStageBatch routes invalid/blocked/eligible and consume handles a
     assert.equal(row?.status, "succeeded");
   } finally {
     db.ingest.close(); db.core.close();
+  }
+});
+
+function afterStart(milliseconds: number): string {
+  return new Date(Date.parse(NOW) + milliseconds).toISOString();
+}
+
+/** Run the actual consumer and repository SQL with a clock advanced by the
+ * handler. The optional read delay advances time only after the final helper's
+ * real durable reread, without reclaiming the lease or replacing SQL results. */
+async function timedConsumer(t: TestContext, input: {
+  elapsedMs: number;
+  outcome: IngestStageHandlerOutcome;
+  leaseSeconds?: number;
+  finalReadElapsedMs?: number;
+}) {
+  const db = createDatabases();
+  t.after(() => { db.ingest.close(); db.core.close(); });
+  let currentTime = NOW;
+  let handlerFinished = false;
+  let finalReadAdvanced = false;
+  const ingestDb = binding(db.ingest, sql => {
+    if (handlerFinished && !finalReadAdvanced && input.finalReadElapsedMs !== undefined
+      && /from ingest_stage_jobs\b/iu.test(sql)) {
+      currentTime = afterStart(input.finalReadElapsedMs);
+      finalReadAdvanced = true;
+    }
+  });
+  const registered = await registerIngestStageJob(ingestDb, {
+    articleId: "clock-case", stage: "translate", sourceKey: "de-bverfg",
+    sourceVersion: "clock-fixture-v1", contentHash: "clock-source-hash", now: NOW,
+  });
+  const [claimed] = await claimIngestStageJobs(ingestDb, {
+    stage: "translate", workerId: "clock-worker", limit: 1, leaseSeconds: input.leaseSeconds ?? 300, now: NOW,
+  });
+  assert.ok(claimed);
+  const body = buildIngestStageQueueMessage({
+    jobId: registered.job.id, articleId: "clock-case", stage: "translate", sourceVersion: "clock-fixture-v1",
+    contentHash: "clock-source-hash", fencingToken: claimed.claimed_fencing_token!, enqueuedAt: NOW,
+  });
+  let acknowledgements = 0;
+  let physicalRetries = 0;
+  const result = await consumeIngestStageBatch({
+    queue: INGEST_STAGE_QUEUES.translate,
+    messages: [{ body, ack() { acknowledgements += 1; }, retry() { physicalRetries += 1; } }],
+  }, {
+    gate: resolveIngestStageRolloutGate(true, "production", "translate,public-judgment"),
+    ingestDb, coreDb: binding(db.core), env: {}, now: NOW, clock: () => currentTime,
+    invalidRetryDelaySeconds: 300,
+    handlers: {
+      translate: async context => {
+        assert.equal(context.now, NOW, "handler context retains the attempt start time");
+        currentTime = afterStart(input.elapsedMs);
+        handlerFinished = true;
+        return input.outcome;
+      },
+      "public-judgment": async () => { throw new Error("the successor must only be registered, not run inline"); },
+    },
+  });
+  return { db, ingestDb, claimed, jobId: registered.job.id, result, acknowledgements, physicalRetries,
+    finalReadAdvanced, currentTime };
+}
+
+test("consumer records slow success and its successor at finalization time, after the durable reread", async t => {
+  const f = await timedConsumer(t, {
+    elapsedMs: 30_000, finalReadElapsedMs: 40_000,
+    outcome: { status: "succeeded", resultRef: "fixture:completed-ai", nextArticleId: "canonical-clock-case",
+      nextSourceVersion: "clock-next-v1", nextContentHash: "clock-result-hash", nextPayloadRef: "fixture:next-input" },
+  });
+  assert.equal(f.finalReadAdvanced, true);
+  assert.equal(f.result.completed, 1);
+  assert.equal(f.acknowledgements, 1);
+  assert.equal(f.physicalRetries, 0);
+  const parent = await getIngestStageJobById(f.ingestDb, f.jobId);
+  assert.equal(parent?.completed_at, afterStart(40_000));
+  assert.equal(parent?.updated_at, afterStart(40_000));
+  const children = f.db.ingest.prepare("SELECT * FROM ingest_stage_jobs WHERE stage='public-judgment'").all();
+  assert.equal(children.length, 1);
+  assert.equal(children[0].article_id, "canonical-clock-case");
+  assert.equal(children[0].created_at, afterStart(40_000));
+  assert.equal(children[0].updated_at, afterStart(40_000));
+  assert.equal(children[0].payload_ref, "fixture:next-input");
+  const events = f.db.ingest.prepare("SELECT event_type,occurred_at FROM ingest_stage_job_events WHERE job_id=? AND event_type IN ('job_succeeded','job_stage_advanced')").all(f.jobId);
+  assert.equal(events.length, 2);
+  assert.ok(events.every(event => event.occurred_at === afterStart(40_000)));
+});
+
+test("consumer cannot complete or register a successor after its lease expires without any reclaim", async t => {
+  for (const elapsedMs of [60_000, 61_000]) {
+    await t.test(`handler finishes at +${elapsedMs}ms`, async child => {
+      const f = await timedConsumer(child, { elapsedMs, leaseSeconds: 60,
+        outcome: { status: "succeeded", resultRef: "fixture:late-result" } });
+      const parent = await getIngestStageJobById(f.ingestDb, f.jobId);
+      assert.deepEqual({ ...parent }, { ...f.claimed }, "an expired attempt must not mutate any field of its still-unreclaimed durable row");
+      assert.equal(f.result.completed, 0);
+      assert.equal(f.result.stale, 1);
+      assert.equal(f.acknowledgements, 0, "no durable continuation exists yet, so do not acknowledge away the delivery");
+      assert.equal(f.physicalRetries, 1);
+      assert.equal(f.db.ingest.prepare("SELECT count(*) AS count FROM ingest_stage_jobs WHERE stage='public-judgment'").get()!.count, 0);
+      assert.equal(f.db.ingest.prepare("SELECT count(*) AS count FROM ingest_stage_job_events WHERE event_type IN ('job_succeeded','job_stage_advanced')").get()!.count, 0);
+    });
+  }
+});
+
+test("consumer retry and terminal failure timestamps use the current finalization clock", async t => {
+  for (const status of ["retry", "blocked"] as const) {
+    await t.test(status, async child => {
+      const f = await timedConsumer(child, {
+        elapsedMs: 30_000, finalReadElapsedMs: 40_000,
+        outcome: { status, errorCode: "fixture.slow_failure", retryNotBefore: Date.parse(afterStart(45_000)) },
+      });
+      const parent = await getIngestStageJobById(f.ingestDb, f.jobId);
+      assert.equal(parent?.updated_at, afterStart(40_000));
+      assert.equal(parent?.status, status === "retry" ? "pending" : "dead_letter");
+      assert.equal(parent?.completed_at, status === "retry" ? null : afterStart(40_000));
+      assert.equal(parent?.next_attempt_at, status === "retry" ? afterStart(100_000) : null,
+        "a retry gets the existing minimum 60-second delay from finalization, not the stale attempt start");
+      assert.equal(parent?.lease_expires_at, null);
+      assert.equal(f.acknowledgements, 1);
+      assert.equal(f.physicalRetries, 0);
+      const event = f.db.ingest.prepare("SELECT occurred_at FROM ingest_stage_job_events WHERE job_id=? AND event_type=?").get(
+        f.jobId, status === "retry" ? "job_retry_scheduled" : "job_dead_lettered");
+      assert.equal(event?.occurred_at, afterStart(40_000));
+    });
+  }
+});
+
+test("consumer expired retry and blocked outcomes stay fenced and are not falsely acknowledged", async t => {
+  for (const status of ["retry", "blocked"] as const) {
+    await t.test(status, async child => {
+      const f = await timedConsumer(child, { elapsedMs: 61_000, leaseSeconds: 60,
+        outcome: { status, errorCode: "fixture.expired_failure" } });
+      assert.deepEqual({ ...(await getIngestStageJobById(f.ingestDb, f.jobId)) }, { ...f.claimed });
+      assert.equal(f.acknowledgements, 0);
+      assert.equal(f.physicalRetries, 1);
+      assert.equal(f.result.blockedJobs, 0);
+      assert.equal(f.result.stale, 1);
+      assert.equal(f.db.ingest.prepare("SELECT count(*) AS count FROM ingest_stage_job_events WHERE event_type IN ('job_retry_scheduled','job_dead_lettered')").get()!.count, 0);
+    });
+  }
+});
+
+test("consumer final helpers reject a lease that expires during their durable reread", async t => {
+  for (const status of ["succeeded", "retry"] as const) {
+    await t.test(status, async child => {
+      const f = await timedConsumer(child, {
+        elapsedMs: 30_000, finalReadElapsedMs: 60_000, leaseSeconds: 60,
+        outcome: { status, resultRef: "fixture:reread-expired", errorCode: "fixture.reread_expired" },
+      });
+      assert.equal(f.finalReadAdvanced, true);
+      assert.deepEqual({ ...(await getIngestStageJobById(f.ingestDb, f.jobId)) }, { ...f.claimed });
+      assert.equal(f.acknowledgements, 0);
+      assert.equal(f.physicalRetries, 1);
+      assert.equal(f.result.completed, 0);
+      assert.equal(f.db.ingest.prepare("SELECT count(*) AS count FROM ingest_stage_jobs WHERE stage='public-judgment'").get()!.count, 0);
+    });
   }
 });

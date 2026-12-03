@@ -129,7 +129,8 @@ export interface ConsumeIngestStageBatchDeps {
   handlers: IngestStageHandlerRegistry;
   env: unknown;
   invalidRetryDelaySeconds: number;
-  /** A clock that can advance per message; defaults to `() => deps.now`. */
+  /** Read at handler entry and final mutation; production supplies a live clock.
+   * Omitting it preserves the fixed `deps.now` used by deterministic callers. */
   clock?: () => string;
   /**
    * Per-source ownership gate at the official-fetch entry stages. When supplied,
@@ -206,9 +207,31 @@ export async function consumeIngestStageBatch(
     stale: 0,
     ignored: 0,
   };
+  const clock = deps.clock ?? (() => deps.now);
+  const blockDelivery = async (
+    message: IngestStageQueueMessageHandle,
+    body: IngestStageQueueMessage,
+    job: IngestStageJobRow,
+    errorCode: string,
+    errorSummary: string | null,
+  ) => {
+    const failed = await failIngestStageJob(deps.ingestDb, {
+      jobId: job.id, fencingToken: body.fencingToken, stage: body.stage,
+      errorCode, errorSummary, retry: false, now: clock(), clock,
+    });
+    if (failed?.status === "dead_letter") {
+      message.ack();
+      result.blockedJobs += 1;
+    } else {
+      // Expired or superseded owners cannot record a terminal block. Retire
+      // this delivery only when durable state proves another owner settled it.
+      if (await deliverySettled(deps.ingestDb, body)) message.ack();
+      else message.retry();
+      result.stale += 1;
+    }
+  };
   for (const message of plan.eligible) {
     const body = message.body as IngestStageQueueMessage;
-    const now = (deps.clock ?? (() => deps.now))();
     const job = await getIngestStageJobById(deps.ingestDb, body.jobId);
     // No durable job: nothing to protect. (A previously-completed job row is
     // never deleted, so this only happens for a phantomed message.)
@@ -244,38 +267,28 @@ export async function consumeIngestStageBatch(
       result.stale += 1;
       continue;
     }
+    const now = clock();
+    if (!job.lease_expires_at || !(Date.parse(job.lease_expires_at) > Date.parse(now))) {
+      // A matching fence alone does not authorize work after its lease expires.
+      // The scheduled dispatcher owns reclaiming this durable job.
+      message.retry();
+      result.stale += 1;
+      continue;
+    }
     // Per-source ownership gate: a live job for a source that is not an
     // authorized staged source (and is not the explicit canary exception) is a
     // terminal block. It must not run a handler that would fetch/persist it.
     if (deps.sourceGate && !deps.sourceGate({ stage: job.stage, sourceKey: job.source_key, payloadRef: job.payload_ref })) {
-      await failIngestStageJob(deps.ingestDb, {
-        jobId: job.id,
-        fencingToken: body.fencingToken,
-        stage: body.stage,
-        errorCode: "ingest_stage.source_not_authorized",
-        errorSummary: `Source "${job.source_key ?? "unknown"}" is not an authorized staged source and carries no canary payload.`,
-        retry: false,
-        now,
-      });
-      message.ack();
-      result.blockedJobs += 1;
+      await blockDelivery(message, body, job, "ingest_stage.source_not_authorized",
+        `Source "${job.source_key ?? "unknown"}" is not an authorized staged source and carries no canary payload.`);
       continue;
     }
     const handler = deps.handlers[body.stage];
     if (!handler) {
       // Fail closed, explicitly: record a terminal block and ack. Never a
       // no-op ack that would leave a live leased job silently unresolved.
-      await failIngestStageJob(deps.ingestDb, {
-        jobId: job.id,
-        fencingToken: body.fencingToken,
-        stage: body.stage,
-        errorCode: "ingest_stage.handler_missing",
-        errorSummary: `No consumer handler is registered for stage ${body.stage}.`,
-        retry: false,
-        now,
-      });
-      message.ack();
-      result.blockedJobs += 1;
+      await blockDelivery(message, body, job, "ingest_stage.handler_missing",
+        `No consumer handler is registered for stage ${body.stage}.`);
       continue;
     }
     const outcome = await handler({
@@ -300,7 +313,8 @@ export async function consumeIngestStageBatch(
         nextContentHash: outcome.nextContentHash,
         nextPayloadRef: outcome.nextPayloadRef,
         registerNext,
-        now,
+        now: clock(),
+        clock,
       });
       if (advanced.completed) {
         message.ack();
@@ -319,6 +333,7 @@ export async function consumeIngestStageBatch(
       continue;
     }
     if (outcome.status === "retry") {
+      const failedAt = clock();
       const failed = await failIngestStageJob(deps.ingestDb, {
         jobId: job.id,
         fencingToken: body.fencingToken,
@@ -327,9 +342,10 @@ export async function consumeIngestStageBatch(
         errorSummary: outcome.errorSummary ?? null,
         retry: true,
         ...(outcome.retryNotBefore !== undefined
-          ? { backoffSeconds: Math.max(60, Math.ceil((outcome.retryNotBefore - Date.parse(now)) / 1000)) }
+          ? { backoffSeconds: Math.max(60, Math.ceil((outcome.retryNotBefore - Date.parse(failedAt)) / 1000)) }
           : {}),
-        now,
+        now: failedAt,
+        clock,
       });
       if (failed?.status === "pending") {
         // D1 owns the retry budget/backoff; never retry this old Queue lease.
@@ -348,17 +364,8 @@ export async function consumeIngestStageBatch(
       continue;
     }
     // Explicit terminal block: durably record it, then ack.
-    await failIngestStageJob(deps.ingestDb, {
-      jobId: job.id,
-      fencingToken: body.fencingToken,
-      stage: body.stage,
-      errorCode: outcome.errorCode ?? "ingest_stage.handler_blocked",
-      errorSummary: outcome.errorSummary ?? null,
-      retry: false,
-      now,
-    });
-    message.ack();
-    result.blockedJobs += 1;
+    await blockDelivery(message, body, job, outcome.errorCode ?? "ingest_stage.handler_blocked",
+      outcome.errorSummary ?? null);
   }
   return result;
 }

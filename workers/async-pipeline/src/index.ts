@@ -1366,6 +1366,7 @@ export default {
         coreDb: env.WORLDCONS_CORE as unknown as Parameters<typeof consumeIngestStageBatch>[1]["coreDb"],
         now: new Date().toISOString(),
         handlers: ingestStageHandlersFor(env),
+        clock: () => new Date().toISOString(),
         env,
         invalidRetryDelaySeconds: M8_INVALID_RETRY_DELAY_SECONDS,
         // Keep the broad source-ownership split intact: a non-staged source is

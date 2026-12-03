@@ -290,6 +290,7 @@ export interface CompleteIngestStageJobInput {
   stage: IngestStage;
   resultRef?: string | null;
   now: string;
+  clock?: () => string;
 }
 
 /**
@@ -300,6 +301,7 @@ export async function completeIngestStageJob(
   db: D1RuntimeDatabase,
   input: CompleteIngestStageJobInput,
 ): Promise<boolean> {
+  const now = input.clock?.() ?? input.now;
   const changes = ensureWrite(
     await run(
       db
@@ -312,9 +314,10 @@ export async function completeIngestStageJob(
                   updated_at = ?
             WHERE id = ?
               AND status = 'leased'
-              AND claimed_fencing_token = ?`,
+              AND claimed_fencing_token = ?
+              AND lease_expires_at > ?`,
         )
-        .bind(input.resultRef ?? null, input.now, input.now, input.jobId, input.fencingToken),
+        .bind(input.resultRef ?? null, now, now, input.jobId, input.fencingToken, now),
     ),
   );
   if (changes === 1) {
@@ -323,7 +326,7 @@ export async function completeIngestStageJob(
       stage: input.stage,
       eventType: "job_succeeded",
       fencingToken: input.fencingToken,
-      occurredAt: input.now,
+      occurredAt: now,
     });
   }
   return changes === 1;
@@ -338,6 +341,8 @@ export interface FailIngestStageJobInput {
   retry: boolean;
   backoffSeconds?: number;
   now: string;
+  /** Re-read after the durable job lookup, immediately before the fenced write. */
+  clock?: () => string;
 }
 
 /**
@@ -351,12 +356,14 @@ export async function failIngestStageJob(
   input: FailIngestStageJobInput,
 ): Promise<{ status: IngestStageJobStatus; attemptCount: number } | null> {
   const job = await getIngestStageJobById(db, input.jobId);
-  if (!job || job.claimed_fencing_token !== input.fencingToken || job.status !== "leased") return null;
+  const now = input.clock?.() ?? input.now;
+  if (!job || job.claimed_fencing_token !== input.fencingToken || job.status !== "leased"
+    || !job.lease_expires_at || !(Date.parse(job.lease_expires_at) > Date.parse(now))) return null;
   const exhausted = job.attempt_count >= job.max_attempts;
   const deadLetter = !input.retry || exhausted;
   const nextAttemptAt = deadLetter
     ? null
-    : new Date(Date.parse(input.now) + (input.backoffSeconds ?? 60) * 1000).toISOString();
+    : new Date(Date.parse(now) + (input.backoffSeconds ?? 60) * 1000).toISOString();
   const status: IngestStageJobStatus = deadLetter ? "dead_letter" : "pending";
   const changes = ensureWrite(
     await run(
@@ -375,7 +382,8 @@ export async function failIngestStageJob(
                   updated_at = ?
             WHERE id = ?
               AND status = 'leased'
-              AND claimed_fencing_token = ?`,
+              AND claimed_fencing_token = ?
+              AND lease_expires_at > ?`,
         )
         .bind(
           status,
@@ -383,10 +391,11 @@ export async function failIngestStageJob(
           input.errorCode,
           input.errorSummary ?? null,
           input.retry ? 1 : 0,
-          deadLetter ? input.now : null,
-          input.now,
+          deadLetter ? now : null,
+          now,
           input.jobId,
           input.fencingToken,
+          now,
         ),
     ),
   );
@@ -397,7 +406,7 @@ export async function failIngestStageJob(
     eventType: deadLetter ? "job_dead_lettered" : "job_retry_scheduled",
     fencingToken: input.fencingToken,
     safeDetails: { errorCode: input.errorCode, attemptCount: job.attempt_count },
-    occurredAt: input.now,
+    occurredAt: now,
   });
   return { status, attemptCount: job.attempt_count };
 }
