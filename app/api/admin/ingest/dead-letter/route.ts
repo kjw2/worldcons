@@ -23,8 +23,8 @@ export const revalidate = 0;
  * route: every method here requires an admin session/secret, and the POST
  * additionally requires an admin-session CSRF token or the operator secret.
  *
- * GET  ?stage=<stage>&jobId=<optional>  -> per-stage status counts, oldest lease,
- *                                          and the bounded dead-letter list.
+ * GET  ?stage=<stage>&jobId=<optional>  -> stage-wide time/budget diagnosis,
+ *      and a bounded dead-letter list (exact job only when jobId is supplied).
  * POST {stage,jobId,fencingToken?,reason,confirmation:"redrive"} -> one fenced,
  *      audited redrive. A denial is returned as data with 200 (the operator can
  *      see why); an unauthenticated or malformed request is 401/403/400.
@@ -58,21 +58,16 @@ export function GET(request: Request) {
 }
 
 async function diagnose(binding: NonNullable<ReturnType<typeof ingestBinding>>, stage: IngestStage, jobId: string | null) {
+  const observedAt = new Date().toISOString();
   const [diagnosis, jobs, ledger] = await Promise.all([
-    diagnoseIngestStageJobs(binding, { stage }),
-    listIngestStageDeadLetterJobs(binding, { stage }),
+    diagnoseIngestStageJobs(binding, { stage, now: observedAt }),
+    listIngestStageDeadLetterJobs(binding, { stage, jobId }),
     jobId
       ? listIngestStageRedriveRecords(binding, { jobId })
       : listIngestStageRedriveRecords(binding, { stage }),
   ]);
   return {
-    stage,
-    counts: diagnosis.counts,
-    deadLetterCount: diagnosis.deadLetterCount,
-    oldestPendingCreatedAt: diagnosis.oldestPendingCreatedAt,
-    oldestPendingJobId: diagnosis.oldestPendingJobId,
-    oldestLeaseExpiresAt: diagnosis.oldestLeaseExpiresAt,
-    oldestLeaseJobId: diagnosis.oldestLeaseJobId,
+    ...diagnosis,
     deadLetter: jobs,
     redriveHistory: ledger.map((entry) => ({
       id: entry.id,

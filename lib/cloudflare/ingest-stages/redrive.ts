@@ -8,7 +8,7 @@
  *
  * - **Stage-specific and bounded.** Every read (`diagnoseIngestStageJobs`,
  *   `listIngestStageDeadLetterJobs`) and the redrive target are scoped to exactly
- *   one `stage` and use an indexed, `LIMIT`-bounded query. A redrive can never
+ *   one `stage`, using status aggregates or bounded result queries. A redrive can never
  *   move a job to another stage: a stage change is not even expressible.
  * - **Fenced.** The redrive is a *conditional* UPDATE that only fires while the
  *   row is still `dead_letter` AND the caller proves it observed the exact
@@ -42,7 +42,7 @@ import type { IngestStageJobRow } from "./repository";
 /** Default redrive cap: 10 accepted redrives per operator per rolling hour. */
 export const INGEST_STAGE_REDRIVE_MAX_PER_WINDOW = 10;
 export const INGEST_STAGE_REDRIVE_WINDOW_SECONDS = 3600;
-/** Hard bound on any listing/diagnosis scan. */
+/** Maximum number of dead-letter jobs returned by one listing. */
 export const INGEST_STAGE_DIAGNOSIS_MAX_JOBS = 50;
 
 export type IngestStageRedriveOutcome =
@@ -91,34 +91,47 @@ function bounded(value: number, min: number, max: number, fallback: number): num
 
 export interface IngestStageJobDiagnosis {
   stage: IngestStage;
+  /** Server observation time used for every due-time and lease comparison. */
+  observedAt: string;
   /** Counts of every durable status for exactly this stage. */
   counts: Record<IngestStageJobStatus, number>;
-  /**
-   * The oldest *claimable* pending job for the stage, or `null`. This is the
-   * queue-depth age signal an operator watches for a stalled pipeline (a job that
-   * has sat `pending` since `created_at` far longer than a normal dispatch tick).
-   */
+  /** Stored time/budget classification, independent of stage/source rollout. */
+  pendingCounts: { due: number; deferred: number; exhausted: number };
+  /** Expired/missing leases remain visible; these counts do not authorize reclaim. */
+  leaseCounts: { active: number; expired: number; missingExpiry: number };
+  /** Oldest pending row with attempts remaining and next_attempt_at NULL or <= observedAt. */
   oldestPendingCreatedAt: string | null;
   oldestPendingJobId: string | null;
-  /** The oldest *active* (unexpired-past) lease for the stage, or `null`. */
+  oldestDeferredPendingCreatedAt: string | null;
+  oldestDeferredPendingJobId: string | null;
+  oldestDeferredPendingNextAttemptAt: string | null;
+  oldestExhaustedPendingCreatedAt: string | null;
+  oldestExhaustedPendingJobId: string | null;
+  /** Earliest expiry among active leases (lease_expires_at > observedAt). */
   oldestLeaseExpiresAt: string | null;
   oldestLeaseJobId: string | null;
+  /** Earliest expired lease, including expiry exactly equal to observedAt. */
+  oldestExpiredLeaseExpiresAt: string | null;
+  oldestExpiredLeaseJobId: string | null;
+  /** Oldest-created leased row without an expiry; it is not an active lease. */
+  oldestMissingLeaseCreatedAt: string | null;
+  oldestMissingLeaseJobId: string | null;
   /** Convenience: `counts.dead_letter`. */
   deadLetterCount: number;
 }
 
 /**
- * One bounded, per-stage observation: status counts, the oldest pending job and
- * the oldest current lease. Three indexed, single-stage-scoped `LIMIT 1`/aggregate
- * queries, so a diagnosis can never scan another stage or the whole table
- * unbounded. `pending` rows keep `claimed_fencing_token` NULL (the dispatcher
- * clears it when it releases a job for retry), so the oldest pending age reflects
- * work waiting to be dispatched, independent of a failed/in-flight lease.
+ * Read-only, stage-scoped status totals and time/budget diagnostics. The second
+ * query returns at most six category rows, with deterministic oldest-row ties.
+ * A due pending row has attempts remaining and a due or NULL next_attempt_at;
+ * stage/source rollout and dispatcher admission are deliberately not evaluated.
+ * Expired and missing leases are reported separately without reclaiming them.
  */
 export async function diagnoseIngestStageJobs(
   db: D1RuntimeDatabase,
-  input: { stage: IngestStage },
+  input: { stage: IngestStage; now?: string },
 ): Promise<IngestStageJobDiagnosis> {
+  const observedAt = input.now ?? new Date().toISOString();
   const countRows = ensureRows(
     await db
       .prepare(`SELECT status, COUNT(*) AS count FROM ingest_stage_jobs WHERE stage = ? GROUP BY status`)
@@ -129,33 +142,76 @@ export async function diagnoseIngestStageJobs(
   for (const row of countRows) {
     if (row.status in counts) counts[row.status] = Number(row.count) || 0;
   }
-  const oldestPending = ensureRows(
+  const diagnosticRows = ensureRows(
     await db
       .prepare(
-        `SELECT id, created_at FROM ingest_stage_jobs
-          WHERE stage = ? AND status = 'pending'
-          ORDER BY created_at ASC LIMIT 1`,
+        `WITH classified AS (
+           SELECT id, created_at, next_attempt_at, lease_expires_at,
+                  CASE
+                    WHEN status = 'pending' AND attempt_count >= max_attempts THEN 'exhausted_pending'
+                    WHEN status = 'pending' AND (next_attempt_at IS NULL OR next_attempt_at <= ?) THEN 'due_pending'
+                    WHEN status = 'pending' THEN 'deferred_pending'
+                    WHEN lease_expires_at IS NULL THEN 'missing_lease'
+                    WHEN lease_expires_at <= ? THEN 'expired_lease'
+                    ELSE 'active_lease'
+                  END AS bucket,
+                  CASE WHEN status = 'leased' AND lease_expires_at IS NOT NULL
+                    THEN lease_expires_at ELSE created_at END AS oldest_at
+             FROM ingest_stage_jobs
+            WHERE stage = ? AND status IN ('pending', 'leased')
+         ), ranked AS (
+           SELECT *, COUNT(*) OVER (PARTITION BY bucket) AS job_count,
+                  ROW_NUMBER() OVER (PARTITION BY bucket ORDER BY oldest_at ASC, id ASC) AS oldest_rank
+             FROM classified
+         )
+         SELECT bucket, id, created_at, next_attempt_at, lease_expires_at, job_count
+           FROM ranked WHERE oldest_rank = 1 LIMIT 6`,
       )
-      .bind(input.stage)
-      .all<{ id: string; created_at: string }>(),
-  )[0];
-  const oldest = ensureRows(
-    await db
-      .prepare(
-        `SELECT id, lease_expires_at FROM ingest_stage_jobs
-          WHERE stage = ? AND status = 'leased' AND lease_expires_at IS NOT NULL
-          ORDER BY lease_expires_at ASC LIMIT 1`,
-      )
-      .bind(input.stage)
-      .all<{ id: string; lease_expires_at: string | null }>(),
-  )[0];
+      .bind(observedAt, observedAt, input.stage)
+      .all<{
+        bucket: string;
+        id: string;
+        created_at: string;
+        next_attempt_at: string | null;
+        lease_expires_at: string | null;
+        job_count: number;
+      }>(),
+  );
+  const buckets = new Map(diagnosticRows.map((row) => [row.bucket, row]));
+  const bucketCount = (bucket: string) => Number(buckets.get(bucket)?.job_count) || 0;
+  const pending = buckets.get("due_pending");
+  const deferred = buckets.get("deferred_pending");
+  const exhausted = buckets.get("exhausted_pending");
+  const active = buckets.get("active_lease");
+  const expired = buckets.get("expired_lease");
+  const missing = buckets.get("missing_lease");
   return {
     stage: input.stage,
+    observedAt,
     counts,
-    oldestPendingCreatedAt: oldestPending?.created_at ?? null,
-    oldestPendingJobId: oldestPending?.id ?? null,
-    oldestLeaseExpiresAt: oldest?.lease_expires_at ?? null,
-    oldestLeaseJobId: oldest?.id ?? null,
+    pendingCounts: {
+      due: bucketCount("due_pending"),
+      deferred: bucketCount("deferred_pending"),
+      exhausted: bucketCount("exhausted_pending"),
+    },
+    leaseCounts: {
+      active: bucketCount("active_lease"),
+      expired: bucketCount("expired_lease"),
+      missingExpiry: bucketCount("missing_lease"),
+    },
+    oldestPendingCreatedAt: pending?.created_at ?? null,
+    oldestPendingJobId: pending?.id ?? null,
+    oldestDeferredPendingCreatedAt: deferred?.created_at ?? null,
+    oldestDeferredPendingJobId: deferred?.id ?? null,
+    oldestDeferredPendingNextAttemptAt: deferred?.next_attempt_at ?? null,
+    oldestExhaustedPendingCreatedAt: exhausted?.created_at ?? null,
+    oldestExhaustedPendingJobId: exhausted?.id ?? null,
+    oldestLeaseExpiresAt: active?.lease_expires_at ?? null,
+    oldestLeaseJobId: active?.id ?? null,
+    oldestExpiredLeaseExpiresAt: expired?.lease_expires_at ?? null,
+    oldestExpiredLeaseJobId: expired?.id ?? null,
+    oldestMissingLeaseCreatedAt: missing?.created_at ?? null,
+    oldestMissingLeaseJobId: missing?.id ?? null,
     deadLetterCount: counts.dead_letter,
   };
 }
@@ -174,25 +230,28 @@ export interface IngestStageDeadLetterJob {
 
 /**
  * Lists the dead-letter jobs for exactly one stage, newest first, bounded by
- * `LIMIT`. The returned `fencingToken` is the optimistic-concurrency token a
+ * `LIMIT`. An optional jobId selects that exact dead-letter row in the stage,
+ * including rows older than the default newest-50 list. The returned
+ * `fencingToken` is the optimistic-concurrency token a
  * caller must echo back to `redriveIngestStageDeadLetter`.
  */
 export async function listIngestStageDeadLetterJobs(
   db: D1RuntimeDatabase,
-  input: { stage: IngestStage; limit?: number },
+  input: { stage: IngestStage; limit?: number; jobId?: string | null },
 ): Promise<IngestStageDeadLetterJob[]> {
   const boundedLimit = bounded(input.limit ?? INGEST_STAGE_DIAGNOSIS_MAX_JOBS, 1, INGEST_STAGE_DIAGNOSIS_MAX_JOBS, INGEST_STAGE_DIAGNOSIS_MAX_JOBS);
+  const jobFilter = input.jobId ? " AND id = ?" : "";
   const rows = ensureRows(
     await db
       .prepare(
         `SELECT id, article_id, stage, attempt_count, claimed_fencing_token,
                 last_error_code, last_error_summary, created_at, updated_at
            FROM ingest_stage_jobs
-          WHERE stage = ? AND status = 'dead_letter'
+          WHERE stage = ? AND status = 'dead_letter'${jobFilter}
           ORDER BY updated_at DESC, id ASC
           LIMIT ?`,
       )
-      .bind(input.stage, boundedLimit)
+      .bind(input.stage, ...(input.jobId ? [input.jobId] : []), boundedLimit)
       .all<{
         id: string;
         article_id: string;

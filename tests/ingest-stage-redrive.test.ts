@@ -112,12 +112,12 @@ test("diagnosis reports per-stage status counts and the oldest lease without cro
     const { job: otherJob } = await registerIngestStageJob(db, { stage: "normalize", articleId: "n1", sourceVersion: "v1", contentHash: "h3", now: NOW });
     await claimIngestStageJobs(db, { stage: "normalize", workerId: "w-other", limit: 1, leaseSeconds: 300, now: NOW });
 
-    const crawl = await diagnoseIngestStageJobs(db, { stage: "crawl" });
+    const crawl = await diagnoseIngestStageJobs(db, { stage: "crawl", now: NOW });
     assert.equal(crawl.counts.dead_letter, 1);
     assert.equal(crawl.counts.pending, 1);
     assert.equal(crawl.deadLetterCount, 1);
 
-    const normalize = await diagnoseIngestStageJobs(db, { stage: "normalize" });
+    const normalize = await diagnoseIngestStageJobs(db, { stage: "normalize", now: NOW });
     assert.equal(normalize.counts.leased, 1);
     assert.equal(normalize.counts.dead_letter, 0);
     assert.equal(normalize.oldestLeaseJobId, otherJob.id);
@@ -147,13 +147,13 @@ test("diagnosis reports the oldest pending job per stage and excludes terminal/l
     // crawl diagnosis.
     await deadLetterJob(db, { stage: "normalize", articleId: "n-dead", errorCode: "ingest_stage.normalize_failed" });
 
-    const crawl = await diagnoseIngestStageJobs(db, { stage: "crawl" });
+    const crawl = await diagnoseIngestStageJobs(db, { stage: "crawl", now: "2026-10-08T00:10:00.000Z" });
     assert.equal(crawl.oldestPendingJobId, older.id);
     assert.equal(crawl.oldestPendingCreatedAt, "2026-10-08T00:05:00.000Z");
     assert.notEqual(crawl.oldestPendingJobId, newer.id);
     assert.equal(crawl.counts.pending, 2);
 
-    const normalize = await diagnoseIngestStageJobs(db, { stage: "normalize" });
+    const normalize = await diagnoseIngestStageJobs(db, { stage: "normalize", now: "2026-10-08T00:10:00.000Z" });
     assert.equal(normalize.oldestPendingJobId, null);
     assert.equal(normalize.oldestPendingCreatedAt, null);
   } finally {
@@ -165,16 +165,138 @@ test("a redrive clears the oldest pending signal once the job is dispatched agai
   const { ingest, db } = createDb();
   try {
     const { row } = await deadLetterJob(db, { stage: "translate", articleId: "t-pending-age", errorCode: "ingest_stage.translate_failed" });
-    const before = await diagnoseIngestStageJobs(db, { stage: "translate" });
+    const before = await diagnoseIngestStageJobs(db, { stage: "translate", now: NOW });
     assert.equal(before.oldestPendingJobId, null);
 
     const redriven = await redriveIngestStageDeadLetter(db, {
       stage: "translate", jobId: row.id, operatorId: "op", reason: "official source recovered", expectedFencingToken: row.claimed_fencing_token, now: NOW,
     });
     assert.equal(redriven.outcome, "redriven");
-    const after = await diagnoseIngestStageJobs(db, { stage: "translate" });
+    const after = await diagnoseIngestStageJobs(db, { stage: "translate", now: NOW });
     assert.equal(after.oldestPendingJobId, row.id);
     assert.equal(after.oldestPendingCreatedAt, row.created_at);
+  } finally {
+    ingest.close();
+  }
+});
+
+test("diagnosis separates due, deferred and exhausted pending without writes and agrees with actual claims", async () => {
+  const { ingest, db } = createDb();
+  const observedAt = "2026-10-08T00:10:00.000Z";
+  try {
+    const specs = [
+      { articleId: "due-null", createdAt: "2026-10-08T00:02:00.000Z", next: null, attempts: 0 },
+      { articleId: "due-past", createdAt: "2026-10-08T00:03:00.000Z", next: "2026-10-08T00:09:59.999Z", attempts: 0 },
+      { articleId: "due-equal", createdAt: "2026-10-08T00:04:00.000Z", next: observedAt, attempts: 0 },
+      { articleId: "deferred-older", createdAt: NOW, next: "2026-10-08T00:10:00.001Z", attempts: 0 },
+      { articleId: "exhausted-null", createdAt: "2026-10-07T23:59:00.000Z", next: null, attempts: 3 },
+      { articleId: "exhausted-future", createdAt: "2026-10-08T00:01:00.000Z", next: "2026-10-08T00:11:00.000Z", attempts: 4 },
+    ];
+    const ids: string[] = [];
+    for (const spec of specs) {
+      const { job } = await registerIngestStageJob(db, {
+        stage: "crawl", articleId: spec.articleId, sourceVersion: "v1", contentHash: "h", now: spec.createdAt,
+      });
+      ingest.prepare("UPDATE ingest_stage_jobs SET next_attempt_at=?,attempt_count=?,max_attempts=3 WHERE id=?")
+        .run(spec.next, spec.attempts, job.id);
+      ids.push(job.id);
+    }
+    await registerIngestStageJob(db, { stage: "normalize", articleId: "other-stage-pending", sourceVersion: "v1", contentHash: "h", now: "2026-10-07T00:00:00.000Z" });
+    const before = ingest.prepare("SELECT * FROM ingest_stage_jobs ORDER BY id").all();
+    const changesBefore = ingest.prepare("SELECT total_changes() AS count").get();
+    const diagnosis = await diagnoseIngestStageJobs(db, { stage: "crawl", now: observedAt });
+    assert.equal(diagnosis.observedAt, observedAt);
+    assert.equal(diagnosis.counts.pending, 6);
+    assert.deepEqual(diagnosis.pendingCounts, { due: 3, deferred: 1, exhausted: 2 });
+    assert.deepEqual(diagnosis.leaseCounts, { active: 0, expired: 0, missingExpiry: 0 });
+    assert.equal(diagnosis.oldestPendingJobId, ids[0]);
+    assert.equal(diagnosis.oldestPendingCreatedAt, specs[0].createdAt);
+    assert.equal(diagnosis.oldestDeferredPendingJobId, ids[3]);
+    assert.equal(diagnosis.oldestDeferredPendingCreatedAt, specs[3].createdAt);
+    assert.equal(diagnosis.oldestDeferredPendingNextAttemptAt, specs[3].next);
+    assert.equal(diagnosis.oldestExhaustedPendingJobId, ids[4]);
+    assert.equal(diagnosis.oldestExhaustedPendingCreatedAt, specs[4].createdAt);
+    assert.equal(diagnosis.oldestLeaseJobId, null);
+    assert.equal(diagnosis.oldestExpiredLeaseJobId, null);
+    assert.equal(diagnosis.oldestMissingLeaseJobId, null);
+    assert.deepEqual(ingest.prepare("SELECT * FROM ingest_stage_jobs ORDER BY id").all(), before);
+    assert.deepEqual(ingest.prepare("SELECT total_changes() AS count").get(), changesBefore);
+    // Only after proving the diagnosis was read-only, exercise the real claim
+    // implementation to verify that NULL/past/equal times and budget agree.
+    const claimed = await claimIngestStageJobs(db, { stage: "crawl", workerId: "diagnosis-parity", limit: 10, leaseSeconds: 300, now: observedAt });
+    assert.deepEqual(claimed.map((job) => job.id).sort(), ids.slice(0, 3).sort());
+  } finally {
+    ingest.close();
+  }
+});
+
+test("diagnosis keeps active, expired-at-boundary and missing-expiry leases distinct without reclaiming", async () => {
+  const { ingest, db } = createDb();
+  try {
+    const specs = [
+      { articleId: "active-later", expiry: "2026-10-08T00:01:00.000Z", createdAt: "2026-10-07T00:00:00.000Z" },
+      { articleId: "active-first", expiry: "2026-10-08T00:00:00.001Z", createdAt: "2026-10-07T00:01:00.000Z" },
+      { articleId: "expired-first", expiry: "2026-10-07T23:59:59.999Z", createdAt: "2026-10-07T00:02:00.000Z" },
+      { articleId: "expired-equal", expiry: NOW, createdAt: "2026-10-07T00:03:00.000Z" },
+      { articleId: "missing-expiry", expiry: null, createdAt: "2026-10-07T00:04:00.000Z" },
+    ];
+    const ids: string[] = [];
+    for (const spec of specs) {
+      const { job } = await registerIngestStageJob(db, { stage: "crawl", articleId: spec.articleId, sourceVersion: "v1", contentHash: "h", now: spec.createdAt });
+      ingest.prepare("UPDATE ingest_stage_jobs SET status='leased',attempt_count=1,lease_expires_at=? WHERE id=?").run(spec.expiry, job.id);
+      ids.push(job.id);
+    }
+    for (const expiry of ["2026-10-06T00:00:00.000Z", null]) {
+      const { job } = await registerIngestStageJob(db, { stage: "normalize", articleId: "other-lease-" + String(expiry), sourceVersion: "v1", contentHash: "h", now: "2026-10-05T00:00:00.000Z" });
+      ingest.prepare("UPDATE ingest_stage_jobs SET status='leased',lease_expires_at=? WHERE id=?").run(expiry, job.id);
+    }
+    const before = ingest.prepare("SELECT * FROM ingest_stage_jobs ORDER BY id").all();
+    const changesBefore = ingest.prepare("SELECT total_changes() AS count").get();
+    const diagnosis = await diagnoseIngestStageJobs(db, { stage: "crawl", now: NOW });
+    assert.equal(diagnosis.counts.leased, 5);
+    assert.deepEqual(diagnosis.pendingCounts, { due: 0, deferred: 0, exhausted: 0 });
+    assert.deepEqual(diagnosis.leaseCounts, { active: 2, expired: 2, missingExpiry: 1 });
+    assert.equal(diagnosis.oldestLeaseJobId, ids[1]);
+    assert.equal(diagnosis.oldestLeaseExpiresAt, specs[1].expiry);
+    assert.equal(diagnosis.oldestExpiredLeaseJobId, ids[2]);
+    assert.equal(diagnosis.oldestExpiredLeaseExpiresAt, specs[2].expiry);
+    assert.equal(diagnosis.oldestMissingLeaseJobId, ids[4]);
+    assert.equal(diagnosis.oldestMissingLeaseCreatedAt, specs[4].createdAt);
+    assert.equal(diagnosis.oldestPendingJobId, null);
+    assert.deepEqual(ingest.prepare("SELECT * FROM ingest_stage_jobs ORDER BY id").all(), before);
+    assert.deepEqual(ingest.prepare("SELECT total_changes() AS count").get(), changesBefore);
+  } finally {
+    ingest.close();
+  }
+});
+
+test("exact dead-letter job lookup reaches older than newest 50 and remains stage/status scoped and read-only", async () => {
+  const { ingest, db } = createDb();
+  try {
+    const ids: string[] = [];
+    for (let index = 0; index < 52; index += 1) {
+      const now = new Date(Date.parse(NOW) + index * 1000).toISOString();
+      const { job } = await registerIngestStageJob(db, { stage: "crawl", articleId: "dead-" + index, sourceVersion: "v1", contentHash: "h", now });
+      ingest.prepare("UPDATE ingest_stage_jobs SET status='dead_letter',claimed_fencing_token='1',last_error_code='test.source_unavailable' WHERE id=?").run(job.id);
+      ids.push(job.id);
+    }
+    const { job: pending } = await registerIngestStageJob(db, { stage: "crawl", articleId: "still-pending", sourceVersion: "v1", contentHash: "h", now: NOW });
+    const { job: other } = await registerIngestStageJob(db, { stage: "normalize", articleId: "other-dead", sourceVersion: "v1", contentHash: "h", now: NOW });
+    ingest.prepare("UPDATE ingest_stage_jobs SET status='dead_letter' WHERE id=?").run(other.id);
+    const changesBefore = ingest.prepare("SELECT total_changes() AS count").get();
+    const newest = await listIngestStageDeadLetterJobs(db, { stage: "crawl" });
+    assert.equal(newest.length, 50);
+    assert.equal(newest.some((job) => job.id === ids[0]), false);
+    assert.equal((await listIngestStageDeadLetterJobs(db, { stage: "crawl", limit: 500 })).length, 50);
+    const exact = await listIngestStageDeadLetterJobs(db, { stage: "crawl", jobId: ids[0] });
+    assert.equal(exact.length, 1);
+    assert.equal(exact[0].id, ids[0]);
+    assert.equal(exact[0].fencingToken, "1");
+    assert.deepEqual(await listIngestStageDeadLetterJobs(db, { stage: "normalize", jobId: ids[0] }), []);
+    assert.deepEqual(await listIngestStageDeadLetterJobs(db, { stage: "crawl", jobId: other.id }), []);
+    assert.deepEqual(await listIngestStageDeadLetterJobs(db, { stage: "crawl", jobId: pending.id }), []);
+    assert.deepEqual(await listIngestStageDeadLetterJobs(db, { stage: "crawl", jobId: "not-found" }), []);
+    assert.deepEqual(ingest.prepare("SELECT total_changes() AS count").get(), changesBefore);
   } finally {
     ingest.close();
   }
