@@ -54,4 +54,23 @@ Runtime and deployment results will be recorded below after verification.
 
 An earlier full-suite attempt was stopped by the work facade's 120-second execution limit; the final 67-test run used a long-running process and completed normally. The successful final run, not the interrupted attempt, is the regression evidence.
 
-Production migration/deployment verification will be appended after rollout.
+## Production rollout and verification
+
+- Runtime code commit: b0a5fa3d3c855917a64a3ab42c1c68eaf7538a24.
+- Core migration 0023 applied and verified; exactly one migration applied, zero pending. The attempts table and four guards were confirmed through the production API.
+- Root `worldcons`: version `93cb2e85-6d36-4c62-8183-589ae1927d3c`, activated 2026-12-03 14:21:19 KST, 100% traffic.
+- Ingest `worldcons-ingest`: version `d8654f7c-a9bc-4c36-89e0-8022c221f1ce`, activated 14:21:50 KST, 100% traffic.
+- Ingest `WORLDCONS_E2E_DEPLOYMENT_REF` matches the exact runtime commit and Root version. Existing eight Ingest crons, one-item dispatch limit, 300-second lease, and automatic-processing flags are retained.
+- At 14:22 KST, production had 14 claims, 14 results, 14 releases and zero missing results. All 14 releases matched current publication versions, generation heads, verification evidence, verified outboxes and Search document/FTS fingerprints. All verification queries reported zero rows written.
+- Recovery journal rows: zero. Existing 14 releases remain IAM releases; no new production scheduled-AI result or real storage-fault recovery is claimed from this rollout.
+- Read-only Workflow `neuris-ai-recovery-inspect-20261203` completed at 14:22:40 KST for article `cdca1193-49ee-47d1-a8d6-51181c047016`: published, completed_verified, actual version `d4b082eb-ce07-5839-a47b-1561c7c0d639`, zero legal findings, no automatic summary issue.
+- Public connector query `2 BvR 2197/26` returned exactly `germany-neuris-kvre467532601`; fetch returned current/available enrichment with the matching official source.
+- At 14:23 KST the archive handoff had 20 successes, one preexisting identity-conflict dead letter and one unregistered handoff out of 22 normalized records. The remaining normalize job `e78de9bc-576e-487a-981e-129da51479c7` is the already-published, verified article inspected above. The existing bounded recovery schedule handles that handoff.
+
+## Remaining observations
+
+P0-2 implementation, tests and production rollout are complete. P1-1 still requires observing a genuinely new scheduled document through publication and public Search; existing IAM releases and owner reuse do not supply that evidence.
+
+The public connector smoke also found that the full identifier query `ECLI:DE:BVerfG:2026:rk20261110.2bvr219726` returned unrelated results without the target in its returned page. The docket query and fetch succeeded. This is recorded as a separate identifier-search follow-up; its cause was not diagnosed in this recovery change.
+
+A permanently unreceived/unarchived response remains outcome_unknown and exhausts the existing retry budget without another application-level provider call. A valid receipt arriving after that budget is exhausted requires the existing audited redrive. Core result storage and Ingest lease completion remain separate database operations guarded by the existing consumer fence.
