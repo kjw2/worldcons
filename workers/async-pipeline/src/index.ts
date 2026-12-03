@@ -15,6 +15,8 @@ import {
   SpainShortSourceRefreshRejected,
 } from "./spain-short-source-refresh";
 import { applySpainDateOnlyRepublication } from "@/lib/ingest/spain-date-only-apply";
+import { parseSpainNoticeRecheckCommand, recheckSpanishOfficialNotice, type SpainNoticeRecheckResult } from "./spain-official-notice-recheck";
+import { redriveIngestStageDeadLetter, INGEST_STAGE_REDRIVE_MAX_PER_WINDOW } from "@/lib/cloudflare/ingest-stages/redrive";
 import { consumeSearchRepair } from "@/lib/cloudflare/e2e/search-repair-consumer";
 import { verifySearchRepair } from "@/lib/cloudflare/e2e/search-verification";
 import { consumeE2ESearchRepairBatch, E2E_SEARCH_REPAIR_QUEUE_NAME, type E2ESearchConsumerEnvironment } from "./e2e-search-repair-queue";
@@ -1008,6 +1010,58 @@ export class WorldconsSpainDateOperatorWorkflow extends WorkflowEntrypoint<Env, 
 export class WorldconsSpainIncrementalRecoveryWorkflow extends WorkflowEntrypoint<Env, unknown> {
   async run(event: WorkflowEvent<unknown>, step: WorkflowStep) {
     const payload = event.payload;
+    if (payload && typeof payload === "object" && !Array.isArray(payload)
+      && (payload as Record<string, unknown>).mode === "recheck-official-notice-batch") {
+      const parsed = parseSpainNoticeRecheckCommand(payload);
+      if (!parsed.ok) throw new NonRetryableError(parsed.reason);
+      const command = parsed.command;
+      const targets = await step.do("find-stale-official-notice-snapshots", {timeout:"2 minutes"},async()=>{
+        const result = await this.env.WORLDCONS_CORE.prepare(
+          "SELECT id FROM articles WHERE source_key='es-tribunal-constitucional' "+
+          "AND json_extract(CASE WHEN json_valid(source_metadata) THEN source_metadata ELSE '{}' END,'$.review.reason')='official_metadata_requires_review' "+
+          "ORDER BY original_published_at,id LIMIT ?"
+        ).bind(command.limit).all<{id:string}>();
+        if (!result.results) throw Error("spain_notice.inventory_unavailable");
+        return result.results.map(x=>x.id);
+      });
+      const details: Array<{articleId:string;state:string;redrive?:string}> = [];
+      let accepted = 0;
+      for(const articleId of targets) {
+        const result = await step.do<SpainNoticeRecheckResult>("recheck-"+articleId,{timeout:"3 minutes",retries:{limit:2,delay:"30 seconds",backoff:"exponential"}},()=>recheckSpanishOfficialNotice({
+          coreDb:this.env.WORLDCONS_CORE,
+          bindings:stageCrawlerBindings(this.env),
+          articleId,apply:command.action==="apply",
+        }));
+        const row:{articleId:string;state:string;redrive?:string}={articleId,state:result.state};
+        if (command.action === "apply" && result.state === "corrected" && accepted < INGEST_STAGE_REDRIVE_MAX_PER_WINDOW) {
+          const moved=await step.do("redrive-after-recheck-"+articleId,{timeout:"2 minutes"},async()=>{
+            const jobs=await this.env.WORLDCONS_INGEST.prepare(
+              "SELECT id,claimed_fencing_token FROM ingest_stage_jobs WHERE stage='public-judgment' "+
+              "AND status='dead_letter' AND source_key='es-tribunal-constitucional' AND article_id=? AND content_hash=? "+
+              "AND last_error_code='e2e.automatic_approval_review_required' ORDER BY created_at DESC LIMIT 2"
+            ).bind(articleId,result.contentHash).all<{id:string;claimed_fencing_token:string|null}>();
+            if(!jobs.results) throw Error("spain_notice.redrive_lookup_unavailable");
+            if(jobs.results.length!==1) return "not_exactly_one_matching_job";
+            const redriven=await redriveIngestStageDeadLetter(this.env.WORLDCONS_INGEST,{
+              jobId:jobs.results[0].id,stage:"public-judgment",
+              expectedFencingToken:jobs.results[0].claimed_fencing_token,
+              operatorId:"operator:cloudflare-iam-spain-notice",
+              reason:"Official HJ source now verifies exact stored text and rescinds stale machine advisory",
+              now:new Date().toISOString()
+            });
+            return redriven.outcome;
+          });
+          row.redrive=moved;
+          if(moved==="redriven") accepted++;
+        }
+        details.push(row);
+      }
+      return {mode:command.mode,action:command.action,selected:targets.length,
+        corrected:details.filter(x=>x.state==="corrected").length,
+        riskHeld:details.filter(x=>x.state==="summary_risk_or_invalid").length,
+        redriven:accepted,results:details,
+        note:"The official recheck never changes a published version or stored AI summary; redrives use the ordinary fenced, rate-limited stage queue and re-evaluate the public approval gate."};
+    }
     if (payload && typeof payload === "object" && !Array.isArray(payload)
       && (payload as Record<string, unknown>).mode === "refresh-short-source") {
       const refresh = parseSpainShortSourceRefreshCommand(payload);

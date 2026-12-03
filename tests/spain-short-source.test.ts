@@ -361,19 +361,31 @@ test("official signature mismatch still blocks a structurally complete short sou
   assert.equal(reviewReason(result), "date_validation_failed");
 });
 
-test("official metadata restrictions remain in force for complete short source sections", async (t) => {
-  for (const [name, override] of [
-    ["internet irrelevance flag", { CONTENIDO_IRRELEVANTE_PARA_INTERNET: true }],
-    ["official no-doctrine notice", { AVISO: "Este auto no incorpora doctrina constitucional." }],
-  ] as const) {
-    await t.test(name, async () => {
-      const { result } = await crawl(shortPayload(override));
-      assert.equal(flags(result).sourceTextAvailable, false);
-      assert.equal(flags(result).publishable, false);
-      assert.equal(reviewReason(result), "official_metadata_requires_review");
-      assert.ok(result.text.length < 200);
-    });
-  }
+test("explicit official internet restriction continues to block a complete short source", async () => {
+  const { result } = await crawl(shortPayload({ CONTENIDO_IRRELEVANTE_PARA_INTERNET: true }));
+  assert.equal(flags(result).sourceTextAvailable, false);
+  assert.equal(flags(result).publishable, false);
+  assert.equal(reviewReason(result), "official_metadata_requires_review");
+  assert.ok(result.text.length < 200);
+});
+
+test("non-doctrinal advisory is retained as metadata, not a source/publication veto", async () => {
+  const advisory="Este auto no incorpora doctrina constitucional.";
+  const { result } = await crawl(shortPayload({ AVISO: advisory }));
+  assert.equal(flags(result).sourceTextAvailable, true);
+  assert.equal(flags(result).publishable, true);
+  assert.equal(reviewReason(result), undefined);
+  assert.equal(result.candidate.metadata.notice, advisory);
+  assert.equal(object(result.candidate.metadata.sourceTextQuality).accepted, true);
+});
+
+test("fresh official recheck clears only the exact obsolete two-field advisory review", async () => {
+  const { result } = await crawl(shortPayload(),candidate({
+    review:{required:true,reason:"official_metadata_requires_review"}
+  }));
+  assert.equal(flags(result).sourceTextAvailable,true);
+  assert.equal(flags(result).publishable,true);
+  assert.equal(reviewReason(result),undefined);
 });
 
 test("fresh successful source validation clears only the old strict source-text review", async () => {

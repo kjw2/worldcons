@@ -153,8 +153,9 @@ export function validateSpainShortAutoSource(input: SpainShortAutoSourceInput): 
       && typeof payload.CONTENIDO_IRRELEVANTE_PARA_INTERNET !== "boolean")) {
     return result("malformed_official_notice");
   }
-  if (payload.CONTENIDO_IRRELEVANTE_PARA_INTERNET === true
-    || /no incorpora doctrina constitucional|no contiene doctrina constitucional/i.test(String(payload.AVISO ?? ""))) {
+  // The advisory "no incorpora doctrina constitucional" is not a web-use
+  // restriction and does not invalidate a complete official court decision.
+  if (payload.CONTENIDO_IRRELEVANTE_PARA_INTERNET === true) {
     return result("official_metadata_requires_review");
   }
   if (malformedSection) return result("malformed_section");
@@ -207,11 +208,9 @@ export function hasVerifiedSpainShortSourceEvidence(
   const review = source.review === undefined || source.review === null ? null : sourceEvidenceRecord(source.review);
   if ((source.review !== undefined && source.review !== null && !review)
     || (review && review.required !== undefined && review.required !== false)) return false;
-  const noticePattern = /no incorpora doctrina constitucional|no contiene doctrina constitucional/i;
   for (const field of ["notice", "officialNotice", "AVISO"] as const) {
     const notice = source[field];
-    if (notice !== undefined && notice !== null
-      && (typeof notice !== "string" || noticePattern.test(notice))) return false;
+    if (notice !== undefined && notice !== null && typeof notice !== "string") return false;
   }
   const directIrrelevant = source.CONTENIDO_IRRELEVANTE_PARA_INTERNET;
   if (directIrrelevant !== undefined && directIrrelevant !== null && directIrrelevant !== false) return false;

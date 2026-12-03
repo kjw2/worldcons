@@ -638,8 +638,10 @@ function spainPayloadCandidate(
     ? (heading?.resolutionYear ? String(heading.resolutionYear) : "")
     : String(payload.ANNO_RESOLUCION);
   const title = `${resolutionType}${number ? ` ${number}${year ? `/${year}` : ""}` : ""}${publishedAt ? `, ${publishedAt.slice(0, 10)}` : ""}`;
-  const irrelevant = payload.CONTENIDO_IRRELEVANTE_PARA_INTERNET === true
-    || /no incorpora doctrina constitucional|no contiene doctrina constitucional/i.test(String(payload.AVISO ?? ""));
+  // A court's advisory that a decision adds no new constitutional doctrine is
+  // not an internet-publication restriction. Only the explicit official
+  // restriction field may impose this review gate.
+  const irrelevant = payload.CONTENIDO_IRRELEVANTE_PARA_INTERNET === true;
   const reviewReason = !dateValidation.ok ? "date_validation_failed" : irrelevant ? "official_metadata_requires_review" : undefined;
   const dateBasis = dateValidation.dateBasis === "detail_heading" ? "detail_heading" : "FECHA_REGISTRO";
   const boeDate = dateValidation.boeDate ?? normalizeSpainDateOnly(payload.FECHA_BOE);
@@ -739,6 +741,31 @@ async function fetchSpainJson(fetcher: typeof fetch, bindings: NativeCrawlerBind
     }
   }
   return null;
+}
+
+/** Re-fetch a single authoritative HJ document for correcting an obsolete
+ * machine advisory. No fallback to a cached crawl or to fabricated text.
+ * Callers must verify the returned identity, date, and exact text hash against
+ * the current Core snapshot before changing any durable review state.
+ */
+export async function readSpainOfficialAdvisorySnapshot(
+  hjId: number, bindings: NativeCrawlerBindings,
+  options: Pick<CrawlerOptions, "fetch" | "browserNavigate"> = {},
+) {
+  if (!Number.isSafeInteger(hjId) || hjId <= 0) throw new Error("spain_notice.invalid_hj_id");
+  const payload = await fetchSpainJson(options.fetch ?? fetch, bindings,
+    new Map<string, string>(), new Map<string, number>(), hjId, options.browserNavigate);
+  if (!payload) throw new Error("spain_notice.official_json_unavailable");
+  const candidate = spainPayloadCandidate(payload, hjId);
+  if (!candidate || !candidate.publishedAt || (candidate.metadata.dateValidation as {ok?: boolean})?.ok !== true)
+    throw new Error("spain_notice.official_identity_or_date_invalid");
+  const text = normalizeNativeSourceText(spainPayloadText(payload));
+  const hash = await sha256(text.replace(/\s+/g, " ").trim());
+  return {
+    hjId: String(hjId), candidate, text, contentHash: hash,
+    explicitlyRestricted: payload.CONTENIDO_IRRELEVANTE_PARA_INTERNET === true,
+    advisory: typeof payload.AVISO === "string" ? payload.AVISO : null,
+  };
 }
 
 async function fetchSpainDetailHtml(fetcher: typeof fetch, bindings: NativeCrawlerBindings, robotsCache: Map<string, string>, lastRequest: Map<string, number>, hjId: number, browserNavigate?: CrawlerOptions["browserNavigate"]) {
@@ -1529,8 +1556,7 @@ async function fetchCandidate(candidate: NativeArticleCandidate, bindings: Nativ
         });
         const { text: validatedShortText, ...shortEvidence } = shortSource;
         candidate.metadata.sourceTextQuality = shortEvidence;
-        const irrelevant = payload.CONTENIDO_IRRELEVANTE_PARA_INTERNET === true
-          || /no incorpora doctrina constitucional|no contiene doctrina constitucional/i.test(String(payload.AVISO ?? ""));
+        const irrelevant = payload.CONTENIDO_IRRELEVANTE_PARA_INTERNET === true;
         const collection = candidate.metadata.collection as Record<string, unknown>;
         collection.sourceUrlVerified = true;
         collection.strictSourceTextAvailable = true;
@@ -1546,8 +1572,11 @@ async function fetchCandidate(candidate: NativeArticleCandidate, bindings: Nativ
         collection.sourceTextAvailable = sufficient;
         const currentReview = candidate.metadata.review as { required?: boolean; reason?: string } | undefined;
         if (sufficient && refreshedDateValidated && !dateBlocked && !irrelevant
-          && isSpainStrictSourceTextReview(currentReview)) {
-          // Only resolve this automatic source-text failure after fresh validation.
+          && (isSpainStrictSourceTextReview(currentReview)
+            || (currentReview?.required === true && currentReview.reason === "official_metadata_requires_review"
+              && Object.keys(currentReview).length === 2))) {
+          // Refresh only a stale machine gate after exact current official
+          // identity/date and substantive-text checks; other holds survive.
           delete candidate.metadata.review;
         }
         const retainedReview = candidate.metadata.review as { required?: boolean; reason?: string } | undefined;
