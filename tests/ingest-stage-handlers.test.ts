@@ -607,6 +607,59 @@ test("I: consumer completes only under the exact lease and marks the job durably
   }
 });
 
+test("targeted Spain requests retain distinct normalize artifacts for the same official body", async t => {
+  const harness = createFullHarness();
+  t.after(() => { harness.ingest.close(); harness.core.close(); });
+  const sourceKey = "es-tribunal-constitucional";
+  const url = "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32148";
+  const publishedAt = "2026-09-22T00:00:00.000Z";
+  const handlers = createIngestStageHandlers({
+    crawlerBindings: harness.crawlerBindings, rawBucket: harness.rawBucket, now: () => NOW,
+    fetch: async input => {
+      if (String(input).endsWith("/robots.txt")) return response(ROBOTS);
+      return response(JSON.stringify({
+        ID: 32148, TIPO_RESOLUCION: "AUTO", NUMERO_RESOLUCION: 55, ANNO_RESOLUCION: 2026,
+        FECHA_REGISTRO: "2026-09-22T00:00:00", FECHA_FIRMA: "22 de septiembre de 2026",
+        CONTENIDO_IRRELEVANTE_PARA_INTERNET: false,
+        RESOLUCIONES_ANTECEDENTES: [{ TEXTO: "Antecedentes del expediente de prueba. ".repeat(6) }],
+        RESOLUCIONES_FUNDAMENTOS: [{ TEXTO: "Razones procesales de la decision de prueba. ".repeat(5) }],
+        RESOLUCIONES_DICTAMEN: [{ TEXTO: "Se acuerda comunicar esta decision de prueba a las partes. ".repeat(4) }],
+      }), 200, "application/json");
+    },
+  });
+  Object.assign(harness.handlers, handlers);
+  const versions = ["spain-short-source-refresh-v1:" + "a".repeat(64), "spain-short-source-refresh-v1:" + "b".repeat(64), "ordinary-discovery-day"];
+  for (const [index, sourceVersion] of versions.entries()) {
+    const payloadRef = `fixture:spain-refresh-candidate:${index}`;
+    await harness.rawBucket.put(payloadRef, new TextEncoder().encode(JSON.stringify({
+      sourceKey, url, publishedAt, title: "AUTO 55/2026", contentType: "order",
+      metadata: { hjId: "32148", collection: {}, ...(index < 2 ? {
+        sourceRefresh: { policy: "spain-short-source-refresh-v1", command: { requestId: `request-${index}` } },
+      } : {}) },
+    })));
+    await registerIngestStageJob(harness.ingestDb, {
+      stage: "crawl", sourceKey, articleId: "native:one-spanish-target", sourceVersion,
+      contentHash: `request-hash-${index}`, payloadRef, now: NOW,
+    });
+    const messages = await harness.messageFor("crawl");
+    const { result } = await harness.consumeStage("crawl", messages.map(body => ({ id: body.jobId, body })));
+    assert.equal(result.completed, 1, JSON.stringify(result));
+  }
+  const jobs = harness.ingest.prepare("SELECT source_version,content_hash,payload_ref FROM ingest_stage_jobs WHERE stage='normalize'").all() as Array<{ source_version: string; content_hash: string; payload_ref: string }>;
+  assert.equal(jobs.length, 3);
+  assert.deepEqual(new Set(jobs.map(job => job.source_version)), new Set([versions[0], versions[1], publishedAt]));
+  assert.equal(new Set(jobs.map(job => job.content_hash)).size, 1, "the official body is identical");
+  assert.equal(new Set(jobs.map(job => job.payload_ref)).size, 3, "request artifacts remain distinct until normalize");
+  for (const index of [0, 1]) {
+    const job = jobs.find(value => value.source_version === versions[index]);
+    assert.ok(job);
+    const artifact = harness.rawStore.get(job.payload_ref);
+    assert.ok(artifact);
+    const value = JSON.parse(new TextDecoder().decode(artifact));
+    assert.equal(value.candidate.metadata.sourceRefresh.command.requestId, `request-${index}`);
+  }
+});
+
 test("ES normalize completes metadata and policy holds without registering translate", async t => {
   const decisionText = "Fundamentos jurídicos. El Tribunal examina la cuestión de constitucionalidad. ".repeat(40);
   for (const scenario of [

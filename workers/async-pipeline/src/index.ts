@@ -8,6 +8,12 @@ import {
   SPAIN_INCREMENTAL_RECOVERY_DAYS,
   SPAIN_INCREMENTAL_SOURCE,
 } from "./spain-incremental-recovery";
+import {
+  dispatchSpainShortSourceRefreshContinuation,
+  parseSpainShortSourceRefreshCommand,
+  seedSpainShortSourceRefresh,
+  SpainShortSourceRefreshRejected,
+} from "./spain-short-source-refresh";
 import { applySpainDateOnlyRepublication } from "@/lib/ingest/spain-date-only-apply";
 import { consumeSearchRepair } from "@/lib/cloudflare/e2e/search-repair-consumer";
 import { verifySearchRepair } from "@/lib/cloudflare/e2e/search-verification";
@@ -1001,6 +1007,45 @@ export class WorldconsSpainDateOperatorWorkflow extends WorkflowEntrypoint<Env, 
  */
 export class WorldconsSpainIncrementalRecoveryWorkflow extends WorkflowEntrypoint<Env, unknown> {
   async run(event: WorkflowEvent<unknown>, step: WorkflowStep) {
+    const payload = event.payload;
+    if (payload && typeof payload === "object" && !Array.isArray(payload)
+      && (payload as Record<string, unknown>).mode === "refresh-short-source") {
+      const refresh = parseSpainShortSourceRefreshCommand(payload);
+      if (!refresh.ok) throw new NonRetryableError(refresh.reason);
+      const refreshFlags = ingestStageGateFromEnvironment(this.env as unknown as Record<string, string | undefined>);
+      if (!isIngestStageEnabled(refreshFlags, "crawl")
+        || !pairedSpainStagedOwnership(
+          this.env.WORLDCONS_INGEST_STAGE_SOURCE_ALLOWLIST,
+          this.env.M8_CRAWLER_SOURCE_EXCLUDE,
+        )) throw new NonRetryableError("spain_short_refresh.staged_ownership_unavailable");
+      const refreshQueue = this.env.STAGE_QUEUE_CRAWL as unknown as IngestStageQueueSender | undefined;
+      if (!refreshQueue) throw new NonRetryableError("spain_short_refresh.crawl_queue_unavailable");
+      const seeded = await step.do("seed-ordinary-spain-short-source-refresh", { timeout: "2 minutes" }, async () => {
+        try {
+          return await seedSpainShortSourceRefresh({
+            coreDb: this.env.WORLDCONS_CORE, ingestDb: this.env.WORLDCONS_INGEST,
+            rawBucket: this.env.WORLDCONS_RAW, command: refresh.value, now: event.timestamp.toISOString(),
+          });
+        } catch (error) {
+          if (error instanceof SpainShortSourceRefreshRejected) throw new NonRetryableError(error.message);
+          throw error;
+        }
+      });
+      const dispatched = await step.do("dispatch-ordinary-spain-short-source-refresh", { timeout: "2 minutes" }, async () => {
+        try {
+          return await dispatchSpainShortSourceRefreshContinuation({
+            ingestDb: this.env.WORLDCONS_INGEST, rawBucket: this.env.WORLDCONS_RAW, command: refresh.value,
+            queueFor: stage => this.env[STAGE_TO_QUEUE_BINDING[stage]] as unknown as IngestStageQueueSender | undefined,
+            stageEnabled: stage => isIngestStageEnabled(refreshFlags, stage),
+            workerId: `spain-short-source-refresh:${event.instanceId}`, now: new Date().toISOString(),
+          });
+        } catch (error) {
+          if (error instanceof SpainShortSourceRefreshRejected) throw new NonRetryableError(error.message);
+          throw error;
+        }
+      });
+      return { mode: refresh.value.mode, ...seeded, enqueued: dispatched.enqueued, continuation: dispatched };
+    }
     const command = parseSpainIncrementalRecoveryCommand(event.payload);
     if (!command.ok) throw new NonRetryableError(command.reason);
     const flags = ingestStageGateFromEnvironment(this.env as unknown as Record<string, string | undefined>);

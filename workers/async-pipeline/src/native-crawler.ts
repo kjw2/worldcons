@@ -1,6 +1,8 @@
 import {canonicalOfficialArticleUrl as canonicalNativeArticleUrl,spainOfficialDecisionId} from "../../../lib/search/official-case-url";
 export {canonicalOfficialArticleUrl as canonicalNativeArticleUrl} from "../../../lib/search/official-case-url";
 import {normalizeCaseNumber} from "../../../lib/search/case-number";
+import { SPAIN_HJ_SHORT_AUTO_POLICY, SPAIN_HJ_SHORT_AUTO_MIN_TEXT_LENGTH, hasVerifiedSpainShortSourceEvidence, isSpainStrictSourceTextReview, validateSpainShortAutoSource } from "../../../lib/ingest/spain-short-source";
+import { sha256Canonical } from "../../../lib/cloudflare/e2e/contracts";
 import { readArticleLifecycleFromD1, transitionArticleLifecycleInD1 } from "../../../lib/cloudflare/core-write/authority";
 import type { D1RuntimeDatabase } from "../../../lib/cloudflare/d1/runtime-binding";
 import { shouldRetryBverfgCandidates, type BverfgTrackedCandidate } from "../../../lib/ingest/bverfg-candidate-retry";
@@ -687,7 +689,15 @@ function spainPayloadCandidate(
 function spainPayloadText(payload: Record<string, unknown>) {
   const sections = ["RESOLUCIONES_ANTECEDENTES", "RESOLUCIONES_FUNDAMENTOS", "RESOLUCIONES_DICTAMEN", "RESOLUCIONES_VOTOS_PARTICULARES"];
   return sections.flatMap((key) => Array.isArray(payload[key])
-    ? (payload[key] as Array<Record<string, unknown>>).map((entry) => htmlText(String(entry.TEXTO ?? "")))
+    ? (payload[key] as unknown[]).flatMap((entry) => {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)
+        || typeof (entry as Record<string, unknown>).TEXTO !== "string") return [];
+      try {
+        return [htmlText((entry as { TEXTO: string }).TEXTO)];
+      } catch {
+        return [];
+      }
+    })
     : []).filter(Boolean).join("\n\n");
 }
 
@@ -828,11 +838,20 @@ function slugify(value: string) {
 
 function articleStatus(candidate: NativeArticleCandidate, text: string) {
   const collection = candidate.metadata.collection as Record<string, unknown>;
-  const sufficientText = text.length >= (candidate.sourceKey === "es-tribunal-constitucional" ? 2_000 : 500);
+  const sufficientText = text.length >= (candidate.sourceKey === "es-tribunal-constitucional" ? 2_000 : 500)
+    || (candidate.sourceKey === "es-tribunal-constitucional"
+      && hasVerifiedSpainShortSourceEvidence(candidate.metadata, text, candidate.url));
   const sourceTextAvailable = collection.strictSourceTextAvailable === true
     ? collection.sourceTextAvailable === true && sufficientText
     : sufficientText;
-  if (candidate.sourceKey === "us-scotus" || (candidate.metadata.review as Record<string, unknown> | undefined)?.required === true) return "needs_review";
+  if (candidate.sourceKey === "es-tribunal-constitucional" && !sourceTextAvailable) {
+    collection.sourceTextAvailable = false;
+    collection.publishable = false;
+  }
+  if (candidate.sourceKey === "us-scotus" || (candidate.metadata.review as Record<string, unknown> | undefined)?.required === true) {
+    if (candidate.sourceKey === "es-tribunal-constitucional") collection.publishable = false;
+    return "needs_review";
+  }
   if (!sourceTextAvailable) return candidate.sourceKey === "es-tribunal-constitucional" ? "needs_review" : "metadata_only";
   collection.sourceTextAvailable = true;
   collection.publishable = true;
@@ -950,10 +969,12 @@ export function reconcileSpanishOfficialTextMetadata(
   clean: string,
 ): Record<string, unknown> {
   const collection = candidate.metadata.collection as Record<string, unknown> | undefined;
+  const verifiedShort = candidate.sourceKey === "es-tribunal-constitucional"
+    && hasVerifiedSpainShortSourceEvidence(candidate.metadata, clean, candidate.url);
   if (candidate.sourceKey !== "es-tribunal-constitucional"
     || collection?.publishable !== true || collection.sourceUrlVerified !== true
     || collection.sourceTextAvailable !== true || collection.strictSourceTextAvailable !== true
-    || !/^\d+$/.test(String(candidate.metadata.hjId ?? "")) || clean.length < 2_000) return metadata;
+    || !/^\d+$/.test(String(candidate.metadata.hjId ?? "")) || (clean.length < 2_000 && !verifiedShort)) return metadata;
   const corrected = { ...metadata };
   const oldCollection = corrected.collection as Record<string, unknown> | undefined;
   const currentCollection = { ...oldCollection };
@@ -965,7 +986,12 @@ export function reconcileSpanishOfficialTextMetadata(
     contenidoIrrelevanteParaInternet: false, publishable: true };
   corrected.sourceTextAvailable = true;
   corrected.sourceTextStatus = "available";
-  corrected.sourceTextQuality = { cleanedTextLength: clean.length, hasSubstantiveSection: true, minLength: 2000 };
+  corrected.sourceTextQuality = verifiedShort
+    ? { ...(candidate.metadata.sourceTextQuality as Record<string, unknown>), hasSubstantiveSection: true, minLength: SPAIN_HJ_SHORT_AUTO_MIN_TEXT_LENGTH }
+    : { cleanedTextLength: clean.length, hasSubstantiveSection: true, minLength: 2000 };
+  if (verifiedShort && isSpainStrictSourceTextReview(corrected.review)) {
+    delete corrected.review;
+  }
   // The old metadata-only hashes referred to an empty string and must never
   // masquerade as verified hashes of the newly captured full source text.
   delete corrected.cleanedTextSha256;
@@ -1032,6 +1058,47 @@ export function attachScotusOfficialPdfProvenance(
   };
 }
 
+/** A targeted refresh remains bound to the source snapshot selected at seed. */
+async function assertSpanishRefreshSnapshot(
+  candidate: NativeArticleCandidate,
+  existing: Record<string, unknown> | null,
+  contentHash: string,
+  canonical: string,
+) {
+  const marker = candidate.metadata.sourceRefresh;
+  if (marker === undefined) return;
+  const record = (value: unknown): Record<string, unknown> | null =>
+    value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : null;
+  const fail = () => { throw new Error("crawler.spain_refresh_precondition_failed"); };
+  const refresh = record(marker);
+  const command = record(refresh?.command);
+  const keys = ["mode", "sourceKey", "articleId", "hjId", "expectedContentHash", "operatorId", "requestId"];
+  if (!refresh || !command || Object.keys(refresh).length !== 4
+    || Object.keys(command).length !== keys.length || keys.some(key => typeof command[key] !== "string")
+    || refresh.policy !== "spain-short-source-refresh-v1"
+    || command.mode !== "refresh-short-source" || command.sourceKey !== "es-tribunal-constitucional"
+    || typeof refresh.requestedAt !== "string" || !Number.isFinite(Date.parse(refresh.requestedAt))
+    || typeof refresh.requestHash !== "string" || !/^[a-f0-9]{64}$/.test(refresh.requestHash)
+    || !/^[a-f0-9]{64}$/.test(String(command.expectedContentHash))
+    || candidate.sourceKey !== "es-tribunal-constitucional" || !existing
+    || existing.id !== command.articleId || existing.canonical_url !== canonical
+    || canonical !== `https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/${command.hjId}`
+    || String(candidate.metadata.hjId) !== command.hjId) return fail();
+  if (await sha256Canonical({ policy: refresh.policy, command }) !== refresh.requestHash) return fail();
+  let oldMetadata: Record<string, unknown> | null = null;
+  try { oldMetadata = record(JSON.parse(String(existing.source_metadata))); } catch { return fail(); }
+  if (String(oldMetadata?.hjId) !== command.hjId) return fail();
+  if (existing.content_hash === command.expectedContentHash) return;
+  const oldRefresh = record(oldMetadata?.sourceRefresh);
+  const oldCommand = record(oldRefresh?.command);
+  // A retry after the exact request already committed its body is a replay;
+  // an unrelated newer source snapshot never inherits the old request intent.
+  if (existing.content_hash === contentHash && oldRefresh?.policy === refresh.policy
+    && oldRefresh.requestHash === refresh.requestHash && oldCommand
+    && Object.keys(oldCommand).length === keys.length && keys.every(key => oldCommand[key] === command[key])) return;
+  return fail();
+}
+
 async function persistArticle(bindings: NativeCrawlerBindings, candidate: NativeArticleCandidate, text: string, runId: string, fetchedAt: string): Promise<NativePersistResult> {
   const core = bindings.WORLDCONS_CORE;
   const canonical = canonicalNativeArticleUrl(candidate.sourceKey,canonicalUrl(candidate.url, candidate.url));
@@ -1049,6 +1116,7 @@ async function persistArticle(bindings: NativeCrawlerBindings, candidate: Native
   // canonical decision. Prioritizing created_at could select an old withdrawn
   // duplicate and refresh its metadata instead of the published HJ article.
   const existing = await core.prepare("SELECT id, content_hash, status, cleaned_text, source_metadata, slug, review_state, summary_json, canonical_url, original_published_at, fetched_at, updated_at FROM articles WHERE (canonical_url IN (?,?) OR instr(canonical_url,?)=1 OR instr(canonical_url,?)=1) AND source_key=? ORDER BY CASE WHEN canonical_url=? THEN 0 WHEN canonical_url=? THEN 1 ELSE 2 END, created_at,id LIMIT 1").bind(canonical,alternate,canonical+"?",alternate+"?",candidate.sourceKey,canonical,alternate).first<Record<string, unknown>>();
+  await assertSpanishRefreshSnapshot(candidate, existing, contentHash, canonical);
   if(existing&&Date.parse(fetchedAt)<Date.parse(String(existing.fetched_at??"")))return {outcome:"preserved",articleId:String(existing.id),canonicalUrl:String(existing.canonical_url),contentHash:String(existing.content_hash),status:String(existing.status)};
   const preserved = async (): Promise<NativePersistResult> => {
     const row = await core.prepare("SELECT id,canonical_url,content_hash,status FROM articles WHERE id=?").bind(existing!.id).first<Record<string, unknown>>();
@@ -1056,8 +1124,10 @@ async function persistArticle(bindings: NativeCrawlerBindings, candidate: Native
     return { outcome: "preserved", articleId: String(row.id), canonicalUrl: String(row.canonical_url), contentHash: String(row.content_hash), status: String(row.status) };
   };
   // Abort the entire D1 batch when the source snapshot changed after its read.
-  const sourceCas = (revision: number) => core.prepare(
-    "SELECT CASE WHEN EXISTS (SELECT 1 FROM articles WHERE id=? AND fetched_at IS ? AND content_hash IS ? AND source_metadata IS ? AND updated_at IS ? AND review_state IS ? AND status IS ? AND CAST(lifecycle_revision AS INTEGER)=?) THEN 1 ELSE json('crawler_source_cas_failed') END AS assertion",
+  const sourceCas = (revision: number, sourceGateResolved = false) => core.prepare(
+    "SELECT CASE WHEN EXISTS (SELECT 1 FROM articles WHERE id=? AND fetched_at IS ? AND content_hash IS ? AND source_metadata IS ? AND updated_at IS ? AND review_state IS ? AND status IS ? AND CAST(lifecycle_revision AS INTEGER)=?"
+      + (sourceGateResolved ? " AND summary_json IS NULL AND NOT EXISTS (SELECT 1 FROM article_publications_p3 p WHERE p.article_id=articles.id) AND NOT EXISTS (SELECT 1 FROM article_content_versions_p3 v WHERE v.article_id=articles.id)" : "")
+      + ") THEN 1 ELSE json('crawler_source_cas_failed') END AS assertion",
   ).bind(existing!.id, existing!.fetched_at ?? null, existing!.content_hash ?? null, existing!.source_metadata ?? null, existing!.updated_at ?? null, existing!.review_state ?? null, existing!.status ?? null, revision);
   const lifecycleBefore = existing ? await readArticleLifecycleFromD1(core as unknown as D1RuntimeDatabase, String(existing.id)) : null;
   if (lifecycleBefore && !lifecycleBefore.ok) throw new Error("crawler.lifecycle_read_failed");
@@ -1065,6 +1135,32 @@ async function persistArticle(bindings: NativeCrawlerBindings, candidate: Native
     ? null : await core.prepare("SELECT id FROM articles WHERE content_hash = ? LIMIT 1").bind(contentHash).first<{ id: string }>();
   if (duplicate) return { outcome: "duplicate", articleId: duplicate.id, canonicalUrl: canonical, contentHash, status };
   const oldMetadata = (() => { try { return JSON.parse(String(existing?.source_metadata ?? "{}")) as Record<string, unknown>; } catch { return {}; } })();
+  const verifiedShortSource = candidate.sourceKey === "es-tribunal-constitucional"
+    && hasVerifiedSpainShortSourceEvidence(candidate.metadata, clean, candidate.url);
+  let sourceGateResolved = false;
+  if (existing && verifiedShortSource) {
+    if (!lifecycleBefore?.ok) throw new Error("crawler.lifecycle_read_failed");
+    const before = lifecycleBefore.data;
+    const protectedVersion = await core.prepare(
+      "SELECT EXISTS (SELECT 1 FROM article_publications_p3 WHERE article_id=?) AS has_publication, EXISTS (SELECT 1 FROM article_content_versions_p3 WHERE article_id=?) AS has_version",
+    ).bind(existing.id, existing.id).first<{ has_publication: number; has_version: number }>();
+    // Short-source recovery repairs only the mechanical text gate. Prior
+    // editorial decisions, summaries and any publication/version stay intact.
+    if (!protectedVersion || Number(protectedVersion.has_publication) !== 0 || Number(protectedVersion.has_version) !== 0
+      || existing.summary_json != null || existing.status === "summarized"
+      || ["closed_private", "approved"].includes(String(existing.review_state))
+      || ["closed_private", "approved", "approved_for_processing"].includes(String(before.reviewState))) return preserved();
+    const oldReview = oldMetadata.review as Record<string, unknown> | undefined;
+    if (oldReview?.required === true) {
+      sourceGateResolved = isSpainStrictSourceTextReview(oldReview)
+        && existing.status === "metadata_only" && existing.review_state === "needs_triage"
+        && before.collectionState === "metadata_only" && before.processingState === "not_ready"
+        && before.reviewState === "needs_review" && before.attentionCode === "collection.metadata_only";
+      if (!sourceGateResolved) return preserved();
+    } else if (before.reviewState === "needs_review" || existing.review_state === "needs_triage") {
+      return preserved();
+    }
+  }
   // A date-less refresh must never erase an existing source-backed decision date.
   const existingPublishedAt = typeof existing?.original_published_at === "string" && existing.original_published_at.trim()
     ? existing.original_published_at
@@ -1118,10 +1214,10 @@ async function persistArticle(bindings: NativeCrawlerBindings, candidate: Native
   const publicWasPublishable = existing?.status === "summarized" && (oldMetadata.collection as Record<string, unknown> | undefined)?.publishable === true;
   const regression = Boolean(existing && publicWasPublishable && (status !== "cleaned" || clean.length < Math.max(500, Math.floor(oldTextLength * 0.6))));
   if (regression) return preserveOrAttach();
-  if (existing && existing.content_hash === contentHash) {
+  if (existing && existing.content_hash === contentHash && !sourceGateResolved) {
     if (!lifecycleBefore?.ok) throw new Error("crawler.lifecycle_read_failed");
     try {
-      await core.batch([sourceCas(lifecycleBefore.data.revision), core.prepare("UPDATE articles SET original_url=?, original_title=?, original_published_at=?, fetched_at=?, source_metadata=?, updated_at=? WHERE id=?")
+      await core.batch([sourceCas(lifecycleBefore.data.revision, verifiedShortSource), core.prepare("UPDATE articles SET original_url=?, original_title=?, original_published_at=?, fetched_at=?, source_metadata=?, updated_at=? WHERE id=?")
         .bind(candidate.url, candidate.title, effectivePublishedAt, fetchedAt, data, fetchedAt, existing.id)]);
     } catch (error) {
       if (/malformed JSON|crawler_source_cas_failed/i.test(String(error))) return preserved();
@@ -1150,7 +1246,7 @@ async function persistArticle(bindings: NativeCrawlerBindings, candidate: Native
       translation_status=?,translation_started_at=NULL,translated_at=NULL,translation_provider=NULL,translation_model=NULL,translation_attempt_count=0,
       translation_error_code=NULL,translation_error_summary=NULL,translation_next_attempt_at=NULL,
       cleaned_text=?, content_hash=?, source_metadata=?, raw_text_storage_ref=?, raw_text_blob_hash=?, raw_text_blob_size=?, raw_text_externalized_at=?, raw_text_blob_contract_version=?, review_state=?, updated_at=? WHERE id=?`)
-      .bind(candidate.url, candidate.title, effectivePublishedAt, fetchedAt, legacyStatus, translationStatus, clean, contentHash, data, rawRef, rawHash, String(rawBytes.byteLength), fetchedAt, "worldcons-article-raw-blob-v1", status === "needs_review" && existing.review_state !== "closed_private" ? "needs_triage" : existing.review_state ?? null, fetchedAt, existing.id);
+      .bind(candidate.url, candidate.title, effectivePublishedAt, fetchedAt, legacyStatus, translationStatus, clean, contentHash, data, rawRef, rawHash, String(rawBytes.byteLength), fetchedAt, "worldcons-article-raw-blob-v1", sourceGateResolved ? null : status === "needs_review" && existing.review_state !== "closed_private" ? "needs_triage" : existing.review_state ?? null, fetchedAt, existing.id);
     const after = await transitionArticleLifecycleInD1(core as unknown as D1RuntimeDatabase, {
         articleId: String(existing.id),
         expectedRevision: before.revision,
@@ -1158,17 +1254,23 @@ async function persistArticle(bindings: NativeCrawlerBindings, candidate: Native
         actorType: "ingestion",
         actorId: "worldcons-ingest-native-v1",
         source: "ingestion.refresh",
-        reasonCode: "source_content_refreshed",
+        reasonCode: sourceGateResolved ? "spain_short_source_gate_resolved" : "source_content_refreshed",
         collectionState,
         processingState,
-        ...(status === "needs_review" && before.reviewState !== "closed_private" ? { reviewState: "needs_review" as const } : before.reviewState === null ? { reviewState: "unreviewed" as const } : {}),
+        ...(sourceGateResolved ? { reviewState: "unreviewed" as const } : status === "needs_review" && before.reviewState !== "closed_private" ? { reviewState: "needs_review" as const } : before.reviewState === null ? { reviewState: "unreviewed" as const } : {}),
         ...(status === "cleaned" && before.attentionState === "active" && before.attentionCode === "collection.metadata_only" ? { attention: { operation: "clear" as const, resolvesCodes: ["collection.metadata_only"] } } : {}),
         ...(status === "metadata_only" ? { attention: { operation: "raise" as const, code: "collection.metadata_only", retryable: true, severity: "low" as const, source: "collection" as const } } : {}),
-    }, [sourceCas(before.revision), sourceUpdate] as unknown as import("@/lib/cloudflare/d1/runtime-binding").D1RuntimePreparedStatement[]);
+    }, [sourceCas(before.revision, verifiedShortSource), sourceUpdate] as unknown as import("@/lib/cloudflare/d1/runtime-binding").D1RuntimePreparedStatement[],
+    sourceGateResolved ? { spainShortSource: { url: candidate.url, metadata: candidate.metadata, text: clean } } : undefined);
     if (!after.ok) {
       if (after.error.code === "unavailable") {
-        const latest = await core.prepare("SELECT fetched_at,content_hash,source_metadata,updated_at FROM articles WHERE id=?").bind(existing.id).first<Record<string, unknown>>();
-        if (latest && ["fetched_at","content_hash","source_metadata","updated_at"].every(key => latest[key] === existing[key])) throw new Error("crawler.lifecycle_transition_failed");
+        const latest = await core.prepare("SELECT fetched_at,content_hash,source_metadata,updated_at,review_state,status,summary_json,lifecycle_revision FROM articles WHERE id=?").bind(existing.id).first<Record<string, unknown>>();
+        const sourceUnchanged = latest && ["fetched_at","content_hash","source_metadata","updated_at","review_state","status","summary_json"]
+          .every(key => (latest[key] ?? null) === (existing[key] ?? null)) && Number(latest.lifecycle_revision) === before.revision;
+        const protectionChanged = verifiedShortSource && await core.prepare(
+          "SELECT 1 AS protected WHERE EXISTS (SELECT 1 FROM article_publications_p3 WHERE article_id=?) OR EXISTS (SELECT 1 FROM article_content_versions_p3 WHERE article_id=?)",
+        ).bind(existing.id, existing.id).first<{ protected: number }>();
+        if (sourceUnchanged && !protectionChanged) throw new Error("crawler.lifecycle_transition_failed");
       }
       return preserved();
     }
@@ -1372,6 +1474,23 @@ async function fetchCandidate(candidate: NativeArticleCandidate, bindings: Nativ
   }
   if (candidate.sourceKey === "es-tribunal-constitucional") {
     const jsonId = candidate.metadata.hjId;
+    // A failed new fetch must not carry an earlier accepted source proof forward.
+    candidate.metadata.sourceTextQuality = {
+      accepted: false,
+      policy: SPAIN_HJ_SHORT_AUTO_POLICY,
+      reason: "official_json_unavailable",
+      hjId: null,
+      resolutionNumber: null,
+      resolutionYear: null,
+      decisionDate: null,
+      sectionLengths: {
+        RESOLUCIONES_ANTECEDENTES: 0,
+        RESOLUCIONES_FUNDAMENTOS: 0,
+        RESOLUCIONES_DICTAMEN: 0,
+        RESOLUCIONES_VOTOS_PARTICULARES: 0,
+      },
+      cleanedTextLength: 0,
+    };
     const applyRefreshed = (refreshed: NativeArticleCandidate) => {
       candidate.title = refreshed.title;
       candidate.publishedAt = refreshed.publishedAt;
@@ -1399,6 +1518,17 @@ async function fetchCandidate(candidate: NativeArticleCandidate, bindings: Nativ
         }
         if (refreshed) applyRefreshed(refreshed);
         const text = spainPayloadText(payload);
+        const refreshedDateValidated = (refreshed?.metadata.dateValidation as { ok?: boolean } | undefined)?.ok === true;
+        const shortSource = validateSpainShortAutoSource({
+          payload,
+          requestedHjId: Number(jsonId),
+          candidateUrl: candidate.url,
+          dateValidationOk: refreshedDateValidated,
+          decisionDate: refreshed?.publishedAt,
+          cleanHtml: value => normalizeNativeSourceText(htmlText(value)),
+        });
+        const { text: validatedShortText, ...shortEvidence } = shortSource;
+        candidate.metadata.sourceTextQuality = shortEvidence;
         const irrelevant = payload.CONTENIDO_IRRELEVANTE_PARA_INTERNET === true
           || /no incorpora doctrina constitucional|no contiene doctrina constitucional/i.test(String(payload.AVISO ?? ""));
         const collection = candidate.metadata.collection as Record<string, unknown>;
@@ -1412,11 +1542,20 @@ async function fetchCandidate(candidate: NativeArticleCandidate, bindings: Nativ
           collection.publishable = false;
           return { text: `${candidate.title}\n${candidate.url}`, status: 200, fetched: true };
         }
-        const sufficient = text.length >= 2_000;
+        const sufficient = text.length >= 2_000 || shortSource.accepted;
         collection.sourceTextAvailable = sufficient;
-        collection.publishable = sufficient && !dateBlocked;
-        if (!sufficient && !dateBlocked) candidate.metadata.review = { required: true, reason: "strict_source_text_gate_failed" };
-        return { text: sufficient ? text : `${candidate.title}\n${candidate.url}`, status: 200, fetched: true };
+        const currentReview = candidate.metadata.review as { required?: boolean; reason?: string } | undefined;
+        if (sufficient && refreshedDateValidated && !dateBlocked && !irrelevant
+          && isSpainStrictSourceTextReview(currentReview)) {
+          // Only resolve this automatic source-text failure after fresh validation.
+          delete candidate.metadata.review;
+        }
+        const retainedReview = candidate.metadata.review as { required?: boolean; reason?: string } | undefined;
+        collection.publishable = sufficient && !dateBlocked && retainedReview?.required !== true;
+        if (!sufficient && !dateBlocked && retainedReview?.required !== true) {
+          candidate.metadata.review = { required: true, reason: "strict_source_text_gate_failed" };
+        }
+        return { text: shortSource.accepted ? validatedShortText : sufficient ? text : `${candidate.title}\n${candidate.url}`, status: 200, fetched: true };
       }
     }
     // JSON is unavailable: still recover the authoritative date from the detail

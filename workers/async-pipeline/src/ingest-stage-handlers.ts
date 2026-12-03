@@ -939,15 +939,21 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
       canonicalUrl: result.canonicalUrl,
       fetchedAt: context.now,
     };
-    // Preserve the exact approval source artifact across timestamp-only recrawls.
+    const targetedSpainRefresh = candidate.sourceKey === "es-tribunal-constitucional"
+      && (candidate.metadata.sourceRefresh as { policy?: unknown } | undefined)?.policy === "spain-short-source-refresh-v1"
+      && context.job.source_version.startsWith("spain-short-source-refresh-v1:");
+    // Preserve approval and targeted-request artifacts across equal-body crawls.
     const artifactKey = nativeStageCrawlArtifactKey(candidate.sourceKey,
-      carriesApprovalArtifact(candidate.sourceKey) ? await sha256Canonical(artifact) : contentHash);
+      carriesApprovalArtifact(candidate.sourceKey) || targetedSpainRefresh ? await sha256Canonical(artifact) : contentHash);
     await deps.rawBucket.put(artifactKey, new TextEncoder().encode(JSON.stringify(artifact)), { httpMetadata: { contentType: "application/json" } });
     return {
       status: "succeeded",
       resultRef: result.canonicalUrl,
       nextPayloadRef: artifactKey,
-      nextSourceVersion: candidate.publishedAt ?? "crawl-v1",
+      // A targeted recovery must keep its immutable request artifact until
+      // normalize rechecks the selected Core snapshot. Downstream stages still
+      // deduplicate using the actual persisted content hash.
+      nextSourceVersion: targetedSpainRefresh ? context.job.source_version : candidate.publishedAt ?? "crawl-v1",
       nextContentHash: contentHash,
     };
   };

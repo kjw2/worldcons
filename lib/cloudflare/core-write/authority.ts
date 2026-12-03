@@ -42,6 +42,7 @@ import type {
   D1RuntimeResult,
 } from "@/lib/cloudflare/d1/runtime-binding";
 import { m13ProfileValueForEnvVar } from "@/lib/cloudflare/m13/profile-override";
+import { hasVerifiedSpainShortSourceEvidence, isSpainStrictSourceTextReview } from "@/lib/ingest/spain-short-source";
 
 export const CORE_WRITE_AUTHORITY_ENV = "WORLDCONS_CORE_WRITE_AUTHORITY";
 export const CORE_WRITE_CANARY_MARKER_ENV = "WORLDCONS_CORE_WRITE_CANARY_MARKER";
@@ -285,10 +286,19 @@ export async function readArticleLifecycleFromD1(
   }
 }
 
+interface ArticleLifecycleInternalSourceProof {
+  spainShortSource?: {
+    url: string;
+    metadata: Record<string, unknown>;
+    text: string;
+  };
+}
+
 export async function transitionArticleLifecycleInD1(
   binding: D1RuntimeDatabase,
   input: ArticleLifecycleTransitionInput,
   atomicBefore: D1RuntimePreparedStatement[] = [],
+  internalProof?: ArticleLifecycleInternalSourceProof,
 ): Promise<ArticleLifecycleResult<ArticleLifecycleTransitionResult>> {
   try {
     const existing = await one<Row>(
@@ -307,6 +317,49 @@ export async function transitionArticleLifecycleInD1(
     const collectionState = input.collectionState ?? current.collectionState;
     const processingState = input.processingState ?? current.processingState;
     const reviewState = input.reviewState ?? current.reviewState;
+    let spainShortSourceRecovery = false;
+    if (input.reasonCode === "spain_short_source_gate_resolved") {
+      const proof = internalProof?.spainShortSource;
+      let oldMetadata: Record<string, unknown> | null = null;
+      if (typeof article.source_metadata === "string") {
+        try {
+          const parsed: unknown = JSON.parse(article.source_metadata);
+          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) oldMetadata = parsed as Record<string, unknown>;
+        } catch {
+          oldMetadata = null;
+        }
+      }
+      if (!proof || atomicBefore.length < 2
+        || input.source !== "ingestion.refresh" || input.actorType !== "ingestion"
+        || input.actorId !== "worldcons-ingest-native-v1"
+        || article.source_key !== "es-tribunal-constitucional"
+        || article.status !== "metadata_only" || article.review_state !== "needs_triage"
+        || article.summary_json !== null || article.current_version_id != null
+        || current.collectionState !== "metadata_only" || current.processingState !== "not_ready"
+        || current.reviewState !== "needs_review"
+        || current.attentionState !== "active" || current.attentionCode !== "collection.metadata_only"
+        || current.attentionRetryable !== true || current.attentionSource !== "collection"
+        || collectionState !== "source_text_ready" || processingState !== "ready" || reviewState !== "unreviewed"
+        || input.attention?.operation !== "clear"
+        || input.attention.resolvesCodes.length !== 1 || input.attention.resolvesCodes[0] !== "collection.metadata_only"
+        || !oldMetadata || !isSpainStrictSourceTextReview(oldMetadata.review)
+        || !hasVerifiedSpainShortSourceEvidence(proof.metadata, proof.text, proof.url)
+        || typeof article.canonical_url !== "string"
+        || !hasVerifiedSpainShortSourceEvidence(proof.metadata, proof.text, article.canonical_url)) {
+        return { ok: false, error: articleLifecycleError("illegal_transition") };
+      }
+      // The native caller also repeats these publication/version predicates in
+      // its source CAS so a concurrent publication aborts the atomic batch.
+      const artifacts = await one<Row>(
+        binding,
+        "SELECT EXISTS(SELECT 1 FROM article_publications_p3 WHERE article_id=?) AS has_publication, EXISTS(SELECT 1 FROM article_content_versions_p3 WHERE article_id=?) AS has_version",
+        [input.articleId, input.articleId],
+      );
+      if (!artifacts || artifacts.has_publication !== 0 || artifacts.has_version !== 0) {
+        return { ok: false, error: articleLifecycleError("illegal_transition") };
+      }
+      spainShortSourceRecovery = true;
+    }
     let attentionState = current.attentionState;
     let attentionCode = current.attentionCode;
     let attentionRetryable = current.attentionRetryable;
@@ -342,7 +395,7 @@ export async function transitionArticleLifecycleInD1(
       if (!collectionState || !processingState || !reviewState) return { ok: false, error: articleLifecycleError("illegal_transition") };
       if (!axisAllowed("collection", current.collectionState, collectionState, input.source)
         || !axisAllowed("processing", current.processingState, processingState, input.source)
-        || !axisAllowed("review", current.reviewState, reviewState, input.source)) {
+        || (!axisAllowed("review", current.reviewState, reviewState, input.source) && !spainShortSourceRecovery)) {
         return { ok: false, error: articleLifecycleError("illegal_transition") };
       }
       if (processingState !== "not_ready" && collectionState !== "source_text_ready") {
