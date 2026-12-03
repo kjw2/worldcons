@@ -81,7 +81,10 @@ import type {
 
 /** A minimal read/write R2 surface for the crawl-stage artifact hand-off. */
 export interface IngestStageRawBucket {
-  put(key: string, value: Uint8Array, options?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
+  put(key: string, value: Uint8Array, options?: {
+    httpMetadata?: { contentType?: string };
+    onlyIf?: { etagMatches?: string; etagDoesNotMatch?: string };
+  }): Promise<unknown>;
   get(key: string): Promise<{ arrayBuffer(): Promise<ArrayBuffer> } | null>;
 }
 

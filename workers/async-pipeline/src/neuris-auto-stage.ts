@@ -44,7 +44,9 @@ export async function runNeurisAutomaticStage(bindings: NeurisBindings, input: N
       if (inspected.state === "published" && "searchState" in inspected && inspected.searchState === "completed_verified")
         return { status: "succeeded", resultRef: "already_verified:" + articleId, registerNext: false };
       if (inspected.state === "published" || inspected.state === "summarized_private") return next();
-      if (inspected.state === "ai_permit_consumed") return retry("neuris.ai_claim_without_result");
+      // A consumed permit may have an archived response whose Core write was
+      // interrupted. The AI action validates and resumes that exact claim;
+      // it never blindly sends a replacement provider request.
       const ai = await runNeurisDownstream(bindings, { action: "ai", articleId }, config, gateway, clock,
         undefined, undefined, input);
       return ai.state === "summarized_private" ? next() : retry("neuris.ai_claim_without_result");
@@ -87,7 +89,9 @@ export async function runNeurisAutomaticStage(bindings: NeurisBindings, input: N
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
     const code = /^neuris\.[a-z0-9_]+$/u.test(message) ? message : "neuris.automatic_stage_unavailable";
-    if (/^neuris\.(?:invalid_|auto_lineage_invalid|auto_predecessor_invalid|auto_core_owner_mismatch|downstream_lineage_changed|source_identifiers_require_review|source_policy_blocked|source_exceeds_summary_limit|summary_risk_review_required|legal_evidence_blocked|summary_provenance_missing|release_already_decided)/u.test(code))
+    // Unknown request outcomes only recheck for a late receipt within the
+    // existing finite retry budget. The journal never permits another send.
+    if (/^neuris\.(?:invalid_|auto_lineage_invalid|auto_predecessor_invalid|auto_core_owner_mismatch|downstream_lineage_changed|source_identifiers_require_review|source_policy_blocked|source_exceeds_summary_limit|summary_risk_review_required|legal_evidence_blocked|summary_provenance_missing|release_already_decided|ai_recovery_(?:response_rejected|legacy_unknown|permit_expired|request_changed))/u.test(code))
       return blocked(code);
     return retry(code);
   }

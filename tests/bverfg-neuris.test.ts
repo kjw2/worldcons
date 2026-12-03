@@ -39,8 +39,9 @@ import { handleWorldconsSearchRequest } from "@/lib/integrations/cclrag2/provide
 import { runNeurisDownstream, NEURIS_DOWNSTREAM_POLICY, screenNeurisPrivateAiSource, automaticNeurisSummaryIssue } from "../workers/async-pipeline/src/neuris-downstream";
 import { SummarySchema } from "@/lib/ai/schema";
 import { parseNeurisAiOperatorCommand, assertNeurisAiOperatorAllowed } from "../workers/async-pipeline/src/neuris-metadata-operator";
-import { registerArchivedNeurisDownstream, neurisAutoVersion } from "../workers/async-pipeline/src/neuris-auto-contract";
+import { readNeurisAutoStage, registerArchivedNeurisDownstream, neurisAutoVersion } from "../workers/async-pipeline/src/neuris-auto-contract";
 import { runNeurisAutomaticStage } from "../workers/async-pipeline/src/neuris-auto-stage";
+import { runNeurisRecoverableAi } from "../workers/async-pipeline/src/neuris-ai-recovery";
 import { validSummary } from "./helpers/e2e-m4-summary";
 import { buildNeurisSummaryUserPrompt, buildSummaryUserPrompt, NEURIS_FULL_SOURCE_MAX_CHARS, NEURIS_FULL_SOURCE_MAX_BYTES } from "../lib/ai/prompts";
 import type { NormalizedArticle } from "../lib/sources/types";
@@ -104,13 +105,26 @@ function fixture(t: { after(callback: () => void): void }) {
   let time = Date.parse(now);
   const transport = { clock: () => time, sleep: async (ms: number) => { time += ms; } };
   const values = new Map<string, Uint8Array>();
+  const conditionalPuts: string[] = [];
   const bucket: IngestStageRawBucket = {
-    async put(key, value) { values.set(key, new Uint8Array(value)); },
-    async get(key) { const value = values.get(key); return value ? { arrayBuffer: async () => new Uint8Array(value).buffer } : null; },
+    async put(key, value, options) {
+      const condition = (options as { onlyIf?: { etagDoesNotMatch?: string } } | undefined)?.onlyIf;
+      if (condition?.etagDoesNotMatch === "*") {
+        conditionalPuts.push(key);
+        // R2 returns null, not an exception, when a conditional write loses.
+        if (values.has(key)) return null;
+      }
+      values.set(key, new Uint8Array(value));
+      return { key, etag: "fixture-" + crypto.randomUUID() };
+    },
+    async get(key) {
+      const value = values.get(key);
+      return value ? { size: value.byteLength, arrayBuffer: async () => new Uint8Array(value).buffer } : null;
+    },
   };
   const bindings = { WORLDCONS_INGEST: ingest, WORLDCONS_CORE: core, WORLDCONS_RAW: bucket } as unknown as NativeCrawlerBindings;
   const getJson = (key: string) => JSON.parse(new TextDecoder().decode(values.get(key)));
-  return { ingest, core, bucket, transport, getJson, values, bindings };
+  return { ingest, core, bucket, transport, getJson, values, conditionalPuts, bindings };
 }
 
 function website(input: RequestInfo | URL) {
@@ -1139,7 +1153,8 @@ test("NeuRIS scheduled lane sends an unknown future job through real D1 publicat
       if (!String(row.name).startsWith("search_fts_")) await db.prepare(String(row.sql)).run!();
   await core.prepare("INSERT INTO bverfg_identity_epoch_v1 VALUES (1,0)").run!();
   for (const name of ["0018_bverfg_neuris_restricted_release.sql", "0019_bverfg_neuris_single_operator.sql",
-    "0021_bverfg_neuris_operator_publication.sql", "0022_bverfg_neuris_automatic_release.sql"]) {
+    "0021_bverfg_neuris_operator_publication.sql", "0022_bverfg_neuris_automatic_release.sql",
+    "0023_bverfg_neuris_ai_recovery.sql"]) {
     const sql = readFileSync(new URL("../d1/worldcons_core/" + name, import.meta.url), "utf8");
     for (const statement of sql.replace(/^\s*--.*$/gm, "").trim().split(/\n(?=(?:CREATE|DROP) )/))
       await core.prepare(statement.trim()).all();
@@ -1209,4 +1224,372 @@ test("NeuRIS scheduled publication retains actual uncertainty and blocks unsuppo
   assert.equal(automaticNeurisSummaryIssue({...summary, riskFlags: ["source_text_incomplete"]}, "body", "pass"), "neuris.summary_risk_review_required");
   assert.equal(automaticNeurisSummaryIssue({...summary, riskFlags: ["source_text_incomplete"]}, "order_only", "pass"), null);
   assert.equal(automaticNeurisSummaryIssue({...summary, aiMetadata: undefined}, "body", "pass"), "neuris.summary_provenance_missing");
+});
+
+function recoveryCompletion(content = JSON.stringify(validSummary)) {
+  return { id: "fixture-provider-request", model: "fixture",
+    choices: [{ message: { content } }] };
+}
+
+function recoveryDeferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>(done => { resolve = done; });
+  return { promise, resolve };
+}
+
+async function recoveryFixture(t: { after(callback: () => void): void }) {
+  const f = await promotionFixture(t);
+  for (const name of ["0008_e2e_core_writer_guards.sql", "0018_bverfg_neuris_restricted_release.sql",
+    "0019_bverfg_neuris_single_operator.sql", "0021_bverfg_neuris_operator_publication.sql",
+    "0022_bverfg_neuris_automatic_release.sql", "0023_bverfg_neuris_ai_recovery.sql"]) {
+    f.core.db.exec(readFileSync(new URL("../d1/worldcons_core/" + name, import.meta.url), "utf8"));
+  }
+  const promoted = await f.promote();
+  assert.equal(promoted.state, "promoted_private");
+  const articleId = promoted.articleId!;
+  assert.equal((await registerArchivedNeurisDownstream(f.ingest, now)).created, 1);
+  let currentTime = now;
+  let coreDb: D1RuntimeDatabase = f.core;
+  let calls = 0;
+  let gatewayRun: () => Promise<unknown> = async () => recoveryCompletion();
+  const gateway = { gatewayId: "test", route: "fixture", ai: { async run() {
+    calls++;
+    return gatewayRun();
+  } } };
+  const config = { WORLDCONS_NEURIS_AUTO_ENABLED: "true", WORLDCONS_NEURIS_AI_ENABLED: "true",
+    WORLDCONS_NEURIS_PUBLIC_ENABLED: "true" };
+  const bindings = () => ({ ...f.promotionBindings, coreDb });
+  const clock = () => currentTime;
+  const dispatch = async (stage: IngestStage = "translate") => {
+    const messages: IngestStageQueueMessage[] = [];
+    await dispatchIngestStagePass({ ingestDb: f.ingest,
+      queue: { async send(body) { messages.push(body); return { ok: true }; } },
+      stage, workerId: "recovery-fixture", limit: 20, leaseSeconds: 300, now: clock() });
+    return messages;
+  };
+  const initialMessages = await dispatch();
+  assert.equal(initialMessages.length, 1);
+  const initialMessage = initialMessages[0];
+  const invoke = (message = initialMessage) => runNeurisAutomaticStage(bindings(),
+    { jobId: message.jobId, fencingToken: message.fencingToken }, config, gateway, clock);
+  const handlers = registry(f, "primary", async () => { throw Error("recovery must not refetch the source"); },
+    input => runNeurisAutomaticStage(bindings(), input, config, gateway, clock));
+  const consume = (messages: IngestStageQueueMessage[]) => consumeIngestStageBatch({
+    queue: INGEST_STAGE_QUEUES[messages[0].stage],
+    messages: messages.map(body => ({ body, ack() {}, retry() { assert.fail("unexpected transport retry"); } })),
+  }, { gate: ingestStageGateFromEnvironment(online), ingestDb: f.ingest, coreDb,
+    handlers, now: clock(), env: {}, invalidRetryDelaySeconds: 300 });
+  const inspect = () => runNeurisDownstream(bindings(), { action: "inspect", articleId }, config, undefined, clock);
+  return { ...f, articleId, config, gateway, initialMessage, invoke, dispatch, consume, inspect,
+    calls: () => calls, clock, bindings,
+    setGateway(run: () => Promise<unknown>) { gatewayRun = run; },
+    setCore(db: D1RuntimeDatabase) { coreDb = db; },
+    advance(milliseconds: number) { currentTime = new Date(Date.parse(currentTime) + milliseconds).toISOString(); },
+  };
+}
+
+/** Real SQLite executes the write; only the transport result is fault-injected. */
+function failD1WriteOnce(db: SqliteD1, phase: "before" | "after",
+  match = /INSERT\s+(?:OR\s+\w+\s+)?INTO\s+bverfg_neuris_ai_results_v1/iu): D1RuntimeDatabase {
+  let armed = true;
+  return {
+    prepare(sql) {
+      const statement = db.prepare(sql);
+      if (!match.test(sql)) return statement;
+      return new Proxy(statement, {
+        get(target, property, receiver) {
+          if (property === "bind") return (...values: unknown[]) => { target.bind(...values); return receiver; };
+          if (property === "all") return async <T>() => {
+            if (armed && phase === "before") { armed = false; throw Error("fixture D1 unavailable before commit"); }
+            const result = await target.all<T>();
+            if (armed && phase === "after") { armed = false; throw Error("fixture D1 response lost after commit"); }
+            return result;
+          };
+          return Reflect.get(target, property, receiver);
+        },
+      });
+    },
+    batch: db.batch.bind(db),
+  };
+}
+
+for (const point of ["journal", "prepared"] as const)
+test("NeuRIS AI recovery resumes after a pre-send " + point + " write failure", async t => {
+  const f = await recoveryFixture(t);
+  const statement = point === "journal" ? /INSERT\s+INTO\s+bverfg_neuris_ai_attempts_v1/iu
+    : /UPDATE\s+bverfg_neuris_ai_attempts_v1\s+SET\s+state='request_started'/iu;
+  f.setCore(failD1WriteOnce(f.core, "before", statement));
+  assert.equal((await f.invoke()).status, "retry");
+  assert.equal(f.calls(), 0);
+  assert.equal(f.core.rows("bverfg_neuris_ai_claims_v1").length, 1);
+  const attempts = f.core.rows("bverfg_neuris_ai_attempts_v1");
+  assert.equal(attempts.length, point === "journal" ? 0 : 1);
+  if (point === "prepared") {
+    assert.equal(attempts[0].state, "prepared");
+    assert.equal(attempts[0].request_token, null);
+  }
+  assert.equal((await f.invoke()).status, "succeeded");
+  assert.equal(f.calls(), 1);
+  assert.equal(f.core.rows("bverfg_neuris_ai_attempts_v1").length, 1);
+  assert.equal(f.core.rows("bverfg_neuris_ai_results_v1").length, 1);
+});
+
+test("NeuRIS AI recovery never resends after the request-start acknowledgement is lost", async t => {
+  const f = await recoveryFixture(t);
+  f.setCore(failD1WriteOnce(f.core, "after", /UPDATE\s+bverfg_neuris_ai_attempts_v1\s+SET\s+state='request_started'/iu));
+  assert.equal((await f.invoke()).status, "retry");
+  assert.equal(f.calls(), 0);
+  assert.equal(f.core.rows("bverfg_neuris_ai_attempts_v1")[0].state, "request_started");
+  assert.equal((await f.invoke()).status, "retry");
+  f.advance(300_001);
+  const nextLease = await f.dispatch();
+  assert.equal(nextLease.length, 1);
+  const result = await f.invoke(nextLease[0]);
+  assert.equal(result.status, "retry");
+  assert.match(result.errorCode ?? "", /ai_recovery_outcome_unknown/u);
+  assert.equal(f.calls(), 0);
+  assert.equal(f.core.rows("bverfg_neuris_ai_results_v1").length, 0);
+});
+
+for (const point of ["result", "archive"] as const)
+test("NeuRIS AI recovery reuses the archived response after D1 " + point + " failure and publishes once", async t => {
+  const f = await recoveryFixture(t);
+  f.setCore(failD1WriteOnce(f.core, "before", point === "archive"
+    ? /UPDATE\s+bverfg_neuris_ai_attempts_v1\s+SET\s+state='response_archived'/iu : undefined));
+  const failed = await f.invoke();
+  assert.equal(failed.status, "retry");
+  assert.equal(f.core.rows("bverfg_neuris_ai_results_v1").length, 0);
+  assert.equal(f.calls(), 1);
+  const inspected = await f.inspect();
+  assert.ok("aiRecovery" in inspected);
+  assert.ok(inspected.aiRecovery);
+  assert.equal(inspected.aiRecovery.responseAvailable, true);
+  assert.equal((await f.invoke()).status, "succeeded");
+  assert.equal(f.calls(), 1);
+  assert.equal(f.core.rows("bverfg_neuris_ai_results_v1").length, 1);
+  assert.equal(f.core.rows("bverfg_neuris_ai_attempts_v1")[0].response_request_id, "fixture-provider-request");
+  assert.equal((await f.consume([f.initialMessage])).completed, 1);
+  await f.consume([f.initialMessage]);
+  assert.equal(f.ingest.rows("ingest_stage_jobs").filter(row => row.stage === "public-judgment").length, 1);
+  assert.equal((await f.consume(await f.dispatch("public-judgment"))).completed, 1);
+  const publish = await f.dispatch("publish");
+  assert.equal((await f.consume(publish)).completed, 1);
+  await f.consume(publish);
+  assert.equal(f.core.rows("bverfg_neuris_ai_claims_v1").length, 1);
+  assert.equal(f.core.rows("bverfg_neuris_ai_attempts_v1").length, 1);
+  assert.equal(f.core.rows("bverfg_neuris_releases_v1").length, 1);
+  assert.equal(f.core.rows("article_publications_p3").length, 1);
+  assert.equal(f.core.rows("e2e_search_repair_outbox_v1").length, 1);
+  assert.equal(f.calls(), 1);
+});
+
+test("NeuRIS AI recovery converges after a committed D1 write loses its response", async t => {
+  const f = await recoveryFixture(t);
+  f.setCore(failD1WriteOnce(f.core, "after"));
+  await f.invoke();
+  assert.equal(f.core.rows("bverfg_neuris_ai_results_v1").length, 1);
+  const before = f.core.rows("bverfg_neuris_ai_results_v1")[0];
+  assert.equal((await f.invoke()).status, "succeeded");
+  assert.deepEqual(f.core.rows("bverfg_neuris_ai_results_v1"), [before]);
+  assert.equal(f.calls(), 1);
+});
+
+test("NeuRIS AI recovery allows only one provider request during duplicate delivery", { timeout: 10_000 }, async t => {
+  const f = await recoveryFixture(t);
+  const entered = recoveryDeferred<void>(), response = recoveryDeferred<unknown>();
+  f.setGateway(async () => { entered.resolve(); return response.promise; });
+  const simultaneous = [f.invoke(), f.invoke()];
+  await entered.promise;
+  assert.equal((await Promise.race(simultaneous)).status, "retry");
+  assert.equal((await f.invoke()).status, "retry");
+  assert.equal(f.calls(), 1);
+  response.resolve(recoveryCompletion());
+  assert.deepEqual((await Promise.all(simultaneous)).map(result => result.status).sort(), ["retry", "succeeded"]);
+  assert.equal((await f.invoke()).status, "succeeded");
+  assert.equal(f.core.rows("bverfg_neuris_ai_claims_v1").length, 1);
+  assert.equal(f.core.rows("bverfg_neuris_ai_results_v1").length, 1);
+  assert.equal(f.calls(), 1);
+});
+
+test("NeuRIS AI recovery archives a late response but only the new live fence commits it", { timeout: 10_000 }, async t => {
+  const f = await recoveryFixture(t);
+  const entered = recoveryDeferred<void>(), response = recoveryDeferred<unknown>();
+  f.setGateway(async () => { entered.resolve(); return response.promise; });
+  const original = f.invoke();
+  await entered.promise;
+  f.advance(300_001);
+  const nextLease = await f.dispatch();
+  assert.equal(nextLease.length, 1);
+  assert.notEqual(nextLease[0].fencingToken, f.initialMessage.fencingToken);
+  response.resolve(recoveryCompletion());
+  assert.equal((await original).status, "retry");
+  assert.equal(f.core.rows("bverfg_neuris_ai_results_v1").length, 0);
+  assert.equal((await f.invoke(nextLease[0])).status, "succeeded");
+  assert.equal((await f.invoke()).status, "retry");
+  assert.equal(f.core.rows("bverfg_neuris_ai_results_v1").length, 1);
+  assert.equal(f.calls(), 1);
+});
+
+test("NeuRIS AI recovery resumes when a new delivery probes before the late response arrives", { timeout: 10_000 }, async t => {
+  const f = await recoveryFixture(t);
+  const entered = recoveryDeferred<void>(), response = recoveryDeferred<unknown>();
+  f.setGateway(async () => { entered.resolve(); return response.promise; });
+  const original = f.invoke();
+  await entered.promise;
+  f.gateway.route = "changed-while-request-in-flight";
+  f.advance(300_001);
+  const probeLease = await f.dispatch();
+  assert.equal(probeLease.length, 1);
+  assert.equal((await f.consume(probeLease)).retried, 1);
+  const pending = f.ingest.rows("ingest_stage_jobs").find(row => row.id === f.initialMessage.jobId)!;
+  assert.equal(pending.status, "pending");
+  assert.equal(pending.last_failure_retryable, 1);
+  assert.equal(pending.last_error_code, "neuris.ai_recovery_outcome_unknown");
+  assert.equal(f.calls(), 1);
+  response.resolve(recoveryCompletion());
+  assert.equal((await original).status, "retry");
+  assert.equal(f.core.rows("bverfg_neuris_ai_results_v1").length, 0);
+  f.advance(Date.parse(String(pending.next_attempt_at)) - Date.parse(f.clock()) + 1);
+  const recoveryLease = await f.dispatch();
+  assert.equal(recoveryLease.length, 1);
+  assert.notEqual(recoveryLease[0].fencingToken, probeLease[0].fencingToken);
+  assert.equal((await f.consume(recoveryLease)).completed, 1);
+  assert.equal(f.core.rows("bverfg_neuris_ai_results_v1").length, 1);
+  assert.equal(f.ingest.rows("ingest_stage_jobs").filter(row => row.stage === "public-judgment").length, 1);
+  assert.equal(f.calls(), 1);
+});
+
+test("NeuRIS AI recovery reuses the archived response after the configured route changes", async t => {
+  const f = await recoveryFixture(t);
+  f.setCore(failD1WriteOnce(f.core, "before"));
+  assert.equal((await f.invoke()).status, "retry");
+  f.gateway.route = "changed-route";
+  assert.equal((await f.invoke()).status, "succeeded");
+  assert.equal(f.calls(), 1);
+  assert.equal(f.core.rows("bverfg_neuris_ai_results_v1").length, 1);
+});
+
+test("NeuRIS AI recovery refuses a changed exact source input even when a response exists", async t => {
+  const f = await recoveryFixture(t);
+  f.setCore(failD1WriteOnce(f.core, "before"));
+  assert.equal((await f.invoke()).status, "retry");
+  const article = f.core.rows("articles").find(row => row.id === f.articleId)!;
+  assert.throws(() => f.core.db.prepare("UPDATE articles SET original_title=? WHERE id=?")
+    .run("Changed synthetic source title", f.articleId), /bverfg_neuris_private_hold/u);
+  const claim = f.core.rows("bverfg_neuris_ai_claims_v1")[0];
+  const review = JSON.parse(String(claim.approval)).review;
+  const input = { jobId: f.initialMessage.jobId, fencingToken: f.initialMessage.fencingToken };
+  const job = f.ingest.rows("ingest_stage_jobs").find(row => row.id === input.jobId)!;
+  await assert.rejects(runNeurisRecoverableAi({
+    core: f.bindings().coreDb, bucket: f.bucket, claim,
+    evidence: { articleId: f.articleId, normalizeJobId: f.jobId, evidenceHash: String(claim.evidence_hash),
+      bodySha256: String(claim.body_sha256), normalizedRef: String(claim.normalized_ref) },
+    requestHash: review.requestHash, sourceInputHash: "0".repeat(64), originalTitle: String(article.original_title),
+    stage: { ...input, leaseExpiresAt: String(job.lease_expires_at) },
+    request: async () => assert.fail("source mismatch cannot invoke the provider"),
+    assertLease: () => readNeurisAutoStage(f.ingest, input, f.clock()), clock: f.clock,
+  }), /ai_recovery_request_changed/u);
+  assert.equal(f.core.rows("bverfg_neuris_ai_results_v1").length, 0);
+  assert.equal(f.calls(), 1);
+  assert.equal((await f.invoke()).status, "succeeded");
+  assert.equal(f.calls(), 1);
+});
+
+test("NeuRIS AI recovery accepts R2 conditional null only after validating the existing receipt", async t => {
+  const f = await recoveryFixture(t);
+  const put = f.bucket.put.bind(f.bucket);
+  let collisions = 0;
+  f.bucket.put = async (key, value, options) => {
+    const condition = (options as { onlyIf?: { etagDoesNotMatch?: string } } | undefined)?.onlyIf;
+    if (condition?.etagDoesNotMatch === "*" && collisions === 0) {
+      collisions++;
+      await put(key, value, options);
+    }
+    return put(key, value, options);
+  };
+  assert.equal((await f.invoke()).status, "succeeded");
+  assert.equal(collisions, 1);
+  assert.equal(f.calls(), 1);
+  assert.equal(f.core.rows("bverfg_neuris_ai_results_v1").length, 1);
+});
+
+for (const mismatch of ["source", "completion"] as const)
+test("NeuRIS AI recovery rejects a conditional R2 winner with mismatched " + mismatch + " and a valid digest", async t => {
+  const f = await recoveryFixture(t);
+  const put = f.bucket.put.bind(f.bucket);
+  f.bucket.put = async (key, value, options) => {
+    const condition = (options as { onlyIf?: { etagDoesNotMatch?: string } } | undefined)?.onlyIf;
+    if (condition?.etagDoesNotMatch === "*") {
+      const receipt = JSON.parse(new TextDecoder().decode(value));
+      if (mismatch === "source") receipt.payload.bodySha256 = "0".repeat(64);
+      else receipt.payload.completion.content = JSON.stringify({ ...validSummary, koreanTitle: "다른 요약" });
+      receipt.receiptHash = await sha256Canonical(receipt.payload);
+      await put(key, new TextEncoder().encode(canonicalJson(receipt)), options);
+    }
+    return put(key, value, options);
+  };
+  for (let delivery = 0; delivery < 2; delivery++) {
+    const result = await f.invoke();
+    assert.equal(result.status, "blocked", JSON.stringify({ mismatch, delivery, ...result }));
+    assert.match(result.errorCode ?? "", /invalid_ai_recovery_receipt/u);
+  }
+  assert.equal(f.calls(), 1);
+  assert.equal(f.core.rows("bverfg_neuris_ai_results_v1").length, 0);
+});
+
+for (const corruption of ["invalid-json", "source-hash"] as const)
+test("NeuRIS AI recovery rejects an archived response with " + corruption + " corruption", async t => {
+  const f = await recoveryFixture(t);
+  const lineage = await f.inspect();
+  f.setCore(failD1WriteOnce(f.core, "before"));
+  assert.equal((await f.invoke()).status, "retry");
+  const key = f.conditionalPuts.at(-1)!;
+  assert.ok(key);
+  const raw = new TextDecoder().decode(f.values.get(key));
+  if (corruption === "source-hash") assert.ok(raw.includes(lineage.bodySha256));
+  f.values.set(key, new TextEncoder().encode(corruption === "invalid-json" ? "{broken"
+    : raw.replace(lineage.bodySha256, "0".repeat(64))));
+  const result = await f.invoke();
+  assert.equal(result.status, "blocked");
+  assert.match(result.errorCode ?? "", /invalid_ai_recovery_receipt/u);
+  assert.equal(f.core.rows("bverfg_neuris_ai_results_v1").length, 0);
+  assert.equal(f.calls(), 1);
+});
+
+for (const failure of ["transport", "invalid-json", "empty-response"] as const)
+test("NeuRIS AI recovery never resends a consumed request after " + failure, async t => {
+  const f = await recoveryFixture(t);
+  f.setGateway(async () => {
+    if (failure === "transport") throw Error("fixture connection reset after provider submission");
+    return recoveryCompletion(failure === "invalid-json" ? "not JSON" : "");
+  });
+  assert.equal((await f.invoke()).status, failure === "transport" ? "retry" : "blocked");
+  const inspected = await f.inspect();
+  assert.ok("aiRecovery" in inspected && inspected.aiRecovery);
+  assert.equal(inspected.aiRecovery.state, failure === "transport" ? "outcome_unknown" : "response_rejected");
+  assert.equal(inspected.aiRecovery.errorCode, failure === "transport" ? "neuris.ai_recovery_outcome_unknown"
+    : failure === "invalid-json" ? "neuris.gateway_invalid_json" : "neuris.gateway_empty_response");
+  const result = await f.invoke();
+  assert.equal(result.status, failure === "transport" ? "retry" : "blocked");
+  assert.match(result.errorCode ?? "",
+    /ai_recovery_(?:outcome_unknown|response_rejected)/u);
+  assert.equal(f.calls(), 1);
+  assert.equal(f.core.rows("bverfg_neuris_ai_results_v1").length, 0);
+  assert.equal(f.core.rows("bverfg_neuris_releases_v1").length, 0);
+});
+
+test("NeuRIS AI recovery cannot adopt an earlier IAM claim without a result", async t => {
+  const f = await recoveryFixture(t);
+  const lineage = await f.inspect();
+  f.setGateway(async () => recoveryCompletion("not JSON"));
+  const context = { normalizeJobId: f.jobId, evidenceHash: lineage.evidenceHash, bodySha256: lineage.bodySha256,
+    workflowInstanceId: "fixture-legacy-iam", sourceReviewNote: "Exact synthetic source." };
+  await assert.rejects(runNeurisDownstream(f.bindings(), { action: "ai", articleId: f.articleId },
+    { ...f.config, WORLDCONS_NEURIS_AI_IAM_JOBS: f.jobId }, f.gateway, f.clock, context), /gateway_invalid_json/u);
+  const result = await f.invoke();
+  assert.equal(result.status, "blocked");
+  assert.match(result.errorCode ?? "", /ai_recovery_legacy_unknown/u);
+  assert.equal(f.calls(), 1);
+  assert.equal(f.core.rows("bverfg_neuris_ai_attempts_v1").length, 0);
+  assert.equal(f.core.rows("bverfg_neuris_ai_results_v1").length, 0);
 });

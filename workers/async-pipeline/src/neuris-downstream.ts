@@ -1,4 +1,5 @@
 import { canonicalJson } from "@/lib/backfill/canonical-json";
+import type { LlmMessage } from "@/lib/ai/client";
 import { buildNeurisSummaryUserPrompt, NEURIS_FULL_SOURCE_MAX_CHARS, NEURIS_FULL_SOURCE_MAX_BYTES, SUMMARY_SYSTEM_PROMPT } from "@/lib/ai/prompts";
 import { completeGatewaySummaryJson, type GatewaySummaryConfig } from "@/lib/ai/gateway-summary";
 import { auditLegalEvidence } from "@/lib/ai/legal-evidence-audit";
@@ -12,6 +13,7 @@ import { neurisDetailUrl } from "./neuris-bverfg";
 import { readNeurisNormalized, sha256Bytes } from "./neuris-bverfg-stage";
 import { runNeurisCorePromotion, type NeurisBindings } from "./neuris-core-promotion";
 import { NEURIS_AUTO_ACTOR, readNeurisAutoStage, type NeurisAutoRequest } from "./neuris-auto-contract";
+import { inspectNeurisAiRecovery, NEURIS_AI_RECOVERY_POLICY, runNeurisRecoverableAi } from "./neuris-ai-recovery";
 
 export const NEURIS_DOWNSTREAM_POLICY = "bverfg-neuris-restricted-downstream-v2";
 type Action = "inspect" | "ai" | "publish";
@@ -211,7 +213,7 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
     withinLimit: body.length <= NEURIS_FULL_SOURCE_MAX_CHARS && inputBytes <= NEURIS_FULL_SOURCE_MAX_BYTES,
     mode: "full-source" as const,
   };
-  const [result] = await e2eRows(core, `SELECT c.approval_hash,c.approval,s.summary_hash,s.summary_json,s.completed_at
+  const [result] = await e2eRows(core, `SELECT c.*,s.summary_hash,s.summary_json,s.completed_at
     FROM bverfg_neuris_ai_claims_v1 c LEFT JOIN bverfg_neuris_ai_results_v1 s ON s.article_id=c.article_id
     WHERE c.article_id=?`, input.articleId);
   const [release] = await e2eRows(core, `SELECT r.approval_hash,r.approval,r.version_id,p.state,g.state AS search_state
@@ -220,13 +222,13 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
     LEFT JOIN e2e_generation_progress_v1 g ON g.generation_id=h.generation_id WHERE r.article_id=?`, input.articleId);
   const replay = input.approval === undefined ? null : await sha256Canonical(input.approval);
   let retryPrior: { approvalHash: string; expiresAt: number } | null = null;
-  if (input.action === "ai" && result) {
-    if (automatic) {
-      if (result.summary_hash && (!result.summary_json ||
-        await sha256Canonical(SummarySchema.parse(JSON.parse(String(result.summary_json)))) !== result.summary_hash))
-        throw Error("neuris.invalid_private_summary");
-      return { state: result.summary_hash ? "summarized_private" : "ai_permit_consumed", ...evidence, summaryHash: result.summary_hash };
-    }
+  if (input.action === "ai" && automatic && result?.summary_hash) {
+    if (!result.summary_json ||
+      await sha256Canonical(SummarySchema.parse(JSON.parse(String(result.summary_json)))) !== result.summary_hash)
+      throw Error("neuris.invalid_private_summary");
+    return { state: "summarized_private", ...evidence, summaryHash: result.summary_hash };
+  }
+  if (input.action === "ai" && result && !automatic) {
     const previous = record(record(JSON.parse(String(result.approval))).review);
     const sameIam = iamAi && previous.authorizationKind === "iam_workflow" &&
       previous.workflowInstanceId === iamAi.workflowInstanceId && previous.normalizeJobId === iamAi.normalizeJobId &&
@@ -304,6 +306,7 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
     approvalSnapshotHash: version?.approvalSnapshotHash ?? null, versionId: release?.version_id ?? null,
     searchState: release?.search_state ?? null, legalFindings: legalAudit?.findings ?? [],
     autoSummaryIssue, sourceTextKind: promotion.sourceTextKind ?? "body",
+    aiRecovery: result && !summary ? await inspectNeurisAiRecovery(core, bucket, evidence, result, now) : null,
     aiEnabled: config.WORLDCONS_NEURIS_AI_ENABLED === "true", publicationEnabled: config.WORLDCONS_NEURIS_PUBLIC_ENABLED === "true",
   };
   if (article.status !== "metadata_only" || article.review_state !== "closed_private" || article.collection_publishable !== 0 ||
@@ -317,24 +320,57 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
       originalPublishedAt: String(article.original_published_at), cleanedText: body };
     // Validate and construct the complete bounded request before consuming the permit.
     const userPrompt = buildNeurisSummaryUserPrompt(source);
-    let autoReview: { approval: unknown; approvalHash: string; actorId: string; note: string; expiresAt: number } | undefined;
+    const messages: LlmMessage[] = [
+        { role: "system", content: SUMMARY_SYSTEM_PROMPT + (automatic
+          ? "\nFor scheduled NeuRIS publication: ground every statement in the official text. Distinguish procedural nonacceptance, dismissal and interim relief from a merits ruling. Do not infer a chamber, party identity, nationality, dates, provision or outcome from the docket. Distinguish allegations from judicial findings. Omit unnecessary personal details and never infer redacted identities. Cite only provisions explicitly present; preserve actual uncertainty in riskFlags. Use conservative Korean legal terminology."
+          : "") + (shortForm
+          ? "\nThe official document is a short or operative-only court decision. Summarize only what is actually stated. If reasons are not supplied, explicitly say so and never invent reasoning."
+          : "") }, { role: "user", content: userPrompt },
+      ];
     if (automatic) {
-      await assertAutomatic();
+      const stage = await assertAutomatic();
       const screening = screenNeurisPrivateAiSource(body);
       if (Object.values(screening).some(count => count !== 0)) throw Error("neuris.source_identifiers_require_review");
-      const reviewedAt = clock(), expiresAt = Date.parse(reviewedAt) + DAY;
-      const note = "Scheduled official-source AI processing; source lineage and direct identifier patterns verified; no human review.";
-      const approval = { review: { ...evidence, policy: NEURIS_DOWNSTREAM_POLICY, scope: "ai", decision: "approve",
-        reviewerId: NEURIS_AUTO_ACTOR, authorizationKind: "scheduled_pipeline", stageJobId: automatic.jobId,
-        stageFence: automatic.fencingToken, reviewRef: "ingest-stage:" + automatic.jobId,
-        reviewedAt, expiresAt: new Date(expiresAt).toISOString(), humanApproval: false, publicationAuthorized: false,
-        sourceReviewNote: note, screening, screeningLimit: "direct_identifier_patterns_only", gatewayProcessingAllowed: true } };
-      // Same durable claim contract as the explicit operator lane; no forged
-      // workflow id or human attestation.
-      autoReview = { approval, approvalHash: await sha256Canonical(approval), actorId: NEURIS_AUTO_ACTOR, note, expiresAt };
+      // Invalid local configuration is definitely unsent. Validate before the
+      // durable request-start CAS, which can never safely be reset.
+      if (!gateway.ai || typeof gateway.ai.run !== "function" ||
+          !/^[a-zA-Z0-9_-]{1,80}$/u.test(gateway.gatewayId) || !/^[a-zA-Z0-9_-]{1,80}$/u.test(gateway.route))
+        throw Error("neuris.ai_unavailable");
+      const requestHash = await sha256Canonical({ messages, gatewayId: gateway.gatewayId, route: gateway.route });
+      const sourceInputHash = await sha256Canonical(source);
+      let recoveryClaim = result;
+      if (!recoveryClaim) {
+        const reviewedAt = clock(), expiresAt = Date.parse(reviewedAt) + DAY;
+        const note = "Scheduled official-source AI processing; source lineage and direct identifier patterns verified; no human review.";
+        const approval = { review: { ...evidence, policy: NEURIS_DOWNSTREAM_POLICY, scope: "ai", decision: "approve",
+          reviewerId: NEURIS_AUTO_ACTOR, authorizationKind: "scheduled_pipeline", stageJobId: automatic.jobId,
+          stageFence: automatic.fencingToken, reviewRef: "ingest-stage:" + automatic.jobId,
+          recoveryPolicy: NEURIS_AI_RECOVERY_POLICY, requestHash, sourceInputHash,
+          reviewedAt, expiresAt: new Date(expiresAt).toISOString(), humanApproval: false, publicationAuthorized: false,
+          sourceReviewNote: note, screening, screeningLimit: "direct_identifier_patterns_only", gatewayProcessingAllowed: true } };
+        const approvalHash = await sha256Canonical(approval), claimedAt = clock();
+        if (!(Date.parse(claimedAt) < expiresAt)) throw Error("neuris.ai_recovery_permit_expired");
+        await assertAutomatic();
+        await e2eRows(core, `INSERT INTO bverfg_neuris_ai_claims_v1
+          (article_id,normalize_job_id,evidence_hash,body_sha256,normalized_ref,approval_hash,approval,observation,claimed_at)
+          SELECT ?,?,?,?,?,?,?,?,? WHERE NOT EXISTS (SELECT 1 FROM bverfg_neuris_ai_claims_v1 WHERE article_id=?)`,
+          input.articleId, evidence.normalizeJobId, evidence.evidenceHash, bodySha256, normalizedRef,
+          approvalHash, canonicalJson(approval), canonicalJson(OBSERVATION_REMOVED), claimedAt, input.articleId);
+        // A concurrent invocation can win the claim. Its immutable request seal
+        // remains authoritative; only the journal CAS may issue the request.
+        [recoveryClaim] = await e2eRows(core, "SELECT * FROM bverfg_neuris_ai_claims_v1 WHERE article_id=?", input.articleId);
+      }
+      if (!recoveryClaim) throw Error("neuris.ai_recovery_storage_unavailable");
+      const recovered = await runNeurisRecoverableAi({ core, bucket, evidence, claim: recoveryClaim,
+        requestHash, sourceInputHash, originalTitle: source.originalTitle!,
+        stage: { jobId: automatic.jobId, fencingToken: automatic.fencingToken,
+          leaseExpiresAt: String(stage.job.lease_expires_at) },
+        request: () => completeGatewaySummaryJson(messages, { ...gateway, repairInvalidJson: false }),
+        assertLease: assertAutomatic, clock });
+      return { state: "summarized_private", ...evidence, summaryHash: recovered.summaryHash };
     }
-    const review = autoReview ?? (iamAi ? await verifyIamAiReview(iamAi, config, evidence, body, clock())
-      : await verifyReview(input.approval, config, "ai", evidence, String(owner.promoted_at), clock()));
+    const review = iamAi ? await verifyIamAiReview(iamAi, config, evidence, body, clock())
+      : await verifyReview(input.approval, config, "ai", evidence, String(owner.promoted_at), clock());
     const claimedAt = clock();
     if (Date.parse(claimedAt) >= review.expiresAt) {
       throw Error("neuris.approval_expired");
@@ -357,13 +393,7 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
     try {
       if (Date.parse(clock()) >= permitExpiresAt) throw Error("neuris.approval_expired");
       // Preserve the seal on malformed output instead of issuing a second provider request.
-      const completion = await completeGatewaySummaryJson([
-        { role: "system", content: SUMMARY_SYSTEM_PROMPT + (automatic
-          ? "\nFor scheduled NeuRIS publication: ground every statement in the official text. Distinguish procedural nonacceptance, dismissal and interim relief from a merits ruling. Do not infer a chamber, party identity, nationality, dates, provision or outcome from the docket. Distinguish allegations from judicial findings. Omit unnecessary personal details and never infer redacted identities. Cite only provisions explicitly present; preserve actual uncertainty in riskFlags. Use conservative Korean legal terminology."
-          : "") + (shortForm
-          ? "\nThe official document is a short or operative-only court decision. Summarize only what is actually stated. If reasons are not supplied, explicitly say so and never invent reasoning."
-          : "") }, { role: "user", content: userPrompt },
-      ], { ...gateway, repairInvalidJson: false });
+      const completion = await completeGatewaySummaryJson(messages, { ...gateway, repairInvalidJson: false });
       phase = "summary";
       const completedAt = clock();
       const parsed = SummarySchema.parse(normalizeSummaryCandidate(JSON.parse(completion.content)));
