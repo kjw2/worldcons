@@ -36,8 +36,11 @@ import { HUMAN_APPROVAL_POLICY, NEURIS_OPERATOR_APPROVAL_POLICY, sha256Canonical
 import { consumeSearchRepair } from "@/lib/cloudflare/e2e/search-repair-consumer";
 import { verifySearchRepair } from "@/lib/cloudflare/e2e/search-verification";
 import { handleWorldconsSearchRequest } from "@/lib/integrations/cclrag2/provider-handler";
-import { runNeurisDownstream, NEURIS_DOWNSTREAM_POLICY, screenNeurisPrivateAiSource } from "../workers/async-pipeline/src/neuris-downstream";
+import { runNeurisDownstream, NEURIS_DOWNSTREAM_POLICY, screenNeurisPrivateAiSource, automaticNeurisSummaryIssue } from "../workers/async-pipeline/src/neuris-downstream";
+import { SummarySchema } from "@/lib/ai/schema";
 import { parseNeurisAiOperatorCommand, assertNeurisAiOperatorAllowed } from "../workers/async-pipeline/src/neuris-metadata-operator";
+import { registerArchivedNeurisDownstream, neurisAutoVersion } from "../workers/async-pipeline/src/neuris-auto-contract";
+import { runNeurisAutomaticStage } from "../workers/async-pipeline/src/neuris-auto-stage";
 import { validSummary } from "./helpers/e2e-m4-summary";
 import { buildNeurisSummaryUserPrompt, buildSummaryUserPrompt, NEURIS_FULL_SOURCE_MAX_CHARS, NEURIS_FULL_SOURCE_MAX_BYTES } from "../lib/ai/prompts";
 import type { NormalizedArticle } from "../lib/sources/types";
@@ -119,14 +122,16 @@ function website(input: RequestInfo | URL) {
   return new Response("<main>ECLI:DE:BVerfG:2026:rk20261126.1bvr006626 " + "Gerichtliche Entscheidungsgründe. ".repeat(100) + "</main>");
 }
 
-function registry(f: ReturnType<typeof fixture>, mode: string, fetcher: typeof fetch) {
+function registry(f: ReturnType<typeof fixture>, mode: string, fetcher: typeof fetch,
+  neurisAutomatic?: Parameters<typeof createIngestStageHandlers>[0]["neurisAutomatic"]) {
   return createIngestStageHandlers({ crawlerBindings: f.bindings, rawBucket: f.bucket, bverfgNeurisMode: mode,
-    fetch: fetcher, now: () => now, neurisTransport: f.transport,
+    fetch: fetcher, now: () => now, neurisTransport: f.transport, neurisAutomatic,
     translation: { async summarize() { throw Error("AI must stay closed"); } },
     publication: { async publish() { throw Error("publication must stay closed"); } } });
 }
 
-async function runStage(f: ReturnType<typeof fixture>, stage: IngestStage, handlers: ReturnType<typeof registry>) {
+async function runStage(f: ReturnType<typeof fixture>, stage: IngestStage, handlers: ReturnType<typeof registry>,
+  coreDb: D1RuntimeDatabase = f.core) {
   const messages: IngestStageQueueMessage[] = [];
   await dispatchIngestStagePass({ ingestDb: f.ingest, queue: { async send(body) { messages.push(body); return { ok: true }; } },
     stage, workerId: "test", limit: 20, leaseSeconds: 300, now });
@@ -134,7 +139,7 @@ async function runStage(f: ReturnType<typeof fixture>, stage: IngestStage, handl
   const result = await consumeIngestStageBatch({
     queue: INGEST_STAGE_QUEUES[stage],
     messages: messages.map(body => ({ body, ack: () => acked.push(body.jobId), retry: () => assert.fail("unexpected transport retry") })),
-  }, { gate: ingestStageGateFromEnvironment(online), ingestDb: f.ingest, coreDb: f.core, handlers, now, env: {}, invalidRetryDelaySeconds: 300 });
+  }, { gate: ingestStageGateFromEnvironment(online), ingestDb: f.ingest, coreDb, handlers, now, env: {}, invalidRetryDelaySeconds: 300 });
   assert.equal(acked.length, messages.length);
   return result;
 }
@@ -442,7 +447,8 @@ test("archived and new receipts enter the same bounded private normalize lane wi
 
 const ownershipMigration = new URL("../d1/worldcons_core/0017_bverfg_neuris_private_ownership.sql", import.meta.url);
 
-async function promotionFixture(t: { after(callback: () => void): void }, form: "body" | "short" | "order_only" = "body") {
+async function promotionFixture(t: { after(callback: () => void): void }, form: "body" | "short" | "order_only" = "body",
+  neurisAutomatic?: Parameters<typeof registry>[3]) {
   const f = fixture(t);
   const migration = readFileSync(ownershipMigration, "utf8");
   f.core.db.exec(migration);
@@ -453,7 +459,7 @@ async function promotionFixture(t: { after(callback: () => void): void }, form: 
     if (!url.startsWith(NEURIS_ORIGIN)) return new Response("User-agent: *\nDisallow: /");
     return Response.json(url.includes("?") ? searchPage() : detail({ gruende: form === "body" ? reasons :
       form === "short" ? "Der Antrag ist nicht begründet." : null }));
-  });
+  }, neurisAutomatic);
   await enqueueDailyStageDiscovery(f.ingest, f.bucket, { sources: [source], now, limit: 1, mode: "primary" });
   assert.equal((await runStage(f, "discovery", handlers)).completed, 1);
   await runDiscoveryCoverageScheduled({ ...online, WORLDCONS_BVERFG_NEURIS_MODE: "primary", WORLDCONS_INGEST: f.ingest,
@@ -943,6 +949,9 @@ for (const form of ["body", "short", "order_only"] as const) for (const publicat
   const operatorSql = operatorMigration.replace(/^\s*--.*$/gm, "").trim().split(/\n(?=(?:CREATE|DROP) )/);
   for (const statement of operatorSql) await core.prepare(statement.trim()).all();
   for (const statement of operatorSql) await core.prepare(statement.trim()).all();
+  const autoMigration = readFileSync(new URL("../d1/worldcons_core/0022_bverfg_neuris_automatic_release.sql", import.meta.url), "utf8");
+  for (const statement of autoMigration.replace(/^\s*--.*$/gm, "").trim().split(/\n(?=(?:CREATE|DROP) )/))
+    await core.prepare(statement.trim()).all();
   const triggers = await core.prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND name LIKE 'bverfg_neuris_release_guard_%'").all();
   assert.deepEqual(triggers.results?.map(row => row.name), ["bverfg_neuris_release_guard_v2"]);
 
@@ -1097,4 +1106,107 @@ for (const form of ["body", "short", "order_only"] as const) for (const publicat
   assert.ok("searchState" in settled);
   assert.equal(settled.searchState, "completed_verified");
   assert.equal((await search.prepare("SELECT COUNT(*) AS count FROM search_fts").all()).results![0].count, 1);
+});
+
+test("NeuRIS normalization automatically creates a durable downstream job and the recovery pass is idempotent", async t => {
+  const f = await promotionFixture(t, "short", async () => { throw Error("no downstream call during normalize"); });
+  const jobs = f.ingest.rows("ingest_stage_jobs").filter(row => row.stage === "translate");
+  assert.equal(jobs.length, 1);
+  const n = f.ingest.rows("ingest_stage_jobs").find(row => row.id === f.jobId)!;
+  assert.equal(jobs[0].source_version, neurisAutoVersion(f.jobId));
+  assert.equal(jobs[0].payload_ref, n.result_ref);
+  assert.equal(jobs[0].content_hash, n.content_hash);
+  assert.equal((await registerArchivedNeurisDownstream(f.ingest, now)).created, 0);
+  assert.equal(f.core.rows("bverfg_neuris_promotions_v1").length, 0);
+});
+
+test("NeuRIS scheduled lane sends an unknown future job through real D1 publication and verified Search without IAM allowlist", { timeout: 150_000 }, async t => {
+  const f = await promotionFixture(t, "order_only");
+  const { Miniflare, convertV4MiniflareOptions } = createRequire(createRequire(import.meta.url).resolve("wrangler/package.json"))("miniflare");
+  const runtime = new Miniflare(convertV4MiniflareOptions({
+    modules: true, script: "export default { fetch() { return new Response('ok'); } }",
+    compatibilityDate: "2026-09-20", d1Databases: { CORE: "neuris-auto-core", SEARCH: "neuris-auto-search" },
+    cf: false, unsafeRegisterWorker: false,
+  }));
+  t.after(() => runtime.dispose());
+  const core: D1RuntimeDatabase = await runtime.getD1Database("CORE");
+  const search: D1RuntimeDatabase = await runtime.getD1Database("SEARCH");
+  const searchSeed = new SqliteD1("search");
+  t.after(() => searchSeed.close());
+  f.core.db.exec(readFileSync(new URL("../d1/worldcons_core/0008_e2e_core_writer_guards.sql", import.meta.url), "utf8"));
+  for (const [db, seeded] of [[core, f.core], [search, searchSeed]] as const)
+    for (const row of seeded.db.prepare("SELECT name,sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY rowid").all())
+      if (!String(row.name).startsWith("search_fts_")) await db.prepare(String(row.sql)).run!();
+  await core.prepare("INSERT INTO bverfg_identity_epoch_v1 VALUES (1,0)").run!();
+  for (const name of ["0018_bverfg_neuris_restricted_release.sql", "0019_bverfg_neuris_single_operator.sql",
+    "0021_bverfg_neuris_operator_publication.sql", "0022_bverfg_neuris_automatic_release.sql"]) {
+    const sql = readFileSync(new URL("../d1/worldcons_core/" + name, import.meta.url), "utf8");
+    for (const statement of sql.replace(/^\s*--.*$/gm, "").trim().split(/\n(?=(?:CREATE|DROP) )/))
+      await core.prepare(statement.trim()).all();
+  }
+  const rows = async (table: string) => (await core.prepare("SELECT * FROM " + table).all()).results!;
+  const bindings = { ...f.promotionBindings, coreDb: core };
+  const config = { WORLDCONS_NEURIS_AUTO_ENABLED: "true", WORLDCONS_NEURIS_AI_ENABLED: "true", WORLDCONS_NEURIS_PUBLIC_ENABLED: "true" };
+  let calls = 0;
+  const gateway = { gatewayId: "test", route: "fixture", ai: { async run(model: string, input: {messages: {content:string}[]}) {
+    calls++;
+    assert.match(input.messages[0].content, /never invent reasoning/);
+    assert.match(input.messages[1].content, /Der Antrag wird abgelehnt/);
+    return { model: "fixture", choices: [{ message: { content: JSON.stringify({ ...validSummary,
+      koreanTitle: "신청을 기각한 주문", riskFlags: ["source_text_incomplete"] }) } }] };
+  } } };
+  assert.equal((await registerArchivedNeurisDownstream(f.ingest, now)).created, 1);
+  assert.equal((await registerArchivedNeurisDownstream(f.ingest, now)).created, 0);
+  const pending = f.ingest.rows("ingest_stage_jobs").find(row => row.stage === "translate")!;
+  assert.equal((await runNeurisAutomaticStage(bindings, { jobId: String(pending.id), fencingToken: "1" }, config, gateway, () => now)).status, "retry");
+  assert.equal(calls, 0);
+  const handlers = registry(f, "primary", async () => { throw Error("no source refetch"); },
+    input => runNeurisAutomaticStage(bindings, input, config, gateway, () => now));
+  for (const stage of ["translate","public-judgment","publish"] as const) {
+    const result = await runStage(f, stage, handlers, core);
+    assert.equal(result.completed, 1, JSON.stringify(f.ingest.rows("ingest_stage_jobs")));
+  }
+  assert.equal(calls, 1);
+  const [claim] = await rows("bverfg_neuris_ai_claims_v1");
+  const [saved] = await rows("bverfg_neuris_ai_results_v1");
+  const [release] = await rows("bverfg_neuris_releases_v1");
+  const [proofRow] = await rows("e2e_approval_evidence_v1");
+  const proof = JSON.parse(String(proofRow.evidence_document));
+  assert.equal(JSON.parse(String(claim.approval)).review.authorizationKind, "scheduled_pipeline");
+  assert.equal(JSON.parse(String(release.approval)).review.authorizationKind, "scheduled_pipeline");
+  assert.equal(proof.humanApproval, false);
+  assert.equal(proof.legalAccuracyVerified, false);
+  assert.equal(proof.pipelineRunId, "ingest-stage:" + proof.stageJobId);
+  assert.equal(proof.candidateId, pending.article_id);
+  assert.equal(proof.publicSummaryHash, saved.summary_hash);
+  assert.equal((await rows("article_content_versions_p3"))[0].summary_json, saved.summary_json);
+  assert.deepEqual(JSON.parse(String(saved.summary_json)).riskFlags, ["source_text_incomplete"]);
+  const [outbox] = await rows("e2e_search_repair_outbox_v1");
+  const message = { schemaVersion: 1, type: "e2e-search-repair", outboxId: outbox.outbox_id };
+  const projected = await consumeSearchRepair(core, search, message, { clock: () => now });
+  assert.equal(projected.status, "awaiting_verification", JSON.stringify(projected));
+  const apiBaseUrl = "https://fixture.example/api";
+  const verified = await verifySearchRepair(core, search, message, {
+    apiBaseUrl, deploymentRef: "fixture:auto-neuris", clock: () => now,
+    fetch: async url => handleWorldconsSearchRequest(new Request(String(url)), {
+      ENVIRONMENT: "test", PUBLIC_BASE_URL: apiBaseUrl,
+    }, { coreBinding: core, searchBinding: search }),
+  });
+  assert.equal(verified.status, "completed_verified", JSON.stringify(verified));
+  assert.equal((await runStage(f, "search", handlers, core)).completed, 1);
+  assert.equal((await search.prepare("SELECT COUNT(*) AS count FROM search_fts").all()).results![0].count, 1);
+  assert.equal((await registerArchivedNeurisDownstream(f.ingest, now)).created, 0);
+  assert.equal((await runStage(f, "translate", handlers, core)).completed, 0);
+  assert.equal(calls, 1);
+  assert.equal(f.ingest.rows("ingest_stage_jobs").filter(row => String(row.source_version).startsWith("neuris-auto-v1:") && row.status === "succeeded").length, 4);
+});
+
+test("NeuRIS scheduled publication retains actual uncertainty and blocks unsupported claims", () => {
+  const summary = SummarySchema.parse(validSummary);
+  assert.equal(automaticNeurisSummaryIssue(summary, "body", "pass"), null);
+  assert.equal(automaticNeurisSummaryIssue(summary, "body", "review"), "neuris.legal_evidence_blocked");
+  assert.equal(automaticNeurisSummaryIssue({...summary, riskFlags: ["translation_uncertain"]}, "body", "pass"), "neuris.summary_risk_review_required");
+  assert.equal(automaticNeurisSummaryIssue({...summary, riskFlags: ["source_text_incomplete"]}, "body", "pass"), "neuris.summary_risk_review_required");
+  assert.equal(automaticNeurisSummaryIssue({...summary, riskFlags: ["source_text_incomplete"]}, "order_only", "pass"), null);
+  assert.equal(automaticNeurisSummaryIssue({...summary, aiMetadata: undefined}, "body", "pass"), "neuris.summary_provenance_missing");
 });

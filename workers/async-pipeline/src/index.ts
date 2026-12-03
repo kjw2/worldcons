@@ -40,6 +40,8 @@ import { createIngestStageHandlers, enqueueIngestStageDiscovery, enqueueCanaryDi
 import { enqueueDailyStageDiscovery } from "./ingest-stage-discovery-scheduled";
 import { neurisMode } from "./neuris-bverfg";
 import { registerArchivedNeurisNormalization } from "./neuris-bverfg-stage";
+import { registerArchivedNeurisDownstream, type NeurisAutoRequest } from "./neuris-auto-contract";
+import type { IngestStageHandlerOutcome } from "./ingest-stage-consumer";
 import { parseNeurisMetadataCommand, runNeurisMetadataOperator, parseNeurisAiOperatorCommand, assertNeurisAiOperatorAllowed, type NeurisAiOperatorCommand } from "./neuris-metadata-operator";
 import type { NeurisBindings } from "./neuris-core-promotion";
 import { canarySourceGateAllows, CANARY_SOURCE_KEYS } from "../../../lib/cloudflare/ingest-stages/canary";
@@ -1077,6 +1079,7 @@ function stageCrawlerBindings(env: Env): NativeCrawlerBindings {
  * call per item. Every method is scoped to exactly one article id.
  */
 interface WorldconsOpsStageService {
+  runNeurisAutomaticStage(input: NeurisAutoRequest): Promise<IngestStageHandlerOutcome>;
   runSummaryArticle(input: { articleId: string; model?: string; source?: "ingest" }): Promise<{
     result?: { status?: "summarized" | "failed" | "skipped"; retryable?: boolean; errorMessage?: string; reason?: string };
   }>;
@@ -1104,6 +1107,8 @@ function ingestStageHandlersFor(env: Env): IngestStageHandlerRegistry {
   const appService = env.WORLDCONS_APP_SERVICE as unknown as WorldconsOpsStageService;
   return createIngestStageHandlers({
     bverfgNeurisMode: env.WORLDCONS_BVERFG_NEURIS_MODE,
+    ...(env.WORLDCONS_NEURIS_AUTO_ENABLED === "true" && neurisMode(env.WORLDCONS_BVERFG_NEURIS_MODE) === "primary"
+      ? { neurisAutomatic: (input: NeurisAutoRequest) => appService.runNeurisAutomaticStage(input) } : {}),
     e2e: stagedE2EOptionsFromEnvironment(env as unknown as E2ESearchConsumerEnvironment & {WORLDCONS_SEARCH:Env["WORLDCONS_SEARCH"]}),
     // Explicit operator-canary sources carry the candidate/artifact reference
     // across stages so one German/US case can complete a seven-stage lineage.
@@ -1179,6 +1184,14 @@ async function runIngestStageScheduled(controller: ScheduledController, env: Env
       await registerArchivedNeurisNormalization(env.WORLDCONS_INGEST, now).catch(() => {
         console.error(JSON.stringify({ event: "neuris_normalization_registration_failed" }));
       });
+      if (enabled.includes("translate") && env.WORLDCONS_NEURIS_AUTO_ENABLED === "true") {
+        try {
+          const result = await registerArchivedNeurisDownstream(env.WORLDCONS_INGEST, now, limit);
+          if (result.created) console.log(JSON.stringify({ event: "neuris_automatic_handoff_recovered", ...result }));
+        } catch {
+          console.error(JSON.stringify({ event: "neuris_automatic_handoff_failed" }));
+        }
+      }
     }
     const reconciliation = await reconcileIngestStageDispatch({
       ingestDb: env.WORLDCONS_INGEST,
@@ -1265,6 +1278,7 @@ export default {
           bootstrapSources: resolveIngestBootstrapSources(env.WORLDCONS_INGEST_STAGE_SOURCE_ALLOWLIST, NATIVE_CRAWLER_SOURCES),
           bootstrapLimit: boundedStageInteger(env.WORLDCONS_INGEST_STAGE_BOOTSTRAP_LIMIT, 1, 1, 20),
           bverfgNeurisMode: neurisMode(env.WORLDCONS_BVERFG_NEURIS_MODE),
+          neurisAutomaticEnabled: env.WORLDCONS_NEURIS_AUTO_ENABLED === "true",
           dispatchLimit: boundedStageInteger(env.WORLDCONS_INGEST_STAGE_DISPATCH_LIMIT, 25, 1, 100),
         },
       });

@@ -27,10 +27,11 @@ export async function readHumanReviewSnapshot(core:D1RuntimeDatabase,input:{arti
   const identity=await approvalIdentity(String(article.id),snapshot,HUMAN_APPROVAL_POLICY);
   return {article,snapshot,identity};
 }
-export async function prepareApprovalEvidence(core:D1RuntimeDatabase,articleId:string,snapshot:GenerationRow,policy:string,mode:"human"|"automatic",document:GenerationRow,now:string) {
+export async function prepareApprovalEvidence(core:D1RuntimeDatabase,articleId:string,snapshot:GenerationRow,policy:string,mode:"human"|"automatic",document:GenerationRow,now:string,
+  provenance?: {candidateId:string;pipelineRunId:string}) {
   const identity=await approvalIdentity(articleId,snapshot,policy),sourceArtifact={schema:"worldcons.reviewed-source.v1",articleId,canonicalUrl:snapshot.canonical_url,cleanedText:snapshot.cleaned_text??null};
   const hash=await sha256Canonical(sourceArtifact),ref="core:e2e-reviewed-source:"+hash;
-  const candidateId="manual:"+articleId,pipelineRunId="review:"+await sha256Canonical(document.requestId??identity.approvalKey);
+  const candidateId=provenance?.candidateId??"manual:"+articleId,pipelineRunId=provenance?.pipelineRunId??"review:"+await sha256Canonical(document.requestId??identity.approvalKey);
   const evidenceRef="core:e2e-approval:"+identity.approvalKey;
   document=Object.fromEntries(Object.entries(document).filter(([,value])=>value!==undefined));
   const proof={...document,...identity,articleId,policyVersion:policy,sourceArtifact,sourceArtifactHash:hash,sourceArtifactRef:ref,candidateId,pipelineRunId,observedAt:now};

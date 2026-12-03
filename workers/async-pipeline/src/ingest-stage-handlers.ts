@@ -5,6 +5,7 @@ import { approvalSourceMetadata } from "../../../lib/cloudflare/core-write/autho
 import { evaluateSameCaseManualApprovalReceipt, US_SOURCE_KEY } from "../../../lib/cloudflare/ingest-stages/us-cutover-readiness";
 import { publishStagedApproved, finishStagedSearch, type StagedE2EOptions } from "./staged-e2e";
 import { createNeurisBverfgClient, NEURIS_POLICY, NEURIS_RANGE_DAYS, neurisDailyWindow, neurisMode, validNeurisDate, type NeurisTransportOptions } from "./neuris-bverfg";
+import { NEURIS_AUTO_PREFIX, neurisAutoVersion, type NeurisAutoRequest } from "./neuris-auto-contract";
 import {
   acquireNeurisEvidence, archiveNeuris, BVERFG_SOURCE, compareNeurisCore, compareNeurisInventory, isNeurisCandidate,
   NEURIS_PROCESSING_POLICY, neurisFailure, neurisReceiptHash, neurisStageCandidate, normalizeArchivedNeuris,
@@ -137,6 +138,7 @@ export interface IngestStageHandlerDependencies {
   e2e?: StagedE2EOptions;
   bverfgNeurisMode?: string;
   neurisTransport?: NeurisTransportOptions;
+  neurisAutomatic?: (input: NeurisAutoRequest) => Promise<IngestStageHandlerOutcome>;
   /**
    * Explicit operator-canary sources (`de-bverfg`, `us-scotus`). These are NOT
    * staged sources and are never auto-approved/published; they only carry the
@@ -954,7 +956,10 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
     if (context.job.source_version === NEURIS_PROCESSING_POLICY || neurisReceiptHash(context.job.payload_ref)) {
       if (germanMode !== "primary") return privateEvidenceOnly;
       try {
-        return { status: "succeeded", resultRef: await normalizeArchivedNeuris(context, deps.rawBucket), registerNext: false };
+        const resultRef = await normalizeArchivedNeuris(context, deps.rawBucket);
+        return { status: "succeeded", resultRef, registerNext: Boolean(deps.neurisAutomatic),
+          ...(deps.neurisAutomatic ? { nextSourceVersion: neurisAutoVersion(context.job.id),
+            nextContentHash: context.job.content_hash, nextPayloadRef: resultRef } : {}) };
       } catch (error) {
         return neurisFailure(error);
       }
@@ -1032,7 +1037,14 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
     }
   };
 
+  const autoStage = (context: IngestStageHandlerContext): Promise<IngestStageHandlerOutcome> =>
+    germanMode === "primary" && deps.neurisAutomatic
+      ? deps.neurisAutomatic({ jobId: context.job.id, fencingToken: context.message.fencingToken })
+        .catch(() => ({ status: "retry", errorCode: "neuris.automatic_service_unavailable" }))
+      : Promise.resolve({ status: "retry", errorCode: "neuris.automatic_disabled" });
+
   const translate: IngestStageHandler = async (context) => {
+    if (context.job.source_version.startsWith(NEURIS_AUTO_PREFIX)) return autoStage(context);
     if (!deps.translation) {
       return { status: "blocked", errorCode: "ingest_stage.translation_adapter_missing", errorSummary: "Translation adapter is not configured." };
     }
@@ -1118,6 +1130,7 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
   };
 
   const publicJudgment: IngestStageHandler = async (context) => {
+    if (context.job.source_version.startsWith(NEURIS_AUTO_PREFIX)) return autoStage(context);
     const articleId = context.job.article_id;
     if (articleId.startsWith("native:")) {
       return { status: "blocked", errorCode: "ingest_stage.public_judgment_article_unresolved", errorSummary: "Public judgment requires the verified core article id." };
@@ -1161,6 +1174,7 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
   };
 
   const publish: IngestStageHandler = async (context) => {
+    if (context.job.source_version.startsWith(NEURIS_AUTO_PREFIX)) return autoStage(context);
     if (deps.e2e?.sources.includes(context.job.source_key??"")) {
       try {
         const payload=context.job.payload_ref?await readJsonArtifact(deps.rawBucket,context.job.payload_ref):null;
@@ -1215,6 +1229,7 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
   };
 
   const search: IngestStageHandler = async (context) => {
+    if (context.job.source_version.startsWith(NEURIS_AUTO_PREFIX)) return autoStage(context);
     if (deps.e2e?.sources.includes(context.job.source_key??"")) {
       try {
         const payload=context.job.payload_ref?await readJsonArtifact(deps.rawBucket,context.job.payload_ref):null;
@@ -1265,6 +1280,9 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
   };
 
   const holdPrivateNeuris = (handler: IngestStageHandler): IngestStageHandler => async context => {
+    // The special lane performs its own exact, leased-job/source validation
+    // inside the private Root service. Ordinary handlers remain sealed.
+    if (context.job.source_version.startsWith(NEURIS_AUTO_PREFIX)) return autoStage(context);
     if (context.job.source_key === BVERFG_SOURCE) {
       const read = await readOne(context.coreDb, "SELECT source_metadata FROM articles WHERE id=?", [context.job.article_id]);
       if (!read.ok) return { status: "retry", errorCode: "neuris.core_hold_read_failed" };
@@ -1278,10 +1296,10 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
     discovery,
     crawl,
     normalize,
-    ...(deps.translation ? { translate: holdPrivateNeuris(translate) } : {}),
+    ...(deps.translation || deps.neurisAutomatic ? { translate: holdPrivateNeuris(translate) } : {}),
     "public-judgment": holdPrivateNeuris(publicJudgment),
-    ...(deps.publication||deps.e2e ? { publish: holdPrivateNeuris(publish) } : {}),
-    ...(deps.search||deps.e2e ? { search: holdPrivateNeuris(search) } : {}),
+    ...(deps.publication||deps.e2e||deps.neurisAutomatic ? { publish: holdPrivateNeuris(publish) } : {}),
+    ...(deps.search||deps.e2e||deps.neurisAutomatic ? { search: holdPrivateNeuris(search) } : {}),
   };
   return registry;
 }

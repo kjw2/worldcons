@@ -13,7 +13,7 @@ import {
 
 export const NEURIS_CORE_POLICY = "bverfg-neuris-core-private-v1";
 export const NEURIS_METADATA_ADMISSION_POLICY = "bverfg-neuris-technical-metadata-v1";
-type TechnicalAdmission = { evidenceHash: string; workflowInstanceId: string };
+type TechnicalAdmission = { evidenceHash: string; workflowInstanceId?: string; automationJobId?: string };
 type Lineage = Awaited<ReturnType<typeof verifyArchivedNeuris>>["lineage"];
 export type NeurisBindings = { coreDb: D1RuntimeDatabase; ingestDb: D1RuntimeDatabase; bucket: IngestStageRawBucket };
 
@@ -150,7 +150,8 @@ export async function runNeurisCorePromotion(
   const evidenceHash = await sha256Canonical(evidence);
   if (options.technicalAdmission && (options.approval !== undefined ||
       options.technicalAdmission.evidenceHash !== evidenceHash ||
-      !/^[a-zA-Z0-9_-]{1,100}$/u.test(options.technicalAdmission.workflowInstanceId))) {
+      (Boolean(options.technicalAdmission.workflowInstanceId) === Boolean(options.technicalAdmission.automationJobId)) ||
+      !/^[a-zA-Z0-9_-]{1,100}$/u.test(options.technicalAdmission.workflowInstanceId ?? options.technicalAdmission.automationJobId ?? ""))) {
     throw Error("neuris.technical_admission_evidence_mismatch");
   }
   const epoch = await coreEpoch(coreDb);
@@ -170,7 +171,9 @@ export async function runNeurisCorePromotion(
   // Never represent it as human review or as permission for AI/public release.
   const approval = options.technicalAdmission ? {
     policy: NEURIS_METADATA_ADMISSION_POLICY, scope: "private_metadata", decision: "admit_metadata",
-    operatorId: "operator:cloudflare-iam-neuris-metadata", workflowInstanceId: options.technicalAdmission.workflowInstanceId,
+    operatorId: options.technicalAdmission.automationJobId ? "worldcons-neuris-scheduled-pipeline" : "operator:cloudflare-iam-neuris-metadata",
+    ...(options.technicalAdmission.automationJobId ? { authorizationKind: "scheduled_pipeline", automationJobId: options.technicalAdmission.automationJobId }
+      : { workflowInstanceId: options.technicalAdmission.workflowInstanceId }),
     admittedAt: now, evidenceHash, humanApproval: false, piiReviewed: false, dataSafetyReviewed: false,
     reviewDecision: "pending", aiAuthorized: false, publicationAuthorized: false,
   } : approvalFor(options.approval, evidenceHash, job.completed_at, now);

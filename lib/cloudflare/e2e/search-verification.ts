@@ -148,9 +148,13 @@ export async function verifySearchRepair(core:D1RuntimeDatabase,search:D1Runtime
       &&["sourceTextMatches","officialHost","publicPermission","translationPersisted","summarySchema","noRiskFlags","noReviewBlock"].every(key=>checks[key]===true);
     const human=proof.schema==="worldcons.human-approval.v1"&&g.policy_version===HUMAN_APPROVAL_POLICY&&g.approval_mode==="human"&&typeof proof.actorId==="string"&&proof.actorId.length>0
       &&["reviewedExactSnapshot","officialHost","publicPermission","summarySchema","riskFlagsAcknowledged"].every(key=>checks[key]===true);
+    const neurisIam=proof.authorizationKind==="iam_workflow"&&typeof proof.operatorWorkflowInstanceId==="string"&&proof.operatorWorkflowInstanceId.length>0;
+    const neurisScheduled=proof.authorizationKind==="scheduled_pipeline"&&proof.actorId==="worldcons-neuris-scheduled-pipeline"
+      &&proof.legalAccuracyVerified===false&&checks.automaticSummaryEligible===true&&/^[a-f0-9-]{36}$/u.test(String(proof.stageJobId))
+      &&/^[1-9][0-9]*$/u.test(String(proof.stageFence))&&typeof proof.normalizeJobId==="string"
+      &&proof.publicSummaryHash===proof.privateSummaryHash;
     const neurisOperator=proof.schema==="worldcons.neuris-operator-approval.v1"&&g.policy_version===NEURIS_OPERATOR_APPROVAL_POLICY&&g.approval_mode==="automatic"
-      &&version.source_key==="de-bverfg"&&proof.humanApproval===false&&proof.authorizationKind==="iam_workflow"
-      &&typeof proof.operatorWorkflowInstanceId==="string"&&proof.operatorWorkflowInstanceId.length>0
+      &&version.source_key==="de-bverfg"&&proof.humanApproval===false&&(neurisIam||neurisScheduled)
       &&["operatorAuthorized","officialHost","sourceIntegrity","summarySchema","automatedLegalAuditPassed","directIdentifierScreenPassed"].every(key=>checks[key]===true)
       &&proof.publicSummaryHash===await sha256Canonical(JSON.parse(String(version.summary_json)));
     if(neurisOperator){
@@ -159,7 +163,10 @@ export async function verifySearchRepair(core:D1RuntimeDatabase,search:D1Runtime
         WHERE r.article_id=? AND r.version_id=? AND r.approval_key=?`,g.article_id,g.expected_version_id,g.approval_key))[0];
       const review=release?record(record(JSON.parse(String(release.approval))).review):{};
       if(!release||release.approval_hash!==proof.neurisReviewHash||release.summary_hash!==proof.privateSummaryHash||
-        review.publicSummaryHash!==proof.publicSummaryHash||review.workflowInstanceId!==proof.operatorWorkflowInstanceId||
+        review.publicSummaryHash!==proof.publicSummaryHash||review.authorizationKind!==proof.authorizationKind||
+        (neurisIam&&review.workflowInstanceId!==proof.operatorWorkflowInstanceId)||
+        (neurisScheduled&&(review.stageJobId!==proof.stageJobId||review.stageFence!==proof.stageFence||
+          review.normalizeJobId!==proof.normalizeJobId||review.reviewerId!==proof.actorId))||
         review.publicSummaryJson!==version.summary_json)throw new Error("e2e.approval_evidence_mismatch");
     }
     const removal=proof.schema==="worldcons.removal-authority.v1"&&g.policy_version===REMOVAL_AUTHORITY_POLICY&&g.expected_publication_state!=="published"

@@ -84,6 +84,8 @@ import { runD1RefreshTagCounts, runD1SummarizeArticle, runD1SummaryDrain } from 
 import { runD1PrivateUsSummary } from "@/lib/cloudflare/summary/us-private-summary";
 import { resolveSummaryGateway, type GatewaySummaryAiBinding } from "@/lib/ai/gateway-summary";
 import { runNeurisDownstream, type NeurisDownstreamRequest, type NeurisReviewerConfig } from "../workers/async-pipeline/src/neuris-downstream";
+import { runNeurisAutomaticStage } from "../workers/async-pipeline/src/neuris-auto-stage";
+import type { NeurisAutoRequest } from "../workers/async-pipeline/src/neuris-auto-contract";
 import { parseNeurisAiOperatorCommand, assertNeurisAiOperatorAllowed, type NeurisAiOperatorCommand } from "../workers/async-pipeline/src/neuris-metadata-operator";
 import type { NeurisBindings } from "../workers/async-pipeline/src/neuris-core-promotion";
 import { operatorNeurisTokenAuthorized } from "../workers/async-pipeline/src/worker-auth";
@@ -462,6 +464,15 @@ export class WorldconsSearchService extends WorkerEntrypoint<WorldconsSearchServ
 }
 
 export class WorldconsOpsService extends WorkerEntrypoint<WorldconsWorkerEnv> {
+  async runNeurisAutomaticStage(input: NeurisAutoRequest) {
+    const env = this.env;
+    if (!env.WORLDCONS_CORE || !env.WORLDCONS_INGEST || !env.WORLDCONS_RAW)
+      return { status: "retry", errorCode: "neuris.downstream_bindings_unavailable" } as const;
+    return runNeurisAutomaticStage({ coreDb: env.WORLDCONS_CORE, ingestDb: env.WORLDCONS_INGEST,
+      bucket: env.WORLDCONS_RAW as NeurisBindings["bucket"] }, input, env,
+      env.WORLDCONS_NEURIS_AUTO_ENABLED === "true" && env.WORLDCONS_NEURIS_AI_ENABLED === "true"
+        ? resolveSummaryGateway(env, "ingest") : undefined);
+  }
   // Private service binding entrypoint; only an account-IAM Workflow can invoke
   // this scoped operation through the configured Ingest control plane.
   async runNeurisAiOperator(input: NeurisAiOperatorCommand, workflowInstanceId: string) {
