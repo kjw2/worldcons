@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test, { type TestContext } from "node:test";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import { SqliteD1, articleId as fixtureArticleId } from "./helpers/e2e-core-fixture";
 import { sha256Canonical } from "../lib/cloudflare/e2e/contracts";
 import type { D1RuntimeDatabase, D1RuntimePreparedStatement } from "../lib/cloudflare/d1/runtime-binding";
 import { completeStageAndRegisterNext, dispatchIngestStagePass } from "../lib/cloudflare/ingest-stages/dispatcher";
@@ -31,7 +32,7 @@ const META = { hjId: "32148", review: { required: true, reason: "strict_source_t
 const INGEST_SCHEMA = fs.readFileSync(path.join(process.cwd(), "d1/worldcons_ingest/0003_ingest_stage_jobs.sql"), "utf8");
 const RETRY_SCHEMA = fs.readFileSync(path.join(process.cwd(), "d1/worldcons_ingest/0007_ingest_retry_and_outbox_terminal.sql"), "utf8");
 
-function binding(database: DatabaseSync, options: { forbidWrites?: boolean; failWrites?: () => boolean } = {}): D1RuntimeDatabase {
+function binding(database: DatabaseSync, options: { failWrites?: () => boolean } = {}): D1RuntimeDatabase {
   return {
     prepare(sql: string): D1RuntimePreparedStatement {
       let values: unknown[] = [];
@@ -41,7 +42,6 @@ function binding(database: DatabaseSync, options: { forbidWrites?: boolean; fail
           return { success: true, results: database.prepare(sql).all(...values as SQLInputValue[]) as T[] };
         },
         async run() {
-          if (options.forbidWrites) throw new Error("test.core_write_forbidden");
           if (options.failWrites?.()) throw new Error("test.ingest_unavailable");
           const result = database.prepare(sql).run(...values as SQLInputValue[]);
           return { success: true, results: [], meta: { changes: Number(result.changes) } };
@@ -50,7 +50,6 @@ function binding(database: DatabaseSync, options: { forbidWrites?: boolean; fail
       return prepared;
     },
     async batch(statements: D1RuntimePreparedStatement[]) {
-      if (options.forbidWrites) throw new Error("test.core_write_forbidden");
       database.exec("BEGIN IMMEDIATE");
       try {
         const results = [];
@@ -93,31 +92,87 @@ class ConditionalRawBucket implements IngestStageRawBucket {
   }
 }
 
+function addVersion(core: DatabaseSync) {
+  core.prepare(
+    "INSERT INTO article_content_versions_p3 (id,article_id,revision,content_hash,provenance_actor_type,slug,source_key,jurisdiction,institution_name,content_type,original_url,canonical_url,original_language,created_at) "
+      + "SELECT ?,id,?,?,?,slug,source_key,jurisdiction,institution_name,content_type,original_url,canonical_url,original_language,created_at FROM articles WHERE id=?",
+  ).run("protected-version", "1", "b".repeat(64), "import", ARTICLE_ID);
+}
+
+function addPublication(core: DatabaseSync) {
+  core.prepare(
+    "INSERT INTO article_publications_p3 (id,article_id,state,version_id,revision,decided_by_type,reason,published_at,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+  ).run("protected-publication", ARTICLE_ID, "published", "protected-version", "1", "human",
+    "Existing editorial publication fixture", NOW, NOW, NOW);
+}
+
+function addGeneration(core: DatabaseSync) {
+  core.prepare(`INSERT INTO e2e_generations_v1 (
+    generation_id,article_id,generation_seq,source_key,source_content_hash,
+    approval_key,approval_snapshot_hash,approval_hash_schema,projection_input_hash,projection_input_schema,
+    expected_version_id,expected_version_revision,expected_publication_id,expected_publication_revision,expected_publication_state,
+    approval_mode,policy_version,approval_evidence_ref,source_evidence_ref,created_at
+  ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
+    "protected-generation", ARTICLE_ID, 1, SOURCE, OLD_HASH,
+    "fixture-approval-key", "a".repeat(64), "fr-es-approval-v1", "b".repeat(64), "fixture-projection-v1",
+    "protected-version", 1, "protected-publication", 1, "published",
+    "automatic", "fr-es-approval-v1", "fixture:approval", "fixture:official-source", NOW,
+  );
+  core.prepare("INSERT INTO e2e_generation_heads_v1 (article_id,generation_id,generation_seq,updated_at) VALUES (?,?,?,?)")
+    .run(ARTICLE_ID, "protected-generation", 1, NOW);
+}
+
+function addOwner(core: DatabaseSync, canonicalUrl: string) {
+  core.prepare(`INSERT INTO articles (
+    id,source_key,jurisdiction,institution_name,content_type,original_url,canonical_url,
+    original_language,original_title,discovered_at,status,slug,source_metadata,created_at,updated_at
+  ) SELECT ?,source_key,jurisdiction,institution_name,content_type,?,?,
+    original_language,original_title,discovered_at,status,?,source_metadata,created_at,updated_at
+    FROM articles WHERE id=?`).run(OTHER_ID, canonicalUrl, canonicalUrl, "es-hj32148-other-owner", ARTICLE_ID);
+}
+
 function fixture(t: TestContext) {
-  const core = new DatabaseSync(":memory:");
+  // The shared fixture loads the actual Core migrations, indexes and foreign
+  // keys. A misspelled production table must fail here before any seed succeeds.
+  const coreDb = new SqliteD1();
+  const core = coreDb.db;
   const ingest = new DatabaseSync(":memory:");
-  t.after(() => { core.close(); ingest.close(); });
+  t.after(() => { coreDb.close(); ingest.close(); });
   ingest.exec(INGEST_SCHEMA);
   ingest.exec(RETRY_SCHEMA);
-  core.exec(`CREATE TABLE articles (
-    id TEXT PRIMARY KEY,source_key TEXT,canonical_url TEXT,original_title TEXT,original_published_at TEXT,
-    content_type TEXT,status TEXT,review_state TEXT,lifecycle_collection_state TEXT,lifecycle_processing_state TEXT,
-    lifecycle_review_state TEXT,lifecycle_attention_code TEXT,
-    content_hash TEXT,source_metadata TEXT,summary_json TEXT
-  ); CREATE TABLE article_publications_p3 (article_id TEXT); CREATE TABLE e2e_generation_heads_v1 (article_id TEXT);
-  CREATE TABLE content_versions (article_id TEXT);`);
-  core.prepare(`INSERT INTO articles VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
-    ARTICLE_ID, SOURCE, URL, "AUTO 55/2026", "2026-09-22T00:00:00.000Z", "order",
-    "metadata_only", "needs_triage", "metadata_only", "not_ready", "needs_review", "collection.metadata_only", OLD_HASH, JSON.stringify(META), null,
-  );
+  core.prepare(`UPDATE articles SET
+    id=?,source_key=?,jurisdiction='Spain',institution_name='Tribunal Constitucional de España',
+    content_type='order',original_url=?,canonical_url=?,original_language='es',original_title='AUTO 55/2026',
+    original_published_at='2026-09-22T00:00:00.000Z',discovered_at=?,fetched_at=?,created_at=?,updated_at=?,
+    status='metadata_only',slug='es-hj32148-refresh-fixture',cleaned_text=NULL,content_hash=?,source_metadata=?,
+    korean_title=NULL,summary_json=NULL,summarized_at=NULL,translation_status='not_required',review_state='needs_triage',
+    lifecycle_collection_state='metadata_only',lifecycle_processing_state='not_ready',lifecycle_review_state='needs_review',
+    lifecycle_attention_state='active',lifecycle_attention_code='collection.metadata_only',
+    lifecycle_attention_retryable=1,lifecycle_attention_severity='low',lifecycle_attention_source='collection'
+    WHERE id=?`).run(ARTICLE_ID, SOURCE, URL, URL, NOW, NOW, NOW, NOW, OLD_HASH, JSON.stringify(META), fixtureArticleId);
   const raw = new ConditionalRawBucket();
   let failIngestWrites = false;
-  const coreDb = binding(core, { forbidWrites: true });
+  coreDb.beforeStatement = sql => {
+    if (!/^\s*SELECT\b/i.test(sql)) throw new Error("test.core_write_forbidden");
+  };
+  coreDb.beforeBatch = () => { throw new Error("test.core_write_forbidden"); };
   const ingestDb = binding(ingest, { failWrites: () => failIngestWrites });
   const seed = (command = COMMAND, now = NOW) => seedSpainShortSourceRefresh({ coreDb, ingestDb, rawBucket: raw, command, now });
   const count = () => Number((ingest.prepare("SELECT COUNT(*) AS n FROM ingest_stage_jobs").get() as { n: number }).n);
   return { core, ingest, raw, coreDb, ingestDb, seed, count, failIngest(value: boolean) { failIngestWrites = value; } };
 }
+
+test("refresh fixture uses real Core tables and enforces required publication fields and generation ownership", t => {
+  const f = fixture(t);
+  assert.ok(f.core.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='article_content_versions_p3'").get());
+  assert.equal(f.core.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='content_versions'").get(), undefined);
+  assert.equal(f.core.prepare("PRAGMA foreign_keys").get()?.foreign_keys, 1);
+  assert.throws(() => f.core.prepare("INSERT INTO article_publications_p3 (article_id) VALUES (?)").run(ARTICLE_ID), /NOT NULL constraint failed/);
+  assert.throws(() => f.core.prepare(
+    "INSERT INTO e2e_generation_heads_v1 (article_id,generation_id,generation_seq,updated_at) VALUES (?,?,?,?)",
+  ).run(ARTICLE_ID, "missing-generation", 1, NOW), /FOREIGN KEY constraint failed/);
+  assert.throws(() => addOwner(f.core, URL), /UNIQUE constraint failed: articles.canonical_url/);
+});
 
 test("strict IAM payload validates one ES identity and rejects controls or overrides", () => {
   assert.deepEqual(parseSpainShortSourceRefreshCommand(COMMAND), { ok: true, value: COMMAND });
@@ -170,9 +225,9 @@ test("completed replay keeps the original job after Core hash, summary, generati
   assert.equal((await dispatch()).enqueued, 1);
   f.ingest.prepare("UPDATE ingest_stage_jobs SET status='succeeded',completed_at=? WHERE id=?").run(NOW, first.jobId);
   f.core.prepare("UPDATE articles SET content_hash=?,status='summarized',summary_json='{}',review_state='approved',lifecycle_review_state='approved',lifecycle_collection_state='source_text_ready',lifecycle_processing_state='complete' WHERE id=?").run("a".repeat(64), ARTICLE_ID);
-  f.core.prepare("INSERT INTO article_publications_p3 VALUES (?)").run(ARTICLE_ID);
-  f.core.prepare("INSERT INTO e2e_generation_heads_v1 VALUES (?)").run(ARTICLE_ID);
-  f.core.prepare("INSERT INTO content_versions VALUES (?)").run(ARTICLE_ID);
+  addPublication(f.core);
+  addGeneration(f.core);
+  addVersion(f.core);
   assert.deepEqual(await f.seed(COMMAND, "2026-12-04T10:00:00.000Z"), { ...first, created: false });
   assert.equal((await dispatch()).enqueued, 0);
   assert.equal(sent.length, 1);
@@ -213,11 +268,11 @@ test("new seeds reject stale identity and protected manual, summary or publicati
     ["manual addition", f => { f.core.prepare("UPDATE articles SET source_metadata=?").run(JSON.stringify({ ...META, review: { ...META.review, reviewer: "human" } })); }],
     ["missing review", f => { f.core.prepare("UPDATE articles SET source_metadata=?").run(JSON.stringify({ hjId: "32148" })); }],
     ["summary", f => { f.core.exec("UPDATE articles SET summary_json='{}'"); }],
-    ["content version", f => { f.core.prepare("INSERT INTO content_versions VALUES (?)").run(ARTICLE_ID); }],
-    ["publication", f => { f.core.prepare("INSERT INTO article_publications_p3 VALUES (?)").run(ARTICLE_ID); }],
-    ["generation", f => { f.core.prepare("INSERT INTO e2e_generation_heads_v1 VALUES (?)").run(ARTICLE_ID); }],
-    ["duplicate owner", f => { f.core.prepare("INSERT INTO articles (id,source_key,canonical_url,source_metadata) VALUES (?,?,?,?)").run(OTHER_ID, SOURCE, URL, JSON.stringify(META)); }],
-    ["duplicate HJ owner", f => { f.core.prepare("INSERT INTO articles (id,source_key,canonical_url,source_metadata) VALUES (?,?,?,?)").run(OTHER_ID, SOURCE, URL + "?duplicate=1", JSON.stringify(META)); }],
+    ["content version", f => { addVersion(f.core); }],
+    ["publication", f => { addPublication(f.core); }],
+    ["generation", f => { addGeneration(f.core); }],
+    ["legacy canonical owner", f => { addOwner(f.core, URL.replace("/HJ/es/", "/es/")); }],
+    ["duplicate HJ owner", f => { addOwner(f.core, URL + "?duplicate=1"); }],
   ];
   for (const [name, change] of cases) await t.test(name, async child => {
     const f = fixture(child);

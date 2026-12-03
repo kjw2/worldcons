@@ -180,7 +180,7 @@ async function eligibleArticle(core: D1RuntimeDatabase, plan: RefreshPlan): Prom
             CAST(json_extract(CASE WHEN json_valid(a.source_metadata) THEN a.source_metadata ELSE '{}' END,'$.hjId') AS TEXT) AS hj_id,
             json_extract(CASE WHEN json_valid(a.source_metadata) THEN a.source_metadata ELSE '{}' END,'$.review') AS source_review,
             (a.summary_json IS NOT NULL) AS summary_present,
-            EXISTS(SELECT 1 FROM content_versions v WHERE v.article_id=a.id) AS version_present,
+            EXISTS(SELECT 1 FROM article_content_versions_p3 v WHERE v.article_id=a.id) AS version_present,
             EXISTS(SELECT 1 FROM article_publications_p3 p WHERE p.article_id=a.id) AS publication_present,
             EXISTS(SELECT 1 FROM e2e_generation_heads_v1 g WHERE g.article_id=a.id) AS generation_present
        FROM articles a WHERE a.id=? LIMIT 1`,
