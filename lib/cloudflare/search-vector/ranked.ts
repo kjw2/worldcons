@@ -1,4 +1,6 @@
 import { assertPublicSearchFreshness } from "../e2e/public-freshness";
+import { normalizeEcliQuery } from "@/lib/search/ecli";
+import { runEcliRankedSearchPage } from "../search-ranked/ecli";
 import type { D1RuntimeDatabase } from "@/lib/cloudflare/d1/runtime-binding";
 import {
   primaryCaseReference,
@@ -34,6 +36,11 @@ export interface VectorRankedSearchRequest {
 
 async function runVectorRankedSearchPageUnchecked(request: VectorRankedSearchRequest): Promise<RankedSearchPagePayload> {
   const resolved = resolveRankedSearchInput(request.input);
+  const ecli = normalizeEcliQuery(resolved.queryText);
+  if (ecli !== null) {
+    if (!request.core) throw new Error("e2e.public_core_unavailable");
+    return runEcliRankedSearchPage({ core: request.core, search: request.d1, resolved, ecli });
+  }
   const exact = primaryCaseReference(resolved.queryText);
 
   // Exact-case, empty-query latest and fulltext keep the frozen M7.3 behavior;

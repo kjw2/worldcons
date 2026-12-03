@@ -6,6 +6,7 @@ import type { ArticleListFilters, ArticleListResult } from "@/lib/db/types";
 import { observeArticlePublicationReadDecision } from "@/lib/article-publication/read-compatibility";
 import { publicProjectionReadsEnabled } from "@/lib/article-publication/public-read-authority";
 import { exactCaseSearch } from "@/lib/search/exact-case";
+import { normalizeEcliQuery } from "@/lib/search/ecli";
 import { rankedSearchPage, type RankedSearchPage } from "@/lib/search/ranked-page";
 import { caseCatalogSearchEnabled } from "@/lib/case-catalog/flags";
 import { catalogCaseSearch } from "@/lib/search/case-catalog";
@@ -141,12 +142,12 @@ async function reorderAndPage(filters: ArticleListFilters, ids: string[]) {
 }
 
 async function materializeRankedPage(filters: ArticleListFilters, page: RankedSearchPage): Promise<ArticleListResult> {
-  if (page.ids.length === 0) return { items: [], pageInfo: page.pageInfo };
+  if (page.ids.length === 0) return { items: [], pageInfo: page.pageInfo, retrievalMode: page.retrievalMode };
   const items = await rankedItemsByIds(
     { ...filters, page: 1, pageSize: Math.min(page.ids.length, MAX_RANKED_LOOKUP_BATCH_SIZE) },
     page.ids,
   );
-  return { items, pageInfo: page.pageInfo };
+  return { items, pageInfo: page.pageInfo, retrievalMode: page.retrievalMode };
 }
 
 async function rankedFullTextCandidates(filters: ArticleListFilters): Promise<ArticleListResult> {
@@ -158,6 +159,7 @@ async function rankedFullTextCandidates(filters: ArticleListFilters): Promise<Ar
 
   const databasePage = await rankedSearchPage(filters, "fulltext", null);
   if (databasePage) return materializeRankedPage(filters, databasePage);
+  if (normalizeEcliQuery(filters.q)) throw new Error("e2e.public_search_unavailable");
 
   if (filters.tag || !publicProjectionReadsEnabled()) return listArticles(filters);
 
@@ -241,6 +243,7 @@ export async function semanticSearch(filters: ArticleListFilters): Promise<Artic
   if (!filters.q) {
     return listArticles(filters);
   }
+  if (normalizeEcliQuery(filters.q)) return rankedFullTextCandidates(filters);
 
   const exact = await exactCaseSearch(filters);
   if (exact.items.length > 0) return exact;
@@ -292,6 +295,7 @@ export async function hybridSearch(
   if (!filters.q) {
     return listArticles(filters);
   }
+  if (normalizeEcliQuery(filters.q)) return rankedFullTextCandidates(filters);
 
   const exact = await exactCaseSearch(filters);
   if (exact.items.length > 0) {

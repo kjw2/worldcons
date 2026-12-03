@@ -11,6 +11,7 @@ import type {
   CatalogCaseSearchRpcResult,
 } from "@/lib/search/repository/types";
 import { authoritativeCaseMetadata, type ExactCaseReference } from "@/lib/search/case-number";
+import { normalizeEcliQuery } from "@/lib/search/ecli";
 import { primaryCaseReference } from "@/lib/cloudflare/search-ranked/reference";
 import { isWithinRange, type TimeRange } from "@/lib/utils/dates";
 
@@ -72,7 +73,7 @@ interface CatalogCandidate {
   enrichmentFreshness: string | null;
   summaryStatus: string;
   summaryAvailable: boolean;
-  identifiers: Array<{ type: string; normalized: string }>;
+  identifiers: Array<{ type: string; normalized: string; ecli: string | null }>;
 }
 
 interface RankedCandidate {
@@ -293,7 +294,10 @@ function authoritativeVersionCaseKey(
   )?.caseKey ?? null;
 }
 
-function identityScore(reference: ExactCaseReference | null, candidate: CatalogCandidate, normalizedQuery: string) {
+function identityScore(reference: ExactCaseReference | null, candidate: CatalogCandidate, normalizedQuery: string, ecli: string | null) {
+  if (ecli !== null) {
+    return candidate.identifiers.some((identifier) => identifier.type === "ecli" && identifier.ecli === ecli) ? 999 : null;
+  }
   let penalty: number | null = null;
   if (normalizedQuery) {
     for (const identifier of candidate.identifiers) {
@@ -351,7 +355,8 @@ export async function runD1CaseCatalogSearch(
   const range: TimeRange = rawRange;
 
   const tables = tableMap();
-  const rankingVersion = D1_CASE_CATALOG_RANKING_VERSION;
+  const ecli = normalizeEcliQuery(query);
+  const rankingVersion = ecli === null ? D1_CASE_CATALOG_RANKING_VERSION : "gate3-exact-ecli-v1";
   const fingerprint = rankingFingerprint(request, rankingVersion);
 
   let cursor: CursorPayload | null = null;
@@ -409,7 +414,7 @@ export async function runD1CaseCatalogSearch(
         ].map((row) => row.id),
       );
       if (tagRows.length === 0) {
-        return okPayload([], rankingVersion);
+        return okPayload([], rankingVersion, ecli !== null ? "exact-identity" : "latest");
       }
       const links = await readInBatches("article_tags", "tag_id", tagRows, {
         select: ["article_id"],
@@ -417,7 +422,7 @@ export async function runD1CaseCatalogSearch(
       });
       tagArticleIds = new Set(uniqueStrings(links.map((row) => row.article_id)));
       if (tagArticleIds.size === 0) {
-        return okPayload([], rankingVersion);
+        return okPayload([], rankingVersion, ecli !== null ? "exact-identity" : "latest");
       }
     }
 
@@ -431,7 +436,7 @@ export async function runD1CaseCatalogSearch(
     }
 
     const articleIds = uniqueStrings(publications.map((row) => row.article_id));
-    if (articleIds.length === 0) return okPayload([], rankingVersion);
+    if (articleIds.length === 0) return okPayload([], rankingVersion, ecli !== null ? "exact-identity" : "latest");
 
     const metadataRows = await readInBatches("case_metadata_v1", "article_id", articleIds, {
       select: [
@@ -475,17 +480,17 @@ export async function runD1CaseCatalogSearch(
     const baseById = new Map(baseRows.map((row) => [String(row.id), row]));
 
     const identifierRows = await readInBatches("case_identifiers_v1", "article_id", articleIds, {
-      select: ["article_id", "identifier_type", "normalized_value"],
+      select: ["article_id", "identifier_type", "normalized_value", "raw_value"],
       limit: CASE_CATALOG_SEARCH_MAX_ROWS + 1,
     });
-    const identifiersByArticle = new Map<string, Array<{ type: string; normalized: string }>>();
+    const identifiersByArticle = new Map<string, Array<{ type: string; normalized: string; ecli: string | null }>>();
     for (const row of identifierRows) {
       const articleId = asString(row.article_id);
       const type = asString(row.identifier_type);
       const normalized = asString(row.normalized_value);
       if (!articleId || !type || !normalized) continue;
       const list = identifiersByArticle.get(articleId) ?? [];
-      list.push({ type, normalized });
+      list.push({ type, normalized, ecli: type === "ecli" ? normalizeEcliQuery(row.raw_value) : null });
       identifiersByArticle.set(articleId, list);
     }
 
@@ -562,7 +567,7 @@ export async function runD1CaseCatalogSearch(
 
     const exactMatches: RankedCandidate[] = [];
     for (const candidate of candidates) {
-      const identity = identityScore(reference, candidate, normalizedQuery);
+      const identity = identityScore(reference, candidate, normalizedQuery, ecli);
       if (identity === null) continue;
       exactMatches.push({
         candidate,
@@ -574,7 +579,7 @@ export async function runD1CaseCatalogSearch(
 
     let ranked: RankedCandidate[];
     let mode: string;
-    if (exactMatches.length > 0) {
+    if (exactMatches.length > 0 || ecli !== null) {
       ranked = exactMatches;
       mode = "exact-identity";
     } else if (query.trim() === "") {
@@ -658,6 +663,7 @@ export async function runD1CaseCatalogSearch(
 function okPayload(
   entries: unknown[],
   rankingVersion: string,
+  retrievalMode: "latest" | "exact-identity" = "latest",
 ): CatalogCaseSearchRpcResult {
   return {
     status: "ok",
@@ -665,7 +671,7 @@ function okPayload(
       schemaVersion: 2,
       rankingVersion,
       entries,
-      retrievalMode: "latest",
+      retrievalMode,
       nextCursor: null,
       total: 0,
       hasMore: false,

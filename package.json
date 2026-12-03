@@ -76,7 +76,7 @@
     "test:seo-sitemap-probe": "tsx --test tests/seo-sitemap-probe.test.ts",
     "test:reference-reads": "tsx --test tests/reference-reads-repository.test.ts",
     "test:article-reads": "tsx --test tests/article-reads-repository.test.ts",
-    "test:search-repository": "tsx --test tests/search-repository.test.ts",
+    "test:search-repository": "tsx --test tests/search-repository.test.ts tests/ecli-search.test.ts",
     "test:admin-ops-reads": "tsx --test tests/admin-ops-read-repository.test.ts",
     "test:admin-analytics-reads": "tsx --test tests/admin-analytics-read-repository.test.ts",
     "test:rpc-ledger": "tsx --test tests/rpc-ledger.test.ts",

@@ -1,4 +1,5 @@
 import { canonicalArticleCaseNumber } from "@/lib/search/case-number";
+import { normalizeEcliQuery } from "@/lib/search/ecli";
 import { assertPublicSearchFreshness, overlayPublicGenerationRows } from "@/lib/cloudflare/e2e/public-freshness";
 import { HUMAN_APPROVAL_POLICY, NEURIS_OPERATOR_APPROVAL_POLICY } from "@/lib/cloudflare/e2e/contracts";
 import { e2eRows, hasE2ETable } from "@/lib/cloudflare/e2e/generation-state";
@@ -518,7 +519,7 @@ async function resolveRetrievalPlan(
 }
 
 function isExactCasePreflightQuery(query: string) {
-  return hasExactCaseReference(query);
+  return normalizeEcliQuery(query) !== null || hasExactCaseReference(query);
 }
 
 async function createQueryEmbedding(

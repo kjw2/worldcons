@@ -487,6 +487,34 @@ test("D1 catalog search returns the schemaVersion=2 latest/lexical/exact payload
   assert.deepEqual((exactIdentifier.data as { entries: Array<{ id: string }> }).entries.map((entry) => entry.id), ["case-b"]);
 });
 
+test("D1 catalog full ECLI preserves raw identifier punctuation and never falls back to lexical matches", async () => {
+  const first = "ECLI:FR:CC:2024:2024.1115.QPC";
+  const second = "ECLI:FR:CC:2024:20241115.QPC";
+  const fake = createFakeD1(catalogTables({
+    case_identifiers_v1: [
+      { article_id: "case-a", identifier_type: "ecli", normalized_value: "eclifrcc202420241115qpc", raw_value: first },
+      { article_id: "case-b", identifier_type: "ecli", normalized_value: "eclifrcc202420241115qpc", raw_value: second },
+    ],
+    article_content_versions_p3: [
+      anchorVersion({ original_title: `Generic ECLI words ${second}` }),
+      anchorVersion({ id: "ver-b", article_id: "case-b", source_anchor_version_id: "ver-b", original_title: `Generic ECLI words ${first}` }),
+    ],
+  }));
+  for (const [query, ids] of [
+    [first.toLowerCase(), ["case-a"]],
+    [second.toUpperCase(), ["case-b"]],
+    ["ECLI:FR:CC:2024:2024.9999.QPC", []],
+  ] as const) {
+    const result = await runD1CaseCatalogSearch({ binding: fake.database, request: catalogRequest({ query }) });
+    assert.equal(result.status, "ok");
+    if (result.status !== "ok") continue;
+    const page = result.data as { entries: Array<{ id: string }>; retrievalMode: string; hasMore: boolean };
+    assert.deepEqual(page.entries.map(entry => entry.id), ids);
+    assert.equal(page.retrievalMode, "exact-identity");
+    assert.equal(page.hasMore, false);
+  }
+});
+
 test("D1 catalog exact BVerfG search recovers the docket from authoritative metadata when legacy case_key is null", async () => {
   const docket = "2 BvR 1216/21";
   const sourceMetadata = {
