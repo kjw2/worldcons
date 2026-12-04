@@ -12,6 +12,8 @@
  * these and re-export/wrap them so the crawler and the canary can never diverge.
  */
 
+import { franceConstitUrlId } from "./france-legifrance-identity";
+
 /** A parsed German BVerfG decision identity derived from an official path. */
 export interface BverfgDecisionIdentity {
   ecli: string;
@@ -35,6 +37,7 @@ const OFFICIAL_HOSTS: Readonly<Record<string, readonly string[]>> = {
 
 /** True only when `url` is an HTTPS URL on the exact official host (or a subdomain). */
 export function isOfficialHost(sourceKey: string, url: string): boolean {
+  if (sourceKey === "fr-conseil-constitutionnel" && franceConstitUrlId(url)) return true;
   const allowed = OFFICIAL_HOSTS[sourceKey];
   if (!allowed) return false;
   let parsed: URL;

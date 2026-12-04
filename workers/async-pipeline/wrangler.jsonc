@@ -54,6 +54,7 @@
     }
   ],
   "vars": {
+    "WORLDCONS_FRANCE_LEGIFRANCE_MODE": "website",
     "M8_SCHEDULER_ENABLED": "true",
     "WORLDCONS_E2E_STAGED_APPROVAL_ENABLED": "true",
     "WORLDCONS_E2E_STAGED_SOURCES": "fr-conseil-constitutionnel,es-tribunal-constitucional",
@@ -263,6 +264,11 @@
       "binding": "SPAIN_INCREMENTAL_RECOVERY_WORKFLOW",
       "name": "worldcons-spain-incremental-recovery-v1",
       "class_name": "WorldconsSpainIncrementalRecoveryWorkflow"
+    },
+    {
+      "binding": "FRANCE_LEGIFRANCE_PROBE_WORKFLOW",
+      "name": "worldcons-france-legifrance-probe-v1",
+      "class_name": "WorldconsFranceLegifranceProbeWorkflow"
     }
   ]
 }

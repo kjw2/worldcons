@@ -65,6 +65,7 @@ import {
 import { planCanaryCase, seedCanaryCase, dispatchCanaryCase, advanceCanaryCase } from "../../../lib/cloudflare/ingest-stages/canary";
 import { handleStageCanary } from "./stage-canary-route";
 import type { NativeCrawlerBindings, NativeCrawlerSource } from "./native-crawler";
+import { createFranceLegifranceClient, franceApiConfigured, franceCollectionMode, matchFranceLegifranceOwner, franceLegifranceOwners, type FranceLegifranceEnvironment } from "./france-legifrance";
 import { handleBrowserNavigate } from "./browser-navigate";
 import { runNativeAdminJobDrain } from "./admin-job-drain";
 import { runNativeSourceCollection, NATIVE_CRAWLER_SOURCES } from "./native-crawler";
@@ -1197,11 +1198,47 @@ function stageQueueSender(env: Env, stage: IngestStage): IngestStageQueueSender 
 }
 
 function stageCrawlerBindings(env: Env): NativeCrawlerBindings {
+  const france=env as Env & FranceLegifranceEnvironment;
   return {
+    WORLDCONS_FRANCE_LEGIFRANCE_MODE:france.WORLDCONS_FRANCE_LEGIFRANCE_MODE,
+    LEGIFRANCE_CLIENT_ID:france.LEGIFRANCE_CLIENT_ID,
+    LEGIFRANCE_CLIENT_SECRET:france.LEGIFRANCE_CLIENT_SECRET,
     WORLDCONS_CORE: env.WORLDCONS_CORE as unknown as NativeCrawlerBindings["WORLDCONS_CORE"],
     WORLDCONS_INGEST: env.WORLDCONS_INGEST as unknown as NativeCrawlerBindings["WORLDCONS_INGEST"],
     WORLDCONS_RAW: env.WORLDCONS_RAW as unknown as NativeCrawlerBindings["WORLDCONS_RAW"],
   };
+}
+
+/** One-time read-only IAM Workflow for the real production API contract.
+ * No secret, token, response body, or full judgment text is returned.
+ * This is a smoke test, never an approval prerequisite per document. */
+export class WorldconsFranceLegifranceProbeWorkflow extends WorkflowEntrypoint<Env,unknown> {
+  async run(event:WorkflowEvent<unknown>,step:WorkflowStep) {
+    const p=event.payload as {schemaVersion?:unknown;from?:unknown;to?:unknown};
+    if(!p||Object.keys(p).sort().join(",")!=="from,schemaVersion,to"||p.schemaVersion!==1||
+      typeof p.from!=="string"||typeof p.to!=="string"||!/^\d{4}-\d{2}-\d{2}$/u.test(p.from)||
+      !/^\d{4}-\d{2}-\d{2}$/u.test(p.to)||!Number.isFinite(Date.parse(p.from))||!Number.isFinite(Date.parse(p.to))||
+      Date.parse(p.to)<Date.parse(p.from)||Date.parse(p.to)-Date.parse(p.from)>730*86_400_000)
+      throw new NonRetryableError("legifrance.invalid_probe");
+    const from=p.from,to=p.to;
+    return step.do("official-constit-read-only-probe",{retries:{limit:0,delay:"1 second"},timeout:"5 minutes"},async()=>{
+      const bindings=stageCrawlerBindings(this.env);
+      const mode=franceCollectionMode(bindings);
+      if(!franceApiConfigured(bindings))return {state:"credentials_missing",mode,source:"CONSTIT",mutated:false};
+      const client=createFranceLegifranceClient(bindings);
+      const inventory=await client.discover(from,to);
+      const owners=await franceLegifranceOwners(bindings);
+      let matched=0;const missing:Array<{id:string;caseNumber:string;date:string}>=[];
+      for(const item of inventory.items) {
+        if(matchFranceLegifranceOwner(owners,item))matched++;
+        else missing.push({id:item.id,caseNumber:item.caseNumber,date:item.date});
+      }
+      const item=inventory.items[0];
+      const detail=item?await client.detail(item,text=>text.replace(/<[^>]+>/gu," ").replace(/\s+/gu," ").trim()):null;
+      return {state:detail?"verified_search_and_detail":"verified_empty_inventory",mode,source:"CONSTIT",total:inventory.total,pages:inventory.pages,matched,missingCount:missing.length,missing:missing.slice(0,100),
+        detail:detail?{id:detail.identity.id,caseNumber:detail.identity.caseNumber,date:detail.identity.date,bodyChars:detail.text.length}:null,mutated:false};
+    });
+  }
 }
 
 /**

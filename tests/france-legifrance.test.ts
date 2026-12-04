@@ -1,0 +1,159 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import {
+  buildFranceConstitSearch, createFranceLegifranceClient, franceApiCandidate, franceCollectionMode,
+  matchFranceLegifranceOwner, parseFranceConstitDetail, parseFranceConstitSearchPage,
+} from "../workers/async-pipeline/src/france-legifrance";
+import {
+  crawlNativeStageCandidate, discoverNativeStageCandidates, persistNativeStageRecord, type NativeCrawlerBindings,
+} from "../workers/async-pipeline/src/native-crawler";
+import {
+  FRANCE_LEGIFRANCE_ROOT, FRANCE_LEGIFRANCE_TOKEN, franceConstitUrl, franceLegifranceEvidenceMatches,
+} from "@/lib/ingest/france-legifrance-identity";
+import { recordAutomaticApproval, AutomaticApprovalBlocked } from "@/lib/cloudflare/e2e/automatic-approval";
+import { sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
+import { consumeSearchRepair } from "@/lib/cloudflare/e2e/search-repair-consumer";
+import { verifySearchRepair } from "@/lib/cloudflare/e2e/search-verification";
+import { handleWorldconsSearchRequest } from "@/lib/integrations/cclrag2/provider-handler";
+import { SqliteD1, articleId, publish } from "./helpers/e2e-core-fixture";
+import { validSummary } from "./helpers/e2e-m4-summary";
+
+const source = "fr-conseil-constitutionnel" as const;
+const date = "2026-12-03";
+const now = "2026-12-04T00:00:00.000Z";
+const config = { WORLDCONS_FRANCE_LEGIFRANCE_MODE:"api", LEGIFRANCE_CLIENT_ID:"fixture-client", LEGIFRANCE_CLIENT_SECRET:"fixture-secret" };
+const id = (n:number)=>"CONSTEXT"+String(n).padStart(12,"0");
+function hit(n:number, type="L") {
+  return {titles:[{id:id(n),cid:id(n),title:`Décision n° 2026-${n} ${type} du 3 décembre 2026`}],date:Date.parse(date),ecli:`ECLI:FR:CC:2026:2026.${n}.${type}`};
+}
+const body="Le Conseil constitutionnel décide. Article premier. ".repeat(25).trim();
+function detail(n:number,type="L",text=body) {
+  return {text:{id:id(n),titre:hit(n,type).titles[0].title,dateTexte:Date.parse(date),ecli:hit(n,type).ecli,texte:text,nature:"DECISION"},dereferenced:false};
+}
+function transport(items:ReturnType<typeof hit>[], calls:string[] = [], mutate?:(page:number)=>unknown) {
+  return (async(input,init)=>{
+    const url=String(input);
+    calls.push(url);
+    assert.equal(init?.redirect,"manual");
+    assert.equal(init?.method,"POST");
+    if(url===FRANCE_LEGIFRANCE_TOKEN) {
+      const form=new URLSearchParams(String(init.body));
+      assert.equal(form.get("grant_type"),"client_credentials");
+      assert.equal(form.get("client_id"),config.LEGIFRANCE_CLIENT_ID);
+      assert.equal(form.get("client_secret"),config.LEGIFRANCE_CLIENT_SECRET);
+      assert.equal(form.get("scope"),"openid");
+      return Response.json({access_token:"fixture-token",token_type:"Bearer"});
+    }
+    assert.equal(new Headers(init.headers).get("authorization"),"Bearer fixture-token");
+    assert.ok(!String(init.body).includes(config.LEGIFRANCE_CLIENT_SECRET));
+    const request=JSON.parse(String(init.body));
+    if(url===FRANCE_LEGIFRANCE_ROOT+"/search"){
+      assert.equal(request.fond,"CONSTIT");
+      assert.deepEqual(request.recherche.filtres,[{facette:"DATE_DECISION",dates:{start:request.recherche.filtres[0].dates.start,end:request.recherche.filtres[0].dates.end}}]);
+      assert.equal(request.recherche.champs[0].criteres[0].valeur,"*");
+      const page=request.recherche.pageNumber;
+      return Response.json(mutate?mutate(page):{totalResultNumber:items.length,results:items.slice((page-1)*100,page*100)});
+    }
+    assert.equal(url,FRANCE_LEGIFRANCE_ROOT+"/consult/juri");
+    assert.match(request.textId,/^CONSTEXT\d{12}$/);
+    const item=items.find(x=>x.titles[0].id===request.textId)!;
+    return Response.json({text:{id:request.textId,titre:item.titles[0].title,dateTexte:item.date,ecli:item.ecli,texte:body},dereferenced:false});
+  }) as typeof fetch;
+}
+function identity(n:number,type="L"){return parseFranceConstitSearchPage({totalResultNumber:1,results:[hit(n,type)]},date,date).rows[0];}
+function fixture(t:test.TestContext) {
+  const core=new SqliteD1(),ingest=new SqliteD1("ingest"),search=new SqliteD1("search");
+  const raw=new Map<string,Uint8Array>();
+  t.after(()=>{core.close();ingest.close();search.close();});
+  const bindings={...config,WORLDCONS_CORE:core,WORLDCONS_INGEST:ingest,WORLDCONS_RAW:{put:async(key:string,data:Uint8Array)=>{raw.set(key,data);}}} as unknown as NativeCrawlerBindings;
+  return {core,ingest,search,bindings,raw};
+}
+
+test("CONSTIT dates-only discovery exhausts provider pages with no decision-type/relevance filter",async()=>{
+  const items=Array.from({length:101},(_,i)=>hit(i+200,i%2?"ORGA":"QPC")),calls:string[]=[];
+  const client=createFranceLegifranceClient(config,transport(items,calls),async()=>{});
+  const r=await client.discover(date,date);
+  assert.equal(r.total,101);assert.equal(r.pages,2);assert.equal(r.items.length,101);
+  assert.equal(r.items[1].caseNumber,"2026-201 ORGA");
+  assert.equal(calls.filter(x=>x===FRANCE_LEGIFRANCE_TOKEN).length,1);
+  assert.deepEqual(buildFranceConstitSearch(date,date,1).recherche.filtres,[{facette:"DATE_DECISION",dates:{start:date,end:date}}]);
+});
+test("missing credentials, incomplete inventory, duplicate IDs, other fonds and invalid dates fail closed",async()=>{
+  assert.equal(franceCollectionMode({}),"website");
+  assert.throws(()=>createFranceLegifranceClient({}),/credentials_missing/);
+  assert.throws(()=>buildFranceConstitSearch("2026-02-30",date,1),/invalid_search/);
+  assert.throws(()=>parseFranceConstitSearchPage({totalResultNumber:1,results:[{...hit(1),titles:[{id:"JURITEXT000000000001",title:"Décision n° 2026-1 L"}]}]},date,date),/invalid_search_identity/);
+  for(const results of [[hit(1)],[hit(1),hit(1)]]) {
+    const client=createFranceLegifranceClient(config,transport([],[],()=>({totalResultNumber:2,results})),async()=>{});
+    await assert.rejects(client.discover(date,date),/search_(incomplete|duplicate_id)/);
+  }
+  const redirect=createFranceLegifranceClient(config,async()=>new Response(null,{status:302,headers:{location:"https://example.com"}}),async()=>{});
+  await assert.rejects(redirect.discover(date,date),/http_302/);
+});
+test("detail must match exact official ID, docket, date and body",()=>{
+  const expected=identity(343);
+  assert.equal(parseFranceConstitDetail(detail(343),expected,x=>x).text,body);
+  assert.throws(()=>parseFranceConstitDetail(detail(344),expected,x=>x),/identity_mismatch/);
+  assert.throws(()=>parseFranceConstitDetail(detail(343,"QPC"),expected,x=>x),/identity_mismatch/);
+  assert.throws(()=>parseFranceConstitDetail({...detail(343),text:{...detail(343).text,dateTexte:Date.parse("2026-12-02")}},expected,x=>x),/date_mismatch/);
+  assert.throws(()=>parseFranceConstitDetail(detail(343,"L",""),expected,x=>x),/body_unavailable/);
+});
+test("existing Conseil URL is the same owner even with a stale date; ambiguous owner is rejected",()=>{
+  const owner={id:articleId,canonical_url:"https://www.conseil-constitutionnel.fr/decision/2026/2026343L.htm",original_title:"legacy",original_published_at:"2026-12-04",content_hash:"legacy",status:"summarized"};
+  assert.equal(matchFranceLegifranceOwner([owner],identity(343))?.id,articleId);
+  assert.equal(franceApiCandidate(identity(343),owner).url,owner.canonical_url);
+  assert.throws(()=>matchFranceLegifranceOwner([owner,{...owner,id:"duplicate"}],identity(343)),/duplicate_core_owner/);
+});
+test("native discovery retains all API results; new cases persist proof and distinct identical bodies",async(t)=>{
+  const f=fixture(t),legacy="https://www.conseil-constitutionnel.fr/decision/2026/2026343L.htm";
+  f.core.db.prepare("UPDATE articles SET canonical_url=?,original_url=?,original_published_at=?").run(legacy,legacy,"2026-12-04");
+  const before=f.core.rows("articles")[0],calls:string[]=[];
+  const fetcher=transport([hit(343),hit(344),hit(345)],calls);
+  const found=await discoverNativeStageCandidates(source,f.bindings,{now:new Date(now),limit:1,retainAllObserved:true,fetch:fetcher});
+  assert.equal(found.length,3);assert.equal(found[0].url,legacy);
+  const crawl=await crawlNativeStageCandidate(found[0],f.bindings,{fetch:fetcher});
+  const preserved=await persistNativeStageRecord(crawl.candidate,crawl.text,f.bindings,{runId:"legacy",fetchedAt:now});
+  assert.equal(preserved.outcome,"preserved");
+  assert.deepEqual(f.core.rows("articles")[0],before);
+  for(const candidate of found.slice(1)){
+    const got=await crawlNativeStageCandidate(candidate,f.bindings,{fetch:fetcher});
+    assert.equal(got.fetched,true);
+    await assert.rejects(persistNativeStageRecord(got.candidate,got.text+"different",f.bindings,{runId:"tamper",fetchedAt:now}),/detail_evidence_invalid/);
+    const result=await persistNativeStageRecord(got.candidate,got.text,f.bindings,{runId:"api",fetchedAt:now});
+    assert.equal(result.outcome,"inserted");
+    const row=f.core.rows("articles").find(x=>x.id===result.articleId)!;
+    assert.equal(row.canonical_url,candidate.url);
+    assert.equal(row.original_published_at,date+"T00:00:00.000Z");
+    assert.equal(row.status,"cleaned");
+    assert.equal(row.lifecycle_collection_state,"source_text_ready");
+    assert.equal(await franceLegifranceEvidenceMatches({url:String(row.canonical_url),title:String(row.original_title),publishedAt:row.original_published_at,text:String(row.cleaned_text),metadata:row.source_metadata}),true);
+    const oldWeb={...got.candidate,url:"https://www.conseil-constitutionnel.fr/decision/2026/"+String((got.candidate.metadata.legifrance as {referenceStem:string}).referenceStem)+".htm",metadata:{collection:{publishable:true,sourceTextAvailable:true,sourceUrlVerified:true}}};
+    assert.equal((await persistNativeStageRecord(oldWeb,got.text,f.bindings,{runId:"queued-web",fetchedAt:now})).outcome,"preserved");
+  }
+  assert.equal(f.core.rows("articles").length,3);
+  assert.ok(calls.every(u=>u.startsWith(FRANCE_LEGIFRANCE_ROOT)||u===FRANCE_LEGIFRANCE_TOKEN));
+});
+test("verified CONSTIT proof survives automatic publication, immutable version and public search verification",async(t)=>{
+  const f=fixture(t),candidate=franceApiCandidate(identity(343),null);
+  const got=await crawlNativeStageCandidate(candidate,f.bindings,{fetch:transport([hit(343)])});
+  const url=franceConstitUrl(id(343));
+  f.core.db.prepare("UPDATE articles SET original_url=?,canonical_url=?,original_title=?,original_published_at=?,cleaned_text=?,source_metadata=?,summary_json=?,korean_title=?").run(
+    url,url,got.candidate.title,got.candidate.publishedAt!,got.text,JSON.stringify(got.candidate.metadata),JSON.stringify({...validSummary,riskFlags:[]}),validSummary.koreanTitle);
+  const request={articleId,sourceKey:source,candidateId:"native:fixture",pipelineRunId:"ingest-stage:fixture",
+    sourceArtifactRef:"stages/ingest-crawl/fr/fixture.json",sourceArtifactHash:await sha256Canonical(got),
+    cleanedSourceText:got.text,candidateUrl:url,canonicalUrl:url,candidateTitle:got.candidate.title,now};
+  await assert.rejects(recordAutomaticApproval(f.core,{...request,candidateUrl:franceConstitUrl(id(344))}),AutomaticApprovalBlocked);
+  f.core.db.prepare("UPDATE articles SET source_metadata=?").run(JSON.stringify({...got.candidate.metadata,legifrance:undefined}));
+  await assert.rejects(recordAutomaticApproval(f.core,request),AutomaticApprovalBlocked);
+  f.core.db.prepare("UPDATE articles SET source_metadata=?").run(JSON.stringify(got.candidate.metadata));
+  const approval=await recordAutomaticApproval(f.core,request);
+  const result=await publish(f.core,"legifrance-test",{e2eApproval:approval});
+  const version=f.core.rows("article_content_versions_p3")[0];
+  assert.equal(JSON.parse(String(version.source_metadata)).legifrance.id,id(343));
+  const message={schemaVersion:1,type:"e2e-search-repair",outboxId:result.generation!.searchRepairOutboxId};
+  assert.equal((await consumeSearchRepair(f.core,f.search,message)).status,"awaiting_verification");
+  const apiBaseUrl="https://fixture.example/api";
+  const fetcher:typeof fetch=async(input)=>handleWorldconsSearchRequest(new Request(String(input)),{ENVIRONMENT:"test",PUBLIC_BASE_URL:apiBaseUrl},{coreBinding:f.core,searchBinding:f.search});
+  assert.equal((await verifySearchRepair(f.core,f.search,message,{apiBaseUrl,fetch:fetcher,deploymentRef:"fixture:legifrance"})).status,"completed_verified");
+});
+

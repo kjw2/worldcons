@@ -1,4 +1,5 @@
 import {canonicalOfficialArticleUrl} from "@/lib/search/official-case-url";
+import {franceConstitUrlId,franceLegifranceEvidenceMatches} from "@/lib/ingest/france-legifrance-identity";
 import {SummarySchema,applicableSummaryRiskFlags} from "@/lib/ai/schema";
 import {canonicalJson} from "@/lib/backfill/canonical-json";
 import {approvalSourceMetadata} from "../core-write/authority";
@@ -56,7 +57,9 @@ export async function recordHumanApproval(core:D1RuntimeDatabase,input:{articleI
   const summary=SummarySchema.safeParse(object(article.summary_json));
   const hosts:Record<string,string>={"fr-conseil-constitutionnel":"www.conseil-constitutionnel.fr","es-tribunal-constitucional":"hj.tribunalconstitucional.es","de-bverfg":"www.bundesverfassungsgericht.de","us-scotus":"www.supremecourt.gov"};
   let url:URL;try{url=new URL(String(article.canonical_url));}catch{throw new HumanApprovalBlocked("human_approval.source_invalid");}
-  if(url.protocol!=="https:"||url.hostname!==hosts[String(article.source_key)]||url.username||url.password||url.hash||(url.port&&url.port!=="443")
+  const officialDila=article.source_key==="fr-conseil-constitutionnel"&&franceConstitUrlId(String(article.canonical_url))!==null&&
+    await franceLegifranceEvidenceMatches({url:String(article.canonical_url),title:String(article.original_title),publishedAt:article.original_published_at,text:String(article.cleaned_text??""),metadata});
+  if(url.protocol!=="https:"||(url.hostname!==hosts[String(article.source_key)]&&!officialDila)||url.username||url.password||url.hash||(url.port&&url.port!=="443")
     ||collection.publishable!==true||collection.sourceTextAvailable!==true||collection.sourceUrlVerified!==true||collection.robotsDisallowed===true||collection.strategy==="seed"||safety.publishable===false||[true,1,"1"].includes(catalog.sourceOnly as never)||metadata.sourceTextStatus==="not_available"
     ||String(article.cleaned_text??"").trim().length<500||!summary.success||!/[가-힣]/.test(String(article.korean_title))
     ||["needs_review","needs_triage","closed_private","rejected","blocked"].includes(String(article.review_state)))throw new HumanApprovalBlocked("human_approval.source_or_summary_invalid");

@@ -1,4 +1,5 @@
 import {protectedSourceRequired,recordRemovalAuthority} from "../e2e/manual-approval";
+import {franceConstitUrlId,franceLegifranceEvidenceMatches} from "@/lib/ingest/france-legifrance-identity";
 import {
   automaticPublicationCandidates,
 } from "../publication/automatic-eligibility";
@@ -194,7 +195,14 @@ export function approvalSourceMetadata(value: unknown, includeApprovalSafety = f
   const collection = jsonObject(source.collection);
   const safety = jsonObject(source.collectionSafety);
   const catalog = jsonObject(source.catalog);
+  const legifrance = jsonObject(source.legifrance);
+  const officialConstit = Object.fromEntries(
+    ["policy","fond","id","publicUrl","decisionDate","caseNumber","referenceStem","ecli","bodyHash","detailVerified","provider","licence","nor","nature","dereferenced"]
+      .filter(key => typeof legifrance[key] === "string" || typeof legifrance[key] === "boolean")
+      .map(key => [key, legifrance[key]]),
+  );
   return {
+    ...(source.legifrance !== undefined ? { legifrance: officialConstit } : {}),
     ...(includeApprovalSafety && source.sourceTextStatus !== undefined ? { sourceTextStatus: source.sourceTextStatus } : {}),
     ...(includeApprovalSafety && safety.publishable !== undefined ? { collectionSafety: { publishable: safety.publishable } } : {}),
     ...(includeApprovalSafety && catalog.sourceOnly !== undefined ? { catalog: { sourceOnly: catalog.sourceOnly } } : {}),
@@ -695,7 +703,9 @@ export async function transitionArticlePublicationInD1(
         let url: URL;
         try { url = new URL(String(article.canonical_url ?? "")); }
         catch { return { ok: false, error: articlePublicationError("ineligible") }; }
-        if (!host || url.protocol !== "https:" || url.hostname !== host) {
+        const officialDila=article.source_key==="fr-conseil-constitutionnel"&&franceConstitUrlId(String(article.canonical_url))!==null&&
+          await franceLegifranceEvidenceMatches({url:String(article.canonical_url),title:String(article.original_title),publishedAt:article.original_published_at,text:String(article.cleaned_text??""),metadata});
+        if (!host || url.protocol !== "https:" || (url.hostname !== host&&!officialDila)) {
           return { ok: false, error: articlePublicationError("ineligible") };
         }
       }

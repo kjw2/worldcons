@@ -38,7 +38,7 @@ export const WORLDCONS_PROVIDER_SOURCES = Object.freeze({
   }),
   "fr-conseil-constitutionnel": Object.freeze({
     jurisdictionCode: "FR", jurisdictionName: "프랑스", language: "fr",
-    officialHostSuffixes: Object.freeze(["conseil-constitutionnel.fr"]),
+    officialHostSuffixes: Object.freeze(["conseil-constitutionnel.fr", "legifrance.gouv.fr"]),
   }),
   "us-scotus": Object.freeze({
     jurisdictionCode: "US", jurisdictionName: "미국", language: "en",

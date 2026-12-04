@@ -1,4 +1,5 @@
 import { canonicalOfficialArticleUrl } from "@/lib/search/official-case-url";
+import { franceConstitUrlId, franceLegifranceEvidenceMatches } from "@/lib/ingest/france-legifrance-identity";
 import { SummarySchema, applicableSummaryRiskFlags, hasInstitutionalConstitutionalScope, INSTITUTIONAL_CONSTITUTIONAL_SCOPE_POLICY } from "@/lib/ai/schema";
 import { allPredicates } from "./sql-predicates";
 import type { D1RuntimeDatabase } from "../d1/runtime-binding";
@@ -138,6 +139,10 @@ export async function verifySearchRepair(core:D1RuntimeDatabase,search:D1Runtime
       || approval.discovery_candidate_id!==g.discovery_candidate_id||approval.pipeline_run_id!==g.pipeline_run_id)
       throw new Error("e2e.approval_evidence_mismatch");
     const proof=record(JSON.parse(String(approval.evidence_document))),checks=record(proof.checks);
+    if(version.source_key==="fr-conseil-constitutionnel"&&franceConstitUrlId(version.canonical_url)&&
+      !await franceLegifranceEvidenceMatches({url:String(version.canonical_url),title:String(version.original_title),
+        publishedAt:version.original_published_at,text:String(version.cleaned_text??""),metadata:version.source_metadata}))
+      throw Error("e2e.legifrance_source_evidence_mismatch");
     if (proof.articleId!==g.article_id||proof.approvalKey!==g.approval_key
       || proof.approvalSnapshotHash!==g.approval_snapshot_hash||proof.sourceContentHash!==g.source_content_hash
       || proof.policyVersion!==g.policy_version||proof.sourceArtifactRef!==g.source_evidence_ref

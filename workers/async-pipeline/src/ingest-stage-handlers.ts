@@ -1005,7 +1005,8 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
         return { status: "succeeded", resultRef: coreArticleId, registerNext: false,
           nextContentHash: persisted.contentHash };
       }
-      if (candidate.sourceKey === "es-tribunal-constitucional") {
+      if (candidate.sourceKey === "es-tribunal-constitucional" ||
+          (candidate.sourceKey === "fr-conseil-constitutionnel" && candidate.metadata.legifrance)) {
         const read = await readOne(context.coreDb, `SELECT source_key,status,lifecycle_collection_state,
           lifecycle_processing_state,lifecycle_review_state,source_metadata FROM articles WHERE id=?`, [coreArticleId]);
         if (!read.ok) return { status: "retry", errorCode: "ingest_stage.normalize_review_read_failed" };

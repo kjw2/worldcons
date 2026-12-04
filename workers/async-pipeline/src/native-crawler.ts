@@ -1,6 +1,8 @@
 import {canonicalOfficialArticleUrl as canonicalNativeArticleUrl,spainOfficialDecisionId} from "../../../lib/search/official-case-url";
 export {canonicalOfficialArticleUrl as canonicalNativeArticleUrl} from "../../../lib/search/official-case-url";
 import {normalizeCaseNumber} from "../../../lib/search/case-number";
+import { franceConstitUrlId, franceConseilPath, franceLegifranceEvidenceMatches } from "../../../lib/ingest/france-legifrance-identity";
+import { crawlFranceLegifrance, discoverFranceLegifrance, franceCollectionMode, franceApiCandidateIdentity, franceLegifranceOwners, matchFranceLegifranceOwner, type FranceLegifranceEnvironment } from "./france-legifrance";
 import { SPAIN_HJ_SHORT_AUTO_POLICY, SPAIN_HJ_SHORT_AUTO_MIN_TEXT_LENGTH, hasVerifiedSpainShortSourceEvidence, isSpainStrictSourceTextReview, validateSpainShortAutoSource, isSpainPendingBodyReview, hasVerifiedSpainPendingBodySnapshot, SPAIN_HJ_BODY_SNAPSHOT_POLICY } from "../../../lib/ingest/spain-short-source";
 import { sha256Canonical } from "../../../lib/cloudflare/e2e/contracts";
 import { readArticleLifecycleFromD1, transitionArticleLifecycleInD1 } from "../../../lib/cloudflare/core-write/authority";
@@ -54,7 +56,7 @@ type NativeCrawlerRawBucket = {
   put(key: string, value: Uint8Array, options?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;
 };
 
-export interface NativeCrawlerBindings {
+export interface NativeCrawlerBindings extends FranceLegifranceEnvironment {
   WORLDCONS_CORE: NativeCrawlerDatabase;
   WORLDCONS_INGEST: NativeCrawlerDatabase;
   WORLDCONS_RAW: NativeCrawlerRawBucket;
@@ -871,7 +873,7 @@ function articleStatus(candidate: NativeArticleCandidate, text: string) {
   const sourceTextAvailable = collection.strictSourceTextAvailable === true
     ? collection.sourceTextAvailable === true && sufficientText
     : sufficientText;
-  if (candidate.sourceKey === "es-tribunal-constitucional" && !sourceTextAvailable) {
+  if ((candidate.sourceKey === "es-tribunal-constitucional" || (candidate.sourceKey === "fr-conseil-constitutionnel" && candidate.metadata.legifrance)) && !sourceTextAvailable) {
     collection.sourceTextAvailable = false;
     collection.publishable = false;
   }
@@ -883,7 +885,7 @@ function articleStatus(candidate: NativeArticleCandidate, text: string) {
   collection.sourceTextAvailable = true;
   collection.publishable = true;
   collection.confidence = "high";
-  collection.strategy = "fetch";
+  collection.strategy = candidate.sourceKey === "fr-conseil-constitutionnel" && candidate.metadata.legifrance ? "api" : "fetch";
   return "cleaned";
 }
 
@@ -1136,6 +1138,31 @@ async function persistArticle(bindings: NativeCrawlerBindings, candidate: Native
     }
   }
   const clean = normalizeNativeSourceText(text);
+  if (candidate.sourceKey === "fr-conseil-constitutionnel") {
+    // API evidence is mandatory for a new official DILA URL. Existing
+    // Conseil website rows are never overwritten by a transport cutover.
+    if (candidate.metadata.legifrance || franceConstitUrlId(canonical)) {
+      const item = franceApiCandidateIdentity(candidate);
+      if (!await franceLegifranceEvidenceMatches({url:canonical,title:candidate.title,publishedAt:candidate.publishedAt,text:clean,metadata:candidate.metadata}))
+        throw Error("legifrance.detail_evidence_invalid");
+      const owner=matchFranceLegifranceOwner(await franceLegifranceOwners(bindings),item);
+      if(owner && (!franceConstitUrlId(owner.canonical_url)||owner.canonical_url!==canonical))
+        return {outcome:"preserved",articleId:owner.id,canonicalUrl:owner.canonical_url,contentHash:owner.content_hash??"",status:owner.status};
+      if(!owner && !franceConstitUrlId(canonical))throw Error("legifrance.core_owner_changed");
+    } else {
+      // A queued legacy website crawl or later rollback cannot create a
+      // duplicate of a decision already owned by its verified CONSTIT ID.
+      const path=franceConseilPath(canonical);
+      if(path) {
+        const result=await core.prepare("SELECT id,canonical_url,content_hash,status FROM articles WHERE source_key=? AND json_extract(CASE WHEN json_valid(source_metadata) THEN source_metadata ELSE '{}' END,'$.legifrance.referenceStem')=? AND substr(json_extract(CASE WHEN json_valid(source_metadata) THEN source_metadata ELSE '{}' END,'$.legifrance.decisionDate'),1,4)=?").bind(candidate.sourceKey,path.stem,path.year).all<{id:string;canonical_url:string;content_hash:string|null;status:string}>();
+        const owners=result.results;
+        if(!Array.isArray(owners))throw Error("legifrance.core_read_unavailable");
+        if(owners.length>1)throw Error("legifrance.duplicate_core_owner");
+        const owner=owners[0];
+        if(owner && franceConstitUrlId(owner.canonical_url))return {outcome:"preserved",articleId:owner.id,canonicalUrl:owner.canonical_url,contentHash:owner.content_hash??"",status:owner.status};
+      }
+    }
+  }
   const status = articleStatus(candidate, clean);
   const contentHash = await sha256(clean.replace(/\s+/g, " ").trim() || `${candidate.sourceKey}:${canonical}`);
   const alternate = candidate.sourceKey==="es-tribunal-constitucional"?canonical.replace("/HJ/es/","/es/"):canonical;
@@ -1158,7 +1185,7 @@ async function persistArticle(bindings: NativeCrawlerBindings, candidate: Native
   ).bind(existing!.id, existing!.fetched_at ?? null, existing!.content_hash ?? null, existing!.source_metadata ?? null, existing!.updated_at ?? null, existing!.review_state ?? null, existing!.status ?? null, revision);
   const lifecycleBefore = existing ? await readArticleLifecycleFromD1(core as unknown as D1RuntimeDatabase, String(existing.id)) : null;
   if (lifecycleBefore && !lifecycleBefore.ok) throw new Error("crawler.lifecycle_read_failed");
-  const duplicate = existing || candidate.sourceKey === "de-bverfg"
+  const duplicate = existing || candidate.sourceKey === "de-bverfg" || (candidate.sourceKey === "fr-conseil-constitutionnel" && candidate.metadata.legifrance)
     ? null : await core.prepare("SELECT id FROM articles WHERE content_hash = ? LIMIT 1").bind(contentHash).first<{ id: string }>();
   if (duplicate) return { outcome: "duplicate", articleId: duplicate.id, canonicalUrl: canonical, contentHash, status };
   const oldMetadata = (() => { try { return JSON.parse(String(existing?.source_metadata ?? "{}")) as Record<string, unknown>; } catch { return {}; } })();
@@ -1423,6 +1450,9 @@ async function discoverCandidates(source: NativeCrawlerSource, bindings: NativeC
     return selection.selected;
   }
   if (source === "fr-conseil-constitutionnel") {
+    if (franceCollectionMode(bindings) === "api") {
+      return (await discoverFranceLegifrance(bindings,fetcher,new Date(rangeStart).toISOString().slice(0,10),now.toISOString().slice(0,10))).slice(0,limit);
+    }
     const url = `${base}/les-decisions`;
     const result = await fetchHtml(source, url, bindings, fetcher, robotsCache, lastRequest, allowBrowser, browserNavigate);
     return discoverFrance(result.html, url).filter((item) => withinRange(item.publishedAt, rangeStart)).slice(0, limit);
@@ -1461,6 +1491,13 @@ async function discoverCandidates(source: NativeCrawlerSource, bindings: NativeC
 }
 
 async function fetchCandidate(candidate: NativeArticleCandidate, bindings: NativeCrawlerBindings, fetcher: typeof fetch, robotsCache: Map<string, string>, lastRequest: Map<string, number>, allowBrowser: boolean, browserNavigate?: CrawlerOptions["browserNavigate"]) {
+  if (candidate.sourceKey === "fr-conseil-constitutionnel" && (candidate.metadata.legifrance || franceConstitUrlId(candidate.url))) {
+    const result = await crawlFranceLegifrance(candidate,bindings,fetcher,value=>normalizeNativeSourceText(htmlText(value)));
+    candidate.title=result.candidate.title;
+    candidate.publishedAt=result.candidate.publishedAt;
+    candidate.metadata=result.candidate.metadata;
+    return {text:result.text,status:result.status,fetched:result.fetched};
+  }
   if (candidate.sourceKey === "us-scotus") {
     const collection = candidate.metadata.collection as Record<string, unknown>;
     const fallback = `${candidate.title}\n${candidate.publishedAt ?? ""}\n${candidate.url}`;
@@ -1715,6 +1752,7 @@ export async function runNativeSourceCollection(source: NativeCrawlerSource, bin
       discoveryUnavailableCode = "BVERFG_CANDIDATES_DEFERRED_BACKOFF";
     }
     const primary = discovered.filter((item) => withinRange(item.publishedAt, effectiveStart)
+      || (item.sourceKey === "fr-conseil-constitutionnel" && item.metadata.discoveryIndex === "legifrance-constit")
       || (item.sourceKey === "es-tribunal-constitucional" && item.metadata.discoveryIndex === "official-search"));
     const revisions = source === "us-scotus"
       ? discovered.filter((item) => !withinRange(item.publishedAt, effectiveStart) && withinRange(typeof item.metadata.revisionDate === "string" ? item.metadata.revisionDate : undefined, Date.parse(startedAt) - 90 * 86_400_000)).slice(0, 100)
@@ -1866,6 +1904,7 @@ export async function discoverNativeStageCandidates(
   const discovered = await discoverCandidates(source, bindings, fetcher, robotsCache, lastRequest, !bverfgOfficialOnly, limit, rangeStart, now, options.browserNavigate, undefined, bverfgOfficialOnly);
   const primary = discovered.filter((item) => (!bverfgOfficialOnly || (item.publishedAt !== undefined && Date.parse(item.publishedAt) <= now.getTime()))
     && (withinRange(item.publishedAt, rangeStart)
+      || (item.sourceKey === "fr-conseil-constitutionnel" && item.metadata.discoveryIndex === "legifrance-constit")
       || (item.sourceKey === "es-tribunal-constitucional" && item.metadata.discoveryIndex === "official-search")));
   return primary.slice(0, limit).map((candidate) => ({
     sourceKey: candidate.sourceKey,

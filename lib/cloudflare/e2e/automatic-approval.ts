@@ -1,4 +1,5 @@
 import {canonicalOfficialArticleUrl} from "@/lib/search/official-case-url";
+import {franceConstitUrlId,franceLegifranceEvidenceMatches} from "@/lib/ingest/france-legifrance-identity";
 import { SummarySchema, applicableSummaryRiskFlags, INSTITUTIONAL_CONSTITUTIONAL_SCOPE_POLICY } from "@/lib/ai/schema";
 import { canonicalJson } from "@/lib/backfill/canonical-json";
 import { canonicalArticleCaseNumber, normalizeCaseNumber } from "@/lib/search/case-number";
@@ -24,6 +25,7 @@ export async function recordAutomaticApproval(core:D1RuntimeDatabase,input:Autom
   if (!article) return blocked();
   const host=input.sourceKey==="fr-conseil-constitutionnel"?"www.conseil-constitutionnel.fr"
     :input.sourceKey==="es-tribunal-constitucional"?"hj.tribunalconstitucional.es":null;
+  const officialDila=input.sourceKey==="fr-conseil-constitutionnel"&&franceConstitUrlId(input.canonicalUrl)!==null;
   if (!host||article.source_key!==input.sourceKey||canonicalOfficialArticleUrl(input.sourceKey,String(article.canonical_url))!==canonicalOfficialArticleUrl(input.sourceKey,input.canonicalUrl)
     || typeof article.cleaned_text!=="string"||article.cleaned_text!==input.cleanedSourceText
     || article.status!=="summarized"||article.translation_status!=="translated"
@@ -32,9 +34,11 @@ export async function recordAutomaticApproval(core:D1RuntimeDatabase,input:Autom
     || ["needs_review","needs_triage","closed_private","rejected","blocked"].includes(String(article.review_state??"").toLowerCase())) return blocked();
   for (const value of [input.candidateUrl,input.canonicalUrl]) {
     let url:URL; try { url=new URL(value); } catch { return blocked(); }
-    if (url.protocol!=="https:"||url.hostname!==host||url.username||url.password||url.hash||(url.port&&url.port!=="443")) return blocked();
+    if (url.protocol!=="https:"||(url.hostname!==host&&!(officialDila&&franceConstitUrlId(value)===franceConstitUrlId(input.canonicalUrl)))||url.username||url.password||url.hash||(url.port&&url.port!=="443")) return blocked();
   }
   const metadata=object(article.source_metadata),collection=object(metadata.collection??object(metadata.case).collection);
+  if(officialDila&&(!await franceLegifranceEvidenceMatches({url:input.canonicalUrl,title:String(article.original_title),publishedAt:article.original_published_at,text:input.cleanedSourceText,metadata})||
+    franceConstitUrlId(input.candidateUrl)!==franceConstitUrlId(input.canonicalUrl)))return blocked();
   if (collection.publishable!==true||collection.sourceTextAvailable!==true||collection.sourceUrlVerified!==true
     || collection.robotsDisallowed===true||collection.strategy==="seed"||object(metadata.collectionSafety).publishable===false
     || metadata.sourceTextStatus==="not_available"||[true,1,"1"].includes(object(metadata.catalog).sourceOnly as never)) return blocked();

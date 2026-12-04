@@ -1,4 +1,5 @@
 import { canonicalArticleCaseNumber } from "@/lib/search/case-number";
+import { franceConstitUrlId } from "@/lib/ingest/france-legifrance-identity";
 import { normalizeEcliQuery } from "@/lib/search/ecli";
 import { assertPublicSearchFreshness, overlayPublicGenerationRows } from "@/lib/cloudflare/e2e/public-freshness";
 import { HUMAN_APPROVAL_POLICY, NEURIS_OPERATOR_APPROVAL_POLICY } from "@/lib/cloudflare/e2e/contracts";
@@ -1018,9 +1019,12 @@ function requiredOfficialUri(sourceKey: string, ...values: unknown[]) {
     try {
       const url = new URL(candidate);
       const hostname = url.hostname.toLowerCase();
-      const isOfficialHost = context.officialHostSuffixes.some(
-        (suffix) => hostname === suffix || hostname.endsWith(`.${suffix}`),
-      );
+      const isOfficialHost = sourceKey === "fr-conseil-constitutionnel" &&
+        (hostname === "legifrance.gouv.fr" || hostname.endsWith(".legifrance.gouv.fr"))
+        ? franceConstitUrlId(candidate) !== null
+        : context.officialHostSuffixes.some(
+          (suffix) => hostname === suffix || hostname.endsWith(`.${suffix}`),
+        );
       if (
         url.protocol !== "https:"
         || url.username
