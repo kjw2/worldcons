@@ -281,6 +281,11 @@
       "binding": "FRANCE_LEGIFRANCE_PROBE_WORKFLOW",
       "name": "worldcons-france-legifrance-probe-v1",
       "class_name": "WorldconsFranceLegifranceProbeWorkflow"
+    },
+    {
+      "binding": "FRANCE_LEGIFRANCE_RECOVERY_WORKFLOW",
+      "name": "worldcons-france-legifrance-recovery-v1",
+      "class_name": "WorldconsFranceLegifranceRecoveryWorkflow"
     }
   ]
 }

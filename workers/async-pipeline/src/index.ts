@@ -66,6 +66,7 @@ import { planCanaryCase, seedCanaryCase, dispatchCanaryCase, advanceCanaryCase }
 import { handleStageCanary } from "./stage-canary-route";
 import type { NativeCrawlerBindings, NativeCrawlerSource } from "./native-crawler";
 import { createFranceLegifranceClient, franceApiConfigured, franceCollectionMode, matchFranceLegifranceOwner, franceLegifranceOwners, type FranceLegifranceEnvironment } from "./france-legifrance";
+import { parseFranceRecoveryCommand, seedFranceRecovery, advanceFranceRecovery, type FranceRecoveryProgress } from "./france-legifrance-recovery";
 import { handleBrowserNavigate } from "./browser-navigate";
 import { runNativeAdminJobDrain } from "./admin-job-drain";
 import { runNativeSourceCollection, NATIVE_CRAWLER_SOURCES } from "./native-crawler";
@@ -1241,6 +1242,40 @@ export class WorldconsFranceLegifranceProbeWorkflow extends WorkflowEntrypoint<E
       return {state:detail?"verified_search_and_detail":"verified_empty_inventory",mode,source:"CONSTIT",total:inventory.total,pages:inventory.pages,matched,missingCount:missing.length,missing:missing.slice(0,100),latestDecisionDate,
         detail:detail?{id:detail.identity.id,caseNumber:detail.identity.caseNumber,date:detail.identity.date,bodyChars:detail.text.length}:null,mutated:false};
     });
+  }
+}
+
+/** IAM-scoped recovery of exact, freshly discovered missing CONSTIT records.
+ * Physical Queue delivery and ordinary fenced consumers own every mutation. */
+export class WorldconsFranceLegifranceRecoveryWorkflow extends WorkflowEntrypoint<Env,unknown> {
+  async run(event:WorkflowEvent<unknown>,step:WorkflowStep) {
+    const command=parseFranceRecoveryCommand(event.payload);
+    if(!command)throw new NonRetryableError("france_recovery.invalid_command");
+    const bindings=stageCrawlerBindings(this.env);
+    const flags=ingestStageGateFromEnvironment(this.env as unknown as Record<string,string|undefined>);
+    const lists=[this.env.WORLDCONS_INGEST_STAGE_SOURCE_ALLOWLIST,this.env.M8_CRAWLER_SOURCE_EXCLUDE,this.env.WORLDCONS_E2E_STAGED_SOURCES];
+    if(franceCollectionMode(bindings)!=="api"||!franceApiConfigured(bindings)||
+      this.env.WORLDCONS_E2E_STAGED_APPROVAL_ENABLED!=="true"||
+      lists.some(v=>!String(v??"").split(",").map(s=>s.trim()).includes("fr-conseil-constitutionnel"))||
+      !INGEST_STAGE_NAMES.every(stage=>isIngestStageEnabled(flags,stage)))throw new NonRetryableError("france_recovery.staged_ownership_unavailable");
+    const seeded=await step.do("seed-exact-official-constit-candidates",{timeout:"2 minutes",retries:{limit:0,delay:"1 second"}},()=>
+      seedFranceRecovery({command,bindings,ingestDb:this.env.WORLDCONS_INGEST,rawBucket:this.env.WORLDCONS_RAW,now:event.timestamp.toISOString()}));
+    let progress:FranceRecoveryProgress[]=[];
+    // A bounded operator pass does not change the ordinary scheduler budgets.
+    // Pending work can always be resumed by the existing dispatcher.
+    for(let round=0;round<32;round++){
+      progress=await step.do("dispatch-existing-lineage-"+round,{timeout:"2 minutes",retries:{limit:1,delay:"5 seconds"}},async()=>{
+        const result:FranceRecoveryProgress[]=[];
+        for(const seed of seeded.seeds)result.push(await advanceFranceRecovery({seed,ingestDb:this.env.WORLDCONS_INGEST,
+          coreDb:this.env.WORLDCONS_CORE,queueFor:stage=>stageQueueSender(this.env,stage),stageEnabled:stage=>isIngestStageEnabled(flags,stage),
+          workerId:"france-recovery:"+event.instanceId,now:new Date().toISOString()}));
+        return result;
+      });
+      if(progress.every(p=>p.terminal))break;
+      if(round<31)await step.sleep("await-real-stage-delivery-"+round,"8 seconds");
+    }
+    return {sourceKey:"fr-conseil-constitutionnel",observed:seeded.observed,selected:seeded.seeds.length,
+      verified:progress.filter(p=>p.stage==="search"&&p.status==="succeeded").length,progress};
   }
 }
 

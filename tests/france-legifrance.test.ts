@@ -17,6 +17,11 @@ import { verifySearchRepair } from "@/lib/cloudflare/e2e/search-verification";
 import { handleWorldconsSearchRequest } from "@/lib/integrations/cclrag2/provider-handler";
 import { SqliteD1, articleId, publish } from "./helpers/e2e-core-fixture";
 import { validSummary } from "./helpers/e2e-m4-summary";
+import { parseFranceRecoveryCommand, seedFranceRecovery, advanceFranceRecovery, type FranceRecoveryCommand } from "../workers/async-pipeline/src/france-legifrance-recovery";
+import { createIngestStageHandlers, type IngestStageRawBucket } from "../workers/async-pipeline/src/ingest-stage-handlers";
+import { consumeIngestStageBatch } from "../workers/async-pipeline/src/ingest-stage-consumer";
+import { INGEST_STAGE_NAMES, INGEST_STAGE_QUEUES, type IngestStageQueueMessage } from "@/lib/cloudflare/ingest-stages/contracts";
+import { resolveIngestStageRolloutGate } from "@/lib/cloudflare/ingest-stages/flags";
 
 const source = "fr-conseil-constitutionnel" as const;
 const date = "2026-12-03";
@@ -221,5 +226,54 @@ test("verified CONSTIT proof survives automatic publication, immutable version a
   const apiBaseUrl="https://fixture.example/api";
   const fetcher:typeof fetch=async(input)=>handleWorldconsSearchRequest(new Request(String(input)),{ENVIRONMENT:"test",PUBLIC_BASE_URL:apiBaseUrl},{coreBinding:f.core,searchBinding:f.search});
   assert.equal((await verifySearchRepair(f.core,f.search,message,{apiBaseUrl,fetch:fetcher,deploymentRef:"fixture:legifrance"})).status,"completed_verified");
+});
+
+test("exact missing CONSTIT recovery seeds idempotently and follows real fenced Queue handlers through search",async(t)=>{
+  const f=fixture(t);
+  const existing="https://www.conseil-constitutionnel.fr/decision/2026/2026343L.htm";
+  f.core.db.prepare("UPDATE articles SET canonical_url=?,original_url=?").run(existing,existing);
+  const original=f.core.rows("articles")[0];
+  const bucket:IngestStageRawBucket={async put(key,value){f.raw.set(key,value);},async get(key){
+    const value=f.raw.get(key);return value?{arrayBuffer:async()=>new Uint8Array(value).buffer}:null;
+  }};
+  const command:FranceRecoveryCommand={schemaVersion:1,mode:"recover-missing",decisionDate:date,ids:[id(343),id(344)]};
+  const fetcher=transport([hit(343),hit(344),hit(345)]);
+  const seed=(request=command)=>seedFranceRecovery({command:request,bindings:f.bindings,ingestDb:f.ingest,rawBucket:bucket,now,fetch:fetcher,pace:async()=>{}});
+  for(const invalid of [{...command,ids:[id(344),id(344)]},{...command,decisionDate:"2026-02-30"},{...command,sourceKey:"us-scotus"}])
+    assert.equal(parseFranceRecoveryCommand(invalid),null);
+  await assert.rejects(seed({...command,ids:[id(999)]}),/not_in_official_inventory/);
+  assert.equal(f.ingest.rows("ingest_stage_jobs").length,0);
+  const seeded=await seed();assert.equal(seeded.observed,3);
+  assert.equal(seeded.seeds[0].rootJobId,null);assert.equal(seeded.seeds[0].articleId,articleId);
+  assert.ok(seeded.seeds[1].rootJobId);
+  assert.deepEqual((await seed()).seeds,seeded.seeds);
+  assert.equal(f.ingest.rows("ingest_stage_jobs").length,1);
+  assert.deepEqual(f.core.rows("articles")[0],original);
+  const gate=resolveIngestStageRolloutGate(true,"production",INGEST_STAGE_NAMES.join(","));
+  const apiBaseUrl="https://fixture.example/api";
+  const publicFetch:typeof fetch=async(input)=>handleWorldconsSearchRequest(new Request(String(input)),{ENVIRONMENT:"test",PUBLIC_BASE_URL:apiBaseUrl},{coreBinding:f.core,searchBinding:f.search});
+  const handlers=createIngestStageHandlers({crawlerBindings:f.bindings,rawBucket:bucket,fetch:fetcher,translation:{async summarize(articleId){
+    f.core.db.prepare("UPDATE articles SET status='summarized',translation_status='translated',lifecycle_processing_state='complete',summary_json=?,korean_title=?,summarized_at=? WHERE id=?")
+      .run(JSON.stringify(validSummary),validSummary.koreanTitle,now,articleId);return {status:"summarized"};
+  }},e2e:{sources:[source],search:f.search,verification:{apiBaseUrl,fetch:publicFetch,deploymentRef:"fixture:france-recovery"}}});
+  const sent:IngestStageQueueMessage[]=[];
+  const advance=()=>advanceFranceRecovery({seed:seeded.seeds[1],ingestDb:f.ingest,coreDb:f.core,now,
+    queueFor:()=>({send:async body=>{sent.push(body);}}),stageEnabled:()=>true,workerId:"fixture-recovery"});
+  for(const stage of INGEST_STAGE_NAMES.slice(1)){
+    const state=await advance();assert.equal(state.stage,stage);assert.equal(state.enqueued,1);
+    assert.equal((await advance()).enqueued,0,"cannot send another current lease");
+    const message=sent.shift()!;assert.equal(message.stage,stage);
+    const result=await consumeIngestStageBatch({queue:INGEST_STAGE_QUEUES[stage],messages:[{body:message,ack:()=>{},retry:()=>{}}]},
+      {gate,ingestDb:f.ingest,coreDb:f.core,now,handlers,env:{},invalidRetryDelaySeconds:60});
+    assert.equal(result.completed,1,JSON.stringify(f.ingest.rows("ingest_stage_jobs").map(r=>({stage:r.stage,status:r.status,error:r.last_error_code,summary:r.last_error_summary}))));
+  }
+  const final=await advance();assert.equal(final.stage,"search");assert.equal(final.status,"succeeded");assert.equal(final.terminal,true);
+  assert.equal(f.core.rows("articles").length,2);
+  assert.equal(f.core.rows("article_publications_p3").filter(r=>r.state==="published").length,1);
+  assert.equal(f.core.rows("e2e_generation_progress_v1")[0].state,"completed_verified");
+  assert.equal(f.search.rows("search_fts").length,1);
+  assert.deepEqual(f.core.rows("articles").find(r=>r.id===articleId),original);
+  assert.equal(f.ingest.rows("ingest_stage_jobs").length,6);
+  assert.equal((await seed()).seeds[1].rootJobId,seeded.seeds[1].rootJobId);
 });
 
