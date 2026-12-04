@@ -5,10 +5,11 @@ import {
 } from "../../../lib/ingest/france-legifrance-identity";
 import type { NativeCrawlerBindings, NativeStageCandidate } from "./native-crawler";
 
+type FranceSecretBinding = string | { get(): Promise<string> };
 export interface FranceLegifranceEnvironment {
   WORLDCONS_FRANCE_LEGIFRANCE_MODE?: string;
-  LEGIFRANCE_CLIENT_ID?: string;
-  LEGIFRANCE_CLIENT_SECRET?: string;
+  LEGIFRANCE_CLIENT_ID?: FranceSecretBinding;
+  LEGIFRANCE_CLIENT_SECRET?: FranceSecretBinding;
 }
 export function franceCollectionMode(env: FranceLegifranceEnvironment): "website" | "api" {
   const mode=env.WORLDCONS_FRANCE_LEGIFRANCE_MODE ?? "website";
@@ -16,7 +17,15 @@ export function franceCollectionMode(env: FranceLegifranceEnvironment): "website
   return mode;
 }
 export function franceApiConfigured(env: FranceLegifranceEnvironment): boolean {
-  return !!env.LEGIFRANCE_CLIENT_ID?.trim() && !!env.LEGIFRANCE_CLIENT_SECRET?.trim();
+  const present=(value:FranceSecretBinding|undefined)=>typeof value==="string"?!!value.trim():typeof value?.get==="function";
+  return present(env.LEGIFRANCE_CLIENT_ID) && present(env.LEGIFRANCE_CLIENT_SECRET);
+}
+async function readFranceSecret(value:FranceSecretBinding|undefined) {
+  let secret:string|undefined;
+  try { secret=typeof value==="string"?value:await value?.get(); }
+  catch { throw Error("legifrance.secret_binding_unavailable"); }
+  if(typeof secret!=="string"||!secret.trim()||/[\r\n]/u.test(secret))throw Error("legifrance.credentials_missing");
+  return secret;
 }
 const PAGE_SIZE=100;
 const MAX_PAGES=20;
@@ -123,8 +132,10 @@ export function createFranceLegifranceClient(env:FranceLegifranceEnvironment,fet
   let token:string|null=null;
   async function getToken(){
     if(token)return token;
+    const clientId=await readFranceSecret(env.LEGIFRANCE_CLIENT_ID);
+    const clientSecret=await readFranceSecret(env.LEGIFRANCE_CLIENT_SECRET);
     const data=await boundedJson(fetcher,FRANCE_LEGIFRANCE_TOKEN,{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded","accept":"application/json","user-agent":"WorldCons/1.0"},
-      body:new URLSearchParams({grant_type:"client_credentials",client_id:env.LEGIFRANCE_CLIENT_ID!,client_secret:env.LEGIFRANCE_CLIENT_SECRET!,scope:"openid"})});
+      body:new URLSearchParams({grant_type:"client_credentials",client_id:clientId,client_secret:clientSecret,scope:"openid"})});
     if(typeof data.access_token!=="string"||!data.access_token||/[\r\n]/u.test(data.access_token)||
         (typeof data.token_type==="string"&&data.token_type.toLowerCase()!=="bearer"))throw Error("legifrance.invalid_token");
     token=data.access_token;return token;

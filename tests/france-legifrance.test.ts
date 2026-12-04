@@ -78,6 +78,21 @@ test("CONSTIT dates-only discovery exhausts provider pages with no decision-type
   assert.equal(calls.filter(x=>x===FRANCE_LEGIFRANCE_TOKEN).length,1);
   assert.deepEqual(buildFranceConstitSearch(date,date,1).recherche.filtres,[{facette:"DATE_DECISION",dates:{start:date,end:date}}]);
 });
+test("Secrets Store bindings are resolved only inside the OAuth request; failure is redacted",async()=>{
+  let reads=0;
+  const client=createFranceLegifranceClient({
+    LEGIFRANCE_CLIENT_ID:{get:async()=>{reads++;return config.LEGIFRANCE_CLIENT_ID;}},
+    LEGIFRANCE_CLIENT_SECRET:{get:async()=>{reads++;return config.LEGIFRANCE_CLIENT_SECRET;}},
+  },transport([hit(343)]),async()=>{});
+  assert.equal(reads,0);
+  assert.equal((await client.discover(date,date)).total,1);
+  assert.equal(reads,2);
+  const unavailable=createFranceLegifranceClient({
+    LEGIFRANCE_CLIENT_ID:{get:async()=>{throw Error("private internal secret error");}},
+    LEGIFRANCE_CLIENT_SECRET:{get:async()=>config.LEGIFRANCE_CLIENT_SECRET},
+  },async()=>{throw Error("must not request");},async()=>{});
+  await assert.rejects(unavailable.discover(date,date),/^Error: legifrance.secret_binding_unavailable$/);
+});
 test("missing credentials, incomplete inventory, duplicate IDs, other fonds and invalid dates fail closed",async()=>{
   assert.equal(franceCollectionMode({}),"website");
   assert.throws(()=>createFranceLegifranceClient({}),/credentials_missing/);

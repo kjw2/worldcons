@@ -17,6 +17,18 @@
   "browser": {
     "binding": "BROWSER"
   },
+  "secrets_store_secrets": [
+    {
+      "binding": "LEGIFRANCE_CLIENT_ID",
+      "store_id": "80cb518bdd2949839b8991f6cb5a5a91",
+      "secret_name": "LEGIFRANCE_CLIENT_ID"
+    },
+    {
+      "binding": "LEGIFRANCE_CLIENT_SECRET",
+      "store_id": "80cb518bdd2949839b8991f6cb5a5a91",
+      "secret_name": "LEGIFRANCE_CLIENT_SECRET"
+    }
+  ],
   "services": [
     { "binding": "E2E_PUBLIC_API", "service": "worldcons", "entrypoint": "WorldconsSearchService" },
     {
