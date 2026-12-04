@@ -6,6 +6,7 @@ import { readDiscoverySnapshot } from "../../../lib/cloudflare/ingest-stages/dis
 import { getIngestStageJobById } from "../../../lib/cloudflare/ingest-stages/repository";
 import type { IngestStageRawBucket } from "./ingest-stage-handlers";
 import { NEURIS_POLICY, neurisDailyWindow, parseNeurisSearchPage } from "./neuris-bverfg";
+import { verifyNeurisDelayComplaintAlias } from "./neuris-vz-identity";
 import {
   BVERFG_SOURCE, NEURIS_PROCESSING_POLICY, compareNeurisCore, compareNeurisInventory, neurisIdentityDocketKeys,
   readBverfgCoreIdentities, readNeurisAcquisitionArtifact, readNeurisNormalized, verifyArchivedNeuris,
@@ -111,7 +112,7 @@ export async function runNeurisCorePromotion(
     throw Error("neuris.invalid_successful_normalize_job");
   }
   const normalized = record(await readNeurisNormalized(bucket, job.result_ref));
-  const { lineage, body, bodySha256, reviewReasons, receiptCoreStatus, shortForm } = await verifyArchivedNeuris({ job, ingestDb }, bucket);
+  const { lineage, body, bodySha256, reviewReasons, receiptCoreStatus, receiptCoreArticleIds, rawDetail, shortForm } = await verifyArchivedNeuris({ job, ingestDb }, bucket);
   for (const [key, value] of Object.entries(lineage)) {
     if (!Object.hasOwn(normalized, key) || await sha256Canonical(normalized[key]) !== await sha256Canonical(value)) {
       throw Error("neuris.invalid_normalized_lineage");
@@ -138,6 +139,22 @@ export async function runNeurisCorePromotion(
   // Resolve only the length/content-form exception; keep every identity,
   // archive and ownership check, and leave historical v1 artifacts intact.
   const acceptedShort = expectedReasons.length === 1 && shortForm === expectedReasons[0] && !!body.trim();
+  if (historicalCoreConflict && receiptCoreStatus==="review" && !reviewReasons.length &&
+      !discovery.inventoryConflicts.length && ecliDocketMatches && lineage.identity.documentType==="Beschwerdekammerbeschluss") {
+    const ownership=compareNeurisCore(lineage.identity,await readBverfgCoreIdentities(coreDb));
+    if(ownership.status==="review"&&ownership.articleIds.length===1&&
+      await sha256Canonical(archivedCore.articleIds)===await sha256Canonical(ownership.articleIds)&&
+      await sha256Canonical(receiptCoreArticleIds??[])===await sha256Canonical(ownership.articleIds)){
+      const [owner]=await e2eRows(coreDb,`SELECT a.id,a.canonical_url,a.original_published_at,a.source_metadata,a.cleaned_text,a.status,
+        v.cleaned_text AS version_text,p.version_id,p.state AS publication_state FROM articles a
+        JOIN article_publications_p3 p ON p.article_id=a.id AND p.state='published'
+        JOIN article_content_versions_p3 v ON v.id=p.version_id AND v.article_id=a.id WHERE a.id=? AND a.source_key=?`,ownership.articleIds[0],BVERFG_SOURCE);
+      if(owner){
+        const proof=await verifyNeurisDelayComplaintAlias(lineage.identity,rawDetail,owner as unknown as Parameters<typeof verifyNeurisDelayComplaintAlias>[2]);
+        if(proof)return {state:"existing_owner" as const,articleIds:ownership.articleIds,aliasEvidence:{...proof,normalizeJobId:job.id,receiptRef:lineage.receiptRef,normalizedRef:job.result_ref}};
+      }
+    }
+  }
   if ((!acceptedShort && expectedReasons.length) || discovery.inventoryConflicts.length || receiptCoreStatus === "review" || !ecliDocketMatches) {
     return { state: "conflict" as const, reviewReasons: [...expectedReasons,
       ...(receiptCoreStatus === "review" ? ["receipt_core_identity_conflict"] : []),

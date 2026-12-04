@@ -68,6 +68,9 @@ import type { NativeCrawlerBindings, NativeCrawlerSource } from "./native-crawle
 import { createFranceLegifranceClient, franceApiConfigured, franceCollectionMode, matchFranceLegifranceOwner, franceLegifranceOwners, type FranceLegifranceEnvironment } from "./france-legifrance";
 import { parseFranceRecoveryCommand, seedFranceRecovery, advanceFranceRecovery, type FranceRecoveryProgress } from "./france-legifrance-recovery";
 import { parseFranceAuditRetryCommand, prepareFranceAuditRetry, applyFranceAuditRetry } from "./france-enfance-audit-retry";
+import { parseGermanyRecoveryCommand, recoverGermanLegacySummary } from "./germany-legacy-recovery";
+import { runNeurisCorePromotion } from "./neuris-core-promotion";
+import { getIngestStageJobById } from "../../../lib/cloudflare/ingest-stages/repository";
 import { handleBrowserNavigate } from "./browser-navigate";
 import { runNativeAdminJobDrain } from "./admin-job-drain";
 import { runNativeSourceCollection, NATIVE_CRAWLER_SOURCES } from "./native-crawler";
@@ -554,6 +557,45 @@ export class WorldconsBackfillPublishWorkflow extends WorkflowEntrypoint<Env, Ba
  */
 export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, OperatorCanaryEvent | string> {
   async run(event: WorkflowEvent<OperatorCanaryEvent | string>, step: WorkflowStep) {
+    const german=parseGermanyRecoveryCommand(event.payload);
+    if(german){
+      const flags=ingestStageGateFromEnvironment(this.env as unknown as Record<string,string|undefined>);
+      if(this.env.WORLDCONS_BVERFG_NEURIS_MODE!=="primary"||this.env.WORLDCONS_NEURIS_AUTO_ENABLED!=="true"||
+        !resolveIngestBootstrapSources(this.env.WORLDCONS_INGEST_STAGE_SOURCE_ALLOWLIST,NATIVE_CRAWLER_SOURCES).includes("de-bverfg")||
+        !String(this.env.M8_CRAWLER_SOURCE_EXCLUDE??"").split(",").map(s=>s.trim()).includes("de-bverfg")||
+        !["translate","publish","search"].every(s=>isIngestStageEnabled(flags,s as IngestStage)))throw new NonRetryableError("german_recovery.staged_ownership_unavailable");
+      if(german.mode==="resolve-neuris-delay-alias"){
+        const bindings={coreDb:this.env.WORLDCONS_CORE,ingestDb:this.env.WORLDCONS_INGEST,bucket:this.env.WORLDCONS_RAW as unknown as NeurisBindings["bucket"]};
+        const verified=await step.do("verify-exact-vz-duplicate",{timeout:"2 minutes"},async()=>{
+          const job=await getIngestStageJobById(bindings.ingestDb,german.jobId);
+          if(!job||job.source_key!=="de-bverfg"||job.stage!=="translate"||job.status!=="dead_letter"||
+            job.source_version!=="neuris-auto-v1:"+german.normalizeJobId||job.last_error_code!=="neuris.identity_or_source_review_required")
+            throw new NonRetryableError("german_recovery.wrong_job");
+          const result=await runNeurisCorePromotion(bindings,german.normalizeJobId,new Date().toISOString());
+          if(result.state!=="existing_owner"||!("aliasEvidence" in result)||!result.aliasEvidence||
+            result.articleIds.length!==1||result.articleIds[0]!==german.ownerId)throw new NonRetryableError("german_recovery.alias_not_verified");
+          return {fence:job.claimed_fencing_token,proof:result.aliasEvidence};
+        });
+        const redrive=await step.do("redrive-exact-vz-alias",{timeout:"1 minute",retries:{limit:0,delay:"1 second"}},()=>redriveIngestStageDeadLetter(bindings.ingestDb,{
+          jobId:german.jobId,stage:"translate",expectedFencingToken:verified.fence,operatorId:"operator:cloudflare-iam-german-recovery",
+          reason:"Court Vz identity and archived NeuRIS decision have identical complete reasons and tenor; existing published owner verified",
+          now:new Date().toISOString()
+        }));
+        if(redrive.outcome!=="redriven")return {state:redrive.outcome};
+        const dispatch=await step.do("dispatch-exact-vz-alias",{timeout:"1 minute"},()=>dispatchIngestStagePass({
+          ingestDb:bindings.ingestDb,queue:stageQueueSender(this.env,"translate"),stage:"translate",workerId:"german-recovery:"+event.instanceId,
+          limit:1,leaseSeconds:300,now:new Date().toISOString(),jobId:german.jobId
+        }));
+        return {state:"verified_duplicate_redriven",proof:verified.proof,dispatch};
+      }
+      const repaired=await step.do("reconcile-exact-legacy-machine-hold",{timeout:"2 minutes",retries:{limit:0,delay:"1 second"}},()=>
+        recoverGermanLegacySummary({coreDb:this.env.WORLDCONS_CORE,bindings:stageCrawlerBindings(this.env)},german));
+      const service=this.env.WORLDCONS_APP_SERVICE as unknown as WorldconsOpsStageService;
+      const publication=await step.do("publish-reconciled-legacy-article",{timeout:"2 minutes"},()=>service.runPublishArticle({articleId:german.articleId,actorId:"german-legacy-recovery"}));
+      if(!publication.published)return {state:"publication_unconfirmed",repaired,publication};
+      const projection=await step.do("project-published-legacy-article",{timeout:"2 minutes"},()=>service.runProjectArticle({articleId:german.articleId}));
+      return {state:projection.desiredEligible?"published_projected":"search_unconfirmed",repaired,publication,projection};
+    }
     const aiCommand = parseNeurisAiOperatorCommand(event.payload);
     if (aiCommand) {
       assertNeurisAiOperatorAllowed(aiCommand, {

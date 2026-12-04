@@ -3,6 +3,7 @@ import type { GatewaySummaryConfig } from "@/lib/ai/gateway-summary";
 import { readNeurisAutoStage, type NeurisAutoRequest } from "./neuris-auto-contract";
 import { runNeurisCorePromotion, type NeurisBindings } from "./neuris-core-promotion";
 import { runNeurisDownstream, type NeurisReviewerConfig } from "./neuris-downstream";
+import { sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
 import type { IngestStageHandlerOutcome } from "./ingest-stage-consumer";
 
 function blocked(errorCode: string): IngestStageHandlerOutcome { return { status: "blocked", errorCode }; }
@@ -31,8 +32,15 @@ export async function runNeurisAutomaticStage(bindings: NeurisBindings, input: N
           technicalAdmission: { evidenceHash: promoted.evidenceHash, automationJobId: job.id },
         });
       }
-      if (promoted.state === "existing_owner")
+      if (promoted.state === "existing_owner") {
+        if("aliasEvidence" in promoted&&promoted.aliasEvidence){
+          const proof=promoted.aliasEvidence;
+          const ref="stages/private-neuris/bverfg-neuris-vz-alias-v1/"+await sha256Canonical(proof)+".json";
+          await bindings.bucket.put(ref,new TextEncoder().encode(JSON.stringify(proof)),{httpMetadata:{contentType:"application/json"}});
+          return {status:"succeeded",resultRef:"existing_owner:"+promoted.articleIds.join(",")+":"+ref,registerNext:false};
+        }
         return { status: "succeeded", resultRef: "existing_owner:" + promoted.articleIds.join(","), registerNext: false };
+      }
       if (promoted.state === "conflict") return { status: "blocked", errorCode: "neuris.identity_or_source_review_required",
         errorSummary: (promoted.reviewReasons ?? ["core_identity_conflict"]).join(",").slice(0, 500) };
       if (promoted.state !== "promoted_private") return retry("neuris.auto_admission_unconfirmed");
