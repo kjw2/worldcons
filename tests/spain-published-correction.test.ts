@@ -7,11 +7,13 @@ import {SPAIN_PUBLISHED_CORRECTION_POLICY,spainCorrectionTarget,spainCoverage,sp
 import {approvalSourceMetadata} from "@/lib/cloudflare/core-write/authority";
 import {repairPublishedSpainSummary} from "../workers/async-pipeline/src/spain-published-correction";
 import sourceChecks from "../docs/operations/worldcons-spain-five-source-recheck-20261204.json";
+import batch1SourceChecks from "../docs/operations/worldcons-spain-p3-3-batch1-source-recheck-20261204.json";
 
-test("only the five exact audited published Spain records are eligible",async()=>{
+test("only the 17 exact audited published Spain records are eligible",async()=>{
   assert.equal(spainCorrectionTarget("unrelated"),null);
   assert.equal(sourceChecks.records.length,5);
-  for(const source of sourceChecks.records)assert.equal(spainCorrectionTarget(source.id)?.draft.hj,source.hj);
+  assert.equal(batch1SourceChecks.records.length,12);
+  for(const source of [...sourceChecks.records,...batch1SourceChecks.records])assert.equal(spainCorrectionTarget(source.id)?.draft.hj,source.hj);
   await assert.rejects(repairPublishedSpainSummary({} as never,"unrelated","test"),/target_not_allowed/);
 });
 test("coverage spans handle over 1.34M characters without silently truncating",async()=>{
@@ -27,6 +29,10 @@ test("order, majority and dissent sections are not confused",()=>{
   assert.ok(s.reasons.includes("argumentos"));
   assert.ok(s.opinions.includes("Estimar el recurso."));
   assert.equal(compactSpanish("1º  \"sí\""),compactSpanish("1o “sí”"));
+  const auto=spainArchivedSections("Cabecera\n---\nFundamentos jurídicos\nrazón\n---\nFallo/Dictamen\n\nLevantar la suspensión.\nPublíquese este auto en el “Boletín Oficial del Estado”.\n---\nVotos particulares\nMantener la suspensión.",true);
+  assert.equal(auto.order,"Levantar la suspensión.");
+  assert.ok(auto.opinions.includes("Mantener la suspensión."));
+  assert.throws(()=>spainArchivedSections("Fundamentos jurídicos\nx\n---\nFallo/Dictamen\norden\n---\nFallo/Dictamen\notra",true),/section_boundaries/);
 });
 test("published correction approval metadata preserves only its bound correction proof",()=>{
   const p={policy:SPAIN_PUBLISHED_CORRECTION_POLICY,hj:31575,previousVersionId:"fixture",humanApproval:false};
@@ -41,8 +47,8 @@ test("invalid source identity cannot use the correction policy",async()=>{
 });
 // Explicit remote mode verifies the current immutable production corpus in
 // memory. It never fetches external provider text or writes to production.
-test("all five actual immutable versions pass replacement schema, anchor and full-body integrity tests",{skip:!process.env.WORLDCONS_TEST_SPANISH_REPAIR_REMOTE},async()=>{
-  for(const source of sourceChecks.records){
+test("all 17 actual immutable versions pass replacement schema, anchor and full-body integrity tests",{skip:!process.env.WORLDCONS_TEST_SPANISH_REPAIR_REMOTE},async()=>{
+  for(const source of [...sourceChecks.records,...batch1SourceChecks.records]){
     const sql="SELECT v.* FROM article_content_versions_p3 v WHERE id='"+source.versionId+"'";
     const stdout=execFileSync(process.execPath,["node_modules/wrangler/bin/wrangler.js","d1","execute","worldcons_core","--remote","--yes","--json","--config","workers/async-pipeline/wrangler.jsonc","--command",sql],{encoding:"utf8",maxBuffer:16*1024*1024,windowsHide:true});
     const [old]=JSON.parse(stdout)[0].results;
@@ -53,7 +59,8 @@ test("all five actual immutable versions pass replacement schema, anchor and ful
     const proof={policy:SPAIN_PUBLISHED_CORRECTION_POLICY,hj:source.hj,previousVersionId:source.versionId,previousSummaryHash:source.oldSummaryHash,
       archivedBodyHash:source.archivedBodyHash,officialBodyHash:source.officialBodyHash,orderHash:source.orderHash,officialOrderMatched:true,
       correctedSummaryHash:await sha256Canonical(summary),archivedCoverage:await spainCoverage(old.cleaned_text),
-      officialCoverage:{chars:source.officialChars,manifestHash:"a".repeat(64)},anchorsHash:await sha256Canonical({reasons:t.draft.reasonAnchors,opinions:t.draft.opinionAnchors}),
+      officialCoverage:t.source.officialCoverage??{chars:source.officialChars,manifestHash:"a".repeat(64)},anchorsHash:await sha256Canonical({reasons:t.draft.reasonAnchors,opinions:t.draft.opinionAnchors}),
+      ...(t.source.structuredOrder?{officialReasonsHash:t.source.officialReasonsHash,officialOpinionsHash:t.source.officialOpinionsHash}:{}),
       humanApproval:false,legalAccuracyVerified:false,coverageScope:"complete_hash_coverage_targeted_legal_review"};
     const row={...old,korean_title:summary.koreanTitle,summary_json:JSON.stringify(summary),source_metadata:JSON.stringify({...JSON.parse(old.source_metadata),spainSummaryCorrection:proof})};
     assert.ok(await verifySpainCorrectionSnapshot(row),source.title);

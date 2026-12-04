@@ -5,7 +5,7 @@ import {approvalIdentity,APPROVAL_HASH_SCHEMA,sha256Canonical,type E2EApprovalCo
 import {canonicalJson} from "@/lib/backfill/canonical-json";
 import {readSpainOfficialAdvisorySnapshot,type NativeCrawlerBindings} from "./native-crawler";
 import {SPAIN_PUBLISHED_CORRECTION_POLICY as POLICY,SPAIN_CORRECTION_SOURCE as SOURCE,spainCorrectionTarget,spainCorrectionObject as obj,
-  spainCorrectionSha,compactSpanish,spainArchivedSections,spainCoverage,correctedSpainSummary,verifySpainCorrectionSnapshot} from "@/lib/ingest/spain-published-correction";
+  spainCorrectionSha,compactSpanish,spainArchivedSections,cleanSpainStructuredOrder,spainCoverage,correctedSpainSummary,verifySpainCorrectionSnapshot} from "@/lib/ingest/spain-published-correction";
 type Row=Record<string,unknown>;
 const one=async(db:D1RuntimeDatabase,sql:string,...args:unknown[])=>(await e2eRows(db,sql,...args))[0];
 
@@ -44,7 +44,7 @@ export async function repairPublishedSpainSummary(ctx:{coreDb:D1RuntimeDatabase;
     throw Error("spain_correction.other_generation");
   }
   if(pub.version_id!==source.versionId||h.current_version_id!==source.versionId||h3.current_version_id!==source.versionId||
-    Number(h.current_revision)!==Number(old.revision)||Number(h3.current_revision)!==Number(old.revision)||Number(pub.revision)!==2)
+    Number(h.current_revision)!==Number(old.revision)||Number(h3.current_revision)!==Number(old.revision)||Number(pub.revision)!==source.publicationRevision)
     throw Error("spain_correction.head_changed");
   const owners=await e2eRows(core,"SELECT id FROM articles WHERE source_key=? AND (canonical_url=? OR CAST(json_extract(source_metadata,'$.hjId') AS TEXT)=?) LIMIT 2",SOURCE,source.url,String(source.hj));
   if(owners.length!==1||owners[0].id!==articleId)throw Error("spain_correction.duplicate_owner");
@@ -52,17 +52,22 @@ export async function repairPublishedSpainSummary(ctx:{coreDb:D1RuntimeDatabase;
   if(official.explicitlyRestricted||official.candidate.url!==source.url||official.candidate.title!==source.officialTitle||
     official.candidate.publishedAt!==source.decisionDate||official.text.length!==source.officialChars||
     await spainCorrectionSha(official.text)!==source.officialBodyHash)throw Error("spain_correction.official_source_changed");
-  const sections=spainArchivedSections(old.cleaned_text),normalized=compactSpanish(official.text);
+  const sections=spainArchivedSections(old.cleaned_text,source.structuredOrder),normalized=compactSpanish(official.text);
   const order=compactSpanish(sections.order),majority=compactSpanish(sections.reasons),dissent=compactSpanish(sections.opinions);
   const orderAt=normalized.indexOf(order);
-  if(orderAt<0||await spainCorrectionSha(order)!==source.orderHash)throw Error("spain_correction.official_order_changed");
+  if(await spainCorrectionSha(order)!==source.orderHash||
+    (source.structuredOrder?(compactSpanish(cleanSpainStructuredOrder(official.sections.disposition))!==order||
+      await spainCorrectionSha(official.sections.reasons)!==source.officialReasonsHash||
+      await spainCorrectionSha(official.sections.opinions)!==source.officialOpinionsHash):orderAt<0))throw Error("spain_correction.official_order_changed");
+  const officialMajority=source.structuredOrder?compactSpanish(official.sections.reasons):normalized.slice(0,orderAt);
+  const officialDissent=source.structuredOrder?compactSpanish(official.sections.opinions):normalized.slice(orderAt+order.length);
   for(const [i,x] of draft.reasonAnchors.entries()){
     const anchor=compactSpanish(x);
-    if(!majority.includes(anchor)||!normalized.slice(0,orderAt).includes(anchor))throw Error("spain_correction.reason_anchor_mismatch:"+i);
+    if(!majority.includes(anchor)||!officialMajority.includes(anchor))throw Error("spain_correction.reason_anchor_mismatch:"+i);
   }
   for(const [i,x] of draft.opinionAnchors.entries()){
     const anchor=compactSpanish(x);
-    if(!dissent.includes(anchor)||!normalized.slice(orderAt+order.length).includes(anchor))throw Error("spain_correction.opinion_anchor_mismatch:"+i);
+    if(!dissent.includes(anchor)||!officialDissent.includes(anchor))throw Error("spain_correction.opinion_anchor_mismatch:"+i);
   }
   const summary=await correctedSpainSummary(articleId,old.summary_json,old.cleaned_text,source.title);
   const summaryJson=JSON.stringify(summary);
@@ -76,6 +81,7 @@ export async function repairPublishedSpainSummary(ctx:{coreDb:D1RuntimeDatabase;
     const now=new Date().toISOString();
     const evidence={policy:POLICY,hj:source.hj,previousVersionId:source.versionId,previousSummaryHash:source.oldSummaryHash,
       archivedBodyHash:source.archivedBodyHash,officialBodyHash:source.officialBodyHash,orderHash:source.orderHash,officialOrderMatched:true,
+      ...(source.structuredOrder?{officialReasonsHash:source.officialReasonsHash,officialOpinionsHash:source.officialOpinionsHash}:{}),
       correctedSummaryHash:newSummaryHash,archivedCoverage:await spainCoverage(old.cleaned_text),officialCoverage:await spainCoverage(official.text),
       anchorsHash:await sha256Canonical({reasons:draft.reasonAnchors,opinions:draft.opinionAnchors}),coverageScope:"complete_hash_coverage_targeted_legal_review",
       humanApproval:false,legalAccuracyVerified:false,verifiedAt:now};
@@ -84,8 +90,8 @@ export async function repairPublishedSpainSummary(ctx:{coreDb:D1RuntimeDatabase;
     const token=crypto.randomUUID();
     if(!core.batch)throw Error("spain_correction.batch_missing");
     const results=await core.batch([
-      core.prepare("INSERT INTO e2e_commit_guards_v1(token,assertion) VALUES(?,CASE WHEN EXISTS(SELECT 1 FROM articles a JOIN article_publications_p3 p ON p.article_id=a.id JOIN article_content_versions_p3 v ON v.id=p.version_id AND v.article_id=a.id JOIN article_revision_heads_v4 h ON h.article_id=a.id JOIN article_version_heads_p3 h3 ON h3.article_id=a.id WHERE a.id=? AND a.updated_at IS ? AND a.source_metadata IS ? AND a.content_hash IS ? AND a.cleaned_text IS v.cleaned_text AND a.summary_json IS v.summary_json AND a.summary_json IS ? AND a.status='summarized' AND a.translation_status='translated' AND a.review_state IS ? AND a.lifecycle_review_state='unreviewed' AND a.lifecycle_attention_state='clear' AND CAST(a.lifecycle_revision AS INTEGER)=? AND p.state='published' AND p.version_id=? AND p.revision='2' AND v.content_hash=? AND h.current_version_id=v.id AND h3.current_version_id=v.id AND h.current_revision=v.revision AND h3.current_revision=v.revision AND NOT EXISTS(SELECT 1 FROM e2e_generation_heads_v1 g WHERE g.article_id=a.id) AND NOT EXISTS(SELECT 1 FROM case_catalog_publications_v1 c WHERE c.article_id=a.id)) THEN 1 ELSE 0 END)")
-        .bind(token,articleId,a.updated_at,a.source_metadata,a.content_hash,a.summary_json,a.review_state,Number(a.lifecycle_revision),source.versionId,source.versionHash),
+      core.prepare("INSERT INTO e2e_commit_guards_v1(token,assertion) VALUES(?,CASE WHEN EXISTS(SELECT 1 FROM articles a JOIN article_publications_p3 p ON p.article_id=a.id JOIN article_content_versions_p3 v ON v.id=p.version_id AND v.article_id=a.id JOIN article_revision_heads_v4 h ON h.article_id=a.id JOIN article_version_heads_p3 h3 ON h3.article_id=a.id WHERE a.id=? AND a.updated_at IS ? AND a.source_metadata IS ? AND a.content_hash IS ? AND a.cleaned_text IS v.cleaned_text AND a.summary_json IS v.summary_json AND a.summary_json IS ? AND a.status='summarized' AND a.translation_status='translated' AND a.review_state IS ? AND a.lifecycle_review_state='unreviewed' AND a.lifecycle_attention_state='clear' AND CAST(a.lifecycle_revision AS INTEGER)=? AND p.state='published' AND p.version_id=? AND CAST(p.revision AS INTEGER)=? AND v.content_hash=? AND h.current_version_id=v.id AND h3.current_version_id=v.id AND h.current_revision=v.revision AND h3.current_revision=v.revision AND NOT EXISTS(SELECT 1 FROM e2e_generation_heads_v1 g WHERE g.article_id=a.id) AND NOT EXISTS(SELECT 1 FROM case_catalog_publications_v1 c WHERE c.article_id=a.id)) THEN 1 ELSE 0 END)")
+        .bind(token,articleId,a.updated_at,a.source_metadata,a.content_hash,a.summary_json,a.review_state,Number(a.lifecycle_revision),source.versionId,source.publicationRevision,source.versionHash),
       core.prepare("UPDATE articles SET summary_json=?,korean_title=?,source_metadata=?,summarized_at=?,translated_at=?,translation_provider=NULL,translation_model=NULL,embedding_provider=NULL,embedding_model=NULL,embedding_dimensions=NULL,embedding_input_hash=NULL,embedding_generated_at=NULL,updated_at=? WHERE id=?")
         .bind(summaryJson,summary.koreanTitle,next,now,now,now,articleId),
       core.prepare("DELETE FROM e2e_commit_guards_v1 WHERE token=?").bind(token)
@@ -96,7 +102,7 @@ export async function repairPublishedSpainSummary(ctx:{coreDb:D1RuntimeDatabase;
   const proof=after&&await verifySpainCorrectionSnapshot(after);
   if(!proof||after.summary_json!==summaryJson||after.cleaned_text!==old.cleaned_text)throw Error("spain_correction.readback_failed");
   const snapshot=await readArticlePublicationSnapshotFromD1(core,articleId);
-  if(!snapshot.ok||snapshot.data.versionRevision!==Number(old.revision)||snapshot.data.publicationRevision!==2||
+  if(!snapshot.ok||snapshot.data.versionRevision!==Number(old.revision)||snapshot.data.publicationRevision!==source.publicationRevision||
     snapshot.data.legacyUpdatedAt!==after.updated_at)throw Error("spain_correction.publication_snapshot_changed");
   // Compact, actual official recheck evidence: do not store another copy of
   // the 1.34M-character source inside the approval document.
@@ -115,7 +121,7 @@ export async function repairPublishedSpainSummary(ctx:{coreDb:D1RuntimeDatabase;
     saved.approval_snapshot_hash!==identity.approvalSnapshotHash||saved.source_content_hash!==identity.sourceContentHash)throw Error("spain_correction.evidence_mismatch");
   const context:E2EApprovalContext={mode:"automatic",hashSchema:APPROVAL_HASH_SCHEMA,policyVersion:POLICY,evidenceRef:String(saved.evidence_ref),
     sourceEvidenceRef:String(saved.source_artifact_ref),pipelineRunId:String(saved.pipeline_run_id),discoveryCandidateId:String(saved.discovery_candidate_id)};
-  const result=await transitionArticlePublicationInD1(core,{articleId,expectedVersionRevision:snapshot.data.versionRevision,expectedPublicationRevision:2,
+  const result=await transitionArticlePublicationInD1(core,{articleId,expectedVersionRevision:snapshot.data.versionRevision,expectedPublicationRevision:source.publicationRevision,
     expectedLegacyUpdatedAt:snapshot.data.legacyUpdatedAt,idempotencyKey:"spain-correction:"+identity.approvalKey,
     targetState:"published",captureLegacy:true,actorType:"compatibility",actorId:POLICY,provenanceActorType:"import",provenanceActorId:POLICY,
     promptRef:POLICY,reason:"Correct verified disposition and legal reasoning of the exact historical HJ summary; retain original public version.",

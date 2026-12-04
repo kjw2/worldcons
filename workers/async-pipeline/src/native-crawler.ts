@@ -691,9 +691,9 @@ function spainPayloadCandidate(
   };
 }
 
-function spainPayloadText(payload: Record<string, unknown>) {
-  const sections = ["RESOLUCIONES_ANTECEDENTES", "RESOLUCIONES_FUNDAMENTOS", "RESOLUCIONES_DICTAMEN", "RESOLUCIONES_VOTOS_PARTICULARES"];
-  return sections.flatMap((key) => Array.isArray(payload[key])
+const SPAIN_TEXT_FIELDS = ["RESOLUCIONES_ANTECEDENTES", "RESOLUCIONES_FUNDAMENTOS", "RESOLUCIONES_DICTAMEN", "RESOLUCIONES_VOTOS_PARTICULARES"] as const;
+function spainTextField(payload: Record<string, unknown>, key: typeof SPAIN_TEXT_FIELDS[number]) {
+  return Array.isArray(payload[key])
     ? (payload[key] as unknown[]).flatMap((entry) => {
       if (!entry || typeof entry !== "object" || Array.isArray(entry)
         || typeof (entry as Record<string, unknown>).TEXTO !== "string") return [];
@@ -703,7 +703,10 @@ function spainPayloadText(payload: Record<string, unknown>) {
         return [];
       }
     })
-    : []).filter(Boolean).join("\n\n");
+    : [];
+}
+function spainPayloadText(payload: Record<string, unknown>) {
+  return SPAIN_TEXT_FIELDS.flatMap(key => spainTextField(payload,key)).filter(Boolean).join("\n\n");
 }
 
 async function fetchSpainJson(fetcher: typeof fetch, bindings: NativeCrawlerBindings, robotsCache: Map<string, string>, lastRequest: Map<string, number>, hjId: number, browserNavigate?: CrawlerOptions["browserNavigate"]) {
@@ -753,11 +756,11 @@ async function fetchSpainJson(fetcher: typeof fetch, bindings: NativeCrawlerBind
  */
 export async function readSpainOfficialAdvisorySnapshot(
   hjId: number, bindings: NativeCrawlerBindings,
-  options: Pick<CrawlerOptions, "fetch" | "browserNavigate"> = {},
+  options: Pick<CrawlerOptions, "fetch" | "browserNavigate"> & { requestPacing?: { robotsCache: Map<string,string>; lastRequest: Map<string,number> } } = {},
 ) {
   if (!Number.isSafeInteger(hjId) || hjId <= 0) throw new Error("spain_notice.invalid_hj_id");
   const payload = await fetchSpainJson(options.fetch ?? fetch, bindings,
-    new Map<string, string>(), new Map<string, number>(), hjId, options.browserNavigate);
+    options.requestPacing?.robotsCache ?? new Map<string, string>(), options.requestPacing?.lastRequest ?? new Map<string, number>(), hjId, options.browserNavigate);
   if (!payload) throw new Error("spain_notice.official_json_unavailable");
   const candidate = spainPayloadCandidate(payload, hjId);
   if (!candidate || !candidate.publishedAt || (candidate.metadata.dateValidation as {ok?: boolean})?.ok !== true)
@@ -766,6 +769,12 @@ export async function readSpainOfficialAdvisorySnapshot(
   const hash = await sha256(text.replace(/\s+/g, " ").trim());
   return {
     hjId: String(hjId), candidate, text, contentHash: hash,
+    sections: {
+      antecedents: normalizeNativeSourceText(spainTextField(payload,"RESOLUCIONES_ANTECEDENTES").filter(Boolean).join("\n\n")),
+      reasons: normalizeNativeSourceText(spainTextField(payload,"RESOLUCIONES_FUNDAMENTOS").filter(Boolean).join("\n\n")),
+      disposition: normalizeNativeSourceText(spainTextField(payload,"RESOLUCIONES_DICTAMEN").filter(Boolean).join("\n\n")),
+      opinions: normalizeNativeSourceText(spainTextField(payload,"RESOLUCIONES_VOTOS_PARTICULARES").filter(Boolean).join("\n\n")),
+    },
     explicitlyRestricted: payload.CONTENIDO_IRRELEVANTE_PARA_INTERNET === true,
     advisory: typeof payload.AVISO === "string" ? payload.AVISO : null,
   };

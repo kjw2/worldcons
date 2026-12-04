@@ -1,5 +1,7 @@
 import sourceChecks from "../../docs/operations/worldcons-spain-five-source-recheck-20261204.json";
 import drafts from "../../docs/operations/worldcons-spain-five-corrected-summaries-20261204.json";
+import batch1SourceChecks from "../../docs/operations/worldcons-spain-p3-3-batch1-source-recheck-20261204.json";
+import batch1Drafts from "../../docs/operations/worldcons-spain-p3-3-batch1-corrected-summaries-20261204.json";
 import { SummarySchema } from "@/lib/ai/schema";
 import { auditLegalEvidence } from "@/lib/ai/legal-evidence-audit";
 import { sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
@@ -18,11 +20,27 @@ export function compactSpanish(s:string) {
   return s.normalize("NFKC").replace(/[\u2018\u2019\u201a\u201b]/gu,"'").replace(/[\u201c\u201d\u201e\u201f]/gu,'"').replace(/[\u2010-\u2015\u2212]/gu,"-").replace(/\s+/gu,"").trim();
 }
 export function spainCorrectionTarget(id:unknown) {
-  const source=sourceChecks.records.find(x=>x.id===id);
-  const draft=source&&drafts.items.find(x=>x.hj===source.hj);
+  const legacy=sourceChecks.records.find(x=>x.id===id);
+  const source=legacy?{...legacy,publicationRevision:2,structuredOrder:false,officialReasonsHash:null,officialOpinionsHash:null,officialCoverage:null}:batch1SourceChecks.records.find(x=>x.id===id);
+  const draft=source&&(legacy?drafts.items:batch1Drafts.items).find(x=>x.hj===source.hj);
   return source&&draft?{source,draft}:null;
 }
-export function spainArchivedSections(body:string) {
+export function cleanSpainStructuredOrder(s:string) {
+  return s.replace(/^\s*(?:FALLO|ACUERDA|ACUERDO|PARTE DISPOSITIVA)\s*[:.]?\s*\n/iu,"")
+    .replace(/\n\s*Publíquese (?:esta|este) (?:sentencia|auto|declaración) en el [“"«]?Boletín Oficial del Estado[”"»]?\.\s*$/iu,"").trim();
+}
+export function spainArchivedSections(body:string,structuredOrder=false) {
+  if(structuredOrder){
+    const parts=body.split(/\n---\n/);
+    const orders=parts.filter(x=>/^\s*Fallo\/Dictamen\s*\n/iu.test(x));
+    const reasons=parts.filter(x=>/^\s*Fundamentos jur[ií]dicos\s*\n/iu.test(x));
+    const opinions=parts.filter(x=>/^\s*Votos particulares\s*\n/iu.test(x));
+    if(orders.length!==1||reasons.length!==1||opinions.length>1||parts.indexOf(reasons[0])>=parts.indexOf(orders[0])||
+      (opinions.length&&parts.indexOf(opinions[0])<=parts.indexOf(orders[0])))throw Error("spain_correction.section_boundaries");
+    const order=cleanSpainStructuredOrder(orders[0].replace(/^\s*Fallo\/Dictamen\s*\n/iu,""));
+    if(!order)throw Error("spain_correction.section_boundaries");
+    return {order,reasons:reasons[0],opinions:opinions[0]??""};
+  }
   const orderStart=body.indexOf("\nFALLO\n"),orderEnd=body.indexOf("\n---\n",orderStart);
   const reasonStart=body.indexOf("\nFundamentos jurídicos\n");
   const opinionStart=body.indexOf("\nVotos particulares\n",orderEnd);
@@ -52,6 +70,7 @@ export async function correctedSpainSummary(articleId:string,oldSummary:unknown,
   const t=spainCorrectionTarget(articleId);
   if(!t||title!==t.source.title)throw Error("spain_correction.target_invalid");
   const old=SummarySchema.parse(spainCorrectionObject(oldSummary));
+  if(t.source.structuredOrder&&(old.riskFlags.length!==1||old.riskFlags[0]!=="source_text_incomplete"))throw Error("spain_correction.other_risk_flags");
   // Preserve existing topic/entity classification; replace the complete
   // narrative and legal-provision fields with source-grounded editorial work.
   const summary=SummarySchema.parse({...old,aiMetadata:undefined,koreanTitle:t.draft.koreanTitle,
@@ -78,7 +97,7 @@ export async function verifySpainCorrectionSnapshot(row:Row) {
     s.data.koreanTitle!==row.korean_title||s.data.riskFlags.length||s.data.aiMetadata||
     await sha256Canonical(s.data.summary)!==await sha256Canonical(t.draft.summary)||
     p.correctedSummaryHash!==await sha256Canonical(spainCorrectionObject(row.summary_json)))return null;
-  const sections=spainArchivedSections(row.cleaned_text);
+  const sections=spainArchivedSections(row.cleaned_text,t.source.structuredOrder);
   if(await spainCorrectionSha(compactSpanish(sections.order))!==t.source.orderHash||
     t.draft.reasonAnchors.some(x=>!compactSpanish(sections.reasons).includes(compactSpanish(x)))||
     t.draft.opinionAnchors.some(x=>!compactSpanish(sections.opinions).includes(compactSpanish(x))))return null;
@@ -86,5 +105,8 @@ export async function verifySpainCorrectionSnapshot(row:Row) {
     spainCorrectionObject(p.officialCoverage).chars!==t.source.officialChars||
     !/^[a-f0-9]{64}$/.test(String(spainCorrectionObject(p.officialCoverage).manifestHash))||
     p.anchorsHash!==await sha256Canonical({reasons:t.draft.reasonAnchors,opinions:t.draft.opinionAnchors}))return null;
+  if(t.source.structuredOrder&&(
+    await sha256Canonical(p.officialCoverage)!==await sha256Canonical(t.source.officialCoverage)||
+    p.officialReasonsHash!==t.source.officialReasonsHash||p.officialOpinionsHash!==t.source.officialOpinionsHash))return null;
   return p;
 }

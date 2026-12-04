@@ -1,0 +1,441 @@
+{
+  "schema": "worldcons.spain-published-correction-drafts.v1",
+  "items": [
+    {
+      "hj": 32073,
+      "koreanTitle": "주택담보대출 강제집행에서 뒤늦게 제기된 불공정약관 심사 청구에 관한 헌법소원 기각(23/2026)",
+      "reasonAnchors": [
+        "los recurrentes en amparo tenían la posibilidad efectiva de obtener",
+        "no puede considerarse el resultado de una selección irrazonable y arbitraria de la norma aplicable al proceso",
+        "lo que conduce a descartar la alegada lesión del derecho a la tutela judicial efectiva"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "헌법재판소는 헌법소원을 기각하고 재판청구권(헌법 제24조 제1항) 침해를 인정하지 않았다.",
+          "채무자에게 경매 전에 불공정약관의 사법심사를 받을 실질적 기회가 있었고, 낙찰결정에 불복할 수도 있었으나 이를 이용하지 않았다.",
+          "재산권 이전 등기가 이루어진 뒤 약 5년이 지나 제기된 불공정약관 심사 및 집행절차 전부 무효 요구를 배척한 법원의 이유는 자의적이거나 불합리한 법률 선택이라고 볼 수 없었다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "ES",
+            "lawName": "스페인 헌법 (CE)",
+            "article": "24.1",
+            "description": "유효한 사법적 보호",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "ES",
+            "lawName": "스페인 민사소송법(LEC)",
+            "article": "695",
+            "description": "주택담보권 실행에 대한 이의",
+            "confidence": "high"
+          }
+        ],
+        "background": "주택담보대출 강제집행 과정에서 채무자들이 대출약관의 불공정성을 이유로 집행절차의 무효를 구하였다.",
+        "caseStructure": "그 요구를 배척한 그라나다 제9 제1심법원의 2024년 결정들에 대한 헌법소원이다.",
+        "implications": "유럽연합 소비자보호법의 실효성 원칙이 언제나 소비자의 소극적 대응을 대신하는 것은 아니라는 구체적 적용 사례다.",
+        "practicalNotes": "불공정약관 심사 의무 일반을 부정한 결정으로 확대 해석하지 않는다. 이 사건의 절차적 기회와 경과를 구분해야 한다."
+      }
+    },
+    {
+      "hj": 31390,
+      "koreanTitle": "법원 사무관의 소송질서 유지상 교정권에 관한 내부 위헌법률심판 기각(12/2025)",
+      "reasonAnchors": [
+        "no tiene carácter jurisdiccional y, por ello, no invade la reserva jurisdiccional",
+        "que exclusivamente puede ejercerse en las actuaciones que se celebren ante él en las dependencias de la oficina judicial"
+      ],
+      "opinionAnchors": [
+        "debió de ser estimada y declarada la inconstitucionalidad de los arts. 555.1 y 556"
+      ],
+      "summary": {
+        "coreSummary": [
+          "헌법재판소 전원재판부는 사법권법 제555조 제1항 및 제556조에 관한 내부 위헌법률심판을 판결이유 4(b) 말미의 해석 범위에서 기각했다.",
+          "변호사·소송대리인에 대한 소송 내 질서유지 목적의 교정은 본안이나 소송 진행에 관해 판단하는 엄밀한 의미의 재판권 행사가 아니다.",
+          "법원 사무관에게 부여된 권한은 사무관 앞에서 법원 사무실 내에 진행되는 절차로 한정된다. 다수의견은 이 범위의 교정권이 헌법 제117조 제3항의 재판권 유보나 제24조 제1항에 반하지 않는다고 판단하였다.",
+          "별개의견은 해당 조항들의 위헌을 선언했어야 한다고 보았다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "ES",
+            "lawName": "스페인 헌법 (CE)",
+            "article": "24.1, 117.3",
+            "description": "사법적 보호 및 재판권 전속",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "ES",
+            "lawName": "사법권 조직법(LOPJ)",
+            "article": "190.3, 555.1, 556",
+            "description": "법원 사무관의 권한 및 소송 내 교정",
+            "confidence": "high"
+          }
+        ],
+        "background": "법원 사무관의 변호사·소송대리인 교정권과 재판권의 관계가 문제 되었다.",
+        "caseStructure": "헌법재판소 제2부가 전원재판부에 회부한 내부 위헌법률심판 6596-2021이다.",
+        "implications": "소송 내 직업인 질서유지와 본안 재판권을 구별하고 사무관의 권한 범위를 한정한 결정이다.",
+        "practicalNotes": "위헌선언으로 오해하거나 별개의견을 다수의견으로 인용하지 않는다."
+      }
+    },
+    {
+      "hj": 31573,
+      "koreanTitle": "상속·증여세 폐지 법안에 대한 정부 예산 거부권 권한쟁의 기각(135/2025)",
+      "reasonAnchors": [
+        "directa e inmediata, actual, por tanto, y no meramente hipotética",
+        "el Gobierno se ha excedido en el uso de la prerrogativa del art. 134.6 CE"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "헌법재판소는 정부가 상원을 상대로 제기한 국가 헌법기관 간 권한쟁의 1219-2024를 기각하였다.",
+          "헌법 제134조 제6항의 정부 동의권은 현행 예산에 현실적·직접적·즉각적 영향을 미치는 법안에 한정된다.",
+          "다음 회계연도부터 적용될 세금 폐지 법안의 발표만으로 현재 세수가 감소할 것이라는 추측은 거부권 행사의 충분한 근거가 아니다. 상원 의장단의 불동의 거부는 정부의 헌법상 권한을 침해하지 않았다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "ES",
+            "lawName": "스페인 헌법 (CE)",
+            "article": "134.6",
+            "description": "예산수입 감소 또는 지출증가 법안의 정부 동의권",
+            "confidence": "high"
+          }
+        ],
+        "background": "상속·증여세법 폐지 법안의 심의를 둘러싸고 정부와 상원이 다투었다.",
+        "caseStructure": "정부는 상원 의장단의 2023년 11월 21일 결정 및 2024년 1월 18일 재확인 결정에 대해 권한쟁의를 제기했다.",
+        "implications": "예산 집행 보호를 위한 정부 거부권을 현재 예산에 대한 구체적 영향으로 한정한다.",
+        "practicalNotes": "이 결정은 세금 폐지 법안 자체의 합헌성이나 정책 타당성을 판단한 것이 아니다."
+      }
+    },
+    {
+      "hj": 32056,
+      "koreanTitle": "아라곤 에너지 공동체·산업 자가소비 촉진법의 효력정지 해제(AUTO 14/2026)",
+      "reasonAnchors": [
+        "no puede alegarse la existencia de un perjuicio cierto y constatable",
+        "debe levantarse igualmente la suspensión de la vigencia de esta disposición adicional tercera"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "헌법재판소는 아라곤 법률 5/2024의 제4조 제3항, 제11조, 제58·59조, 제60조 제1·2항 및 제3항 a)·b)·c), 제61·62조, 추가규정 제3조의 효력정지를 해제하였다.",
+          "향후 수립될 계획과의 충돌 가능성만으로는 현재 확정적이고 확인 가능한 손해를 입증했다고 볼 수 없다.",
+          "잠정 정지의 해제이며, 해당 법률의 위헌 여부에 관한 본안 판단은 아니다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "ES",
+            "lawName": "스페인 헌법 (CE)",
+            "article": "161.2",
+            "description": "자치주 규정에 대한 불복 및 효력정지",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "ES",
+            "lawName": "스페인 헌법 (CE)",
+            "article": "149.1.13, 149.1.25",
+            "description": "국가의 경제계획 및 에너지 관련 기본입법 권한",
+            "confidence": "high"
+          }
+        ],
+        "background": "국가 정부가 아라곤의 에너지 입법에 대해 경제계획 및 에너지 기본법령 관련 권한 침해를 주장하였다.",
+        "caseStructure": "헌법 제161조 제2항에 따른 법률 효력정지 유지·해제에 관한 부수적 결정이다.",
+        "implications": "잠정조치의 유지에는 구체적인 손해에 관한 근거가 필요하다.",
+        "practicalNotes": "해제된 조항은 주문에 특정된 범위이며 전체 법률의 합헌선언이 아니다."
+      }
+    },
+    {
+      "hj": 32062,
+      "koreanTitle": "갈리시아 풍력발전·사회서비스 관련 조항의 효력정지 해제(AUTO 20/2026)",
+      "reasonAnchors": [
+        "el legislador autonómico no modifica los baremos por discapacidad ni por dependencia",
+        "también procede el alzamiento de la suspensión del art. 45.5 de la Ley 5/2024"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "헌법재판소는 갈리시아 법률 5/2024 제30조 제2·13·17·19·20·21·25항과 제45조 제5항의 효력정지를 해제하였다.",
+          "사회서비스 관련 규정에 관해서는 기존 장애 및 의존도 기준 자체를 변경하는 것이 아니라 평가 지침을 다룬다고 보았다.",
+          "소송 증가나 경제적 손해에 관한 주장 역시 확정적이고 현존하는 손해로 입증되지 않았다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "ES",
+            "lawName": "스페인 헌법 (CE)",
+            "article": "161.2",
+            "description": "잠정 효력정지",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "ES",
+            "lawName": "스페인 헌법 (CE)",
+            "article": "149.1.1",
+            "description": "기본적 조건에 관한 국가 권한",
+            "confidence": "high"
+          }
+        ],
+        "background": "국가는 갈리시아의 풍력발전 및 사회서비스 관련 입법에 대해 권한 침해를 주장하였다.",
+        "caseStructure": "헌법 제161조 제2항에 따른 잠정정지 해제 여부에 관한 결정이다.",
+        "implications": "권한분쟁의 본안 판단과 잠정정지 단계의 구체적 손해 비교를 구분하였다.",
+        "practicalNotes": "정지 해제는 본안 합헌선언을 의미하지 않는다."
+      }
+    },
+    {
+      "hj": 32017,
+      "koreanTitle": "스페인·프랑스 우호협력조약 사전 헌법심사 절차의 대상 소멸로 인한 종료(선언 1/2025)",
+      "reasonAnchors": [
+        "El Congreso ha denegado la autorización constitucionalmente necesaria",
+        "el presente proceso ha perdido sobrevenidamente su objeto"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "헌법재판소는 심판대상이 사후 소멸하였음을 이유로 절차를 종료한다고 선언하였다.",
+          "하원이 조약에 필요한 승인을 거부해 스페인이 구속적 동의를 표시할 수 없게 되었으므로 예방적 심사를 계속할 목적이 사라졌다.",
+          "새로운 조약 승인 절차가 개시되면 상원이 다시 헌법적 의문을 제기할 가능성은 배제되지 않는다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "ES",
+            "lawName": "스페인 헌법 (CE)",
+            "article": "94.1, 95.2, 96",
+            "description": "조약 승인·사전심사·국내법 편입",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "ES",
+            "lawName": "헌법재판소 조직법(LOTC)",
+            "article": "78",
+            "description": "조약 사전심사",
+            "confidence": "high"
+          }
+        ],
+        "background": "상원은 양국 정부 구성원의 상대국 각료회의 참석을 정한 조약 제2조 제4항의 헌법합치성을 문의했다.",
+        "caseStructure": "헌법 제95조 제2항 및 헌법재판소 조직법 제78조에 따른 조약 사전 심사절차이다.",
+        "implications": "조약의 예방적 헌법심사는 실제 구속적 동의 및 국내법 편입 가능성과 관련된 절차적 목적을 가진다.",
+        "practicalNotes": "조약 제2조 제4항의 실체적 합헌 또는 위헌 선언이 아니다."
+      }
+    },
+    {
+      "hj": 32051,
+      "koreanTitle": "부동산 취득세 과세표준의 참조가치 산정 제도에 관한 위헌법률심판 기각(13/2026)",
+      "reasonAnchors": [
+        "la posibilidad de la estimación directa de las bases imponibles",
+        "Procede desestimar, en consecuencia, la presente cuestión de inconstitucionalidad"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "헌법재판소는 부동산 취득세 과세표준 산정에 사용되는 참조가치 제도에 관한 위헌법률심판을 기각하였다.",
+          "부동산 취득은 현실적 담세력을 나타내며 시장가치에 가까운 객관적 평균·잠재 가치를 사용하는 산정방식은 합리적 근거가 있다.",
+          "입법자는 직접적인 과세표준 산정 가능성도 마련하였다. 과세가격의 반증 문제는 형벌·제재에 관한 무죄추정의 적용영역과 구별된다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "ES",
+            "lawName": "스페인 헌법 (CE)",
+            "article": "31.1",
+            "description": "담세력 원칙",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "ES",
+            "lawName": "스페인 헌법 (CE)",
+            "article": "24.2",
+            "description": "무죄추정의 제재영역 적용",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "ES",
+            "lawName": "재산이전세 및 인지세법(LITP)",
+            "article": "10.2–4, 46.1",
+            "description": "과세표준 산정",
+            "confidence": "high"
+          }
+        ],
+        "background": "안달루시아·세우타·멜리야 고등법원 말라가 소재 행정소송부는 부동산 참조가치에 관한 법률의 위헌 여부를 제청했다.",
+        "caseStructure": "재산이전세 관련 법률 제10조 제2·3·4항과 제46조 제1항 및 부동산 지적법 최종규정 제3조에 관한 구체적 규범통제 사건이다.",
+        "implications": "객관적 평가를 통한 과세표준 결정은 담세력과 합리적 관련성이 있고 반증 가능성이 보장된다면 헌법적으로 허용될 수 있다.",
+        "practicalNotes": "모든 개별 평가액이 언제나 적법하다고 선언한 것은 아니다."
+      }
+    },
+    {
+      "hj": 31486,
+      "koreanTitle": "아라곤 코로나19 보건경보 규정에 관한 위헌법률심판 제청 각하(AUTO 24/2025)",
+      "reasonAnchors": [
+        "carecen, por su formulación por remisión, del mínimo de concreción necesario",
+        "la cuestión, en los términos en los que ha sido formulada, es notoriamente infundada"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "헌법재판소는 아라곤 고등법원이 제기한 위헌법률심판 제청을 각하하였다.",
+          "아라곤 법률 3/2020 제29조 a) 및 그 제6호에 관한 의문은 다른 규정에 대한 포괄적 원용에 의존하여 필요한 구체성을 갖추지 못하였다.",
+          "헌법재판소는 구체적 사건에 적용되며 결론을 좌우하는 법률 조항에 대한 심사라는 제청절차의 특성을 재확인하고, 제기된 의문이 명백히 근거 부족이라고 판단하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "ES",
+            "lawName": "헌법재판소 조직법(LOTC)",
+            "article": "37.1",
+            "description": "위헌법률심판의 적법성·근거 심사",
+            "confidence": "high"
+          }
+        ],
+        "background": "아라곤 고등법원은 코로나19 보건경보법 3/2020 및 이를 개정한 긴급법령 4/2021의 여러 조항에 관해 위헌 의문을 제기하였다.",
+        "caseStructure": "구체적 위헌법률심판 제청의 적법성과 제기된 의문의 근거를 심사한 결정이다.",
+        "implications": "법체계 전반에 대한 추상적 비판을 구체적 위헌법률심판으로 대체할 수 없다.",
+        "practicalNotes": "주문은 제청 각하이며 모든 보건조치에 관한 일반적 합헌선언은 아니다."
+      }
+    },
+    {
+      "hj": 32011,
+      "koreanTitle": "알라바 주택임대사업 세제 특례의 효력에 관한 선결 제청 각하(AUTO 113/2025)",
+      "reasonAnchors": [
+        "no ha despejado las dudas suscitadas en torno al cumplimiento de este requisito procesal",
+        "lo cual resulta abiertamente incompatible con la función de control concreto o incidental de constitucionalidad"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "헌법재판소는 알라바 지방세 규정에 관한 효력 선결심판 제청을 각하하였다.",
+          "제청 법원은 청구 법인이 알라바 지방 법인세의 특별 임대사업 제도 적용요건을 충족하는지 확인하지 않은 채 당사자의 주장에 의존하였다.",
+          "문제 규정이 원사건의 결론에 영향을 미치는지를 헌법재판소 결정 이후에 판단하겠다는 태도는 구체적 규범통제의 성격과 양립하지 않는다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "ES",
+            "lawName": "알라바 지방규정 11/2003",
+            "article": "69.1.B) 38",
+            "description": "문제된 조세면제 조항",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "ES",
+            "lawName": "헌법재판소 조직법(LOTC)",
+            "article": "37.1",
+            "description": "제청의 적법성 심사",
+            "confidence": "high"
+          }
+        ],
+        "background": "바스크 고등법원은 알라바 재산이전세·인지세 지방 규정의 임대사업 특례와 관련한 효력 의문을 제기했다.",
+        "caseStructure": "알라바 지방규정 11/2003 제69조 1.B) 38호에 대한 cuestión prejudicial de validez 절차이다.",
+        "implications": "적용 가능성 및 원사건의 결론 관련성은 제청 단계에서 구체적으로 소명되어야 한다.",
+        "practicalNotes": "세제 특례 자체를 위헌 또는 합헌이라고 판단한 본안 결정이 아니다."
+      }
+    },
+    {
+      "hj": 31544,
+      "koreanTitle": "마드리드 테러피해자 지원법의 주민등록 요건에 관한 제청 각하(AUTO 59/2025)",
+      "reasonAnchors": [
+        "no puede ser considerado, propiamente, como esencialmente discriminatorio ni objetivamente irrazonable",
+        "es notoriamente infundada (art. 37.1 LOTC)"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "헌법재판소는 마드리드 법률 5/2018 제2조 제2항 b)의 주민등록 요건에 관한 위헌법률심판 제청을 각하하였다.",
+          "주민등록 요건은 법률 시행 전 발생한 사건에 대한 자치주 지원제도에서 해당 자치주와의 연결점을 설정하는 기준으로서 본질적으로 차별적이거나 객관적으로 불합리하다고 보기 어렵다고 판단하였다.",
+          "모든 피해자를 보편적으로 보호하는 지원제도를 마련할 의무가 자치주 입법자에게 있는 것은 아니며, 요건 미충족으로 배제되는 효과만으로 그 요건이 비례성을 잃는 것은 아니다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "ES",
+            "lawName": "스페인 헌법 (CE)",
+            "article": "14",
+            "description": "평등원칙",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "ES",
+            "lawName": "마드리드 법률 5/2018",
+            "article": "2.2 b)",
+            "description": "문제된 주민등록 요건",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "ES",
+            "lawName": "헌법재판소 조직법(LOTC)",
+            "article": "37.1",
+            "description": "명백히 근거 부족인 제청의 각하",
+            "confidence": "high"
+          }
+        ],
+        "background": "대법원 행정소송부는 마드리드의 테러 피해 지원요건이 평등원칙에 어긋나는지 의문을 제기했다.",
+        "caseStructure": "명백한 근거 부족을 이유로 위헌법률심판 제청을 받아들이지 않은 결정이다.",
+        "implications": "자치주 지원제도의 지역적 연결 요건이 갖는 객관적 정당성을 검토한 사례다.",
+        "practicalNotes": "다른 지원제도의 모든 거주 요건에 일반화하지 않는다."
+      }
+    },
+    {
+      "hj": 32059,
+      "koreanTitle": "미성년자 시설수용 관련 헌법소원의 집행정지 신청 기각(AUTO 17/2026)",
+      "reasonAnchors": [
+        "al haber cesado ya la medida que se pide suspender",
+        "al resultar ajenas por completo al objeto de este amparo"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "헌법재판소는 미성년자 시설수용 관련 헌법소원에서 소장 및 후속 의견서의 잠정 집행정지 요청을 기각하였다.",
+          "2025년 11월 20일 법원의 결정으로 수용이 종료되어 수용 집행정지 신청의 대상이 사후 소멸하였다.",
+          "수용 종료 이후의 별도 행정조치를 정지해 달라는 요청은 원래 헌법소원의 심판대상에 속하지 않는다고 판단하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "ES",
+            "lawName": "헌법재판소 조직법(LOTC)",
+            "article": "56.4",
+            "description": "헌법소원 잠정조치에 관한 규정",
+            "confidence": "high"
+          }
+        ],
+        "background": "시설수용 조치에 불복한 미성년자가 헌법소원을 제기하고 잠정조치를 요청하였다.",
+        "caseStructure": "시설수용 집행정지와 후속 행정조치의 정지에 관한 부수절차이다.",
+        "implications": "집행정지의 대상 소멸과 본안 헌법소원의 대상 소멸을 구별한다.",
+        "practicalNotes": "당사자의 익명성을 유지한다. 본안 기본권 침해 여부를 판단한 결정으로 취급하지 않는다."
+      }
+    },
+    {
+      "hj": 32068,
+      "koreanTitle": "갈리시아 소재 상호보증회사에 한정한 인지세 감면 규정 일부 위헌·무효(20/2026)",
+      "reasonAnchors": [
+        "se introduce un factor de diferenciación carente de justificación en un interés constitucional prevalente y protegible",
+        "procede estimar la presente cuestión de inconstitucionalidad y declarar la inconstitucionalidad y nulidad"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "헌법재판소는 위헌법률심판을 인용하고 갈리시아 조세법령 1/2011 제15조 제6항 중 갈리시아 자치주에 본점을 둘 것을 요구하는 문구를 위헌·무효로 선언하였다.",
+          "동일한 활동을 하는 상호보증회사들에 대해 본점 소재지만으로 감면 적용을 차별하는 것은 보호할 헌법적 이익으로 정당화되지 않는다.",
+          "이는 헌법 제14조 및 제31조 제1항의 조세평등 원칙과 제139조 제2항·제157조 제2항의 이동·설립 자유를 저해하는 자치주 조세조치 금지에 위반된다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "ES",
+            "lawName": "스페인 헌법 (CE)",
+            "article": "14, 31.1",
+            "description": "조세평등",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "ES",
+            "lawName": "스페인 헌법 (CE)",
+            "article": "139.2, 157.2",
+            "description": "이동·설립 자유 및 자치주 조세권의 한계",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "ES",
+            "lawName": "갈리시아 조세법령 1/2011",
+            "article": "15.6",
+            "description": "위헌·무효 대상 문구",
+            "confidence": "high"
+          }
+        ],
+        "background": "갈리시아 고등법원 행정소송부는 상호보증회사의 공증서류에 대한 인지세 감면 규정의 본점 소재 요건에 대해 위헌법률심판을 제청했다.",
+        "caseStructure": "갈리시아 조세법령 1/2011 제15조 제6항의 일부 문구에 관한 규범통제 판결이다.",
+        "implications": "자치주의 조세권 행사도 정당화되지 않는 지역 차별과 시장 이동 제한을 금지하는 헌법적 한계에 구속된다.",
+        "practicalNotes": "무효 범위는 주문에 명시된 갈리시아 본점 소재 조건 문구에 한정된다."
+      }
+    }
+  ]
+}

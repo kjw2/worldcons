@@ -1,0 +1,4262 @@
+{
+  "schema": "worldcons.spain-p3-3-official-order-evidence.v1",
+  "readOnly": true,
+  "checkedAt": "2026-12-04T11:45:46.520Z",
+  "counts": {
+    "verified": 89
+  },
+  "records": [
+    {
+      "id": "12bc79e8-3e7f-40ce-a1ff-ddf1ec905ef0",
+      "hj": 32168,
+      "versionId": "50efebdb-3d29-58bd-a7d0-55dbb9631a53",
+      "priorPriority": "review",
+      "title": "AUTO 66/2026, 2026-10-20",
+      "date": "2026-10-20T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32168",
+      "archivedBodyHash": "3cee5af1443d21529f6cfe562b8dc985f89748843e2b1718ff1875d0b0f1392c",
+      "oldSummaryHash": "910801971da031df0c76b0181051b685b9b86d16b664be3cb3f26c9177e19114",
+      "versionHash": "0d6122c58277ef0f67c996bd73b1ede6659bc2d8ee6cc9823dddcec341e4e13a",
+      "publicationRevision": 1,
+      "archivedChars": 63517,
+      "state": "verified",
+      "officialTitle": "AUTO 66/2026, 2026-10-20",
+      "officialDate": "2026-10-20T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "3cee5af1443d21529f6cfe562b8dc985f89748843e2b1718ff1875d0b0f1392c",
+      "officialChars": 63517,
+      "orderHash": "78f5d3363bc20fed4c61707a1183d624015698e2dc4af7ba5c0bc0078b63dc83",
+      "officialOrderChars": 451,
+      "officialReasonsHash": "d50a9d1fe4acef2630ddb1bd6e98e5d5b19b96faf0941f792488b5fed233e645",
+      "officialOpinionsHash": "817b18e8518fa1e4d7df50865b30b700ba84894cf8d0827b00f28163fe15891c",
+      "officialReasonsChars": 14978,
+      "officialOpinionsChars": 31425,
+      "officialCoverage": {
+        "chars": 63517,
+        "chunks": 1,
+        "manifestHash": "1c94b3457d499d666b83e473ebc36d293169c2c092ff6badbe0f9c4b35c68389"
+      },
+      "archivedBodyEquivalent": true,
+      "comparison": {
+        "kinds": [
+          "maintain_suspension",
+          "lift_suspension"
+        ],
+        "missing": [],
+        "pending": false,
+        "separateMention": true
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "1478b2a0-5b6e-45a5-a09d-15f7da8c5e3a",
+      "hj": 32014,
+      "versionId": "467ef149-11d8-5571-a17b-c01130d955ec",
+      "priorPriority": "high",
+      "title": "SENTENCIA 188/2025, de 15 de diciembre de 2025",
+      "date": "2025-12-15T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32014",
+      "archivedBodyHash": "ae69943541dfc076668a1ba9c3371559fbbcbc9db3e83f41d1de758d3f857ff0",
+      "oldSummaryHash": "0928ad1be8f9451d614713607c55ddcdd24c837174ab5345a824718aae698784",
+      "versionHash": "fa2e67d07df6af76a99870f8e3fd34c28629fc82d833455efc44a88479e1bd66",
+      "publicationRevision": 3,
+      "archivedChars": 43037,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 188/2025, 2025-12-15",
+      "officialDate": "2025-12-15T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "f64b60eddab2e78b57b6060e55b245c53ff67941832b40f652f8121ecee34266",
+      "officialChars": 41993,
+      "orderHash": "80a89cf690260b83f322ceadd46ddf29d69bfe6378c02d29c9e08fb194071f80",
+      "officialOrderChars": 985,
+      "officialReasonsHash": "1cc1e24b15eadddca6b52f3799e6dff30979a94eeec087a87473556ded4266f9",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 18417,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 41993,
+        "chunks": 1,
+        "manifestHash": "4928ac8ff759fa7332d3b197e0313a90746577ec4218c1c1966e62a5f3ce3f27"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "partial_grant",
+          "grant",
+          "dismiss",
+          "nullity",
+          "rights_violation"
+        ],
+        "missing": [
+          "partial_grant",
+          "grant",
+          "nullity"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "18dcb04c-ee0e-4989-b7d2-783a0952604c",
+      "hj": 31801,
+      "versionId": "4e6f7fa2-0580-5f97-a34a-140a3e8ab410",
+      "priorPriority": "high",
+      "title": "SENTENCIA 143/2025, de 8 de septiembre de 2025",
+      "date": "2025-09-08T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31801",
+      "archivedBodyHash": "b9cf586bb2bd9e81faecf0da3b9037b7aa56609c41eeb1edd85dc8887105f04f",
+      "oldSummaryHash": "54fb819df1ba59b11d196532b8956a8152506031e446363862bb1e95aa225eda",
+      "versionHash": "b8f477acb3c4b3482a3347d1e92bb2a3ccacda4d417f23d1bbe7491410c80d9a",
+      "publicationRevision": 2,
+      "archivedChars": 43568,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 143/2025, 2025-09-08",
+      "officialDate": "2025-09-08T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "a9d1402550137bbc748aa2c5d11f0e81d8b56b30adc9b6123266247f01a4f6d3",
+      "officialChars": 42065,
+      "orderHash": "15c2fd6c268207c5ba9fa16607763d09694f572edf84601188e0b238b04a4599",
+      "officialOrderChars": 742,
+      "officialReasonsHash": "05f7123aa49298dc2bcf761949685945bb9b7e1f32e29f3fb39abfd400a39218",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 14647,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 42065,
+        "chunks": 1,
+        "manifestHash": "c979a1b7ea2b509abd262793330330289bdd139480952dc2e84f8f64f12720bc"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "grant",
+          "nullity",
+          "rights_violation"
+        ],
+        "missing": [
+          "grant",
+          "nullity"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "22682a3a-09a5-4d1d-a1c9-f0205ff5375a",
+      "hj": 32118,
+      "versionId": "d3b3a4d6-e99e-52f2-a829-e0a3d8843d63",
+      "priorPriority": "review",
+      "title": "SENTENCIA 54/2026",
+      "date": "2026-07-08T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32118",
+      "archivedBodyHash": "b68a3732d40f49b9f4fb1de15b96eea42c286c8a6ec6e7be88ffe0ddd0c6bd0d",
+      "oldSummaryHash": "c3aade86e9934720eaefb663d87961b0c4c1dc03fff6fdf009a24769997e6da3",
+      "versionHash": "cb83fba2c8a9defcd9be3d44c75dddc1ad290220011d3663a4e032dea461abed",
+      "publicationRevision": 5,
+      "archivedChars": 128157,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 54/2026, 2026-07-08",
+      "officialDate": "2026-07-08T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "b68a3732d40f49b9f4fb1de15b96eea42c286c8a6ec6e7be88ffe0ddd0c6bd0d",
+      "officialChars": 128157,
+      "orderHash": "745a67f5bcc0dab16cb84a89893c76d780d8b82386bd30be4c74e8e72b0990ba",
+      "officialOrderChars": 526,
+      "officialReasonsHash": "cda334cfbfa9944c35e7eb7e0f791eb926cc8dbd272ccbda644b652a478bf426",
+      "officialOpinionsHash": "8aa9583ffd93e7a4083dc83549a9c4323e69ba9544a5fc57d59b6a392bd493e4",
+      "officialReasonsChars": 25788,
+      "officialOpinionsChars": 11142,
+      "officialCoverage": {
+        "chars": 128157,
+        "chunks": 2,
+        "manifestHash": "1cc640499636a3063424d33270c6e3e817a0f8bbe1fc349ae7fcdadf8b6985c8"
+      },
+      "archivedBodyEquivalent": true,
+      "comparison": {
+        "kinds": [
+          "dismiss",
+          "loss_of_object",
+          "unconstitutional"
+        ],
+        "missing": [
+          "dismiss",
+          "loss_of_object"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "2d42a00b-9075-4f10-abef-5513a817318e",
+      "hj": 31573,
+      "versionId": "d6653d87-6c80-51e0-a90a-4c2be2971b76",
+      "priorPriority": "high",
+      "title": "SENTENCIA 135/2025, de 11 de junio de 2025",
+      "date": "2025-06-11T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31573",
+      "archivedBodyHash": "d6e84cbecbac80af14742344c836b8b3270c88b15c2eb3a392e772fb7fe55ac7",
+      "oldSummaryHash": "10e6f7429a973b737c259a2f1df1691d46abb52f5789046eca505ae441003417",
+      "versionHash": "f33b1bee23e11f418762d0a98ba22615420385d2e4af7f781043dda3326c289e",
+      "publicationRevision": 2,
+      "archivedChars": 65954,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 135/2025, 2025-06-11",
+      "officialDate": "2025-06-11T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "cf55d047dc3639960c6d48425e7fecc834efd20d795e926fa8095e7be4bf8970",
+      "officialChars": 64742,
+      "orderHash": "2ab682b30d7b81ce998cb201e3e26df2ad253a5df29b0deabc9f8833aa6b1f9f",
+      "officialOrderChars": 282,
+      "officialReasonsHash": "3ac15cf15cf55bf4755120cdc3d654fe3bcfdc5fdf690a3e6ed5720b50729fcc",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 31075,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 64742,
+        "chunks": 1,
+        "manifestHash": "9128b800ae7b1562bbcdf618c4f71c82cf413bde4fda846f07dfa2526045224f"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss"
+        ],
+        "missing": [
+          "dismiss"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "2e16a6a1-2493-4abf-afec-b6aa9c648fba",
+      "hj": 31964,
+      "versionId": "4dea5a8b-efd5-5368-a1ea-ef8a49815d0c",
+      "priorPriority": "high",
+      "title": "SENTENCIA 154/2025, de 6 de octubre de 2025",
+      "date": "2025-10-06T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31964",
+      "archivedBodyHash": "8345561eb0ca24d6d97ae34108aaf39f118729edb71a284b86a584ac2b8a6919",
+      "oldSummaryHash": "57dfc8b2f00a067868d5ca7b34ea601479148a4962497c638b8a5aed6508d52c",
+      "versionHash": "deab8b861c30a871a533cb6ac451f8e4ec255580a0cdf0c9e0af3084970bb07a",
+      "publicationRevision": 3,
+      "archivedChars": 59232,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 154/2025, 2025-10-06",
+      "officialDate": "2025-10-06T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "39b976e00ab02f56e7319cce171da14a1a3d9ff7d2531fa521ebc0b417108b6e",
+      "officialChars": 58189,
+      "orderHash": "8bc0a565fefb4de15cc7a8f6666956b2c2cac874c58f54a076c0c66bfed9e24e",
+      "officialOrderChars": 936,
+      "officialReasonsHash": "ccaf12ec75023d68fa2fbfaec5d8a5b0fe8403fbb1d5216165435ff55b3be2bc",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 22835,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 58189,
+        "chunks": 1,
+        "manifestHash": "b28f928ddd52b219c1f63717507e6ccc1d7b0b50a91d2a142ae8bd1b8db82150"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "grant",
+          "nullity",
+          "remand",
+          "rights_violation"
+        ],
+        "missing": [
+          "grant",
+          "nullity",
+          "remand"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "2f17f88f-0604-4000-8f3d-e7c25e297a98",
+      "hj": 31392,
+      "versionId": "23ac2d35-ac66-533c-a139-45094b7e8015",
+      "priorPriority": "high",
+      "title": "SENTENCIA 14/2025, de 27 de enero de 2025",
+      "date": "2025-01-27T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31392",
+      "archivedBodyHash": "7465e70d70213a449af9f9c76e94aef57675ca11eed3e314eeba537d45a02a7d",
+      "oldSummaryHash": "4f309708d0a47de30d2210305e2259ba0202495da87b3b4be3ff5a72acced8ac",
+      "versionHash": "a2e07d63e30771a72c1c42435cfed8400fb21567baf147f69e8263b5ee74653d",
+      "publicationRevision": 2,
+      "archivedChars": 123533,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 14/2025, 2025-01-27",
+      "officialDate": "2025-01-27T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "d61d15b93282669b85b259cf87d3d4855d78cd31429a7f37d47b07ddae886185",
+      "officialChars": 122195,
+      "orderHash": "cdc226023d54c67496f923c084b175208cebe8a37e08a7dbecdc067ae6601b87",
+      "officialOrderChars": 226,
+      "officialReasonsHash": "7a1480b6df991b727fa33efef520b305eabadc902ea217cc33785a1c5c0c5f3e",
+      "officialOpinionsHash": "0378a09b0e3dcbbae97a8240b939bf2e2b7d2bce8012144a612d5279144ed8b3",
+      "officialReasonsChars": 48740,
+      "officialOpinionsChars": 12090,
+      "officialCoverage": {
+        "chars": 122195,
+        "chunks": 2,
+        "manifestHash": "88403d26259c1651edac28f468b0905c4b8318892bc4e4733652a5e39a2e12d1"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss"
+        ],
+        "missing": [],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "33097359-ed3a-4aca-aa4e-9842172fc556",
+      "hj": 32032,
+      "versionId": "9364a0f6-f921-5399-a600-029c429858ad",
+      "priorPriority": "high",
+      "title": "SENTENCIA 4/2026, de 14 de enero de 2026",
+      "date": "2026-01-14T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32032",
+      "archivedBodyHash": "bcb8aa53b89ab2d748de25347e9fb3766f1ca0966f02331c69fad62e87d4bdf3",
+      "oldSummaryHash": "160bfd30ebf180d92df4c0987b980440cd62c41a3c137b37af5f506bd42825df",
+      "versionHash": "0d77916ade10c5c0e7faf4c2efa5745777d322dce4b13f2b36c5af4aade49e0a",
+      "publicationRevision": 2,
+      "archivedChars": 134493,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 4/2026, 2026-01-14",
+      "officialDate": "2026-01-14T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "d30a0020835548e53c1b61482d972c85298aae701e8de051b64d98a6e791e354",
+      "officialChars": 133270,
+      "orderHash": "61d6467a76a18c924598718002b7acc8aaadac0d3ec01a1b068c33469e8b8d6d",
+      "officialOrderChars": 913,
+      "officialReasonsHash": "fb2cd35534c22f4a5da074c952763f1162db14a8d2e590b467754ce28931c4e4",
+      "officialOpinionsHash": "7b54e640fb7b159de2e43595dd7c69f3c85820b28792dec5f9edf09f136a4685",
+      "officialReasonsChars": 63473,
+      "officialOpinionsChars": 32811,
+      "officialCoverage": {
+        "chars": 133270,
+        "chunks": 2,
+        "manifestHash": "c53e1bd88624fcaee602848cf86bae921b952030fd3e01e5d9fdfcac35784e7c"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss",
+          "loss_of_object",
+          "unconstitutional",
+          "withdrawal"
+        ],
+        "missing": [
+          "dismiss",
+          "loss_of_object"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "364b4381-4568-478a-960e-248f95ea6a3b",
+      "hj": 32072,
+      "versionId": "298ad769-ea39-5d97-afb7-652ee91da1fb",
+      "priorPriority": "high",
+      "title": "SENTENCIA 22/2026, de 11 de marzo de 2026",
+      "date": "2026-03-11T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32072",
+      "archivedBodyHash": "676e97e8f10e76988075d6e7bd58d4b06c79b8c2d9980de08bc4dbd9600f43f9",
+      "oldSummaryHash": "fdf489063f96eeafcdcba16e40540da0b847908378e985ca57e1fc41159183df",
+      "versionHash": "fce9f4a00f2b74f251ec3e4466db90b3fc3f4ac3286dc56f934179d5a148c54a",
+      "publicationRevision": 2,
+      "archivedChars": 143071,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 22/2026, 2026-03-11",
+      "officialDate": "2026-03-11T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "27d51d2913908b6aa63be068b0187c3b3539811e5487e67cc9bef8bc16201a83",
+      "officialChars": 141246,
+      "orderHash": "2c80184dbf4237c683c2cee3b2ffcf8952b129132d3bb080d151fb54125f184e",
+      "officialOrderChars": 1601,
+      "officialReasonsHash": "02e3ae6707788d578da421c1ef90d30a54e8ac593c7c650f1f368c6f23b8b5fc",
+      "officialOpinionsHash": "be45d4fd30470602951c6fd467d64860b1ff6ecd7f8947c26b23d8871b244561",
+      "officialReasonsChars": 58552,
+      "officialOpinionsChars": 36131,
+      "officialCoverage": {
+        "chars": 141246,
+        "chunks": 2,
+        "manifestHash": "1d11ae0fdfc548629a2b8f1aed4b99c22e976fefc964c7fcf149797b7aa348d3"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "grant",
+          "nullity"
+        ],
+        "missing": [
+          "grant",
+          "nullity"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "36cde097-daa6-4ec0-9c35-3fad0f557665",
+      "hj": 31533,
+      "versionId": "5f22b7d7-03e7-568b-a1b7-0e49db1a1d93",
+      "priorPriority": "high",
+      "title": "SENTENCIA 121/2025, de 26 de mayo de 2025",
+      "date": "2025-05-26T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31533",
+      "archivedBodyHash": "f446f9ac4f7c73b609373fd705cd37979a729f19340fbbdcc84e91fba00abdd0",
+      "oldSummaryHash": "3a7d5423aa13538fc185663d7f6f1fc12a726c8d7fffdf46a9b0fd673964a760",
+      "versionHash": "26ae76bdaba1526c31cba8d55697fb9e771e5d4786bdedb32013308b7bd8e7b4",
+      "publicationRevision": 3,
+      "archivedChars": 48522,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 121/2025, 2025-05-26",
+      "officialDate": "2025-05-26T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "5fc78c5acb0db6f9fabd3adfa4c573c8c1a4571bd5961d9c6ed5a445b46f3108",
+      "officialChars": 47129,
+      "orderHash": "4c9e6bfde3464efdeb8c040c894d70316460a2332849ad78735f6b418326c5b3",
+      "officialOrderChars": 805,
+      "officialReasonsHash": "b85a21784a82e0f1bacd15fa07b2664a6f865da441963925a886364e6f37e8a0",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 29698,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 47129,
+        "chunks": 1,
+        "manifestHash": "5ea5a8f8948a57b2659cb87f17d7f96f261b7be5f24f67eb6f150ed852473479"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "grant",
+          "nullity",
+          "remand",
+          "rights_violation"
+        ],
+        "missing": [
+          "grant",
+          "remand"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "36eaf50d-b234-4e78-a3db-07f1b248370a",
+      "hj": 32056,
+      "versionId": "d7cb802c-31e4-5aa2-a506-f3653fc5caf4",
+      "priorPriority": "high",
+      "title": "AUTO 14/2026, de 11 de febrero de 2026",
+      "date": "2026-02-11T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32056",
+      "archivedBodyHash": "a9b64569c3d76379320566ac71c3ff3f0919642850b48feecb825c93ae49b687",
+      "oldSummaryHash": "7ea1465b8ce5cb7700a2df9ed54320dc60a1661e71ada614f9476ad65712ada9",
+      "versionHash": "8ab11baea735ccd1f8c69363f46b349303cdc870132798d15040a7725725827b",
+      "publicationRevision": 2,
+      "archivedChars": 81407,
+      "state": "verified",
+      "officialTitle": "AUTO 14/2026, 2026-02-11",
+      "officialDate": "2026-02-11T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "beb32e22b42ca4ca5cd24c2a4af4cc8460d3190970fbf36431750883e373f12b",
+      "officialChars": 80583,
+      "orderHash": "070ebff6e70147df81b143a3870654191366ba0d1a93b806813f452764d9a253",
+      "officialOrderChars": 322,
+      "officialReasonsHash": "dddbfbf1f88b8342f7f5fb0a4f1f07c3bad50174ba22d2d562eae8662b69e73a",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 57845,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 80583,
+        "chunks": 2,
+        "manifestHash": "bbb34191dc113bfef3f62c537daa128c6d8110d11a9d230bab29fc5af2975066"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "lift_suspension"
+        ],
+        "missing": [],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "3d57d1e1-21a0-44d1-aa54-c0fc27e03b39",
+      "hj": 31486,
+      "versionId": "4bad6bba-79c8-5762-a940-74e5775e0680",
+      "priorPriority": "high",
+      "title": "AUTO 24/2025, de 11 de marzo de 2025",
+      "date": "2025-03-11T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31486",
+      "archivedBodyHash": "4c51ebea808c9febb988f93c06506823f726996d36a572d24bcd63b800e8e500",
+      "oldSummaryHash": "a54e0f71fc2de75dc8876a0c48485235eabfbe22388f4bf3d7f638caba31ede3",
+      "versionHash": "ef624881e8b3c362922e8b1207ea54953bbd2b659e971532eb144f4c5450071a",
+      "publicationRevision": 2,
+      "archivedChars": 61161,
+      "state": "verified",
+      "officialTitle": "AUTO 24/2025, 2025-03-11",
+      "officialDate": "2025-03-11T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "52d07669133de2b8c4b5a90b08707cdca642e4b9a257fe4bb535373ce096b0c5",
+      "officialChars": 59706,
+      "orderHash": "7ff6dc9304f70028d70d31b2cfd5848ba98939b82b1a95cbb0597ce2dfbfc8d4",
+      "officialOrderChars": 65,
+      "officialReasonsHash": "f2e8458896e016300ccac614891f72603e6dd32090fcc639d4fd54275614029c",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 23657,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 59706,
+        "chunks": 1,
+        "manifestHash": "6d59e20207cfe8dcfb31c0d9bc39eb723c3edd58b3fca2229a404f742ddd8839"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "inadmissible"
+        ],
+        "missing": [],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "3f9a0192-ed19-4c52-a1a9-69915ac175a4",
+      "hj": 32117,
+      "versionId": "7de96e56-8791-5829-ad14-690c837d01a7",
+      "priorPriority": "review",
+      "title": "SENTENCIA 52/2026",
+      "date": "2026-07-08T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32117",
+      "archivedBodyHash": "11fab28a56e8f8a9072fccb94d5ec8d50ede231feee960405224c015ba823170",
+      "oldSummaryHash": "cef8a716e3d59e851ee00676c345259a6aa6bc132765a7e1096f74a5d31682bd",
+      "versionHash": "0186e727cdc41772d4f199caca8eb426b80d1a9d0ae43b9f019f731402d7bbe2",
+      "publicationRevision": 4,
+      "archivedChars": 132338,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 52/2026, 2026-07-08",
+      "officialDate": "2026-07-08T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "11fab28a56e8f8a9072fccb94d5ec8d50ede231feee960405224c015ba823170",
+      "officialChars": 132338,
+      "orderHash": "b5d0df6b33f391a91e994b9d9c54f4738b054a94db40a4d38eb1bd9d0e0e62cb",
+      "officialOrderChars": 224,
+      "officialReasonsHash": "28b27f72524fa8e62c8efc94ea483ef1f54b6f6017cafe16668ffe4cb2133c3b",
+      "officialOpinionsHash": "6cea62cbe16049a75122ee381117f7bee74bf784f5eb7a620495d9a74bd8841c",
+      "officialReasonsChars": 37961,
+      "officialOpinionsChars": 52908,
+      "officialCoverage": {
+        "chars": 132338,
+        "chunks": 2,
+        "manifestHash": "46a621c9816d0d5e1cc04bf3748605134e7f095c6dad31c2b1eb00027d3e323e"
+      },
+      "archivedBodyEquivalent": true,
+      "comparison": {
+        "kinds": [
+          "dismiss"
+        ],
+        "missing": [],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "4aa6b0e6-c185-4fa5-9aca-d2478a67151d",
+      "hj": 32158,
+      "versionId": "985515f2-b889-5671-a6ab-d940672e1269",
+      "priorPriority": "review",
+      "title": "SENTENCIA 73/2026, 2026-11-03",
+      "date": "2026-11-03T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32158",
+      "archivedBodyHash": "8d27e7954b452d482626738b1cc8291d2b26286a6c9d9bd87cb0b8d8323fa83e",
+      "oldSummaryHash": "66793856fdc00a6974de0b6728f5819231d9fc007c74d1c836d413751a86b29b",
+      "versionHash": "2d38aed015805b9f856477b0597258be29a4d540adf2e97366bbdcf117b42c53",
+      "publicationRevision": 1,
+      "archivedChars": 82110,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 73/2026, 2026-11-03",
+      "officialDate": "2026-11-03T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "8d27e7954b452d482626738b1cc8291d2b26286a6c9d9bd87cb0b8d8323fa83e",
+      "officialChars": 82110,
+      "orderHash": "9a5330dc1885bd7af3e3ad776aed6e964bb0b61f4a05c192af7e2a0a38b2fc17",
+      "officialOrderChars": 253,
+      "officialReasonsHash": "72981f48a2c5f6074e57313eb3fa5989a8fabd8f3e9f859e731a315a92f40146",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 8422,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 82110,
+        "chunks": 2,
+        "manifestHash": "594c112c9bffc35fedf95068000452e8720d89cec4cd30244abfca025295b564"
+      },
+      "archivedBodyEquivalent": true,
+      "comparison": {
+        "kinds": [
+          "loss_of_object"
+        ],
+        "missing": [
+          "loss_of_object"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "4c3cf80e-c3b5-4495-815b-5bee023664ba",
+      "hj": 32102,
+      "versionId": "112b38ef-9137-5621-a650-01132d265e3e",
+      "priorPriority": "review",
+      "title": "AUTO 31/2026",
+      "date": "2026-06-02T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32102",
+      "archivedBodyHash": "e5c8e3fc3b15d38f3ad0a09950b62783f299763c864370cb076e355343ada9f6",
+      "oldSummaryHash": "f2f5eccac5c07fd1c1ba2053b530bae7c55cf83ac00b5a0c462f07d56704f62d",
+      "versionHash": "28ffd35e8f0c4c7101a5fd26f83c509b3e5d8e88261c1b93845d47bf93e22152",
+      "publicationRevision": 5,
+      "archivedChars": 138147,
+      "state": "verified",
+      "officialTitle": "AUTO 31/2026, 2026-06-02",
+      "officialDate": "2026-06-02T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "e5c8e3fc3b15d38f3ad0a09950b62783f299763c864370cb076e355343ada9f6",
+      "officialChars": 138147,
+      "orderHash": "1deb49f55c8c2f61c81a1f9b2736efe6dca0c0bd6d52c7216a88e1985a90db5c",
+      "officialOrderChars": 687,
+      "officialReasonsHash": "db13df58f19576613f7edf79c050cd93554e819e72c3e2899db02532ee08682c",
+      "officialOpinionsHash": "3027da0e92799a0f20af37d166ced820fd2491f00debd6a49d35fa6a4f46fc49",
+      "officialReasonsChars": 38804,
+      "officialOpinionsChars": 69588,
+      "officialCoverage": {
+        "chars": 138147,
+        "chunks": 2,
+        "manifestHash": "1faa6854996e6f83dba15ae5cfb41985b4d4d42fd2f88051c25c742e53a62cba"
+      },
+      "archivedBodyEquivalent": true,
+      "comparison": {
+        "kinds": [
+          "inadmissible"
+        ],
+        "missing": [],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "500129ec-521b-4747-a580-6e44c23016b8",
+      "hj": 32085,
+      "versionId": "3f9bc930-6e4c-552c-a907-d820772af9a8",
+      "priorPriority": "high",
+      "title": "SENTENCIA 34/2026, de 27 de abril de 2026",
+      "date": "2026-04-27T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32085",
+      "archivedBodyHash": "0665a39ab5aded0de0a650ca405312494aee1fb489c037848952d352898d5472",
+      "oldSummaryHash": "c36de96f7e54c77cfabbda189b9c969092936a41dd2d9860cf2166910522afba",
+      "versionHash": "119c655143e49d737ec3bce503408da1f8ddfc1af6e6df042a72b8b36a1c3f3f",
+      "publicationRevision": 3,
+      "archivedChars": 45877,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 34/2026, 2026-04-27",
+      "officialDate": "2026-04-27T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "1c9b1988ea574c324888c1eb86891ff59ec10762c1bc07d619c65c16272ae177",
+      "officialChars": 44419,
+      "orderHash": "a3ee66c0067b423f2791377e8cd5a8f10c4608a5042fee3feb7264cec106cc24",
+      "officialOrderChars": 1296,
+      "officialReasonsHash": "c26080da1384351e3348c0574f0840c3c8f61ba794449dcb148a963d32e075e9",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 22292,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 44419,
+        "chunks": 1,
+        "manifestHash": "46bf91b2eb160c860989c7cd95a889be483dedfb5944b4632a8c81bca7c57ace"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "grant",
+          "nullity",
+          "remand",
+          "rights_violation"
+        ],
+        "missing": [],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "507b6bf8-3049-4631-80ed-c17763d4b1de",
+      "hj": 32020,
+      "versionId": "f773b68b-f428-57da-a10d-57e1d708c367",
+      "priorPriority": "high",
+      "title": "SENTENCIA 191/2025, de 16 de diciembre de 2025",
+      "date": "2025-12-16T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32020",
+      "archivedBodyHash": "f8992b2ab8f7eec1db040cfb1cc9ac32802cdfceeb083687b64d57e842c93480",
+      "oldSummaryHash": "9f963fee9977b5e3f3474458f77473ea0a00aa5a5442391e462d8c84a92f00b2",
+      "versionHash": "8305334788644eee6b5b5d005dcc0e37f2dd2a617b9d0aeaa0a6d054c4cbbae5",
+      "publicationRevision": 2,
+      "archivedChars": 57064,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 191/2025, 2025-12-16",
+      "officialDate": "2025-12-16T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "92fa54438d4e75b7733bd17114fb172b2079eff3ca67bfddcd03d5e90a36e3f1",
+      "officialChars": 55821,
+      "orderHash": "9727cd90d7674b9f6559fce85dc4dcf68afa3eeb10a4f71a55460dab05d88a01",
+      "officialOrderChars": 200,
+      "officialReasonsHash": "7175501810481774f78362bf0c1f74d3ea4e7d3d8fe3ca068ba0e8f96bd2a0a2",
+      "officialOpinionsHash": "5939dfa0b238f6099eff51ba99b4030c3cc61529a594de5e9b31c691c610c50c",
+      "officialReasonsChars": 21076,
+      "officialOpinionsChars": 8445,
+      "officialCoverage": {
+        "chars": 55821,
+        "chunks": 1,
+        "manifestHash": "6b6eecd7e45ff98fcc16d4d4641c88c2bad8eb9bca400c87389226c55b519c20"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss"
+        ],
+        "missing": [
+          "dismiss"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "53d766a7-40c4-4176-9d65-9dfc47b4a56d",
+      "hj": 32094,
+      "versionId": "18b9ff7f-7007-5e9d-a86a-34899fd757e7",
+      "priorPriority": "review",
+      "title": "SENTENCIA 38/2026",
+      "date": "2026-05-25T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32094",
+      "archivedBodyHash": "5b0306d3c1e9d590d6e0b52247aa1b1faa7bbd22d9892e2e67c64af932f0641a",
+      "oldSummaryHash": "72717c4358f6e5b9f36a65109d5af6b335d2c27ca400b1cbf2a124f9a2237c75",
+      "versionHash": "9e6e8735cd5870c37c32b96c379aa50718ac8695aebbbdfd341454fd9924bf9b",
+      "publicationRevision": 5,
+      "archivedChars": 54595,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 38/2026, 2026-05-25",
+      "officialDate": "2026-05-25T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "5b0306d3c1e9d590d6e0b52247aa1b1faa7bbd22d9892e2e67c64af932f0641a",
+      "officialChars": 54595,
+      "orderHash": "82c600db844d3596a03b112c86f4bd691674abc0309fb861517674c772fde798",
+      "officialOrderChars": 320,
+      "officialReasonsHash": "2f9a056c328bc11b50519ad07490b31f9e292046d972d62e6d03cc5d0e8c4be6",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 30498,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 54595,
+        "chunks": 1,
+        "manifestHash": "9272bf9223bc56fc9b9f5bd0e5d26f9da59fd6c74dd6ee3fd45400094e026730"
+      },
+      "archivedBodyEquivalent": true,
+      "comparison": {
+        "kinds": [
+          "dismiss"
+        ],
+        "missing": [],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "58d33bb5-3668-4406-8310-8d73d2735402",
+      "hj": 32000,
+      "versionId": "790ea6d7-5a2f-5c03-aa83-118b1c18ff01",
+      "priorPriority": "high",
+      "title": "SENTENCIA 182/2025, de 20 de noviembre de 2025",
+      "date": "2025-11-20T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32000",
+      "archivedBodyHash": "a87a27c6c0e44a2b26308027f0c0b151d507aefa96377791363eefe195c2227a",
+      "oldSummaryHash": "db6e27c12edb23eb4f07c04b570b37759e097011dd7150e1b50e319303035eea",
+      "versionHash": "d6623408869a6edd5b82d36311f5b8aaea1cd8e6a7d752d9d7e747618456f9c3",
+      "publicationRevision": 2,
+      "archivedChars": 155939,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 182/2025, 2025-11-20",
+      "officialDate": "2025-11-20T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "73ba8374784b556a0454ab3a3b865cbbbbcaa74013014910fca9b9723d9f7a1a",
+      "officialChars": 154851,
+      "orderHash": "a0f8e758addbc96fd1d377e02e61f7fbc9339cd540edca3131fcf0f00b105444",
+      "officialOrderChars": 513,
+      "officialReasonsHash": "2c00ead7d2177e938f006cbf96ba2cdee42ae1bb578369ac6515e92f3ffaec99",
+      "officialOpinionsHash": "6f57242858da3cb8bfd6a71d2f833ad4c79a3e2c44ecd895791f158de688d514",
+      "officialReasonsChars": 30586,
+      "officialOpinionsChars": 19283,
+      "officialCoverage": {
+        "chars": 154851,
+        "chunks": 2,
+        "manifestHash": "44609f0bc318f3dfad192208a91462a112e231b287d56f932b28a1c8c56e1c5a"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss",
+          "loss_of_object",
+          "unconstitutional"
+        ],
+        "missing": [
+          "dismiss",
+          "loss_of_object"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "5b75e9da-4445-45ae-89ef-f0fe7f5120cc",
+      "hj": 32051,
+      "versionId": "c1347426-f059-5e1b-a7c9-3f3f9aeee892",
+      "priorPriority": "high",
+      "title": "SENTENCIA 13/2026, de 12 de febrero de 2026",
+      "date": "2026-02-12T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32051",
+      "archivedBodyHash": "dffb676682315f613739543cd17d685a7e595511962a739c20ca7e0134115bd3",
+      "oldSummaryHash": "d7ae1f1a3df819aad2e62cced42a5a06010307d1e6e428955404bc6ff41bcd63",
+      "versionHash": "aa8a8b4f13751939fa3fcff7af02172d8abdde1be95641df32f69976f9d4a0f4",
+      "publicationRevision": 2,
+      "archivedChars": 160499,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 13/2026, 2026-02-12",
+      "officialDate": "2026-02-12T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "dc02530ff7fc91cf9206bb9c807463c8c148ea4068632bb54dcd23a9dcd7b2db",
+      "officialChars": 158588,
+      "orderHash": "9727cd90d7674b9f6559fce85dc4dcf68afa3eeb10a4f71a55460dab05d88a01",
+      "officialOrderChars": 200,
+      "officialReasonsHash": "8982a4fef74f61f6cd6b17186752315ac98585c159e361a83f9b8dfe5eb5b3b3",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 95832,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 158588,
+        "chunks": 3,
+        "manifestHash": "03a676cd4197eedbac74d17b57148579f5b51579c5456f8f274a84ac44a9f494"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss"
+        ],
+        "missing": [
+          "dismiss"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "60955a25-68cd-4cf2-ba68-403811f17505",
+      "hj": 31965,
+      "versionId": "3063a60c-e906-5566-ac92-e9f66effdf1e",
+      "priorPriority": "high",
+      "title": "SENTENCIA 157/2025, de 6 de octubre de 2025",
+      "date": "2025-10-06T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31965",
+      "archivedBodyHash": "eccadb40a3cc39b2dd5d6d251979d3bd65d745ab4a7080628d7ac68eb9be6bd0",
+      "oldSummaryHash": "73b2102b9a9403380b2ae34a6133ef136941658d5bfb4505a9bf3a3f3f6d3c11",
+      "versionHash": "a35d0e3276e51f1b813f2572aae3501be22bcf9a8d4a65660626b2b63112aa18",
+      "publicationRevision": 3,
+      "archivedChars": 46439,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 157/2025, 2025-10-06",
+      "officialDate": "2025-10-06T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "b8c3baac475cfebf5c248d61527b3ccc8babbeb280c0462e60e8993046591073",
+      "officialChars": 45402,
+      "orderHash": "43a53750c01bd34b868197407b0663be8bff27a6aa527d2d547102615c6c11f3",
+      "officialOrderChars": 987,
+      "officialReasonsHash": "31c8a3b45427ffd7d371bb3ad1dfd1028bf45094b5bbe630c697d6998742fdcd",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 17353,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 45402,
+        "chunks": 1,
+        "manifestHash": "68faf2bce96ea000cc2628e35536bb301d3b05e98a5513ef86924ea105517c32"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "grant",
+          "nullity",
+          "remand"
+        ],
+        "missing": [
+          "grant"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "6560c2af-fb4a-4251-9cb9-77521d642940",
+      "hj": 32084,
+      "versionId": "79bfd69b-f4f7-508a-ad74-1cbcd41aebab",
+      "priorPriority": "high",
+      "title": "SENTENCIA 29/2026, de 13 de abril de 2026",
+      "date": "2026-04-13T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32084",
+      "archivedBodyHash": "0b9754493c3b2956bcc8430f277b77f50e4c1b64e3eb95ba4a73ea2cf100816b",
+      "oldSummaryHash": "d56ce3ac6ece686edb85471bbe91e1041443d36aab2903197a8b763e3168d3a0",
+      "versionHash": "2e5dc1dcc35d86e2a7f25375bb822e5ef46cbdd4269cc479ea65f7863ea5cb0e",
+      "publicationRevision": 3,
+      "archivedChars": 74330,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 29/2026, 2026-04-13",
+      "officialDate": "2026-04-13T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "0bddd7f3eb615f48e1fe10e990d94fb919b6934d9f49fb1e71bb239605b98fe9",
+      "officialChars": 72471,
+      "orderHash": "7ac4e0ef79bca95bda8d0099eb506f6e261558847f1bba572b2d7caa6424ac57",
+      "officialOrderChars": 231,
+      "officialReasonsHash": "32c5618466d55fbfdceb4dbb350c1fc907d96a0467b62d9fbfaac9ac38554e3e",
+      "officialOpinionsHash": "61a2c047237722b79e3e0c5179886197619ed63ac9825a70187ece636dd248ac",
+      "officialReasonsChars": 34817,
+      "officialOpinionsChars": 13559,
+      "officialCoverage": {
+        "chars": 72471,
+        "chunks": 1,
+        "manifestHash": "2ed26354dbb0aa089606cdc32d8ba6217b056065d376d3016bff9c623d47b9fe"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss"
+        ],
+        "missing": [
+          "dismiss"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "70033797-2fce-4793-81ab-d3e5d1750855",
+      "hj": 32057,
+      "versionId": "0937741a-6d45-5f5a-a8ff-4ced8f630547",
+      "priorPriority": "high",
+      "title": "AUTO 15/2026, de 11 de febrero de 2026",
+      "date": "2026-02-11T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32057",
+      "archivedBodyHash": "1d9c8e6b4374a5d1dd64bfb12031e2682cc4f38a8ed0aae3895517c0e504a8f9",
+      "oldSummaryHash": "988e97351f357f15aca2524a7e65855917235566b4a9aab8c3fb5a84fe4fb90b",
+      "versionHash": "84d301bfb77541ea121278de14ebac1e5838d9590c5ba35385e8d0e26904a97c",
+      "publicationRevision": 2,
+      "archivedChars": 40264,
+      "state": "verified",
+      "officialTitle": "AUTO 15/2026, 2026-02-11",
+      "officialDate": "2026-02-11T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "200d15985eeb725aaa136d92290f7a0e67afd03f039e412119d87f1a4f8efa4c",
+      "officialChars": 39316,
+      "orderHash": "2a900ea4f5d34e67d6cd0ac97a973075f9350e5b859cc5bb9fb5eca56c4783c4",
+      "officialOrderChars": 357,
+      "officialReasonsHash": "abf786bb2a0719a817067ebabd4af6710f79880d4b7edcdc9cf2af1608da0354",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 18457,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 39316,
+        "chunks": 1,
+        "manifestHash": "147fb50839e7ffce8d2a91938c040e691563568aaeaa55fff4844c128af85df2"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "maintain_suspension",
+          "lift_suspension"
+        ],
+        "missing": [],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "73938362-5e0f-4695-8dd5-5528d28586e4",
+      "hj": 32156,
+      "versionId": "6d857193-7578-5aeb-a104-63da5ac5ac2a",
+      "priorPriority": "review",
+      "title": "SENTENCIA 74/2026, 2026-11-03",
+      "date": "2026-11-03T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32156",
+      "archivedBodyHash": "bd221e40a861cb346aa5858e45d3cb339617009f723b3a9b682c6f8d2755b019",
+      "oldSummaryHash": "9d54081036282d03284aa0b2e62837bbb1825edb0323c4e976c2b138419056cb",
+      "versionHash": "fe0dccae718c0261236352d8cd9027bf4a9f71dc04975913362304c077436cef",
+      "publicationRevision": 1,
+      "archivedChars": 75461,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 74/2026, 2026-11-03",
+      "officialDate": "2026-11-03T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "bd221e40a861cb346aa5858e45d3cb339617009f723b3a9b682c6f8d2755b019",
+      "officialChars": 75461,
+      "orderHash": "98990ab9472816c564f3e057ba566571437212b4d99e70e65d45f8dcab1439b3",
+      "officialOrderChars": 910,
+      "officialReasonsHash": "39befe051249dafdfcf41b3cfe1edb0e10b7921e265626b98e4a1c27507cf701",
+      "officialOpinionsHash": "09b8e3270aa4253742d21054b2dd54aec0f71b9e6970b67f1e8fa6f7b157c83e",
+      "officialReasonsChars": 27869,
+      "officialOpinionsChars": 8690,
+      "officialCoverage": {
+        "chars": 75461,
+        "chunks": 1,
+        "manifestHash": "d3e3701cc5c84f388ae87fb234f784711633e13b92e55f3fdfbc07dfeaed8031"
+      },
+      "archivedBodyEquivalent": true,
+      "comparison": {
+        "kinds": [
+          "grant",
+          "nullity",
+          "rights_violation"
+        ],
+        "missing": [
+          "grant"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "73ca15a3-5f96-480d-98ac-ca12c1a1b286",
+      "hj": 31970,
+      "versionId": "478646be-8600-5b12-a50b-48aed00f59d5",
+      "priorPriority": "high",
+      "title": "SENTENCIA 152/2025, de 6 de octubre de 2025",
+      "date": "2025-10-06T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31970",
+      "archivedBodyHash": "f56206052ca62bd110c783ab2e4cf2390eed14543ae5f6d9a2cb8013fe28fce8",
+      "oldSummaryHash": "a2fbf9f03112821ff5af30c8bcdb98d6016378a76843ffd09fa06a98702d9a38",
+      "versionHash": "e06a346e9ece191a70abea40ab17533a3d59ce5c790a992da39b48569356955c",
+      "publicationRevision": 3,
+      "archivedChars": 104111,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 152/2025, 2025-10-06",
+      "officialDate": "2025-10-06T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "932fbdccb4bb50574834bf3c62c0edbf24a949ca6e2660081f5f748beedead08",
+      "officialChars": 102861,
+      "orderHash": "8eae7cff952a3334918c2bb54261624c2421ce8ff3e507b93d938c395e3692e9",
+      "officialOrderChars": 1320,
+      "officialReasonsHash": "ed3e691759f6bdda96ec190f2236428511ba452bd97ec7d4f3aeb086cd740b73",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 50978,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 102861,
+        "chunks": 2,
+        "manifestHash": "624ed636150c48bf347db01457cfc36dbb61f97c3fab8ee9e3dad00629cf0fad"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "grant",
+          "nullity",
+          "remand",
+          "rights_violation"
+        ],
+        "missing": [
+          "grant",
+          "nullity",
+          "remand"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "74d0b06b-3c05-4d4c-8854-671a4b9defc7",
+      "hj": 32082,
+      "versionId": "36b99834-20ac-5edc-abc8-cf50930504e3",
+      "priorPriority": "review",
+      "title": "SENTENCIA 32/2026",
+      "date": "2026-04-14T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32082",
+      "archivedBodyHash": "202ea9bb1f8efa086831c5ea216226e43da94446069e777bfefbdc04e20c30cf",
+      "oldSummaryHash": "b6ccb50f32ca371c075982c8edf871c16d68c71ff88ea44b44500c4ad44c6e02",
+      "versionHash": "4660535e8bf46b32d910760230f946ca651508e5a95eeef0c853e8b5c10977de",
+      "publicationRevision": 4,
+      "archivedChars": 71913,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 32/2026, 2026-04-14",
+      "officialDate": "2026-04-14T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "202ea9bb1f8efa086831c5ea216226e43da94446069e777bfefbdc04e20c30cf",
+      "officialChars": 71913,
+      "orderHash": "d216da2fc272f2ca508e3a313974f38ee32b220eed135ea2c6333c3f732b44d5",
+      "officialOrderChars": 1227,
+      "officialReasonsHash": "50b22e0851c9b16279ccfa3400be86fb9388603f273e57f07af3f29370a3a64c",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 42331,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 71913,
+        "chunks": 1,
+        "manifestHash": "6b06922b9945b468d245f2849b619a9e924c369005f4c9d864aae218a48a3d00"
+      },
+      "archivedBodyEquivalent": true,
+      "comparison": {
+        "kinds": [
+          "grant",
+          "nullity",
+          "rights_violation"
+        ],
+        "missing": [],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "74fa1b84-a54c-408a-8854-4eab2d457786",
+      "hj": 32019,
+      "versionId": "949ea3ab-116e-5edf-acf9-26b42181b361",
+      "priorPriority": "high",
+      "title": "SENTENCIA 190/2025, de 16 de diciembre de 2025",
+      "date": "2025-12-16T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32019",
+      "archivedBodyHash": "9a687b5cdb34ba171de6bdfb5ef170e28f62f3459b3cf68c71582fa0cdacfe23",
+      "oldSummaryHash": "2808875b3dada130060e9ec8742a6de93293f1e99e4018f541a59fb34873d5ab",
+      "versionHash": "db61f96f3e1c8971f8feaaadab943e7cb06cb28090b9cbd04afdd551993e7eff",
+      "publicationRevision": 2,
+      "archivedChars": 122802,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 190/2025, 2025-12-16",
+      "officialDate": "2025-12-16T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "6cf7509d52bf108d1dafda871fdffb6b41965f410dc8d4a54fa249dc421e2b73",
+      "officialChars": 121647,
+      "orderHash": "25c6da8a90e1701cd530d0c56eb1eba9928569389747a377a854917dfcded8cc",
+      "officialOrderChars": 892,
+      "officialReasonsHash": "31836e1a3801b5ddeeacdfc9daebb3f0270a3b9926567ac904079ea70e4fe2e4",
+      "officialOpinionsHash": "6c74e796f70dd5d9c711df5dc66688d79ac5448d7b953c99ad6417477fea4346",
+      "officialReasonsChars": 58954,
+      "officialOpinionsChars": 27914,
+      "officialCoverage": {
+        "chars": 121647,
+        "chunks": 2,
+        "manifestHash": "967b96f447248ec100a50fb099812c4570f963bde230a1adb571c1b6d76705bf"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss",
+          "loss_of_object",
+          "unconstitutional"
+        ],
+        "missing": [
+          "dismiss",
+          "loss_of_object"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "750e0a09-c338-4c6f-8c95-1b7e9954da40",
+      "hj": 31999,
+      "versionId": "cbdf1c31-73f5-5f90-abbb-40699d7c41b6",
+      "priorPriority": "high",
+      "title": "SENTENCIA 181/2025, de 20 de noviembre de 2025",
+      "date": "2025-11-20T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31999",
+      "archivedBodyHash": "70369eeeca6fc2d691ccf4df349d7696fb2d355c74f47dbf44ec3850e28fb54d",
+      "oldSummaryHash": "461ed338d2b660676883cd21cca1fddeb330fefa7145e514d41bc666f54b3cb9",
+      "versionHash": "25e640dc34f8979a4c9ccffc61cc5d7005226555724b615389757433ec9d63b0",
+      "publicationRevision": 2,
+      "archivedChars": 164959,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 181/2025, 2025-11-20",
+      "officialDate": "2025-11-20T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "37b4ff11ca0676fc3616721e7fa258b407e11642ab2fef3fe0085146e06fb097",
+      "officialChars": 163922,
+      "orderHash": "a0f8e758addbc96fd1d377e02e61f7fbc9339cd540edca3131fcf0f00b105444",
+      "officialOrderChars": 513,
+      "officialReasonsHash": "42781366571759c1d35aa98c6357cf7039b3cb909da2a7558c4eb51c10ba5a2b",
+      "officialOpinionsHash": "3350f547e089ba4d2a1bb47909b16c32ea140008f1c42109e3ff87e9a995f81a",
+      "officialReasonsChars": 32640,
+      "officialOpinionsChars": 19105,
+      "officialCoverage": {
+        "chars": 163922,
+        "chunks": 3,
+        "manifestHash": "d8d40cb24246061409ec210ebc31c77edc6a5eb165c48db870b95ae3d7ead3d1"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss",
+          "loss_of_object",
+          "unconstitutional"
+        ],
+        "missing": [
+          "dismiss",
+          "loss_of_object"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "77636689-86da-4295-a290-646006a7d67d",
+      "hj": 32073,
+      "versionId": "7f6b5d0c-3042-565a-a058-649bd86f22c2",
+      "priorPriority": "high",
+      "title": "SENTENCIA 23/2026, de 11 de marzo de 2026",
+      "date": "2026-03-11T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32073",
+      "archivedBodyHash": "4a45c3b2a7a0f975e09ed219382e2516fd19721d0f797ca593bc80b144adf7c9",
+      "oldSummaryHash": "1b70e5d120b216ce9b159bea012fde00cc929d07a360b55c944b6e14f00ba9f7",
+      "versionHash": "3660bd92231f156d9fbcca90cc4970f71d0e0fcbc4373a4429e67c29575ed578",
+      "publicationRevision": 3,
+      "archivedChars": 84550,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 23/2026, 2026-03-11",
+      "officialDate": "2026-03-11T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "a87e0238e8ab214d7c2936b3d82d21d09567be6f2797bc1942da34688e1944ba",
+      "officialChars": 83369,
+      "orderHash": "6b5de3ec751ee30410a9bcf7547f31042637fd6a7da026e7008679a35b90309b",
+      "officialOrderChars": 252,
+      "officialReasonsHash": "e3b4624001ac5deab5d4067b01c0980171cf8c6b25a74018fabac160438829d1",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 63065,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 83369,
+        "chunks": 2,
+        "manifestHash": "f04c497e68cd528bc3b7f6341a66ca50aa40dfb40d7d8f4e7ca20aaefca1781a"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss"
+        ],
+        "missing": [
+          "dismiss"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "7932d759-18bd-434b-b14a-87c2684a49f9",
+      "hj": 32093,
+      "versionId": "e699a16b-3b0e-5ceb-abb4-2a52f0de74e3",
+      "priorPriority": "high",
+      "title": "SENTENCIA 40/2026, de 26 de mayo de 2026",
+      "date": "2026-05-26T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32093",
+      "archivedBodyHash": "1e4c8dbfc3ed31e082113ee867317bd0e7bfc8d6221fdc45fbc2f323435b8c36",
+      "oldSummaryHash": "7fb169089d077a2f862c7a0817ab5ab7d64e7e22a1eae918eb9e3c618f38dac3",
+      "versionHash": "f8db6026ccbe90513df0c047b07efd59cfc6c95cc09e5bd1b76b24d5392f04a9",
+      "publicationRevision": 2,
+      "archivedChars": 112901,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 40/2026, 2026-05-26",
+      "officialDate": "2026-05-26T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "ee518a0fc2ea0a41997b421b4901572ec941e5b9ac519fa0c7c13dc1752e5f55",
+      "officialChars": 111263,
+      "orderHash": "5bb9657b26d05766fb948ebb205a981f0e1fbda87c9aa217eb87334753473a36",
+      "officialOrderChars": 572,
+      "officialReasonsHash": "972bd68708ddb7204356230c4277e23305b87c1858f7bb091f773d921286b3a7",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 73337,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 111263,
+        "chunks": 2,
+        "manifestHash": "74a7835f88eb5613d1c4d1949003dc772c53c4534802be9d90d22741c9d9b32f"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "partial_grant",
+          "grant",
+          "dismiss",
+          "unconstitutional",
+          "nullity"
+        ],
+        "missing": [
+          "partial_grant",
+          "grant",
+          "dismiss",
+          "nullity"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "7befab1c-850b-4cf2-9506-f24c7a34186b",
+      "hj": 32065,
+      "versionId": "25ffb7d3-41e5-5e6d-a391-cd7d4d8b539a",
+      "priorPriority": "high",
+      "title": "SENTENCIA 19/2026, de 25 de febrero de 2026",
+      "date": "2026-02-25T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32065",
+      "archivedBodyHash": "377c00d3eaa0b5f217d4d720584739534a2b0b6b36162465d0627ca75f18cc8e",
+      "oldSummaryHash": "e010296603ff86bf6967925983d061cc24ea263be661142f04a3dfca3fa8f5a1",
+      "versionHash": "b710c22678b09415edaf4203b92258f52c29f186e282679e094acb60776a9cd8",
+      "publicationRevision": 2,
+      "archivedChars": 79378,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 19/2026, 2026-02-25",
+      "officialDate": "2026-02-25T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "d946f52f25b5dcb137af7adb2630a753cfbc4e368026736d15906b8e55d37d36",
+      "officialChars": 78179,
+      "orderHash": "db05fd5059f815392472beddd9e852e9e69aaddf86171dfa89e42c84d94b560a",
+      "officialOrderChars": 537,
+      "officialReasonsHash": "379d32e33713b684e594ee3c805e00c5194a9580700b9f550d57932be41c833c",
+      "officialOpinionsHash": "bceedf4785f865fa092c0a46787239d93b14a13e99b12dfe664af8eef83ddcca",
+      "officialReasonsChars": 17954,
+      "officialOpinionsChars": 10509,
+      "officialCoverage": {
+        "chars": 78179,
+        "chunks": 1,
+        "manifestHash": "393c95658661b69e40ec7503aad69a1fd1acdddef952d5544e72600d2d2935f8"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss",
+          "loss_of_object",
+          "unconstitutional"
+        ],
+        "missing": [
+          "dismiss",
+          "loss_of_object"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "8501258e-dc78-4fab-89f0-ccf740ae01fb",
+      "hj": 32150,
+      "versionId": "3886d2f6-83de-57db-ad76-b858c48f7633",
+      "priorPriority": "review",
+      "title": "SENTENCIA 65/2026",
+      "date": "2026-10-05T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32150",
+      "archivedBodyHash": "b762d080b8bb4996cfa82a23cabe614fc142d21f4420de8487897594c7a39d5a",
+      "oldSummaryHash": "07b3ed4ce59c36f49c09ef1ce732b18f5d49a3206c8499e7f9d23eb62d66cbf9",
+      "versionHash": "dc507ee69b183a3923b76dc597468f643ef8e153036aa5da9633808f37e63348",
+      "publicationRevision": 2,
+      "archivedChars": 45882,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 65/2026, 2026-10-05",
+      "officialDate": "2026-10-05T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "b762d080b8bb4996cfa82a23cabe614fc142d21f4420de8487897594c7a39d5a",
+      "officialChars": 45882,
+      "orderHash": "24a698ec24e9ea0e268b6be1ce02849b6472f9be1531e80bffce6ee31a20443e",
+      "officialOrderChars": 1280,
+      "officialReasonsHash": "9d70344c83ab27ce1b10bf5858e775a74f6bdbcf18d5905f609f0147cf09c367",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 27601,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 45882,
+        "chunks": 1,
+        "manifestHash": "75fe6824a02e6cfb5c564a0bfa88d765d666d19e318e5fc1a5b6bc02114ff848"
+      },
+      "archivedBodyEquivalent": true,
+      "comparison": {
+        "kinds": [
+          "grant",
+          "nullity",
+          "remand",
+          "rights_violation"
+        ],
+        "missing": [
+          "grant",
+          "nullity",
+          "remand"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "863fca0f-e8e8-4cbd-8ece-2b73cc077534",
+      "hj": 32105,
+      "versionId": "a640e677-cb4d-5947-a9c3-7fb2edaf594d",
+      "priorPriority": "review",
+      "title": "SENTENCIA 49/2026",
+      "date": "2026-06-23T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32105",
+      "archivedBodyHash": "78888d35c939b3b3af02afee87ad16fb2a2c70d044c9bd1ad8960fb3ab934911",
+      "oldSummaryHash": "478951a25bf2d3f6c0867f26c50ebf395263e4460d816714bc39d0f0da9ce034",
+      "versionHash": "ba73403d9dc0ea4545178d221f9945d2feb8ce9840bd1caa1df026d358f8e75a",
+      "publicationRevision": 4,
+      "archivedChars": 62592,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 49/2026, 2026-06-23",
+      "officialDate": "2026-06-23T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "78888d35c939b3b3af02afee87ad16fb2a2c70d044c9bd1ad8960fb3ab934911",
+      "officialChars": 62592,
+      "orderHash": "5ed6b0e9176c89bfb7ba22942376c4f40e7c75abaa7f6157ce7e5a0d39b33131",
+      "officialOrderChars": 949,
+      "officialReasonsHash": "2d83098be301e3f6f443cc87fd79aa6e42cc1f083b6ea00f4130560577c144f3",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 26575,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 62592,
+        "chunks": 1,
+        "manifestHash": "2ea5f3496596c06a646dce0e7687dee82e07f71fdc5f3c6dd0fdb5a9be65417f"
+      },
+      "archivedBodyEquivalent": true,
+      "comparison": {
+        "kinds": [
+          "grant",
+          "nullity",
+          "rights_violation"
+        ],
+        "missing": [
+          "grant"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "8779a490-4d0a-43c5-b9a0-447381c1ea23",
+      "hj": 31481,
+      "versionId": "b3d68a73-b3fc-584f-a5d8-1ad29e63086f",
+      "priorPriority": "high",
+      "title": "SENTENCIA 82/2025, de 26 de marzo de 2025",
+      "date": "2025-03-26T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31481",
+      "archivedBodyHash": "baf35b23d9404d41558dcd921ab517ed8ac76024ff8dc964483834178fafc520",
+      "oldSummaryHash": "edd57954e3169070cd1b7ad7acc376d4dd90f09bb59b5d6257ea7194977a5e30",
+      "versionHash": "303b1c5d48fee1de29d65e71488a4782b8a5500d007fa33e053f80aacabbf041",
+      "publicationRevision": 2,
+      "archivedChars": 169064,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 82/2025, 2025-03-26",
+      "officialDate": "2025-03-26T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "944d8765f62db84f8a0dfccdf19ffb68a5b72b33e5fc5158b24f8bc1672fd5ac",
+      "officialChars": 167790,
+      "orderHash": "88c8fc34f8e7c676e7f0076f7190d60a9b643a088cf85811ac5f10b894645567",
+      "officialOrderChars": 1794,
+      "officialReasonsHash": "f72fd1504acb28ec501fa206cd6408c1134d28180aada50d135c48297b375a9a",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 132762,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 167790,
+        "chunks": 3,
+        "manifestHash": "bacb6fe9f865e9abfc7992befca2b004a82d60966032f7c823e96d47927a036b"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "partial_grant",
+          "grant",
+          "dismiss",
+          "inadmissible",
+          "loss_of_object",
+          "unconstitutional",
+          "nullity"
+        ],
+        "missing": [
+          "partial_grant",
+          "grant",
+          "dismiss",
+          "inadmissible",
+          "loss_of_object",
+          "unconstitutional",
+          "nullity"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "8f70d967-250d-4935-858f-5b91304b709f",
+      "hj": 32128,
+      "versionId": "22f08889-d293-53a0-ab40-caee067a8dec",
+      "priorPriority": "review",
+      "title": "AUTO 45/2026",
+      "date": "2026-07-07T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32128",
+      "archivedBodyHash": "8e026725aeb85518edcbec4a0cd7080e3863a4563f903e12f7626ab47d1ce3ca",
+      "oldSummaryHash": "18c667dd79f0ddb93b885ad0488034ecb112748ee4b35d86c8e85c512c9f128f",
+      "versionHash": "58477bec87b62a33128f3620bc60a8ee5f3e91f6e221bbda3ce5400e03fd3623",
+      "publicationRevision": 6,
+      "archivedChars": 95269,
+      "state": "verified",
+      "officialTitle": "AUTO 45/2026, 2026-07-07",
+      "officialDate": "2026-07-07T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "8e026725aeb85518edcbec4a0cd7080e3863a4563f903e12f7626ab47d1ce3ca",
+      "officialChars": 95269,
+      "orderHash": "3211c8f1522af83b58e7b2844f1cfa8fcc416d14015e7e1f75b03030160560d0",
+      "officialOrderChars": 777,
+      "officialReasonsHash": "8735526578a0135c2dde058a02061f57c003a213dea5b01d4fe309ae6faa4d7b",
+      "officialOpinionsHash": "c70aeca4b1b95dd58f319593ca98009b87d7faa8c92556fc10e98a781ae197fd",
+      "officialReasonsChars": 36193,
+      "officialOpinionsChars": 6390,
+      "officialCoverage": {
+        "chars": 95269,
+        "chunks": 2,
+        "manifestHash": "823d8edbfe5bf1e67693d165c1310ba92121a44bdbe4c42baf01c5569059a083"
+      },
+      "archivedBodyEquivalent": true,
+      "comparison": {
+        "kinds": [
+          "maintain_suspension",
+          "lift_suspension"
+        ],
+        "missing": [],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "906a356a-b2bb-4a15-8b9f-79b6ca30d3be",
+      "hj": 32119,
+      "versionId": "52992b2f-7ab8-5047-a8b0-36742c8fd4da",
+      "priorPriority": "review",
+      "title": "SENTENCIA 51/2026",
+      "date": "2026-07-08T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32119",
+      "archivedBodyHash": "281fa90f21a393f80e1b7aca7ddba052e1c4530b5a6926f9eace9771153d6a5f",
+      "oldSummaryHash": "c07d7d33712ff3a7a0829a61588f19c2acebe8c4d620109add05f17d83595490",
+      "versionHash": "c770eb8ff7227aa52f8dd7198af9df2fd6089f5a2b13dd7d3227f61e604d3956",
+      "publicationRevision": 4,
+      "archivedChars": 165892,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 51/2026, 2026-07-08",
+      "officialDate": "2026-07-08T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "4f92f89486ad9c0a2af7c1d786a583270cf2721a945c0c4bca7834295feb2da5",
+      "officialChars": 165891,
+      "orderHash": "1383de4851cede06f4711794d77b56f05d7d456102409a368d3cbd7d7b777a54",
+      "officialOrderChars": 1095,
+      "officialReasonsHash": "eac15df9fdcce232a7017c2a51be222040b8705e324ab59106691de668b71f5c",
+      "officialOpinionsHash": "2d138b4f99bce45b6ba658a034219fbde62453f0b438770eaaed886876d0dfd6",
+      "officialReasonsChars": 48772,
+      "officialOpinionsChars": 1442,
+      "officialCoverage": {
+        "chars": 165891,
+        "chunks": 3,
+        "manifestHash": "e5d2cd043a1b01d99095889ce7a2ac0e84d6d54b18894e48d54b0baa7b389fd3"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "partial_grant",
+          "grant",
+          "rights_violation"
+        ],
+        "missing": [
+          "partial_grant"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "9111a990-5478-43ce-87fd-a28850ebe0fd",
+      "hj": 31996,
+      "versionId": "1b1e17a9-4826-5050-a750-dad05b52a130",
+      "priorPriority": "high",
+      "title": "SENTENCIA 175/2025, de 20 de noviembre de 2025",
+      "date": "2025-11-20T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31996",
+      "archivedBodyHash": "b7b07d042101b5722bbda9acc6b19f099c180510dbad2465f5e2838f3936b3ee",
+      "oldSummaryHash": "503f762434bc1f0a703e2c4dd1db58351b8eba8c1964cf1ed39aff43d8f3b6a6",
+      "versionHash": "b8e90cb6360deb53193fdb2c7dc5fc972ba2e047ccf2396aa743a687400a7b0a",
+      "publicationRevision": 2,
+      "archivedChars": 161609,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 175/2025, 2025-11-20",
+      "officialDate": "2025-11-20T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "b545fbd473a5eb1d16870b7ec42bae1c81e58eda32f26b236a2ba4b05090afdc",
+      "officialChars": 160434,
+      "orderHash": "9727cd90d7674b9f6559fce85dc4dcf68afa3eeb10a4f71a55460dab05d88a01",
+      "officialOrderChars": 200,
+      "officialReasonsHash": "c6ce361891cdf2be5ce7adff679f216bbc753f30452e020025a0696f106e3673",
+      "officialOpinionsHash": "50703593ac75689913d92e58d6c12f2b52884d960f654bc2792e06d529a007a1",
+      "officialReasonsChars": 50800,
+      "officialOpinionsChars": 83098,
+      "officialCoverage": {
+        "chars": 160434,
+        "chunks": 3,
+        "manifestHash": "56c7d0ad9b074c517d664431650b6f12bc88079f8775059e6a41b2390c7831d2"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss"
+        ],
+        "missing": [
+          "dismiss"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "93d3578e-780c-493b-82cf-a1ff1e067e0a",
+      "hj": 32027,
+      "versionId": "db9d0de9-aa8a-5d79-a0a4-8261e763739d",
+      "priorPriority": "high",
+      "title": "AUTO 120/2025, de 16 de diciembre de 2025",
+      "date": "2025-12-16T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32027",
+      "archivedBodyHash": "7a360dc95aff8513ee3e6feff6435a8c257d563b54b8826ffdb0db54f08cd6fb",
+      "oldSummaryHash": "76d1a77a8cf1cd8255b525299daaa2bb84118b1ed2b497b9724219443d6e43fd",
+      "versionHash": "893c530365ef9058eb47e3237b529c1e808a2929576a353349773bc8ae228c4c",
+      "publicationRevision": 3,
+      "archivedChars": 60471,
+      "state": "verified",
+      "officialTitle": "AUTO 120/2025, 2025-12-16",
+      "officialDate": "2025-12-16T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "3b4abb2cfb46313e228751d9a31fd56d5f25156e06e12b836f8a97225f60c401",
+      "officialChars": 59495,
+      "orderHash": "96433e5536e8cc3075acd01cd67167c1d468cc31b16359276760c88eb2fa9fa8",
+      "officialOrderChars": 52,
+      "officialReasonsHash": "6b92bf58de3ed021e68f565761b36888d8f71fc10bf8863d5ce4338042175dfb",
+      "officialOpinionsHash": "cb44fcfbb53097edf4b2ced8d7089fbdc83d4b6abf35afc24b2faf737563eacd",
+      "officialReasonsChars": 17326,
+      "officialOpinionsChars": 13236,
+      "officialCoverage": {
+        "chars": 59495,
+        "chunks": 1,
+        "manifestHash": "5aebd2d1e5911d5011030ae0e00b3c076e87c60e20ae02935856f26cc3ef00b5"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "deny_suspension"
+        ],
+        "missing": [],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "95e2532f-ec69-4e1c-9f13-071e1211de7f",
+      "hj": 31853,
+      "versionId": "380cce50-6d05-503c-ac44-cac8ea5c7e2f",
+      "priorPriority": "high",
+      "title": "SENTENCIA 151/2025, de 24 de septiembre de 2025",
+      "date": "2025-09-24T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31853",
+      "archivedBodyHash": "ddebea169f72c84d37f4657e8c2e9cbb379e220672fb323603769ad677d07686",
+      "oldSummaryHash": "9d3e7f820414e2c0dff16ff852014aea4bda358441087903812d83f57c79736e",
+      "versionHash": "26a7a1644288f3bc7fdc6c4b9e96de12a68dd1f084b0a111c99a0746d37456ae",
+      "publicationRevision": 2,
+      "archivedChars": 105516,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 151/2025, 2025-09-24",
+      "officialDate": "2025-09-24T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "017c49407230b1953ef386553ebb86dc56c82cd57899c84b7309b0949c8abef5",
+      "officialChars": 104208,
+      "orderHash": "7f078d929afa3b52960747b1a542f668012a6bbafcc7c93560243c51f797cef3",
+      "officialOrderChars": 758,
+      "officialReasonsHash": "3e1d2b323213aafc3279d12f1a3418ebb36719a4425b8e23ca0df5dee33e158a",
+      "officialOpinionsHash": "24317a0d88501493b2c5b2935fa9ba49101a02a0e5372652b39e463e1de9521f",
+      "officialReasonsChars": 66330,
+      "officialOpinionsChars": 13440,
+      "officialCoverage": {
+        "chars": 104208,
+        "chunks": 2,
+        "manifestHash": "78c00b91b6d08e726b54d9e6c4a5eff47a347fcb077742806d8a765f336008af"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "partial_grant",
+          "grant"
+        ],
+        "missing": [
+          "partial_grant",
+          "grant"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "972954cb-b2fe-47fe-9734-6010d760d513",
+      "hj": 32129,
+      "versionId": "0d870c64-38f5-541a-aa93-ed346f2969ef",
+      "priorPriority": "review",
+      "title": "SENTENCIA 56/2026",
+      "date": "2026-07-20T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32129",
+      "archivedBodyHash": "0c60c94aedf52587513dba13272879a17d085cd0ba007eb7ca75f3dcdb5028cd",
+      "oldSummaryHash": "c7e0e4cfb98d8f3f6bfc85bff254c42e23227d499689285ca7d8ec589cf3dc90",
+      "versionHash": "7c329abf878a62e5f0ae634b8b47dd9121a92b60762800b8d48203803be1d927",
+      "publicationRevision": 14,
+      "archivedChars": 86584,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 56/2026, 2026-07-20",
+      "officialDate": "2026-07-20T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "0c60c94aedf52587513dba13272879a17d085cd0ba007eb7ca75f3dcdb5028cd",
+      "officialChars": 86584,
+      "orderHash": "d89a0ab693965e30a25d9692ce8612f4365a634a0812dcc30e86b3f40b37c2f7",
+      "officialOrderChars": 772,
+      "officialReasonsHash": "8ab7e0e1464e4dd7bd9918a0af3ea515f284f435dc22c89936e4152575ad9338",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 65353,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 86584,
+        "chunks": 2,
+        "manifestHash": "301287b9e2ba0ef09aac3fe2b11b6347e75ec4ac1c6475087fc9d6bb534778e1"
+      },
+      "archivedBodyEquivalent": true,
+      "comparison": {
+        "kinds": [
+          "grant",
+          "nullity",
+          "rights_violation"
+        ],
+        "missing": [
+          "grant",
+          "nullity",
+          "rights_violation"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "98607aee-070f-4cec-8a66-f84c2f42821b",
+      "hj": 31525,
+      "versionId": "59e52f76-6612-5257-a691-9be5e662a1bd",
+      "priorPriority": "high",
+      "title": "SENTENCIA 108/2025, de 12 de mayo de 2025",
+      "date": "2025-05-12T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31525",
+      "archivedBodyHash": "41245274aa35e49c52a985146e4ca4f4d135191006b8d2429b01e1dd07d61fb9",
+      "oldSummaryHash": "00550b41b71073d322b5ee406ed924a18e77a6eb020706e44267eeee1209a01c",
+      "versionHash": "773818e66c9b1354657f85d11ab542c574425ee9acd7e69291ced5bf17ef1850",
+      "publicationRevision": 2,
+      "archivedChars": 61608,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 108/2025, 2025-05-12",
+      "officialDate": "2025-05-12T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "f0b6d4c93247c4a8fca13fb6c8fe29f38d13e21e1674973f6a57ad7fca736afd",
+      "officialChars": 60502,
+      "orderHash": "789f96e77bc21cd0100eaad3de91a1b174d7ceb0f1b83038307e2ae723c7d35e",
+      "officialOrderChars": 877,
+      "officialReasonsHash": "8267d47a7104caeb727e877e53d3229ec9548bfcd31d401e6244b7fb1306e9c8",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 24070,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 60502,
+        "chunks": 1,
+        "manifestHash": "f3e30df74f9a3f89d916d8b95caa54577540d285caaf65f489ede53dc77eca38"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss"
+        ],
+        "missing": [
+          "dismiss"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "98a22d19-3f38-40b5-bded-ab0be895d672",
+      "hj": 32049,
+      "versionId": "04969140-04cf-54ab-a82a-8f0355795724",
+      "priorPriority": "high",
+      "title": "SENTENCIA 11/2026, de 11 de febrero de 2026",
+      "date": "2026-02-11T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32049",
+      "archivedBodyHash": "75277473c51ca1e6f10d7f5fd94e8391e4e9d77badcbc5e91e530dcdee445e73",
+      "oldSummaryHash": "208644b0a4d0066cc6a9d876fe59c939b86b121dc281930a8faf2e136da0c1d4",
+      "versionHash": "028607909a4c7a064826e78d1017f5737804f3443a3b35e0d5a659dd95ad200f",
+      "publicationRevision": 2,
+      "archivedChars": 90834,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 11/2026, 2026-02-11",
+      "officialDate": "2026-02-11T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "73ce81d1e6cabba8fe4ee36c8ba6776a268ad0c4875e0d465ae3d26e8f5d802a",
+      "officialChars": 89785,
+      "orderHash": "7f749b7323229a3f86f50b1d262be37b21a1ed046498055537f63a43b7170d99",
+      "officialOrderChars": 1362,
+      "officialReasonsHash": "356c6bddcf9de98f0750d75e88428b1499a19d52eba45f3fedd6fdd80edee909",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 40738,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 89785,
+        "chunks": 2,
+        "manifestHash": "f94d3b17cc577c425739ce16e985f14221f23526f4d982f8d6cecabbb4ca98eb"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "partial_grant",
+          "grant",
+          "loss_of_object",
+          "unconstitutional",
+          "nullity"
+        ],
+        "missing": [
+          "partial_grant",
+          "grant",
+          "loss_of_object",
+          "nullity"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "998fada2-5328-4582-856c-1c6ed19defc0",
+      "hj": 31998,
+      "versionId": "343d4b13-7422-5c8b-a00e-d8ba59762976",
+      "priorPriority": "high",
+      "title": "SENTENCIA 178/2025, de 20 de noviembre de 2025",
+      "date": "2025-11-20T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31998",
+      "archivedBodyHash": "b6af1caa29531c02eede28d7b811f502539b52cc3d4fb5ece5110b8257eb5221",
+      "oldSummaryHash": "dad37b4e2bd03620c0d210e62c2f32cba855bd638473bf317bc3ec956f03380e",
+      "versionHash": "6a2157a1a5307e7c0065aec3dceff359c489043cc5fe9452dd126f0a111a4804",
+      "publicationRevision": 2,
+      "archivedChars": 125804,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 178/2025, 2025-11-20",
+      "officialDate": "2025-11-20T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "c89b26399f7f64b29c1d9e8bfc2c8af4bd09f3a895e46f584169ad8c93b3f078",
+      "officialChars": 124688,
+      "orderHash": "14305548349c14c979673074a60d1eea15d4573333e8565200a0a7d1147c37c5",
+      "officialOrderChars": 530,
+      "officialReasonsHash": "d8e3e22688f5f87d2411f2469d3ef232e954b175e6b910ec59a4b1f1049d8bb0",
+      "officialOpinionsHash": "24740ae9560cc9f0a82e90754a7229466eb09ac9f8ee34af8e161fc91e0345c7",
+      "officialReasonsChars": 15520,
+      "officialOpinionsChars": 19078,
+      "officialCoverage": {
+        "chars": 124688,
+        "chunks": 2,
+        "manifestHash": "2ce0e5788c00923081b70637e06cc39097e2388f87e7423c929cf26a915dd894"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss",
+          "loss_of_object",
+          "unconstitutional"
+        ],
+        "missing": [
+          "loss_of_object"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "9c59ffd5-ea4d-4cae-b334-4865cbbf2253",
+      "hj": 32089,
+      "versionId": "430a2a3a-4193-5d34-abd2-889d165f90a7",
+      "priorPriority": "high",
+      "title": "SENTENCIA 37/2026, de 25 de mayo de 2026",
+      "date": "2026-05-25T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32089",
+      "archivedBodyHash": "444b8c2fe5a96817dc37b4c7c0034f4d018b20f1050f9b9674c817d67c8f9bb4",
+      "oldSummaryHash": "ac60e16580195012e7ed446057ba34c1f9d8e89765296da6f7534091484f552d",
+      "versionHash": "9a42b735113dc3f4a67507656443872f07864815746b4342a547f14f62eea59a",
+      "publicationRevision": 3,
+      "archivedChars": 87849,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 37/2026, 2026-05-25",
+      "officialDate": "2026-05-25T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "66828ae31992939b9aaaf0ef9d186df695166d9ca6b6f8bbe88d7293ad9d77e0",
+      "officialChars": 86585,
+      "orderHash": "6d2b9e1f8e54f56b7406e86c712190c2fd2cce7f1a63fd18919f220248b98390",
+      "officialOrderChars": 225,
+      "officialReasonsHash": "c1074b95f5a65301b804cc9044e1905e5b7627e5be08ea0ed8ea2b65802fdb44",
+      "officialOpinionsHash": "3cd053f3f37abd954429fc07e78164140e52e46c33036831842085ef77ece2f9",
+      "officialReasonsChars": 38088,
+      "officialOpinionsChars": 13308,
+      "officialCoverage": {
+        "chars": 86585,
+        "chunks": 2,
+        "manifestHash": "8e3cc1339fea227998339d198719fc0e9a14f2b2f4918faab711b9e1a78f8b6d"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss"
+        ],
+        "missing": [],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "a643203c-c5f5-4781-b87f-cc7737b39432",
+      "hj": 32120,
+      "versionId": "d3e49c9e-539f-583e-a429-ceac876ec302",
+      "priorPriority": "high",
+      "title": "SENTENCIA 53/2026",
+      "date": "2026-07-08T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32120",
+      "archivedBodyHash": "444b10c6a06f57ec5caef11cd64c3622f272458f5e65da4b51b99e4ee7fa414e",
+      "oldSummaryHash": "12a8db57f02de7a6e0c1d1442510f981fc126f750fd7eff20bfd3e680f4aec26",
+      "versionHash": "c325a9efd8e1c7b2310381121a27006efcf5d97a54ab7087678e7637fb20c883",
+      "publicationRevision": 4,
+      "archivedChars": 108035,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 53/2026, 2026-07-08",
+      "officialDate": "2026-07-08T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "444b10c6a06f57ec5caef11cd64c3622f272458f5e65da4b51b99e4ee7fa414e",
+      "officialChars": 108035,
+      "orderHash": "cf7921fa1b950f54196cf8d5515222f42eb57b25404a91eafa867f2045181354",
+      "officialOrderChars": 467,
+      "officialReasonsHash": "b807622e9afb1b71ede643db072d1006fb5bb859fa2927c707c8cf04decf19c3",
+      "officialOpinionsHash": "a1c05d580636138f9343cb01c32c972e63c6d16274a672efa707e8e18cd395ef",
+      "officialReasonsChars": 36368,
+      "officialOpinionsChars": 7894,
+      "officialCoverage": {
+        "chars": 108035,
+        "chunks": 2,
+        "manifestHash": "5107b7c896e0620420af37505a5763813e40391b2f5c9afe6dd228abf0ff9fe7"
+      },
+      "archivedBodyEquivalent": true,
+      "comparison": {
+        "kinds": [
+          "dismiss",
+          "loss_of_object",
+          "unconstitutional"
+        ],
+        "missing": [
+          "loss_of_object"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "a6a58e6a-1807-4018-9324-aa38f93ed301",
+      "hj": 32107,
+      "versionId": "2f4053ac-7002-5bdf-a941-0f843c606b77",
+      "priorPriority": "review",
+      "title": "SENTENCIA 50/2026",
+      "date": "2026-06-23T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32107",
+      "archivedBodyHash": "709a9c5eb04d59121692d99c7e23bd4707934d7d882521aa7c848c0bc1cf5919",
+      "oldSummaryHash": "d1edc8f97207fb947b3a6071505c7d12de8302ca9e95cea597be4778213d5bce",
+      "versionHash": "63b69cf4ed73815eed27638b784ce9b508d849216cdeea3078f4c7bb09bf7ce7",
+      "publicationRevision": 4,
+      "archivedChars": 65637,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 50/2026, 2026-06-23",
+      "officialDate": "2026-06-23T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "709a9c5eb04d59121692d99c7e23bd4707934d7d882521aa7c848c0bc1cf5919",
+      "officialChars": 65637,
+      "orderHash": "1a0b285a7d3a950fe0131d6f298faf9837c5442dab6521a0f3f11a0f4ef21896",
+      "officialOrderChars": 282,
+      "officialReasonsHash": "e54cf2804aed1bdca2defe2ada55744648594d56e30ce9d7637050419e49815b",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 22553,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 65637,
+        "chunks": 1,
+        "manifestHash": "1b6c8020be8c21694efeac6b9ebf0d6e9d92ad8ce5b7185208192f33205541d3"
+      },
+      "archivedBodyEquivalent": true,
+      "comparison": {
+        "kinds": [
+          "inadmissible"
+        ],
+        "missing": [
+          "inadmissible"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "a73a2a3a-6a66-4564-8407-64d89ba35d02",
+      "hj": 31462,
+      "versionId": "ff9f1df3-286d-5a93-a046-ddb345c2371c",
+      "priorPriority": "high",
+      "title": "SENTENCIA 63/2025, de 12 de marzo de 2025",
+      "date": "2025-03-12T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31462",
+      "archivedBodyHash": "b6f5ae69123fa48b9d9eb4c73abbb6530c7630a3fbeb5d1df609ba68ec80f215",
+      "oldSummaryHash": "b27eef08f0b976bd41784851e36f772c0c132f43499f80b93f15bc12accb3b80",
+      "versionHash": "dc578b614a3f974c336f850d6b972585ef57295de8269ab5421c224a5c4b9fd4",
+      "publicationRevision": 2,
+      "archivedChars": 146967,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 63/2025, 2025-03-12",
+      "officialDate": "2025-03-12T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "a01171c1737da99e884250bd880198a78fd7375fe54fe6aa4230bee5b7a80744",
+      "officialChars": 145511,
+      "orderHash": "358fa0d0afad5293170f1242cce707ae1deafcdef1fb23af9cf7f646d9abff29",
+      "officialOrderChars": 408,
+      "officialReasonsHash": "6133205967b4d43d8e193415b2f52f52bf41f96074a1bf939f5f1fab8591786b",
+      "officialOpinionsHash": "a18f1fec04217d329f26b30a074c2a37a864834cd77c3b86f10543c39815cf6d",
+      "officialReasonsChars": 65999,
+      "officialOpinionsChars": 17150,
+      "officialCoverage": {
+        "chars": 145511,
+        "chunks": 2,
+        "manifestHash": "3b557b55531be3a1819629217d833e84d647fdaa79c95df38d66de9f4cceea41"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "grant",
+          "unconstitutional",
+          "nullity"
+        ],
+        "missing": [
+          "grant",
+          "nullity"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "af9fd455-4cc3-402a-963b-a98568e29d0a",
+      "hj": 32033,
+      "versionId": "2c8d90e0-2b94-56c3-a5c2-661aebd5d774",
+      "priorPriority": "high",
+      "title": "SENTENCIA 7/2026, de 15 de enero de 2026",
+      "date": "2026-01-15T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32033",
+      "archivedBodyHash": "88f9667b459c99a797311c8374405948e56c5d9a38cfd2ebf5b1bc328b923bef",
+      "oldSummaryHash": "f7a95d11a0c0e11905b9f473aa5a877ddf8558f5ceba1aec1aa87b6b6eaff881",
+      "versionHash": "9ac884ea6bb2330656c26bb985e12e3da91305835416ed24febad26763f87a2b",
+      "publicationRevision": 3,
+      "archivedChars": 173738,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 7/2026, 2026-01-15",
+      "officialDate": "2026-01-15T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "17f6f27a396d18ec4273adbee17bd2d10dd288cf0a912a331961c757ed83aa88",
+      "officialChars": 172774,
+      "orderHash": "028c6badc168cc2eb59f0c9601c9ebbea0ebefe9b51982e0ebdc032d8c3a442b",
+      "officialOrderChars": 704,
+      "officialReasonsHash": "4259b00bf85276edb9e639d3785601ec8f470ae9dbe8663942e8d658e88bbbf3",
+      "officialOpinionsHash": "3d8b639b8998169638bf2b95d4dbf6ff151e4d32aec5da866c0c9af35d2f2549",
+      "officialReasonsChars": 60330,
+      "officialOpinionsChars": 58473,
+      "officialCoverage": {
+        "chars": 172774,
+        "chunks": 3,
+        "manifestHash": "3160f2d86fe08c499ff9e5ae5ae15342d379d4b4282bcf807812344e2cb43343"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "grant",
+          "nullity",
+          "rights_violation"
+        ],
+        "missing": [
+          "grant"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "b226350c-17ab-4146-b501-4f309d180d57",
+      "hj": 32066,
+      "versionId": "b18406d4-a0c1-5438-a364-d514781ca76e",
+      "priorPriority": "high",
+      "title": "SENTENCIA 18/2026, de 25 de febrero de 2026",
+      "date": "2026-02-25T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32066",
+      "archivedBodyHash": "af5508138d509a5ee3dbbdb96df3c291010a0b8a93f7f659b7950a4d3062d7b9",
+      "oldSummaryHash": "56e3aa8a86fd829c7b0950f8789c0ea00f5889fd83e8f78b3659c96a2059fb97",
+      "versionHash": "61d3e8bbdd9738a89683111dc62ca25e94ae961fdf4dc16fd266194100c82b5e",
+      "publicationRevision": 2,
+      "archivedChars": 123465,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 18/2026, 2026-02-25",
+      "officialDate": "2026-02-25T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "247e87be041ddd8a20e71bff4a694691f2ebb109381c6db39766104d515424bc",
+      "officialChars": 122503,
+      "orderHash": "34603754bbef63993846aa0ab50a316a25070769b77a791169b895030074c1f5",
+      "officialOrderChars": 840,
+      "officialReasonsHash": "7785df120379d0b04b6c63996d49b1384e3231724305b306aaaa7eb2af5f1584",
+      "officialOpinionsHash": "8386794fb0ea47fadc48c165960c4474f1aab27d87cf95247045716db1503c39",
+      "officialReasonsChars": 37273,
+      "officialOpinionsChars": 11329,
+      "officialCoverage": {
+        "chars": 122503,
+        "chunks": 2,
+        "manifestHash": "fa940ba7237d4c20bfa8a3bd9cd305890a09cca0cad4dde2cc700cc33e3521b6"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "partial_grant",
+          "grant",
+          "dismiss",
+          "loss_of_object",
+          "unconstitutional"
+        ],
+        "missing": [
+          "partial_grant",
+          "grant",
+          "dismiss",
+          "loss_of_object"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "b2989269-6779-4b3b-ba12-6c348a4cb62c",
+      "hj": 32153,
+      "versionId": "fee9a6f7-8c5b-568f-a943-e4c322e9c177",
+      "priorPriority": "review",
+      "title": "SENTENCIA 69/2026, 2026-10-19",
+      "date": "2026-10-19T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32153",
+      "archivedBodyHash": "b5d4e36e3ed5ea6b76411721325fb611321d717a164b2d0f2c7725a75244b40c",
+      "oldSummaryHash": "42137e4b0c2f8842814fc05401964e4c7b92fd762fcf4fe7760b0a16d4c3c857",
+      "versionHash": "5e28de5a92307d215883ed27a85111b46f510fe8d3bf5b63b83a9ad4513c9cec",
+      "publicationRevision": 1,
+      "archivedChars": 126014,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 69/2026, 2026-10-19",
+      "officialDate": "2026-10-19T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "b5d4e36e3ed5ea6b76411721325fb611321d717a164b2d0f2c7725a75244b40c",
+      "officialChars": 126014,
+      "orderHash": "e65ab310f1d136a41739f2de56e147807863f0c24bb2fa286385a9afda960934",
+      "officialOrderChars": 985,
+      "officialReasonsHash": "603f86faa53e417c9439ef80fd5f0bc4938a938a5ddf90b5467d56ad3849a295",
+      "officialOpinionsHash": "903145431feeafede5c4cdebc266e139a0298f2d78fe947a81d3c06e0a642004",
+      "officialReasonsChars": 20830,
+      "officialOpinionsChars": 1319,
+      "officialCoverage": {
+        "chars": 126014,
+        "chunks": 2,
+        "manifestHash": "60e5ba432ed0a625e211293ccb44a301bbcd38a1bb32b0ed4f69cadeeba351c7"
+      },
+      "archivedBodyEquivalent": true,
+      "comparison": {
+        "kinds": [
+          "partial_grant",
+          "grant",
+          "rights_violation"
+        ],
+        "missing": [
+          "partial_grant",
+          "grant"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "b37d2c5d-6d5d-4831-99ef-c72ee8cb0777",
+      "hj": 32001,
+      "versionId": "91fefd40-1eb2-505f-a809-83b3faeb2286",
+      "priorPriority": "high",
+      "title": "SENTENCIA 179/2025, de 20 de noviembre de 2025",
+      "date": "2025-11-20T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32001",
+      "archivedBodyHash": "483b0f860f23c34d74a4700dc2c86905c80671b0331635c57aec0be708fcfb29",
+      "oldSummaryHash": "be85b58fbb2f663b4a7122684c208ca97b70f08dbd0ef52080b67ef1c6711a65",
+      "versionHash": "b9e9110a3326844c464a694fa3ec7530c1e119bff99b758900ffef9bd8c96d2f",
+      "publicationRevision": 2,
+      "archivedChars": 246919,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 179/2025, 2025-11-20",
+      "officialDate": "2025-11-20T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "5ae1db6f4100a789c20b0f617c9d42ac651a625af5e225edf7291d5ee64727da",
+      "officialChars": 245993,
+      "orderHash": "2c04db4d9488ca098b4c779a42fbd91e069b38fdd213c44723f7bdae145f8f89",
+      "officialOrderChars": 548,
+      "officialReasonsHash": "e14776bb7d1e8162ca3cae31d97dc2ff9255755a0c5b3b98acb848e5d3ccd886",
+      "officialOpinionsHash": "a4d0800efc718b766303c67dc8d6e6c3b3dfa64b22ace7010ee87ecb566fba1d",
+      "officialReasonsChars": 105634,
+      "officialOpinionsChars": 21365,
+      "officialCoverage": {
+        "chars": 245993,
+        "chunks": 4,
+        "manifestHash": "adf35b9c20c4807295e702be2edb2713a82bf55f60eb7b1fe37bab3f0f3c03b8"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss",
+          "loss_of_object",
+          "unconstitutional"
+        ],
+        "missing": [
+          "loss_of_object"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "b5087b72-dd85-45e5-9a93-3921efdd6e80",
+      "hj": 31413,
+      "versionId": "d9df300d-bbfd-58b8-a7d9-faf0561a2f3d",
+      "priorPriority": "high",
+      "title": "SENTENCIA 31/2025, de 10 de febrero de 2025",
+      "date": "2025-02-10T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31413",
+      "archivedBodyHash": "34e56e69b80a4e3f6269c6d7f52f55eb9976cace6f997d3d01e997b7b20647c9",
+      "oldSummaryHash": "3bf9a71002a5595c88ebac78f76633b1da1223b15d32cc0f48ee9d7335835b87",
+      "versionHash": "e43b46cf564773b800c0ae95aeb0fcf79cc2c45f09d54339130d4795058465a0",
+      "publicationRevision": 3,
+      "archivedChars": 75569,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 31/2025, 2025-02-10",
+      "officialDate": "2025-02-10T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "f6e6b63e5d41f3184663f270d40f16c383a93f38c02f91bd2e87c86a46de213a",
+      "officialChars": 74530,
+      "orderHash": "fe96c8a22bf2b1ec8a568bec1ad88dc0902af8dcc0ed49c8e9bbaef7eba0c4b4",
+      "officialOrderChars": 996,
+      "officialReasonsHash": "eb18eef16f4654f14a31899407ac9def25dfcb5de58882f30208707809be0fe5",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 30996,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 74530,
+        "chunks": 1,
+        "manifestHash": "34b44abedded105ae856d48f3010e1f6a7327c1018f4f319f05cb33d8ec25ac1"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "grant",
+          "nullity",
+          "remand"
+        ],
+        "missing": [
+          "grant"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "b6b43d8b-98cf-4fe1-9604-9ee5e09f2624",
+      "hj": 32100,
+      "versionId": "daf10010-3e75-54a0-a39a-679787917a11",
+      "priorPriority": "high",
+      "title": "SENTENCIA 44/2026, de 10 de junio de 2026",
+      "date": "2026-06-10T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32100",
+      "archivedBodyHash": "bff512828116c735eb99de94e0eae1bd5ecddbd4a9c752e8fd685c059dcd6bda",
+      "oldSummaryHash": "f804242b3ca718f6d573a37f92abdb7971861088a7aeec0dcd61d7f9d33c1e55",
+      "versionHash": "0c11e6920516a98a80482cf98a0909b7069dfad6ebc85943686b6c911a87d36b",
+      "publicationRevision": 2,
+      "archivedChars": 144116,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 44/2026, 2026-06-10",
+      "officialDate": "2026-06-10T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "4ab5d2dcac6e19be4f5ea35a21cd6528637c4e56bedb4752c60744b46bee6bd2",
+      "officialChars": 143068,
+      "orderHash": "99474988d0643ecf7d645fd708dd0531c3c0c0fd269f2f5d7a113ad3c3029c7d",
+      "officialOrderChars": 833,
+      "officialReasonsHash": "16c1fe73a52002bc8c4a9f1bc95d162b415933201798bca485e63e24975bee56",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 89194,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 143068,
+        "chunks": 2,
+        "manifestHash": "5e9fda2c6bb197825844933862d0f82495b9a740e15e32f74a927ca6f43da042"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "partial_grant",
+          "grant",
+          "unconstitutional",
+          "nullity",
+          "constitutional_interpretation"
+        ],
+        "missing": [
+          "partial_grant",
+          "grant",
+          "nullity",
+          "constitutional_interpretation"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "b757337a-3db2-4e28-951a-394a708ae71c",
+      "hj": 32068,
+      "versionId": "f080a242-1369-5edc-af4e-2d91b06c99b9",
+      "priorPriority": "high",
+      "title": "SENTENCIA 20/2026, de 25 de febrero de 2026",
+      "date": "2026-02-25T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32068",
+      "archivedBodyHash": "e47318ace9c6ac320313010297c77c6293ed61a49943a5d280ccdd92d307a654",
+      "oldSummaryHash": "89ef2f4b1b4201a691b58930db636052475b29f7c3185bb1361164a524486f51",
+      "versionHash": "5ed81d4c5c83fdba17f820dd487593c4fa151369f8eccd151c761a9bd3498b48",
+      "publicationRevision": 2,
+      "archivedChars": 57459,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 20/2026, 2026-02-25",
+      "officialDate": "2026-02-25T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "418d8e9ee0abb033afabfc8632e91d4c650f6d006b561d6b3447d7a54a9c21fc",
+      "officialChars": 56147,
+      "orderHash": "1c49ff6424770967d87632f365aa01b9a17d21b01017b732f2d4da03481719fd",
+      "officialOrderChars": 548,
+      "officialReasonsHash": "890f51afd310a6febaedfe8ed529beefa63ee7759ff1265690a060214863b381",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 25125,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 56147,
+        "chunks": 1,
+        "manifestHash": "6526199574d7e9ebcce1961ba628320c1f2a4adc917d78138d56c1ebc2ed2d0d"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "grant",
+          "unconstitutional",
+          "nullity"
+        ],
+        "missing": [
+          "grant",
+          "nullity"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "b79023c7-996d-4d9a-91ee-37f84b578453",
+      "hj": 31531,
+      "versionId": "9a0a105d-a7f6-5779-ad3c-1a97935dfe20",
+      "priorPriority": "high",
+      "title": "SENTENCIA 119/2025, de 26 de mayo de 2025",
+      "date": "2025-05-26T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31531",
+      "archivedBodyHash": "7e8ea0f43b3e95f9176e8109f77b775752f78e1b2833d37531cb0c358d1fb390",
+      "oldSummaryHash": "f631b721bfe58ea5407a75a9dc37e9ac3ad417ef0f2722b67ca0f8bfb3b7c68b",
+      "versionHash": "dd6ebee7bf6451ee7d62c6a9de73ec3f6119183898da607f63c84e917ebabd9b",
+      "publicationRevision": 3,
+      "archivedChars": 60149,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 119/2025, 2025-05-26",
+      "officialDate": "2025-05-26T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "0e44cd306d6ad654fcaec724a2ea4831810ccc7e1f88338ba2051718ac35686f",
+      "officialChars": 58603,
+      "orderHash": "325765cf3089f9dfa7a74c31698f54f69c2f0bf1159eb65a0dd27651612326e7",
+      "officialOrderChars": 204,
+      "officialReasonsHash": "81996b07990302ec3f0f254cbaa7b38fa70843413c017e378b751e44aa89c4c1",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 30385,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 58603,
+        "chunks": 1,
+        "manifestHash": "ea9ce8ff23bf9ab52335969ff1cb938c69180170d48ff56066ad2829f177dcd0"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss"
+        ],
+        "missing": [
+          "dismiss"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "b7adb6ff-61a7-4166-b2a5-d0a9aaa762bd",
+      "hj": 32122,
+      "versionId": "9ee5e5b3-dd9c-531c-a6e2-7e9bed6c5c64",
+      "priorPriority": "review",
+      "title": "SENTENCIA 58/2026",
+      "date": "2026-07-21T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32122",
+      "archivedBodyHash": "d5ad0f7b170748971bcc84c211f50d882b86f371eed4c78f691942e30650115a",
+      "oldSummaryHash": "5428cbd850e548e3e0d701458a2249fa3a6e0decb0228b4c81c60eb6e4bc73e5",
+      "versionHash": "99ea0b07d1a48932aa73e65a5c78c4592bc21eb5b2b6ecb34c1def2dccdcaa37",
+      "publicationRevision": 13,
+      "archivedChars": 70610,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 58/2026, 2026-07-21",
+      "officialDate": "2026-07-21T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "d5ad0f7b170748971bcc84c211f50d882b86f371eed4c78f691942e30650115a",
+      "officialChars": 70610,
+      "orderHash": "f0856555a2aacf6efe1c2daa6f2ae34ef5dd4a327cf7a0700e4b6768465f3410",
+      "officialOrderChars": 535,
+      "officialReasonsHash": "afe8d372acd1cfc939f67f467cbea8f8b81bd2c54e4b1b9ec762a0b9be11dc5d",
+      "officialOpinionsHash": "55fe17b5fff62795bcd483e01a990053e0a644c3b3c5fe6962daf57fdfed9f52",
+      "officialReasonsChars": 14792,
+      "officialOpinionsChars": 8741,
+      "officialCoverage": {
+        "chars": 70610,
+        "chunks": 1,
+        "manifestHash": "398950064c9771dc5d6b723ba2d955b61a9f4ae687c6fd12b55c6b718f790731"
+      },
+      "archivedBodyEquivalent": true,
+      "comparison": {
+        "kinds": [
+          "dismiss",
+          "loss_of_object",
+          "unconstitutional"
+        ],
+        "missing": [
+          "dismiss",
+          "loss_of_object"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "be2d86a5-6c1c-41bf-9063-684e0867837e",
+      "hj": 32141,
+      "versionId": "8dec08ed-0751-5dd0-affd-41175cf2c918",
+      "priorPriority": "review",
+      "title": "SENTENCIA 62/2026, 2026-09-22",
+      "date": "2026-09-22T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32141",
+      "archivedBodyHash": "3bb23539bc4704952a5e827d803c0092bc84769ac3b3f90574d312d04d3b4781",
+      "oldSummaryHash": "9918430903c7bd27a70340085b518d46624bada4e92d45d3fcf49f21538dba60",
+      "versionHash": "5f018779d6798a41c9263d5f7d5a56f1524bf77d00305016eba9627fcf6e113b",
+      "publicationRevision": 1,
+      "archivedChars": 108195,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 62/2026, 2026-09-22",
+      "officialDate": "2026-09-22T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "3bb23539bc4704952a5e827d803c0092bc84769ac3b3f90574d312d04d3b4781",
+      "officialChars": 108195,
+      "orderHash": "b0eba0b1cd524ebf570c705dd2110d994c166dd16a67ab60db89b920c32c3155",
+      "officialOrderChars": 883,
+      "officialReasonsHash": "7a53e506557938cf8d4a5d6cbf0d51fc3220e3756739eb80fc184dac8bf2c243",
+      "officialOpinionsHash": "4716f5ca52888d53a6ca3624fcfd9cb5f11fe02e4f366399cd7d9cc19f6b8c64",
+      "officialReasonsChars": 35595,
+      "officialOpinionsChars": 28487,
+      "officialCoverage": {
+        "chars": 108195,
+        "chunks": 2,
+        "manifestHash": "400ca9e1f3e1afb708d28e4447461955b1d9f06a4cf6fa6b0cc6a54adf037d92"
+      },
+      "archivedBodyEquivalent": true,
+      "comparison": {
+        "kinds": [
+          "grant",
+          "nullity",
+          "rights_violation"
+        ],
+        "missing": [],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "be5d1988-3b87-40a3-87ac-99644e9d6bc9",
+      "hj": 32047,
+      "versionId": "d3217141-ac7f-5755-a39b-a12b515184ac",
+      "priorPriority": "high",
+      "title": "AUTO 10/2026, de 27 de enero de 2026",
+      "date": "2026-01-27T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32047",
+      "archivedBodyHash": "d8854cc9b8ffb394fbf9dfa3adf78b91bb168133ad31a02d31fe727fc9926c9d",
+      "oldSummaryHash": "8611fd95db13066688900f6831edc9476f4a1b93091b167217d652eef6f06c71",
+      "versionHash": "96852f9810325f54dc0fe37df6bdbe684f4c3b0e0895c718dfe9cbf784a31784",
+      "publicationRevision": 3,
+      "archivedChars": 51149,
+      "state": "verified",
+      "officialTitle": "AUTO 10/2026, 2026-01-27",
+      "officialDate": "2026-01-27T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "f72898fc4c0b3e52b721b15e271f4b1e73785cc5733ec7a7dd42cafd5e7e3a8e",
+      "officialChars": 50192,
+      "orderHash": "96433e5536e8cc3075acd01cd67167c1d468cc31b16359276760c88eb2fa9fa8",
+      "officialOrderChars": 52,
+      "officialReasonsHash": "0c11c38431ac4cbbfa49d142f57bb46500a9c45e96f3a5127a03546898aa01ce",
+      "officialOpinionsHash": "704f2226ff924d8cc0b70e56b328591e1ebe96c7c71156580c379d5523153f7d",
+      "officialReasonsChars": 12177,
+      "officialOpinionsChars": 14726,
+      "officialCoverage": {
+        "chars": 50192,
+        "chunks": 1,
+        "manifestHash": "85a0fed264b59123540c0f449dbf782895a3ae612aa96108deba2c526bff4d54"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "deny_suspension"
+        ],
+        "missing": [],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "c10d71c6-4ac8-4602-804a-721289ecaa03",
+      "hj": 32151,
+      "versionId": "f7a5d514-a1d4-50ba-ac5e-a50f553194e4",
+      "priorPriority": "review",
+      "title": "SENTENCIA 67/2026",
+      "date": "2026-10-06T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32151",
+      "archivedBodyHash": "14dadc4609a0656d0d89261c26a22a0b879828fc05ebdc52e3378e023f199d39",
+      "oldSummaryHash": "0c944a8d9cd27eb9995aebc0fca7aeb2e2aef65d742527689323f94d0be54daf",
+      "versionHash": "f912e45d059bed0151bca4f5f5c71ec32a15aa57ef9ccadef1afe7e2d1393f40",
+      "publicationRevision": 2,
+      "archivedChars": 217348,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 67/2026, 2026-10-06",
+      "officialDate": "2026-10-06T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "14c04845ea6ad239ced96a2cb7b3fbfb6e252164149a3bff275b2987dddc6696",
+      "officialChars": 217347,
+      "orderHash": "9411451309e77f95e6815938ad3ec35877a62fd669c380f83abdaedd3b1e18db",
+      "officialOrderChars": 787,
+      "officialReasonsHash": "86af1578cb62ad30bb488bcb1ff669af336e9ee61357a8da346b5252044435d1",
+      "officialOpinionsHash": "7554828ad1eac8ec55e272df1a61fe77b1261ee6d499d69f49947cbb09ac7a6e",
+      "officialReasonsChars": 93481,
+      "officialOpinionsChars": 43622,
+      "officialCoverage": {
+        "chars": 217347,
+        "chunks": 3,
+        "manifestHash": "e55693cc26a128318376a7a8f52232b4ce3b7db64e43703bf2e133b17f75618b"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "grant",
+          "nullity",
+          "remand"
+        ],
+        "missing": [
+          "grant",
+          "remand"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "c500f701-eca8-471d-a8b3-d9d9ca377ce1",
+      "hj": 32011,
+      "versionId": "50517106-11cd-53b5-aa16-3ec329b38ee9",
+      "priorPriority": "high",
+      "title": "AUTO 113/2025, de 18 de noviembre de 2025",
+      "date": "2025-11-18T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32011",
+      "archivedBodyHash": "735dda1c2e5f2215fc1b1a5eb6284c8aa3f10a09385679c87af20a320b25db74",
+      "oldSummaryHash": "094c35358cae78eaf7ca604715138022ec037d38748366f1eee4bb02f37a142f",
+      "versionHash": "aed09902d923bd5d82c7365bdeda8aae95be3be9606e8d635d10443e7b5e272b",
+      "publicationRevision": 2,
+      "archivedChars": 45911,
+      "state": "verified",
+      "officialTitle": "AUTO 113/2025, 2025-11-18",
+      "officialDate": "2025-11-18T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "d5a7b7db8ebcebb39b9490d29be89b79b2485abf370526110770ae0b9cb631a7",
+      "officialChars": 44692,
+      "orderHash": "f6e0204ed41e54afec0636211fbe574432d70197089648bcdfa41a49c9e384a0",
+      "officialOrderChars": 64,
+      "officialReasonsHash": "4ecd4071e967f369521adea03b3868a06bd67ec97849aa9e95b6fd2ffc5afa7c",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 12141,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 44692,
+        "chunks": 1,
+        "manifestHash": "208ad41aa9aae496cecafc1fd61ce278ab1b75f622b77181eb137167b0fb60f8"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "inadmissible"
+        ],
+        "missing": [
+          "inadmissible"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "c6391c7e-2a76-477c-8a89-a0a7325f93e2",
+      "hj": 31427,
+      "versionId": "d826709d-55b3-5e22-a9d3-73451af373df",
+      "priorPriority": "high",
+      "title": "SENTENCIA 40/2025, de 11 de febrero de 2025",
+      "date": "2025-02-11T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31427",
+      "archivedBodyHash": "3860cd425a73442480e55ca8d741a77919cbb2a4dbf7a99e4f80cfbd8404b850",
+      "oldSummaryHash": "631de66b57aa459f3ff2dcf063267f8d5e530d94f3e81563e32adcb9e3ad028d",
+      "versionHash": "9af47f27bee67aa911a6932592a022813ae19a1f95dd644a79cd5ee66dd52af5",
+      "publicationRevision": 2,
+      "archivedChars": 161268,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 40/2025, 2025-02-11",
+      "officialDate": "2025-02-11T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "e1f3ddbb7464e1a5d6fa6c1136d3b9328177fc0a8db2710f29763f53c10791bf",
+      "officialChars": 160170,
+      "orderHash": "1ba15f1a4d2aa43baeaadb4b2ad2467fd5f1d27ac93007538ed89c72ef6d1cf4",
+      "officialOrderChars": 991,
+      "officialReasonsHash": "696fae361b56d50e6d0e6e056c243010610d9e20e3b80bed6a19d9d640bea9af",
+      "officialOpinionsHash": "0fbb5e433548cec8e6ecc4af91e48e71d27a75414705e891e0cd13c4ab6e1248",
+      "officialReasonsChars": 65564,
+      "officialOpinionsChars": 44311,
+      "officialCoverage": {
+        "chars": 160170,
+        "chunks": 3,
+        "manifestHash": "f5524f284b060a491f2b66cc3dacf3eade3672dc65857fe21713078a2d3850d3"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "partial_grant",
+          "grant",
+          "dismiss",
+          "loss_of_object",
+          "unconstitutional",
+          "nullity"
+        ],
+        "missing": [
+          "partial_grant",
+          "grant",
+          "dismiss"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "c97f0881-2dc3-44eb-aa67-bb2ed2e337b4",
+      "hj": 31571,
+      "versionId": "e3bfbd97-0719-5882-a06a-244be9f5805e",
+      "priorPriority": "high",
+      "title": "SENTENCIA 133/2025, de 10 de junio de 2025",
+      "date": "2025-06-10T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31571",
+      "archivedBodyHash": "939fa9385d7fab4cb35ba95955cc9569999952ba3d02a73ff605e982dde7b546",
+      "oldSummaryHash": "bc1b6bd41be6b24914146ae4b78cc3f871f521c1d6cc8ba2a13c83e91d401064",
+      "versionHash": "48297ec5a16961eaba720cb1b1c8257c00d2b8248291addf2205367efc56f291",
+      "publicationRevision": 2,
+      "archivedChars": 73424,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 133/2025, 2025-06-10",
+      "officialDate": "2025-06-10T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "3ca0fe29699b6583390e66c53c59d73c4f03accfc62a37acd59d44b70ba0be45",
+      "officialChars": 72225,
+      "orderHash": "a75cd4db46d5819d390191ae66d21e12012764285152d1c7af16af653c8d203c",
+      "officialOrderChars": 933,
+      "officialReasonsHash": "e8442d7ebdd6eeb7a5fed48511d0ea02e38d8b0a36547dd5d87bc34b635fc4a8",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 40079,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 72225,
+        "chunks": 1,
+        "manifestHash": "ccc0e3be6402a163a2c7152df2a55e3b7e64f3038ded80c38c010c340567349d"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "partial_grant",
+          "grant",
+          "dismiss",
+          "unconstitutional",
+          "nullity"
+        ],
+        "missing": [
+          "partial_grant",
+          "grant",
+          "dismiss",
+          "nullity"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "caf3803b-7b51-4d17-ad70-cbba60220a3b",
+      "hj": 32157,
+      "versionId": "932493f5-f6e3-53ec-a761-a54927857468",
+      "priorPriority": "review",
+      "title": "SENTENCIA 72/2026, 2026-11-03",
+      "date": "2026-11-03T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32157",
+      "archivedBodyHash": "bba02f6e53405b972cd09ddd63d459a1536021eafc79049c8a8b9de521f33b2c",
+      "oldSummaryHash": "a99eadaebdd0538f02d380be0e3ba0d4c7e5f636df057f8a109b3b45b7c936b8",
+      "versionHash": "2be7053c4e675f7d79ea2d8ce5e96e1eda09590fda78c187fdad393eb7afdfa2",
+      "publicationRevision": 1,
+      "archivedChars": 102511,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 72/2026, 2026-11-03",
+      "officialDate": "2026-11-03T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "bba02f6e53405b972cd09ddd63d459a1536021eafc79049c8a8b9de521f33b2c",
+      "officialChars": 102511,
+      "orderHash": "8d7669a66c31de5ab801c8f1cd2b8e10df10463db91c640b072c2e34130227eb",
+      "officialOrderChars": 264,
+      "officialReasonsHash": "9fc2422a6265abbaa54db114a349951ecf676ec38cef669cf10f868e5edb1848",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 9421,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 102511,
+        "chunks": 2,
+        "manifestHash": "f082eb533936266295eb65a988bbb73e1f60b72c21a6018024a1503bac7ec1ca"
+      },
+      "archivedBodyEquivalent": true,
+      "comparison": {
+        "kinds": [
+          "loss_of_object"
+        ],
+        "missing": [
+          "loss_of_object"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "ceef2fa4-902a-4c48-acfa-7e416940e3a5",
+      "hj": 31539,
+      "versionId": "a637dd2d-eac2-5d1e-aa71-006ca88b8bde",
+      "priorPriority": "high",
+      "title": "SENTENCIA 126/2025, de 9 de junio de 2025",
+      "date": "2025-06-09T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31539",
+      "archivedBodyHash": "a9d8d14680c0eefe767ec14e83f14fd062ed2514b456e2cde6b4f04becee16ec",
+      "oldSummaryHash": "9597a1513f3e8b52e195b9387587f48a19c252f971cc647a39cb4c551e37f319",
+      "versionHash": "607b187b8d3058394c82396310ff2c12f9ee21d6e562d9b647028f06773ad243",
+      "publicationRevision": 3,
+      "archivedChars": 167802,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 126/2025, 2025-06-09",
+      "officialDate": "2025-06-09T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "69a05e53aeb1a9e4144fd4f59c597853a070e8bede5d493da61835d329c3e84b",
+      "officialChars": 166775,
+      "orderHash": "b8bb8604bfa3b6e503c2ce73b985e45758cf515b097d48d8614a4219e208f594",
+      "officialOrderChars": 950,
+      "officialReasonsHash": "bdbd7a75c49c2f3e2e467027607032aab1ea1d3b970fe93dce8fa097d5e22cd0",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 78319,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 166775,
+        "chunks": 3,
+        "manifestHash": "4b60b7d24a4866edfca69dff1b7b37f0d7794dfd03dc252fd2250b7683521e61"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "nullity",
+          "remand",
+          "rights_violation"
+        ],
+        "missing": [
+          "nullity",
+          "remand"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "cfa902f7-320a-4994-b06e-5806da72fab4",
+      "hj": 32130,
+      "versionId": "fed49806-8810-5d9c-a157-5dca0c782ce6",
+      "priorPriority": "review",
+      "title": "SENTENCIA 57/2026",
+      "date": "2026-07-20T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32130",
+      "archivedBodyHash": "49447aaaf4480b81d2cd60b0940c5351562d8add95a675d3ed2bb541672546b4",
+      "oldSummaryHash": "72aa70ac0dd5e14cc6e1b7a5a499758e358e5d73c8d9d28194bfb2b1cf357c3c",
+      "versionHash": "72933301f68b70c37488a070d832277bbd9e378b7c8c83bdaa9df88a25bee601",
+      "publicationRevision": 14,
+      "archivedChars": 104924,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 57/2026, 2026-07-20",
+      "officialDate": "2026-07-20T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "49447aaaf4480b81d2cd60b0940c5351562d8add95a675d3ed2bb541672546b4",
+      "officialChars": 104924,
+      "orderHash": "426889f67162570769adeea9064c6503402854787044f9ff495ed70a09048ce5",
+      "officialOrderChars": 556,
+      "officialReasonsHash": "01917fdf1af32c34f78d885836b4711f6cfbe85899b2ad2d2be4baf1a6c8d40f",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 27667,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 104924,
+        "chunks": 2,
+        "manifestHash": "734106ee21675ca5508502d1d552e6c091fce7d91bfba7a5fa8961fb615d8338"
+      },
+      "archivedBodyEquivalent": true,
+      "comparison": {
+        "kinds": [
+          "dismiss",
+          "inadmissible"
+        ],
+        "missing": [],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "d272c2c9-7c61-40de-bb18-429e16a7e446",
+      "hj": 32034,
+      "versionId": "96d5b237-5c0f-5d69-ad66-85058e6c9c98",
+      "priorPriority": "high",
+      "title": "SENTENCIA 6/2026, de 15 de enero de 2026",
+      "date": "2026-01-15T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32034",
+      "archivedBodyHash": "be33bdc31ec6bf7ba5c0c584cd2152938934e6a7fdc73a140c9a7c0f432ff9f3",
+      "oldSummaryHash": "554bae30138f1bc4dad11227603d1c64ed8bbe1e06c158013fe9641ca63b1ef1",
+      "versionHash": "c2add0272d15947949099965fd59d11f06772ede03cf62891eacbf37d5e4b592",
+      "publicationRevision": 3,
+      "archivedChars": 143246,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 6/2026, 2026-01-15",
+      "officialDate": "2026-01-15T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "41716986393a05a220684cd4e936e0a2346bafc9a262c65f81dacf2023e17153",
+      "officialChars": 142272,
+      "orderHash": "58e71f5333c6acedef44f0d29f7b469d43588f898423f6158758245cadb90d97",
+      "officialOrderChars": 704,
+      "officialReasonsHash": "fd0503e8c9111ef17e57fcd95e499e4dfa9f33e382e3c8b86ba9402fe82d3e12",
+      "officialOpinionsHash": "98f6de7416027de10e8dc18a7d441974f29c028d9aa1e25d150b1a918eb7e6f3",
+      "officialReasonsChars": 60691,
+      "officialOpinionsChars": 30509,
+      "officialCoverage": {
+        "chars": 142272,
+        "chunks": 2,
+        "manifestHash": "543eb8011643872e3d1ce7f9d553035d77f7a53e8f25b82b719698122bc8bf80"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "grant",
+          "nullity",
+          "rights_violation"
+        ],
+        "missing": [
+          "grant"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "d2d36703-f3b6-4811-9138-e116d4da670b",
+      "hj": 31993,
+      "versionId": "aca990ea-534b-55e2-a669-8a89e5cb32ee",
+      "priorPriority": "high",
+      "title": "SENTENCIA 176/2025, de 20 de noviembre de 2025",
+      "date": "2025-11-20T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31993",
+      "archivedBodyHash": "c37535f2121ece9ee6bf7a63995bb16dc5f3605ae6e4f5b4f0800474d76f7705",
+      "oldSummaryHash": "5665b94e0e2220e2591e6f131d48b8c84ed5c193913fde042f1e8d9fc277ebe8",
+      "versionHash": "a436cb6342e7dacf2d8fb2344b1658234beab18364fe0baff862772e14f8acd4",
+      "publicationRevision": 2,
+      "archivedChars": 133803,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 176/2025, 2025-11-20",
+      "officialDate": "2025-11-20T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "3d4febfc8c2565341aa0c3b42871464cf56cc77c2505d71736e2e342100fb7cc",
+      "officialChars": 132727,
+      "orderHash": "79267728c12adabfa6d1e07f2c055bf3ec9b681ccdb33c092a45f7d0c6c430dd",
+      "officialOrderChars": 531,
+      "officialReasonsHash": "cd8276e5e7d7f7f6794c0eb27a7decc1a1bf5a26568d1bbdc4248bd5bd1c20af",
+      "officialOpinionsHash": "b860abb173b0a904db94d1242edd903a96dc22b0f897696b145cfe3f5f5e4886",
+      "officialReasonsChars": 20533,
+      "officialOpinionsChars": 21190,
+      "officialCoverage": {
+        "chars": 132727,
+        "chunks": 2,
+        "manifestHash": "5bd98aa83e09a6c17bf1ad031b4a81ca8616fa46af8595382dff83a162fb30e8"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss",
+          "loss_of_object",
+          "unconstitutional"
+        ],
+        "missing": [
+          "loss_of_object"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "d31eecc5-4e74-440f-ba6e-1561911bd68c",
+      "hj": 32136,
+      "versionId": "1cc7f7b8-442c-56bd-ad61-36e6dcbd1ffb",
+      "priorPriority": "review",
+      "title": "SENTENCIA 59/2026",
+      "date": "2026-09-08T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32136",
+      "archivedBodyHash": "42f292ff0b47cf82ad82af87db4567748ffa8d93920196a2b612aedb28604afc",
+      "oldSummaryHash": "c627ee3e41994d3608b3205410000615e4eb0293ecf5e595a32b931c057ff0ee",
+      "versionHash": "48c16a206ae946f83c7efa40f92eba6aa803b12bba70b68302ddf39e3141b789",
+      "publicationRevision": 19,
+      "archivedChars": 66952,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 59/2026, 2026-09-08",
+      "officialDate": "2026-09-08T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "42f292ff0b47cf82ad82af87db4567748ffa8d93920196a2b612aedb28604afc",
+      "officialChars": 66952,
+      "orderHash": "d29bdba6a372f6a85ffa7024df5426ce178db7868849c92d293cf6c66ad27ef3",
+      "officialOrderChars": 382,
+      "officialReasonsHash": "318fc1937befb5fcfedbfb0751fb94900c22285d05f5644b73ee1d34220aad17",
+      "officialOpinionsHash": "16722b8b2946cf0890083c49c0d63f9cb8e55210bc2c850f2c413b8bdacc17f2",
+      "officialReasonsChars": 35984,
+      "officialOpinionsChars": 5359,
+      "officialCoverage": {
+        "chars": 66952,
+        "chunks": 1,
+        "manifestHash": "ab57a1be7b618a895c6876a17e44473ede22b04ba5275c694c3419e1a9f6dabd"
+      },
+      "archivedBodyEquivalent": true,
+      "comparison": {
+        "kinds": [
+          "dismiss",
+          "loss_of_object",
+          "unconstitutional"
+        ],
+        "missing": [],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "d4be0c37-12f8-4b27-abdd-b6f761432138",
+      "hj": 32069,
+      "versionId": "2db51a2f-605d-5539-a248-7c7f6c3ae94c",
+      "priorPriority": "high",
+      "title": "SENTENCIA 17/2026, de 24 de febrero de 2026",
+      "date": "2026-02-24T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32069",
+      "archivedBodyHash": "5efdaa7a58d0a78cbbca22f74893695fc52d84e54539abbf5055d3bd0362eae1",
+      "oldSummaryHash": "4586aae7d1f82d6c48621ba9859446286bc62598cdd466e143ef210a136c5809",
+      "versionHash": "5512016391c968dc2bf77bc744e8008973ce6891a5dde2f2e6657f25c6dfcb46",
+      "publicationRevision": 2,
+      "archivedChars": 114531,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 17/2026, 2026-02-24",
+      "officialDate": "2026-02-24T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "04994ca00ccda35f0b450dda235851273ea4a64aa4d950555dd75f9322dcba0e",
+      "officialChars": 113419,
+      "orderHash": "5da1cb40bfea808d5d5cefb1cc85523c53026a5146edb30b07a48ff8f277ed55",
+      "officialOrderChars": 721,
+      "officialReasonsHash": "53ded7eea3559f32a8a29f66506cd66bc7c7603b99f58dce963f2a66003a505d",
+      "officialOpinionsHash": "a44075ac0a2f4012f8a67fb2aa529d622383d07b968bbc309caa7a6d28e1b0e4",
+      "officialReasonsChars": 38402,
+      "officialOpinionsChars": 40265,
+      "officialCoverage": {
+        "chars": 113419,
+        "chunks": 2,
+        "manifestHash": "8394deb18dc2f76dbc4cd7399b647bd6dff23f4dbeaddc71e73a85c930350f58"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss",
+          "loss_of_object",
+          "unconstitutional"
+        ],
+        "missing": [],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "d53dd321-331b-4fe9-8a19-c4bb6a0071ea",
+      "hj": 32021,
+      "versionId": "851ae1c4-3eda-5e00-a76c-009d49a2796d",
+      "priorPriority": "high",
+      "title": "SENTENCIA 3/2026, de 12 de enero de 2026",
+      "date": "2026-01-12T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32021",
+      "archivedBodyHash": "6d191916f49c2bdce1bcce495b59a8d4150110b493392ccc33801e5dc1df5623",
+      "oldSummaryHash": "bc77e805faa1653d45d1e2500ac1d5316d31d94f44346acd503dd5949764621a",
+      "versionHash": "4b855f7c20a0405704f79766d1f4b64273cb7aee4070052ed88ba78b0ba20770",
+      "publicationRevision": 2,
+      "archivedChars": 60346,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 3/2026, 2026-01-12",
+      "officialDate": "2026-01-12T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "4775e7bcf53b86d1516b97fbc662f0de8df19dcfc4ad97b01064ac921aad1b1c",
+      "officialChars": 59165,
+      "orderHash": "c231b1f15749a0fe1548340a1a76ad1699260f46979e81b228c00cdb9491d0a6",
+      "officialOrderChars": 1249,
+      "officialReasonsHash": "48c9d4cff738658c7226a8051a0beb4b3ad44880bf8417c28fa9117b7dbe9911",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 35196,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 59165,
+        "chunks": 1,
+        "manifestHash": "793c84324c62ca21c8afe51b7f6eeb10932f96fab0d3efee6002b5d1a70a77ba"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "grant",
+          "nullity",
+          "remand"
+        ],
+        "missing": [
+          "grant",
+          "nullity",
+          "remand"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "d6d24061-6a9f-4f60-b3fa-48746aba3fab",
+      "hj": 32062,
+      "versionId": "879aa1a1-9da3-5bdb-a1b4-48d5284a662d",
+      "priorPriority": "high",
+      "title": "AUTO 20/2026, de 24 de febrero de 2026",
+      "date": "2026-02-24T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32062",
+      "archivedBodyHash": "26f04f2963f6998187bd79e49176abfd00729439c3d8650023d127905d96e40f",
+      "oldSummaryHash": "98667a620a4f37a5b8355f7a996e02b1f396bc4bd65951771cc49e56c83e5aad",
+      "versionHash": "59c3ab118848f6c31a329a6e7f1938b3b7fff8a427f0d5dbecda25e3f95deca7",
+      "publicationRevision": 2,
+      "archivedChars": 80438,
+      "state": "verified",
+      "officialTitle": "AUTO 20/2026, 2026-02-24",
+      "officialDate": "2026-02-24T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "6b1b9c3e9f34c163c4fb79ab5e37912d19bbead7a2715380b471915c1512dbe7",
+      "officialChars": 79521,
+      "orderHash": "a97dc7adee1a17fbc78332d4fefabd6cac386140d174692622f981243c3b5772",
+      "officialOrderChars": 820,
+      "officialReasonsHash": "98a067c3e1e44f6b2193eb9831f5b76f918fac6b12b4be0a8332e2e729c1b1a4",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 32643,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 79521,
+        "chunks": 1,
+        "manifestHash": "6052e25f4fc264d1f6ca47ad9e3854258746041e6d52af1f12fdd9920c3e4784"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "lift_suspension"
+        ],
+        "missing": [],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "da070193-a41e-4487-9ffb-3a7a27da59fc",
+      "hj": 32017,
+      "versionId": "0ad412f4-1a9f-5a91-aef4-149ca0f4fccb",
+      "priorPriority": "high",
+      "title": "DECLARACIÓN 1/2025, de 16 de diciembre de 2025",
+      "date": "2025-12-16T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32017",
+      "archivedBodyHash": "d980f59b51accaafc4072b7cd2cac57efd807de5f7019c1d288ef341ba45cebc",
+      "oldSummaryHash": "9f496af33f8a3e6663e01ed37d3e6cda1be3fbd03b580bd52182a7e69733f579",
+      "versionHash": "f48e0257eaa13efd0417fa273fbac40b8f527818a1d35a97625b55fad9ac824a",
+      "publicationRevision": 2,
+      "archivedChars": 52127,
+      "state": "verified",
+      "officialTitle": "DECLARACIÓN 1/2025, 2025-12-16",
+      "officialDate": "2025-12-16T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "b1cfeee3b7b03b8a267f8f9a4dccae98cf039c2fa091274c665b85bfcc9110e1",
+      "officialChars": 51417,
+      "orderHash": "b827be4cbebfe69c73fae7471f3e6f7d84c95a079304931259582c03cbad3f9c",
+      "officialOrderChars": 220,
+      "officialReasonsHash": "0ddb207fd2a91143d7b65ebbf921b0fe3e9194deb0c68bd5feab3ce707d77581",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 25237,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 51417,
+        "chunks": 1,
+        "manifestHash": "74c1a08c9fd80a8b5e04b5b14e48ae905a3ba66143f753df7ef8e20ed5d5bb04"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "loss_of_object"
+        ],
+        "missing": [
+          "loss_of_object"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "dbb7921c-15f1-4be7-bb0a-247a10cc9ab5",
+      "hj": 31975,
+      "versionId": "8d64d06f-009c-5979-a065-a9eac7d417e5",
+      "priorPriority": "high",
+      "title": "SENTENCIA 162/2025, de 7 de octubre de 2025",
+      "date": "2025-10-07T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31975",
+      "archivedBodyHash": "95d6d5ab9ce728cab84836a0942cb60aff9ae9d348495fcb130731f858ab74d4",
+      "oldSummaryHash": "0a557c49c31ee2fd93c0d9dc59f97fb63eec8da6c43ab6b2836fcacba5bcf5bb",
+      "versionHash": "0a5e43375854fb471d591b82b49b25bc403772915ce6ca7f5dcced6ce71a35aa",
+      "publicationRevision": 3,
+      "archivedChars": 66443,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 162/2025, 2025-10-07",
+      "officialDate": "2025-10-07T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "f4eb6a67b8c35bb70bc6be0f82669f85d71336747a93d63ae7d481f604492fc3",
+      "officialChars": 65036,
+      "orderHash": "d6349d1a275d1699d26fc8761e52c78f1941e07d20f58070e2b790cd40c9c938",
+      "officialOrderChars": 294,
+      "officialReasonsHash": "219623a1c9bcf10b019f9f6852843d45b918e6759236e5f1a08aedfb4a7c17e1",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 20435,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 65036,
+        "chunks": 1,
+        "manifestHash": "c40ab669ad13c7937a94ca130865f76e878191ee449fd349eb6389223a85b165"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss"
+        ],
+        "missing": [
+          "dismiss"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "dcd2f702-2334-48f1-9b71-72be15a3cba6",
+      "hj": 31403,
+      "versionId": "f39e980e-f00a-5463-a5cd-456de50e36d0",
+      "priorPriority": "high",
+      "title": "SENTENCIA 25/2025, de 29 de enero de 2025",
+      "date": "2025-01-29T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31403",
+      "archivedBodyHash": "dde361142064e95ba2698632be07368ef8590dbeca7cf5d77ab5c4a0a65be1f3",
+      "oldSummaryHash": "7b4488e8be68ee211868f2c37f068535b0701b4b2d735862d0b6d61cda47fe40",
+      "versionHash": "73e4b963f5ea894e1fb2b208ad688770c33e81c5abc5162f31a80a5ed5ca42b4",
+      "publicationRevision": 2,
+      "archivedChars": 179010,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 25/2025, 2025-01-29",
+      "officialDate": "2025-01-29T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "53d732eea07334627e75348a399758bb57c160ada61d7830c28846807be852e4",
+      "officialChars": 177881,
+      "orderHash": "c5ae6e1bfec66401faf51f30a8656077f39efed36840b367e7e277cbe30c4ab3",
+      "officialOrderChars": 1590,
+      "officialReasonsHash": "c28e40c1d2c92bae792eec33f05f2722d07c35562b48e900e3175e4fe705cc1c",
+      "officialOpinionsHash": "1ae800455ac4e17acb503cb92a28cae571eb2df6fc0da8d2e105d807df395635",
+      "officialReasonsChars": 87819,
+      "officialOpinionsChars": 45775,
+      "officialCoverage": {
+        "chars": 177881,
+        "chunks": 3,
+        "manifestHash": "c57be95b2047d2a0b2e21ea7249a8b53b62ed5193f03c531951ba2d471f5e990"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "partial_grant",
+          "grant",
+          "dismiss",
+          "loss_of_object",
+          "unconstitutional",
+          "nullity",
+          "constitutional_interpretation"
+        ],
+        "missing": [
+          "partial_grant",
+          "grant",
+          "loss_of_object",
+          "nullity",
+          "constitutional_interpretation"
+        ],
+        "pending": true,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "de133228-55d4-4bd9-96ab-1ecb104e7c55",
+      "hj": 31978,
+      "versionId": "078dd78d-ffe3-5ed1-a662-028cff5d129f",
+      "priorPriority": "high",
+      "title": "AUTO 101/2025, de 7 de octubre de 2025",
+      "date": "2025-10-07T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31978",
+      "archivedBodyHash": "d9c1347fa139d61137593b9e71db2e18019680fd2846d52e8e933afc854ca2bd",
+      "oldSummaryHash": "333da7e006eaa0a50c5840477fecdd48d9b60fd4d36a3e4d40f1b81006aa5adb",
+      "versionHash": "92e76b77584bb07d6cf611fcc08463f352fb337ab9680f7b841dd2e2bd086bbd",
+      "publicationRevision": 3,
+      "archivedChars": 73775,
+      "state": "verified",
+      "officialTitle": "AUTO 101/2025, 2025-10-07",
+      "officialDate": "2025-10-07T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "7ced6c9cd760382b8fb752208860950d0283a143012fc68eadc772e535a0b1b6",
+      "officialChars": 72564,
+      "orderHash": "4a5ccb89277032ce9ff7a1574f3243c87f28f9b76b0b5b2bed9aa4c07ca176f2",
+      "officialOrderChars": 176,
+      "officialReasonsHash": "37586efd3496ed143e3dd31739a9ef05741e87168bb2c94e805fd5dda2c0fe55",
+      "officialOpinionsHash": "cbb253cc9d04cabee243d690553ed6cae2ff10483b5169cf1b1eb3a2c41e594e",
+      "officialReasonsChars": 25095,
+      "officialOpinionsChars": 21670,
+      "officialCoverage": {
+        "chars": 72564,
+        "chunks": 1,
+        "manifestHash": "4f66c17db373b2309479f2a8c5c14ff99029ba95aa1de86317bc4f5144e77e3e"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "inadmissible"
+        ],
+        "missing": [],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "df4c6e55-5d1e-4a56-a454-766e99aeffa4",
+      "hj": 31431,
+      "versionId": "033d676b-fa37-5f76-afd9-84e0a98451ba",
+      "priorPriority": "high",
+      "title": "SENTENCIA 44/2025, de 12 de febrero de 2025",
+      "date": "2025-02-12T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31431",
+      "archivedBodyHash": "9ba2513645b7e254ef26b12e773947c52aad71b16b243e7f72c158196c3994ec",
+      "oldSummaryHash": "359748ef9ba12771a59a49fddf4318e2a67f6f7bf1383899f6b39426b3de6522",
+      "versionHash": "21d5d6737e1fdc6c51a0db4da4b5e9afe128ff1cec6582cefe81f3b5f6bd126e",
+      "publicationRevision": 2,
+      "archivedChars": 48138,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 44/2025, 2025-02-12",
+      "officialDate": "2025-02-12T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "10e54c01d0816813507f8837537e92f2037900f65d018c20d5ee162d76524b1c",
+      "officialChars": 47014,
+      "orderHash": "723a269465280da2cec70e1600eadcd2208746cbb578176ba567522be587eb28",
+      "officialOrderChars": 431,
+      "officialReasonsHash": "5627a6e11037f1d4a8aa0236a4b85ef8aaafd45af993d365b71dcb609d78e832",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 33516,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 47014,
+        "chunks": 1,
+        "manifestHash": "48c58d0d2cf03ebe437ee78ae25cf4b60309d0e3a391789a454abb552d416a06"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss"
+        ],
+        "missing": [
+          "dismiss"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "dfb04619-3a7f-4b82-8405-24d171b2abd3",
+      "hj": 32092,
+      "versionId": "7bf7b055-643e-59a5-a809-89f9a0308418",
+      "priorPriority": "high",
+      "title": "SENTENCIA 41/2026, de 26 de mayo de 2026",
+      "date": "2026-05-26T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32092",
+      "archivedBodyHash": "c7be7e43b5aa1caadb979741d0cc165d19802778b5cee7e9062e296bdf9209a0",
+      "oldSummaryHash": "651244d93b8534a8e643b596f381085a7389ae010e41f649898ba09a11e832fb",
+      "versionHash": "5924a4c5ce2ab4ef7fc1d4285bd75e40e53aa3893890cfa22f1e7652b66548e6",
+      "publicationRevision": 2,
+      "archivedChars": 112990,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 41/2026, 2026-05-26",
+      "officialDate": "2026-05-26T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "7dd5596f66d85844b49dc14e994ad9e4c9aaf31fdbd8934f1854e87159f28d9d",
+      "officialChars": 111733,
+      "orderHash": "decaa27383c6b2f61a0c59bd3bfedbe9954bafecf4746290cca8641c9a3bd3e4",
+      "officialOrderChars": 493,
+      "officialReasonsHash": "93d02c4d33d2087ec3f564362aeaf8f86cb570aa30ee51629f51404bfb5ca26e",
+      "officialOpinionsHash": "95e9c143c97cc744ae9e7df54d4fb76585a3281fad106b304eeb0984b65d4d29",
+      "officialReasonsChars": 59424,
+      "officialOpinionsChars": 5420,
+      "officialCoverage": {
+        "chars": 111733,
+        "chunks": 2,
+        "manifestHash": "70b27143f103defdddd32f9b08520e6af21a5fa5627a42dbd97c5cdc11e28b75"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss",
+          "loss_of_object",
+          "unconstitutional"
+        ],
+        "missing": [
+          "loss_of_object"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "dfb6cee1-447b-498c-a5a6-1cc91d3aaddc",
+      "hj": 32086,
+      "versionId": "976dcb4a-dd47-5a9d-ac87-f82a1cd3a26d",
+      "priorPriority": "review",
+      "title": "SENTENCIA 33/2026",
+      "date": "2026-04-27T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32086",
+      "archivedBodyHash": "33bef96bb7eea535773405d70d664f0293af0a13d95328ab5f564d05a232a1f1",
+      "oldSummaryHash": "6cb85d38b36adb0319a671537f8b187af400420bdba467dab568a3843bdfe7b7",
+      "versionHash": "3add3373be57db926743d394f13c4b18470bc4bc7048b12c7bc78a1a526a10dd",
+      "publicationRevision": 5,
+      "archivedChars": 45572,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 33/2026, 2026-04-27",
+      "officialDate": "2026-04-27T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "33bef96bb7eea535773405d70d664f0293af0a13d95328ab5f564d05a232a1f1",
+      "officialChars": 45572,
+      "orderHash": "c8f29d82a5a406de7d34d38477a9548444f1f73c057e68402d4f3f5dcc32cd88",
+      "officialOrderChars": 772,
+      "officialReasonsHash": "a4040d44c7327a8bf3c823366dc564014d6c8bd3aa83dd81abcd958e4a4663da",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 15360,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 45572,
+        "chunks": 1,
+        "manifestHash": "2c28b828a0a8f5cc3ca55280b6feb83e4ec04ddb4214754e3d676adf7e4c5d1d"
+      },
+      "archivedBodyEquivalent": true,
+      "comparison": {
+        "kinds": [
+          "grant",
+          "nullity",
+          "rights_violation"
+        ],
+        "missing": [
+          "nullity"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "e1cbb68b-e93e-428f-a5d8-6349e1110a76",
+      "hj": 31992,
+      "versionId": "fd34e364-5f53-5f23-a491-1ecd2142c357",
+      "priorPriority": "high",
+      "title": "SENTENCIA 173/2025, de 18 de noviembre de 2025",
+      "date": "2025-11-18T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31992",
+      "archivedBodyHash": "542d0cc9aa30d83b14389385df01c224c81c71e24bb5ec9f4b772f65e60395a7",
+      "oldSummaryHash": "9ea0c29af2c4b4dca2bd534824c8755284e9221f799b08c824de0ea225a6ebbf",
+      "versionHash": "a3ce4b01111af4e6d906e99a5a0c9a1f971c92dc69c8233c115d4a62094d5c1d",
+      "publicationRevision": 3,
+      "archivedChars": 67860,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 173/2025, 2025-11-18",
+      "officialDate": "2025-11-18T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "5a84514e1724d40e733a2c754fd78fc9f01aca85b6ed10c180bd19566bf8716a",
+      "officialChars": 66262,
+      "orderHash": "d15f4e2d6ea2077341a99aee11f7dbff6e0b60121c7bdde0faa50de71f735fcb",
+      "officialOrderChars": 236,
+      "officialReasonsHash": "f4d3ef01e12231700e8b901669ec01ade20afa04f1dd2b0aeb6b3310e37b4bbe",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 15510,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 66262,
+        "chunks": 1,
+        "manifestHash": "5413178856aba5fc6ecd31d3e12649fb2ead6ba1f8ab9f339b4781bc8d96eeea"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss"
+        ],
+        "missing": [
+          "dismiss"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "e5d20a1e-5d32-40b7-b5ef-d9fc2b1d706a",
+      "hj": 32101,
+      "versionId": "9321d694-5bc4-523c-ab8c-70b22b6773c1",
+      "priorPriority": "high",
+      "title": "SENTENCIA 43/2026, de 9 de junio de 2026",
+      "date": "2026-06-09T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32101",
+      "archivedBodyHash": "7f0bc532e2f73e4ed056c20fe7c4fc496193e968d2b8ff0861630cc938f586f5",
+      "oldSummaryHash": "cf840c15cf5109e02497e94fdcab028103b14517801a364ee7f627c03115d58c",
+      "versionHash": "bea9672d5377c5d47c80213c004efb12219706382cef1d9f61e2e00fe78c4b4c",
+      "publicationRevision": 2,
+      "archivedChars": 86964,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 43/2026, 2026-06-09",
+      "officialDate": "2026-06-09T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "c5b3d9172043a790d93047e05f05d9309d33bc0c3fe52ca2ca4367e3c5ca17b4",
+      "officialChars": 85892,
+      "orderHash": "96598fd4627c6f1db2b86102effc9ec5f843da6707d67f00e0a3ff6d754d882f",
+      "officialOrderChars": 509,
+      "officialReasonsHash": "fa1c9a59e864abb4c003f0887ddb970c98de0ff30c06f9b1acaaa0402a8687df",
+      "officialOpinionsHash": "12d172fd9827231b64405fac3dc8f1e6fee18ab3133e9cdf137936b4973b1289",
+      "officialReasonsChars": 30045,
+      "officialOpinionsChars": 10505,
+      "officialCoverage": {
+        "chars": 85892,
+        "chunks": 2,
+        "manifestHash": "8357f2706988793dc9c9d8dc08838501fb9a19431d3ccda763036e74474e83c5"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss",
+          "loss_of_object",
+          "unconstitutional"
+        ],
+        "missing": [
+          "loss_of_object"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "e9dbd628-82b3-4b09-9bc4-9594f1a0abae",
+      "hj": 32142,
+      "versionId": "0912d8a0-beee-5241-a6e3-df309b8909df",
+      "priorPriority": "review",
+      "title": "SENTENCIA 64/2026",
+      "date": "2026-09-23T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32142",
+      "archivedBodyHash": "1d29e77a404dccd5183bd4e8151219d3f5b697841fdad70de4b31522f4e18983",
+      "oldSummaryHash": "b79a771a426eb322ac0e6dbcf97e6e8a496dba5c2471ccb100136ebf07931ee3",
+      "versionHash": "abc80ea52b5b510597bf6278a961549eea05c349dda44215925cf3848c2db524",
+      "publicationRevision": 2,
+      "archivedChars": 117348,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 64/2026, 2026-09-23",
+      "officialDate": "2026-09-23T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "1d29e77a404dccd5183bd4e8151219d3f5b697841fdad70de4b31522f4e18983",
+      "officialChars": 117348,
+      "orderHash": "86efe427133bff965a886af6e9cba8254eb01e60a6a849f04ad408869b8422e9",
+      "officialOrderChars": 843,
+      "officialReasonsHash": "38838c30c3340ca065cf8c922961addd61aa4020f466a9d7677b89aed3beea03",
+      "officialOpinionsHash": "d74d5f63c4a93f9ba62ede3559fcb74a2808c3aa32c542aa94d1ebf2ed7538c0",
+      "officialReasonsChars": 63630,
+      "officialOpinionsChars": 17545,
+      "officialCoverage": {
+        "chars": 117348,
+        "chunks": 2,
+        "manifestHash": "cbd1ec813203cc9d04a76130936e75f14f003e7ff73de64a559145443db91887"
+      },
+      "archivedBodyEquivalent": true,
+      "comparison": {
+        "kinds": [
+          "dismiss",
+          "loss_of_object",
+          "unconstitutional"
+        ],
+        "missing": [
+          "dismiss",
+          "loss_of_object"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "ebc36dba-1085-4d5d-8bad-60cdb3f074fd",
+      "hj": 31390,
+      "versionId": "c03652d3-a184-5b74-a36f-4e96683dab58",
+      "priorPriority": "high",
+      "title": "SENTENCIA 12/2025, de 15 de enero de 2025",
+      "date": "2025-01-15T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31390",
+      "archivedBodyHash": "65704721bc4e8b7e71eba960aff1433c9f69cf28e8e94573cf54c39ab0139d7c",
+      "oldSummaryHash": "1de3e907496227d5c031233d08d099c394317ed6a51b8168fcde51e5dd8428f4",
+      "versionHash": "706e699debf66f504e74aa923ff6b77b1cab33a1f8d1e9808d1949204f04290d",
+      "publicationRevision": 2,
+      "archivedChars": 102373,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 12/2025, 2025-01-15",
+      "officialDate": "2025-01-15T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "03a4f9e0f14d6b26e5316d06c822517b3f29493344d7a70dcd92b3dc7daa7790",
+      "officialChars": 101278,
+      "orderHash": "0811d6c3294d00826dbc5e074c0c5e9aac90760868d4bc33f205afb7ecd96035",
+      "officialOrderChars": 504,
+      "officialReasonsHash": "09cd1d0bb91a81721a12ace3e335e7177d04f36a8002539151b65547f6610ad3",
+      "officialOpinionsHash": "70022c86e1fcd9cfe7a97ae437dc92794fcdb15448d7196e06785ba2de7f1a75",
+      "officialReasonsChars": 36947,
+      "officialOpinionsChars": 43002,
+      "officialCoverage": {
+        "chars": 101278,
+        "chunks": 2,
+        "manifestHash": "ef2ff286705b446275d9fe03c7cd75056a57f6b2ce8094c3a458fab668e04bf7"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss"
+        ],
+        "missing": [
+          "dismiss"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "f21bd226-3c59-4f69-a19d-5f0f3fa36697",
+      "hj": 31544,
+      "versionId": "1d78cb4b-bcd1-5d4b-a2bf-625ceb22b6ae",
+      "priorPriority": "high",
+      "title": "AUTO 59/2025, de 27 de mayo de 2025",
+      "date": "2025-05-27T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31544",
+      "archivedBodyHash": "0dad5ba4b0527e88e4f606eee8a093e2ef844b527ed9437bc6e555a94dc2854b",
+      "oldSummaryHash": "b0b59d983f31823e3067d72f2b1a1d9dd72a487e8edf280678538e62877a0117",
+      "versionHash": "caba114db30b7a6b6b3e836253f2e8c112942609e86abfaab5709ce03a7a2868",
+      "publicationRevision": 2,
+      "archivedChars": 71282,
+      "state": "verified",
+      "officialTitle": "AUTO 59/2025, 2025-05-27",
+      "officialDate": "2025-05-27T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "792cc22730d34c6387ac5f488ebff34ceb6028f4365a220b88e21e7224b6f3b8",
+      "officialChars": 70302,
+      "orderHash": "7ff6dc9304f70028d70d31b2cfd5848ba98939b82b1a95cbb0597ce2dfbfc8d4",
+      "officialOrderChars": 65,
+      "officialReasonsHash": "065ecefd6daaa174b9c2244af4341f4565eef2d3c4714ea59ccc05a8bfcce964",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 38080,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 70302,
+        "chunks": 1,
+        "manifestHash": "30bcea22c42f19dbca2ae523904916530f554f3cd38f0093e5a4717cf34dcb16"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "inadmissible"
+        ],
+        "missing": [],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "f3d660d0-eefa-4bf3-96a6-bd982e710325",
+      "hj": 32048,
+      "versionId": "9f013fa0-fdf2-58e7-a41b-cc10bb332ad7",
+      "priorPriority": "high",
+      "title": "AUTO 11/2026, de 27 de enero de 2026",
+      "date": "2026-01-27T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32048",
+      "archivedBodyHash": "26fffab05f7e2f995b422124e98a312fb20078df11ae42dfde7ced703323196b",
+      "oldSummaryHash": "3e717d4ac1cdbf687ec8cad6d370fcd5c49561cf2cb1fe288f08145eef04f06d",
+      "versionHash": "51fc24e95dd88272ef4d1350d05a5eb8e3c32451300a271cff860cbef5c5a92b",
+      "publicationRevision": 2,
+      "archivedChars": 44789,
+      "state": "verified",
+      "officialTitle": "AUTO 11/2026, 2026-01-27",
+      "officialDate": "2026-01-27T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "651853502759846ba250b3128dc6361ef336219a3a95f85163a2b5de82463f8b",
+      "officialChars": 43794,
+      "orderHash": "7ff6dc9304f70028d70d31b2cfd5848ba98939b82b1a95cbb0597ce2dfbfc8d4",
+      "officialOrderChars": 65,
+      "officialReasonsHash": "1ebe3a3d4eb8b8914958ada2b391e6ad990a02a736bcac7199b332bbb4a81100",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 14570,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 43794,
+        "chunks": 1,
+        "manifestHash": "ea40974bdb9df3348a31159522bbe4ac2c9e08ded7508a5b07d99314cd1cfec9"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "inadmissible"
+        ],
+        "missing": [],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "f5aed6fd-11a7-4808-a4f0-18b7083c1629",
+      "hj": 32059,
+      "versionId": "9bba5a08-1284-5495-ad99-8a5516fd4d29",
+      "priorPriority": "high",
+      "title": "AUTO 17/2026, de 23 de febrero de 2026",
+      "date": "2026-02-23T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32059",
+      "archivedBodyHash": "3e9fe50bab7efa882e2a1e87816cd1d3662b5fc991ce95040d1b4c80b01a27dc",
+      "oldSummaryHash": "2ec532ec79969ad2d5449b6c43f8e547823b8d977494625252aa98e3b3bbccdd",
+      "versionHash": "989c629ea366dd76603dca2f338bfb2cf7841465a8283dfe67b9bcb215e1a1d0",
+      "publicationRevision": 3,
+      "archivedChars": 48094,
+      "state": "verified",
+      "officialTitle": "AUTO 17/2026, 2026-02-23",
+      "officialDate": "2026-02-23T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "9d6ef6e27a9b342c9b3ff7c4abeb59df32c998c12e7a58eeff19896296e24f6a",
+      "officialChars": 47233,
+      "orderHash": "d3689a68e13efaa7a4fa352e59b8a78defa2c0269a95950e25630298b8797e72",
+      "officialOrderChars": 160,
+      "officialReasonsHash": "7f936c7c7673fd1e2275ef6ef3a579781f1ca661b0e2d92b4ea9144cae2a385e",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 9114,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 47233,
+        "chunks": 1,
+        "manifestHash": "871022d6da5879f3fc7a1df27186dfa717cab272435d1112775de0dbe81fa96f"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "deny_suspension"
+        ],
+        "missing": [
+          "deny_suspension"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "f9aca50f-952f-446c-bb46-2a738443a4de",
+      "hj": 32152,
+      "versionId": "c3687e4f-f9ea-530b-af49-69e5c5c960bc",
+      "priorPriority": "review",
+      "title": "SENTENCIA 70/2026, 2026-10-19",
+      "date": "2026-10-19T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32152",
+      "archivedBodyHash": "6c233344d9985d25f92face518a88ea5436939334c085ea1c34625b2e3ac1240",
+      "oldSummaryHash": "08d9e288e2e17480560e1771182b8fbfe470240ac0a48a48339ad0d7c0b5d95e",
+      "versionHash": "4fe88fc161d09fc39498284a0b06a2161bf4b33b7496d31fef7eaf78d49d352c",
+      "publicationRevision": 1,
+      "archivedChars": 58749,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 70/2026, 2026-10-19",
+      "officialDate": "2026-10-19T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "6c233344d9985d25f92face518a88ea5436939334c085ea1c34625b2e3ac1240",
+      "officialChars": 58749,
+      "orderHash": "dfb2b31fdb491d0c1c0d141476f7cb2bc08011eb5b63563dddcd4eadaa2762b3",
+      "officialOrderChars": 1223,
+      "officialReasonsHash": "08c145458de968a7c591b007a3f475eb28f4a1c4c52b8b805389f080aec5871b",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 35771,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 58749,
+        "chunks": 1,
+        "manifestHash": "9b470bff068db471b65197759efd8a3f663321448387be11f0d8b1bd74c415e7"
+      },
+      "archivedBodyEquivalent": true,
+      "comparison": {
+        "kinds": [
+          "grant",
+          "nullity",
+          "remand",
+          "rights_violation"
+        ],
+        "missing": [
+          "remand"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "f9d78b0b-2af0-45b1-8eda-69a3892e504f",
+      "hj": 32138,
+      "versionId": "bc8f4ec1-c7b7-5124-aabd-fd11881b940e",
+      "priorPriority": "review",
+      "title": "SENTENCIA 60/2026, 2026-09-21",
+      "date": "2026-09-21T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32138",
+      "archivedBodyHash": "722b976b5ecbd8b6526425aeb8ad603d71a065bd02a1ad7620f67a288ec5318c",
+      "oldSummaryHash": "c9fe794ab43b2ebedd1b1f3fcbdf05c3d2aa2a5d590bb810cfa2138c8fbff1d5",
+      "versionHash": "5a974eef9ad7b3e4a153d8d2de2068fac9eba7969eb40538ed663afdfdb9a86f",
+      "publicationRevision": 6,
+      "archivedChars": 44029,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 60/2026, 2026-09-21",
+      "officialDate": "2026-09-21T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "722b976b5ecbd8b6526425aeb8ad603d71a065bd02a1ad7620f67a288ec5318c",
+      "officialChars": 44029,
+      "orderHash": "125c59fdbc7f8288d0712ebe3a58154d9a3a9ec1e3772938d5ca128c6e6d8e3e",
+      "officialOrderChars": 1162,
+      "officialReasonsHash": "e1ab29f0cb9e37ff2be2e53aac262fd2fae34cdee42b76a537aeb59c0792d981",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 26997,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 44029,
+        "chunks": 1,
+        "manifestHash": "cc940b6d1fd767b30308d4910f47ee0922dc3c1767757dd2b2b096e3b8f2b806"
+      },
+      "archivedBodyEquivalent": true,
+      "comparison": {
+        "kinds": [
+          "grant",
+          "nullity",
+          "rights_violation"
+        ],
+        "missing": [
+          "grant",
+          "nullity"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": false
+    },
+    {
+      "id": "fad280dd-443c-441c-90c8-f2f7a9fdab6e",
+      "hj": 31504,
+      "versionId": "7f61e645-97ed-5324-a7b7-4eda87892886",
+      "priorPriority": "high",
+      "title": "SENTENCIA 95/2025, de 9 de abril de 2025",
+      "date": "2025-04-09T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31504",
+      "archivedBodyHash": "e36eda8ae98934f43bc9a3890fb03c7d2dc3c33fe017eb6ff1db5bbe95136ccc",
+      "oldSummaryHash": "3ed4fb231261aba6275f745bfaca87010cf0c3fb4dccab79caadc48ecdfd228b",
+      "versionHash": "4464ee5509b6c37aed06e010d613b32241501448549748aed8ba792df3bbd07f",
+      "publicationRevision": 2,
+      "archivedChars": 144051,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 95/2025, 2025-04-09",
+      "officialDate": "2025-04-09T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "4bf21de1ca9ffdafbf2f7f6ce51885b31f8251053108f8e959842218c3672035",
+      "officialChars": 142965,
+      "orderHash": "aea0a357838633523b4a98d814266d5d0d2d17091f88e9fd0b305a04605d6b00",
+      "officialOrderChars": 1054,
+      "officialReasonsHash": "c36615ecb38a0e8173e4400676f7e853fd8b540fd50682988cdef75a5d27d81d",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 88682,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 142965,
+        "chunks": 2,
+        "manifestHash": "2ad4b491f340e9a28a259afbdbdf3cb975226682475814a29c16d52008ea8a85"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "partial_grant",
+          "grant",
+          "dismiss",
+          "loss_of_object",
+          "unconstitutional",
+          "nullity"
+        ],
+        "missing": [
+          "partial_grant",
+          "grant",
+          "dismiss",
+          "loss_of_object",
+          "nullity"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    },
+    {
+      "id": "fdab0ed3-4761-413a-9fc2-429526e5545b",
+      "hj": 31442,
+      "versionId": "da67da07-3e34-54e4-af1a-44f5b6d85fda",
+      "priorPriority": "high",
+      "title": "SENTENCIA 51/2025, de 26 de febrero de 2025",
+      "date": "2025-02-26T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31442",
+      "archivedBodyHash": "1aab6336aad1ef3619d4989c55535625c7b21145e1252f8939793149be6b4aee",
+      "oldSummaryHash": "bbf24a8e8e93c1119146a53b53e960f9a9c0e57fdb140bffc5cf1a8649614f6f",
+      "versionHash": "a06d025ab416f0269a3d9f34ef24467190cbed96734c2626a762f123e97277ac",
+      "publicationRevision": 3,
+      "archivedChars": 76031,
+      "state": "verified",
+      "officialTitle": "SENTENCIA 51/2025, 2025-02-26",
+      "officialDate": "2025-02-26T00:00:00.000Z",
+      "restricted": false,
+      "identityMatched": true,
+      "dateMatched": true,
+      "orderMatched": true,
+      "officialBodyHash": "f5ee222ce55503dc00367172de2cda6b19370ccca69729be63ee8e0d0f983e9b",
+      "officialChars": 74775,
+      "orderHash": "8e68507a1017998914f64803ebb45ddb92af8fc74b4bfa0b512e163338ee901a",
+      "officialOrderChars": 227,
+      "officialReasonsHash": "7ada6178e8b9ac70758389da1be6a895e119ea6b247697c6713a3238686ca6f1",
+      "officialOpinionsHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "officialReasonsChars": 43767,
+      "officialOpinionsChars": 0,
+      "officialCoverage": {
+        "chars": 74775,
+        "chunks": 1,
+        "manifestHash": "34ee83dc9c424f4c134d2f9dd34bf9ff158562dca273428b4f2e1c86fc734faf"
+      },
+      "archivedBodyEquivalent": false,
+      "comparison": {
+        "kinds": [
+          "dismiss"
+        ],
+        "missing": [
+          "dismiss"
+        ],
+        "pending": false,
+        "separateMention": false
+      },
+      "archivedOrderPresent": true
+    }
+  ]
+}
