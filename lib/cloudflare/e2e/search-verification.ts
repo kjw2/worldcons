@@ -1,5 +1,6 @@
 import { canonicalOfficialArticleUrl } from "@/lib/search/official-case-url";
 import { SCOTUS_AUTOMATIC_POLICY,scotusAutomaticSnapshot } from "@/lib/ingest/scotus-automatic-policy";
+import { SPAIN_PUBLISHED_CORRECTION_POLICY,verifySpainCorrectionSnapshot } from "@/lib/ingest/spain-published-correction";
 import { franceConstitUrlId, franceLegifranceEvidenceMatches } from "@/lib/ingest/france-legifrance-identity";
 import { SummarySchema, applicableSummaryRiskFlags, hasInstitutionalConstitutionalScope, INSTITUTIONAL_CONSTITUTIONAL_SCOPE_POLICY } from "@/lib/ai/schema";
 import { allPredicates } from "./sql-predicates";
@@ -197,7 +198,12 @@ export async function verifySearchRepair(core:D1RuntimeDatabase,search:D1Runtime
     const scotus=proof.schema==="worldcons.scotus-automatic-approval.v1"&&g.policy_version===SCOTUS_AUTOMATIC_POLICY&&g.approval_mode==="automatic"&&proof.humanApproval===false&&proof.legalAccuracyVerified===false&&
       ["officialHost","officialPdfHash","pdfTextMatches","docketVerified","constitutionalKeywordRelevant","summarySchema","noRiskFlags","automatedLegalAuditPassed"].every(key=>checks[key]===true)&&
       await sha256Canonical(proof.pdf)===await sha256Canonical(await scotusAutomaticSnapshot(version));
-    if(!automatic&&!human&&!neurisOperator&&!removal&&!dateOnly&&!scotus)throw new Error("e2e.approval_evidence_mismatch");
+    const spainCorrection=proof.schema==="worldcons.spain-published-summary-correction-approval.v1"&&g.policy_version===SPAIN_PUBLISHED_CORRECTION_POLICY&&
+      g.approval_mode==="automatic"&&g.expected_publication_state==="published"&&proof.humanApproval===false&&proof.legalAccuracyVerified===false&&
+      ["officialIdentity","officialDate","officialOrder","reasonAnchors","opinionAnchors","fullHashCoverage","summarySchema","noRiskFlags"].every(key=>checks[key]===true)&&
+      await sha256Canonical(proof.sourceArtifact)===approval.source_artifact_hash&&
+      await sha256Canonical(proof.sourceArtifact)===await sha256Canonical(await verifySpainCorrectionSnapshot(version));
+    if(!automatic&&!human&&!neurisOperator&&!removal&&!dateOnly&&!scotus&&!spainCorrection)throw new Error("e2e.approval_evidence_mismatch");
     if((human||neurisOperator||removal||scotus)&&(await sha256Canonical(proof.sourceArtifact)!==approval.source_artifact_hash
       ||record(proof.sourceArtifact).cleanedText!==version.cleaned_text||record(proof.sourceArtifact).canonicalUrl!==version.canonical_url))throw new Error("e2e.approval_evidence_mismatch");
     const projection=await desiredSearchProjection(core,g),fingerprints=await projectionFingerprints(projection.document,projection.fts);

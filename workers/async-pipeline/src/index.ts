@@ -70,6 +70,8 @@ import { parseFranceRecoveryCommand, seedFranceRecovery, advanceFranceRecovery, 
 import { parseFranceAuditRetryCommand, prepareFranceAuditRetry, applyFranceAuditRetry } from "./france-enfance-audit-retry";
 import { parseGermanyRecoveryCommand, recoverGermanLegacySummary } from "./germany-legacy-recovery";
 import {NEUBAUER_RECOVERY_ARTICLE,recoverNeubauerCatalogEnrichment} from "./german-catalog-enrichment-recovery";
+import {repairPublishedSpainSummary} from "./spain-published-correction";
+import {spainCorrectionTarget} from "@/lib/ingest/spain-published-correction";
 import { runNeurisCorePromotion } from "./neuris-core-promotion";
 import { getIngestStageJobById } from "../../../lib/cloudflare/ingest-stages/repository";
 import { handleBrowserNavigate } from "./browser-navigate";
@@ -558,6 +560,16 @@ export class WorldconsBackfillPublishWorkflow extends WorkflowEntrypoint<Env, Ba
  */
 export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, OperatorCanaryEvent | string> {
   async run(event: WorkflowEvent<OperatorCanaryEvent | string>, step: WorkflowStep) {
+    const spanish=event.payload as unknown as {mode?:unknown;articleId?:unknown};
+    if(spanish?.mode==="repair-published-spain-summary"){
+      if(Object.keys(spanish).sort().join(",")!=="articleId,mode"||typeof spanish.articleId!=="string"||!spainCorrectionTarget(spanish.articleId))throw new NonRetryableError("spain_correction.invalid_command");
+      const id=spanish.articleId;
+      const result=await step.do("correct-exact-published-summary",{timeout:"3 minutes",retries:{limit:0,delay:"1 second"}},()=>
+        repairPublishedSpainSummary({coreDb:this.env.WORLDCONS_CORE,bindings:stageCrawlerBindings(this.env)},id,event.instanceId));
+      const app=this.env.WORLDCONS_APP_SERVICE as unknown as WorldconsOpsStageService;
+      const projection=await step.do("project-corrected-public-version",{timeout:"2 minutes",retries:{limit:1,delay:"15 seconds"}},()=>app.runProjectArticle({articleId:id}));
+      return {result,projection};
+    }
     const catalog=event.payload as unknown as {mode?:unknown;articleId?:unknown};
     if(catalog?.mode==="repair-neubauer-anchor"){
       if(Object.keys(catalog).sort().join(",")!=="articleId,mode"||catalog.articleId!==NEUBAUER_RECOVERY_ARTICLE)throw new NonRetryableError("neubauer_recovery.invalid_command");

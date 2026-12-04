@@ -1,0 +1,322 @@
+{
+  "schemaVersion": 1,
+  "kind": "source-grounded-editorial-replacements",
+  "humanApproval": false,
+  "items": [
+    {
+      "hj": 31575,
+      "koreanTitle": "스페인 헌법재판소, 카탈루냐 사면법 일부 위헌 및 한정합헌 결정 (137/2025)",
+      "reasonAnchors": [
+        "el legislador no precisa una habilitación expresa de la Constitución para poder ejercer la potestad legislativa",
+        "procede, por ello, declarar la inconstitucionalidad, pero no la nulidad del referido precepto",
+        "las disposiciones de la Ley han de entenderse aplicables, con las mismas condiciones, límites y requisitos",
+        "El párrafo segundo del art. 1.3 de la Ley es, a su vez, inconstitucional y nulo",
+        "20.4.3. Interpretación conforme a la Constitución",
+        "las partes de los procedimientos de enjuiciamiento contable distintos del Ministerio Fiscal y la entidad pública perjudicada"
+      ],
+      "opinionAnchors": [
+        "la totalidad de la Ley de amnistía es inconstitucional y así debió declararse",
+        "el recurso de inconstitucionalidad debió ser estimado en su integridad"
+      ],
+      "summary": {
+        "coreSummary": [
+          "헌법재판소 전원재판부는 조직법 1/2024에 대한 위헌심판을 일부 인용했다. 사면에 헌법의 명시적 수권이 반드시 필요한 것은 아니며, 사면과 헌법 제62조 i)의 일반적 은사(indulto general) 금지는 구별된다.",
+          "제1조 제1항은 카탈루냐 분리·독립 또는 관련 주민투표에 반대하기 위해 저지른 행위 중 나머지 사면 요건을 충족하는 행위를 합리적 이유 없이 배제하여 평등원칙에 위반된다. 재판소는 해당 조항을 무효로 하지 않고 위헌을 선언하며, 판결 이유 8.3.5에 따라 동일한 조건·제한·요건으로 그 행위에도 법을 적용하도록 했다.",
+          "제1조 제3항 둘째 문단은 합리적 근거 없이 장래의 행위에까지 사면 효과를 부여하므로 위헌·무효라고 판단했다.",
+          "제13조 제2항 및 제3항은 판결 이유 20.4.3에 따라 회계책임 절차의 다른 당사자의 진술·방어 및 불복 권리를 배제하지 않는 것으로 해석하는 한 합헌이다. 나머지 청구는 기각했다.",
+          "판결에는 다수의견에 반대하는 별개의견들이 수록되어 있다. 사면 자체가 헌법상 허용되지 않거나 이 법 전체가 위헌이라는 견해가 제시됐으나, 이는 재판소의 주문이 아니다."
+        ],
+        "background": "국민당 소속 하원의원과 상원의원들이 카탈루냐의 제도적·정치적·사회적 정상화를 위한 사면법 전부 및 개별 조항의 위헌성을 다퉜다. 헌법상 사면의 허용 여부, 권력분립, 평등원칙, 사법적 권리구제 등이 주요 쟁점이었다.",
+        "caseStructure": "추상적 위헌법률심판에 대해 전원재판부가 2025년 6월 26일 본안판결을 선고했다. 주문은 위헌 선언, 위헌·무효 선언, 합헌적 해석 및 나머지 기각으로 구성된다.",
+        "implications": "법률의 누락 때문에 발생하는 평등권 위반을 시정하기 위해 규정 전체를 무효화하지 않고 적용 범위를 확장하는 방식과, 사법적 권리구제를 보장하는 합헌적 해석의 한계를 보여준다.",
+        "practicalNotes": "제1조 제1항의 위헌 선언은 무효 선언과 구별해야 하며 8.3.5의 효과를 적용한다. 제13조의 한정합헌은 20.4.3의 해석을 전제로 한다. 별개의견을 다수의견이나 실제 주문과 혼동해서는 안 된다.",
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Constitución Española",
+            "article": "14",
+            "description": "합리적 근거 없는 사면 대상 차별에 대한 평등원칙 심사",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Constitución Española",
+            "article": "62 i)",
+            "description": "일반적 은사 금지와 사면의 구별",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Constitución Española",
+            "article": "66.2",
+            "description": "국회의 일반적 입법권",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Constitución Española",
+            "article": "24.1",
+            "description": "유효한 사법적 권리구제 및 방어 보장",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Constitución Española",
+            "article": "117.3",
+            "description": "재판 및 재판 집행의 사법권 전속",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Ley Orgánica 1/2024, de 10 de junio, de amnistía",
+            "article": "1.1, 1.3, 13.2, 13.3",
+            "description": "위헌·무효·합헌적 해석의 대상 조항",
+            "confidence": "high"
+          }
+        ]
+      }
+    },
+    {
+      "hj": 31997,
+      "koreanTitle": "스페인 헌법재판소, 카탈루냐 고등법원의 사면법 위헌제청 일부 대상 소멸 및 기각 (180/2025)",
+      "reasonAnchors": [
+        "la declaración de inconstitucionalidad sin nulidad del art. 1.1 de la Ley de amnistía en la STC 137/2025 determina la pérdida sobrevenida de objeto",
+        "procede desestimar también la cuestión en lo que se refiere a la alegada vulneración de los principios de separación de poderes y la reserva de jurisdicción",
+        "Aplicación de la doctrina constitucional fijada en las SSTC 137/2025"
+      ],
+      "opinionAnchors": [
+        "expreso mi discrepancia con el fallo y la fundamentación jurídica de la sentencia",
+        "la cuestión de inconstitucionalidad debió ser estimada"
+      ],
+      "summary": {
+        "coreSummary": [
+          "헌법재판소는 카탈루냐 고등법원 민·형사부가 제청한 조직법 1/2024에 관한 위헌법률심판을 결정했다. 제1조 제1항 d)에 관한 부분은 판결 이유 3 D)에 따라 심판대상이 사후 소멸했다고 선언하고, 나머지는 기각했다.",
+          "기존 STC 137/2025에서 제1조 제1항에 관해 무효를 수반하지 않는 위헌 선언을 한 효과를 이 사건에 적용했다. STC 137/2025와 STC 164/2025의 법리를 원용하여 남은 위헌 의문을 배척했다.",
+          "다수의견은 사면을 입법자가 일반·추상적으로 일정한 형사적 책임을 소멸시키는 제도로 보고, 개별인의 유·무죄를 재판하거나 재판을 집행하는 행위와 구별했다. 사면에 관한 명시적 헌법 수권이 없다는 주장과 권력분립·사법권 전속 위반 주장도 배척했다.",
+          "별개의견은 앞선 사면법 판결에 대한 반대 견해를 원용하는 등 다수의견과 다른 결론을 제시했다. 그중에는 위헌제청을 인용해야 한다는 견해도 포함된다."
+        ],
+        "background": "카탈루냐 고등법원은 사면법 적용과 관련하여 평등원칙, 권력분립, 법적 안정성 등에 관한 위헌 의문을 제기했다.",
+        "caseStructure": "구체적 위헌법률심판 사건이다. 재판소는 선행 사면법 판결의 법리를 적용하여 일부 제청의 대상 소멸과 나머지 기각을 선고했다.",
+        "implications": "선행 헌법재판의 위헌 선언이 후속 위헌법률심판의 심판대상에 미치는 효과와 사면법 입법권에 관한 법리의 적용을 보여준다.",
+        "practicalNotes": "제1조 제1항 d)의 대상 소멸을 이 사건에서 새롭게 해당 조항 전체를 무효로 한 것으로 해석해서는 안 된다. 구체적 효과는 판결 이유 3 D) 및 STC 137/2025를 참조한다.",
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Constitución Española",
+            "article": "14",
+            "description": "사면법의 적용범위에 관한 평등 심사",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Constitución Española",
+            "article": "62 i)",
+            "description": "일반적 은사 금지에 관한 제청 논거와 사면의 구별",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Constitución Española",
+            "article": "117.3",
+            "description": "재판·재판 집행과 일반적 입법의 구별",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Ley Orgánica 1/2024, de 10 de junio, de amnistía",
+            "article": "1.1 d)",
+            "description": "심판대상 소멸이 선언된 부분",
+            "confidence": "high"
+          }
+        ]
+      }
+    },
+    {
+      "hj": 31404,
+      "koreanTitle": "스페인 헌법재판소, 주택법에 따른 민사소송 절차 제한 일부 위헌·무효 (26/2025)",
+      "reasonAnchors": [
+        "la expulsión del ordenamiento jurídico de estos artículos y/o previsiones determina la pérdida sobrevenida de objeto",
+        "carga desproporcionada para el ejercicio del derecho a la tutela judicial efectiva de la parte actora",
+        "7. Extensión de la declaración de inconstitucionalidad y nulidad por conexión o consecuencia a preceptos no impugnados",
+        "El art. 39.1 LOTC que acaba de emplearse permite también llegar a declarar la nulidad de los preceptos no impugnados"
+      ],
+      "opinionAnchors": [
+        "formulo el presente voto particular para exponer las razones de mi discrepancia con parte de la fundamentación jurídica y fallo",
+        "Encuadramiento competencial: STC 79/2024"
+      ],
+      "summary": {
+        "coreSummary": [
+          "헌법재판소는 주택법 12/2023에 대한 위헌심판에서 제16조 제1항 d), 제27조 제1항 및 제3항에 관한 부분의 심판대상이 소멸했다고 선언했다. 앞선 STC 79/2024에서 이미 위헌·무효로 선언된 규정과 관련된다.",
+          "청구를 일부 인용하여 주택법의 최종규정 제5호로 개정된 민사소송법 제439조 제6항 c) 및 제7항, 제655 bis조 제1항 및 제2항을 위헌·무효로 선언했다.",
+          "경제적 취약성에 관한 증명과 행정기관의 조정·중개 절차에 대한 입증을 소송 제기 또는 계속의 전제조건으로 부과한 부분은 원고의 유효한 사법적 권리구제에 불균형한 부담을 준다고 판단했다.",
+          "헌법재판소 조직법 제39조 제1항에 따라 위헌·무효 선언의 효력을 직접 청구되지 않았던 민사소송법 제685조 제2항의 특정 문구에도 연결·결과 관계에 근거하여 확장했다. 나머지 청구는 기각했다.",
+          "별개의견은 국가와 자치주 사이의 주택정책 관련 권한 배분 등 다수의견의 일부 논거 및 주문에 이의를 제기했다."
+        ],
+        "background": "국민당 소속 하원의원들이 주택법의 개별 규정 및 민사소송절차 개정 내용에 대해 위헌심판을 청구했다. 주택·도시계획 권한 배분, 재산권 및 사법적 권리구제 등이 쟁점이었다.",
+        "caseStructure": "전원재판부는 선행 STC 79/2024의 영향을 먼저 검토하고 남은 청구를 판단했다. 일부 대상 소멸, 일부 위헌·무효 및 관련 조항에 대한 효력 확장, 그 밖의 청구 기각의 주문을 선고했다.",
+        "implications": "사회적 취약계층 보호라는 목적과 법원에 접근할 권리를 조화시키는 데 필요한 입법의 명확성 및 비례성을 강조했다. 주택법 전체를 무효로 한 것은 아니다.",
+        "practicalNotes": "무효가 확장되는 제685조 제2항의 정확한 문구 범위는 판결 이유 7을 참조해야 한다. 제439조 및 제655 bis조의 무효 범위 역시 주문에 특정된 항·호로 한정된다.",
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Constitución Española",
+            "article": "24.1",
+            "description": "유효한 사법적 권리구제",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Constitución Española",
+            "article": "149.1.1",
+            "description": "주택정책과 관련한 국가 권한에 관한 논의",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Constitución Española",
+            "article": "47",
+            "description": "주택에 관한 헌법적 보장",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Ley 12/2023, de 24 de mayo, por el derecho a la vivienda",
+            "article": "16.1 d), 27.1, 27.3",
+            "description": "심판대상 소멸이 선언된 조항",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Ley 1/2000, de enjuiciamiento civil",
+            "article": "439.6 c), 439.7, 655 bis.1, 655 bis.2, 685.2",
+            "description": "위헌·무효 및 연결·결과에 따른 효력 확장 대상",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Ley Orgánica del Tribunal Constitucional",
+            "article": "39.1",
+            "description": "관련 규정에 대한 위헌·무효 선언 효력 확장",
+            "confidence": "high"
+          }
+        ]
+      }
+    },
+    {
+      "hj": 31974,
+      "koreanTitle": "스페인 헌법재판소, 카탈루냐 환경영향 시설세 인상 긴급입법명령 위헌제청 기각 (163/2025)",
+      "reasonAnchors": [
+        "concurriendo el presupuesto habilitante de la extraordinaria y urgente necesidad",
+        "este impuesto propio no constituye un pilar básico dentro del conjunto del sistema tributario español",
+        "la regulación impugnada no ha alterado sustancialmente la posición de los obligados a contribuir según su capacidad económica",
+        "Debemos, por tanto, desestimar este segundo motivo y, con él, la cuestión de inconstitucionalidad"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "헌법재판소는 카탈루냐 긴급입법명령(Decreto-ley) 4/2022의 제2조에 관한 위헌법률심판을 기각했다. 쟁점은 전력 생산·저장·변환 활동에 적용되는 환경영향 시설세의 세율을 33% 인상한 조치였다.",
+          "재판소는 헌법 제86조 제1항 및 카탈루냐 자치헌장 제64조 제1항과 관련하여 비상하고 긴급한 필요성이라는 발령 요건이 충족됐다고 판단했다.",
+          "세율은 조세의 본질적인 요소이지만, 긴급입법명령의 조세 관련 실체적 한계 위반 여부는 개별 세목의 성격과 기능 및 전체 조세체계에서 부담의 변화를 평가하여 판단한다. 해당 환경세는 스페인 전체 조세체계의 구조적 핵심 세목이 아니고, 인상도 특정 활동에 한정된다.",
+          "따라서 해당 개정으로 납세자의 경제적 능력에 따른 전체 조세부담에서의 지위가 본질적으로 변경되거나 헌법 제31조 제1항의 일반적 납세의무의 본질이 침해되지 않았다고 판단했다."
+        ],
+        "background": "카탈루냐 고등법원 행정소송부는 환경영향 시설세율 인상에 관한 행정소송에서 긴급입법명령의 요건 및 조세에 관한 실체적 한계에 대해 위헌 의문을 제기했다.",
+        "caseStructure": "구체적 위헌법률심판으로서, 전원재판부는 긴급성 요건과 조세에 관한 실체적 제한을 차례로 검토하고 모두 위헌 이유로 인정하지 않았다.",
+        "implications": "긴급입법명령에 의한 조세 변경이 언제나 금지되는 것은 아니며, 조세체계 전체에서 납세의무에 미치는 실질적인 영향을 구체적으로 평가해야 한다.",
+        "practicalNotes": "이 판결은 특정 환경세율 인상 조치에 대한 판단이다. 모든 조세에 대해 긴급입법명령으로 세율을 변경할 수 있다고 일반화해서는 안 된다.",
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Constitución Española",
+            "article": "86.1",
+            "description": "긴급입법명령의 발령 요건 및 실체적 한계",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Constitución Española",
+            "article": "31.1",
+            "description": "경제적 능력에 따른 일반적인 납세의무",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Estatuto de Autonomía de Cataluña",
+            "article": "64.1",
+            "description": "카탈루냐 자치정부의 긴급입법명령 발령 요건",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Decreto-ley 4/2022",
+            "article": "2",
+            "description": "환경영향 시설세율 변경 조항",
+            "confidence": "high"
+          }
+        ]
+      }
+    },
+    {
+      "hj": 31971,
+      "koreanTitle": "스페인 헌법재판소, 아라곤 의회의 사면법 위헌심판 일부 대상 소멸 및 기각 (165/2025)",
+      "reasonAnchors": [
+        "Trasladando lo resuelto en la STC 137/2025 al caso que ahora nos ocupa",
+        "La declaración de inconstitucionalidad sin nulidad del art. 1.1 de la Ley de amnistía en la STC 137/2025 determina la pérdida sobrevenida de objeto del presente recurso de inconstitucionalidad",
+        "También debe declararse la pérdida sobrevenida de objeto de la impugnación del art. 1.3, párrafo segundo",
+        "la diferencia de trato se justifica en causas objetivas y razonables"
+      ],
+      "opinionAnchors": [
+        "Con la única excepción de la desestimación del óbice procesal invocado por el abogado del Estado",
+        "el recurso de inconstitucionalidad debió ser estimado en su integridad"
+      ],
+      "summary": {
+        "coreSummary": [
+          "헌법재판소는 아라곤 자치주 의회가 제기한 조직법 1/2024에 대한 위헌심판을 선고했다. 제1조 제1항과 제1조 제3항 둘째 문단에 관한 부분은 판결 이유 6.3 및 7 d)에서 정한 범위에서 심판대상이 소멸했다고 선언하고, 그 밖의 청구는 기각했다.",
+          "재판소는 STC 137/2025에서 제1조 제1항을 무효 없이 위헌으로 선언하고 제1조 제3항 둘째 문단을 위헌·무효로 선언한 효과를 후속 심판에 적용했다. 이 판결에서 사면법 전체를 다시 위헌으로 선언한 것이 아니다.",
+          "다수의견은 기존 사면법 판결의 논리를 적용하여 평등원칙 및 법적 안정성 등에 관한 나머지 위헌 주장을 배척했다. 회계책임과 민사책임에 대한 사면법의 차등 규율에는 객관적이고 합리적인 이유가 있다고 판단했다.",
+          "별개의견 중에는 아라곤 의회의 청구적격을 인정하는 판단에는 동의하지만 사면법 본안 판단에 반대하는 견해와 전부 인용해야 한다는 견해가 있다. 다수의견과 구별해야 한다."
+        ],
+        "background": "아라곤 의회는 카탈루냐 사면법의 헌법상 허용 여부와 평등, 권력분립, 법적 안정성 등 여러 쟁점을 제기했다. 정부 측은 청구적격과 본안 판단을 다퉜다.",
+        "caseStructure": "자치주 의회의 추상적 위헌법률심판으로, 재판소는 청구적격 관련 절차적 이의를 배척하고 본안을 심리하여 선행 판결의 효과를 적용했다.",
+        "implications": "선행 위헌 결정이 후속 위헌심판에 미치는 효과 및 회계책임과 민사책임 사이 차등 규율의 평등심사에 관한 판결이다.",
+        "practicalNotes": "제1조 제1항과 제1조 제3항 둘째 문단에 관한 이 사건의 대상 소멸은 선행 STC 137/2025의 주문 및 효과를 전제로 한다.",
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Constitución Española",
+            "article": "14",
+            "description": "평등원칙에 따른 사면법의 적용범위 및 책임 유형의 차등 심사",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Constitución Española",
+            "article": "9.3",
+            "description": "법적 안정성에 관한 청구 논거",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Ley Orgánica 1/2024, de 10 de junio, de amnistía",
+            "article": "1.1, 1.3",
+            "description": "심판대상 소멸이 선언된 부분",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Ley Orgánica 1/2024, de 10 de junio, de amnistía",
+            "article": "8.1, 13",
+            "description": "민사책임과 회계책임에 대한 규율",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "Ley Orgánica del Tribunal Constitucional",
+            "article": "32.2",
+            "description": "자치주 의회의 위헌심판 제기 적격",
+            "confidence": "high"
+          }
+        ]
+      }
+    }
+  ]
+}

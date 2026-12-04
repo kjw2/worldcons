@@ -1,0 +1,201 @@
+{
+  "readOnly": true,
+  "checkedAt": "2026-12-04T11:05:32.041Z",
+  "records": [
+    {
+      "id": "318922f7-25b4-4dad-83b7-97ecc9963297",
+      "hj": 31575,
+      "title": "SENTENCIA 137/2025, de 26 de junio de 2025",
+      "versionId": "4d548a8c-340d-56d1-a4c3-93ceadb53f92",
+      "versionHash": "3e8fb8ecd46aaa61905d63a02d603ae56c69817bc661f399e077f824b1a318b2",
+      "archivedBodyHash": "dc3982b43fb08302529548824db880f5d691aa58cb742ce52dbbe18e29c91bdd",
+      "oldSummaryHash": "5738d3242be6ea7a8d78f3326e93d26f7f4cfde5d74da1f1f1f4566e24f7809d",
+      "archivedChars": 1344083,
+      "officialBodyHash": "eac600e3f7373d8d6bd73122fbc438f4ae2238f8515714e1f109df2986db9acc",
+      "officialChars": 1344853,
+      "decisionDate": "2025-06-26T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31575",
+      "officialTitle": "SENTENCIA 137/2025, 2025-06-26",
+      "restricted": false,
+      "orderHash": "2bcba268a4608ea73f587f0605079e518293a61661c71f0d66d7387f0336bb11",
+      "orderExact": true,
+      "orderFragments": [
+        {
+          "chars": 357,
+          "matches": true,
+          "hash": "c781d37f7c723fb7f4a81629a89c9bb561a956cc885dcb8021111b5c194de388"
+        },
+        {
+          "chars": 136,
+          "matches": true,
+          "hash": "b0672f6b7486b7b7620e926f4bc0028877f3f3a0fc422d913574adc13bb510f4"
+        },
+        {
+          "chars": 65,
+          "matches": true,
+          "hash": "d6b2ee11f0485d916eee95d29ef0c8a537bc31937b00537f5564aea4c70f559f"
+        },
+        {
+          "chars": 166,
+          "matches": true,
+          "hash": "09508d2c1c96f865b8c63d4c3c0d19b4d2240508dcd3ea225f27ee7fd374a925"
+        },
+        {
+          "chars": 42,
+          "matches": true,
+          "hash": "fcc3670dfe3dcfaa85264a597215eb4efb8a074f1ca6e382c4f4c4c16436c98e"
+        }
+      ],
+      "normalizedOldLength": 1127845,
+      "normalizedFreshLength": 1127609
+    },
+    {
+      "id": "529056bb-754f-4ed8-88e5-519edf72ca63",
+      "hj": 31997,
+      "title": "SENTENCIA 180/2025, de 20 de noviembre de 2025",
+      "versionId": "4147e966-51db-5b6b-afd0-94bbdb3ecc22",
+      "versionHash": "f24786f0d095705296ddf99fb1904968f68b08f8a5bbe0ff3eced077cf012bc7",
+      "archivedBodyHash": "8ba512a6498fa807eaf33c8e3bb2fc84f11de04d7f1172b93f42ebcd90643556",
+      "oldSummaryHash": "33f4d821133543750c8527339b7af1f9f62dc6af314d21fbf94d71e8c6c35789",
+      "archivedChars": 173572,
+      "officialBodyHash": "91baf8e71559004f34f433fcce3f19c293a5f0bd72d3b6273338bd2ed0d07af4",
+      "officialChars": 172420,
+      "decisionDate": "2025-11-20T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31997",
+      "officialTitle": "SENTENCIA 180/2025, 2025-11-20",
+      "restricted": false,
+      "orderHash": "a0f8e758addbc96fd1d377e02e61f7fbc9339cd540edca3131fcf0f00b105444",
+      "orderExact": true,
+      "orderFragments": [
+        {
+          "chars": 144,
+          "matches": true,
+          "hash": "bae7844818a7dbada15ef30b2c7b5a31a8abfcd160be068c0a147e33e7f4b362"
+        },
+        {
+          "chars": 298,
+          "matches": true,
+          "hash": "be322042e908ed1d4c6661a88147ac75499409c603173e0f8b5f31754b256550"
+        },
+        {
+          "chars": 67,
+          "matches": true,
+          "hash": "a8df2aed4e2ef783a8a61bfc67e04d39a7339998d4a1573499a65071515060c1"
+        }
+      ],
+      "normalizedOldLength": 144410,
+      "normalizedFreshLength": 144219
+    },
+    {
+      "id": "9bad689b-ad94-4777-a870-6d4daf1f3fa9",
+      "hj": 31404,
+      "title": "SENTENCIA 26/2025, de 29 de enero de 2025",
+      "versionId": "811d2797-b6e0-5cc9-af5b-6599612aa1a2",
+      "versionHash": "5afec570941e02b5cac6d417c638928a5d4b48bff205136ba6de10a0991bece3",
+      "archivedBodyHash": "7be7363794eee2cff44d688a90f1b81a7f744565bc0d6ab3377a2d2509d6f97e",
+      "oldSummaryHash": "c2c478dd418b1630eeaaab2fcb42dbee403aef107c72fbc0c6ac465a5de22966",
+      "archivedChars": 257202,
+      "officialBodyHash": "557253b530590fcfd41e7f339f32df30876b402299d08356f6bbf168d73ae432",
+      "officialChars": 256104,
+      "decisionDate": "2025-01-29T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31404",
+      "officialTitle": "SENTENCIA 26/2025, 2025-01-29",
+      "restricted": false,
+      "orderHash": "e93250cf87c089e506d1550587ff02cfb6007bebb7a18233ade263e28ea20e6f",
+      "orderExact": true,
+      "orderFragments": [
+        {
+          "chars": 144,
+          "matches": true,
+          "hash": "bae7844818a7dbada15ef30b2c7b5a31a8abfcd160be068c0a147e33e7f4b362"
+        },
+        {
+          "chars": 218,
+          "matches": true,
+          "hash": "d488f4018e5802be26fbdc60c912669cf19aa4f0c7232ab08cfe6a476448545c"
+        },
+        {
+          "chars": 395,
+          "matches": true,
+          "hash": "a90cd9652ce26e3489fd80bdfb7554fbfbbac3c07b803104835e49a885539fd5"
+        },
+        {
+          "chars": 369,
+          "matches": true,
+          "hash": "16d185b2b9ec2e10c24ca4457489aa2c37c3175c34afb7c63f30149feace5345"
+        },
+        {
+          "chars": 42,
+          "matches": true,
+          "hash": "fcc3670dfe3dcfaa85264a597215eb4efb8a074f1ca6e382c4f4c4c16436c98e"
+        }
+      ],
+      "normalizedOldLength": 214628,
+      "normalizedFreshLength": 214465
+    },
+    {
+      "id": "b4ea8c72-e900-4d30-939e-a19701df5a3b",
+      "hj": 31974,
+      "title": "SENTENCIA 163/2025, de 7 de octubre de 2025",
+      "versionId": "8ea25630-a53d-58da-a213-fb92653c77f6",
+      "versionHash": "f6acc0afd23a3c86a294588d2ecacf75ef371dabb6747ce0d3caa98f406323a6",
+      "archivedBodyHash": "81093a07ea6ab2ec754a247b5e1b37776d08df6804d67eaa489faa32e992853d",
+      "oldSummaryHash": "f8eb1e55466029397e8f6d074ec2be6a08d96fc6ef3843ac3bbb00049239a5b1",
+      "archivedChars": 76286,
+      "officialBodyHash": "a96c1791557c69f04e6aa48fedc6f1e18794c41ad0d2446e6b47b280d62165da",
+      "officialChars": 75083,
+      "decisionDate": "2025-10-07T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31974",
+      "officialTitle": "SENTENCIA 163/2025, 2025-10-07",
+      "restricted": false,
+      "orderHash": "9727cd90d7674b9f6559fce85dc4dcf68afa3eeb10a4f71a55460dab05d88a01",
+      "orderExact": true,
+      "orderFragments": [
+        {
+          "chars": 200,
+          "matches": true,
+          "hash": "9727cd90d7674b9f6559fce85dc4dcf68afa3eeb10a4f71a55460dab05d88a01"
+        }
+      ],
+      "normalizedOldLength": 63033,
+      "normalizedFreshLength": 62881
+    },
+    {
+      "id": "f89e940f-c2e6-4094-9c0a-65c73fb17310",
+      "hj": 31971,
+      "title": "SENTENCIA 165/2025, de 8 de octubre de 2025",
+      "versionId": "3abe6b18-81ff-59ea-aa13-b63b6d0e673e",
+      "versionHash": "8c2c90cf205be3114da7a544d1464f7e03b9f99a3e30b61667c82ca154fcf3d0",
+      "archivedBodyHash": "bfb4ed7a69b97cc5842e709e7e68105b2bf7a4201e1514f37f3ab5c869aeb2d0",
+      "oldSummaryHash": "c19ebff5f117c54a6631df129dea14da6776a899c55f6daff398aed88062f411",
+      "archivedChars": 365408,
+      "officialBodyHash": "4bfbf7269a41e58870c17a10c33e52cde4eadfc945261b31304760d9bd05c7ad",
+      "officialChars": 364790,
+      "decisionDate": "2025-10-08T00:00:00.000Z",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/31971",
+      "officialTitle": "SENTENCIA 165/2025, 2025-10-08",
+      "restricted": false,
+      "orderHash": "fba14f1881698480370497577c25b4caf81cd0ec9158c082fee6bb2b2094088f",
+      "orderExact": true,
+      "orderFragments": [
+        {
+          "chars": 144,
+          "matches": true,
+          "hash": "bae7844818a7dbada15ef30b2c7b5a31a8abfcd160be068c0a147e33e7f4b362"
+        },
+        {
+          "chars": 345,
+          "matches": true,
+          "hash": "f2b9710431458bf8e3579817f701e052da05f95e4c241f4b8d81eb0e5b49368a"
+        },
+        {
+          "chars": 75,
+          "matches": true,
+          "hash": "de185447dceea4ac2c3c61da959ff19db770634f17a4c9de44cd48b4f1391cc4"
+        }
+      ],
+      "normalizedOldLength": 305273,
+      "normalizedFreshLength": 305080
+    }
+  ]
+}

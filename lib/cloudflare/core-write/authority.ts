@@ -1,6 +1,7 @@
 import {protectedSourceRequired,recordRemovalAuthority} from "../e2e/manual-approval";
 import {franceConstitUrlId,franceLegifranceEvidenceMatches} from "@/lib/ingest/france-legifrance-identity";
 import {SCOTUS_AUTOMATIC_POLICY,scotusAutomaticSnapshot} from "@/lib/ingest/scotus-automatic-policy";
+import {SPAIN_PUBLISHED_CORRECTION_POLICY,verifySpainCorrectionSnapshot} from "@/lib/ingest/spain-published-correction";
 import {
   automaticPublicationCandidates,
 } from "../publication/automatic-eligibility";
@@ -203,6 +204,9 @@ export function approvalSourceMetadata(value: unknown, includeApprovalSafety = f
       .map(key => [key, legifrance[key]]),
   );
   return {
+    ...(jsonObject(source.spainSummaryCorrection).policy===SPAIN_PUBLISHED_CORRECTION_POLICY?{
+      spainSummaryCorrection:jsonObject(source.spainSummaryCorrection),hjId:source.hjId
+    }:{}),
     ...(jsonObject(source.scotusAutomatic).policy===SCOTUS_AUTOMATIC_POLICY?{
       scotusAutomatic:jsonObject(source.scotusAutomatic),docket:source.docket,officialPdf:jsonObject(source.officialPdf)
     }:{}),
@@ -642,9 +646,9 @@ export async function transitionArticlePublicationInD1(
     const managed=await hasE2ETable(binding,"e2e_generation_heads_v1")?await one<Row>(binding,
       "SELECT g.* FROM e2e_generation_heads_v1 h JOIN e2e_generations_v1 g ON g.generation_id=h.generation_id WHERE h.article_id=?",[input.articleId]):null;
     if(input.e2eApproval&&((input.e2eApproval.policyVersion===HUMAN_APPROVAL_POLICY&&input.e2eApproval.mode!=="human")
-      ||([STAGED_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,SCOTUS_AUTOMATIC_POLICY].includes(input.e2eApproval.policyVersion)&&input.e2eApproval.mode!=="automatic")))return {ok:false,error:articlePublicationError("invalid_input")};
+      ||([STAGED_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,SCOTUS_AUTOMATIC_POLICY,SPAIN_PUBLISHED_CORRECTION_POLICY].includes(input.e2eApproval.policyVersion)&&input.e2eApproval.mode!=="automatic")))return {ok:false,error:articlePublicationError("invalid_input")};
     if(input.e2eApproval?.policyVersion===REMOVAL_AUTHORITY_POLICY&&input.targetState==="published")return {ok:false,error:articlePublicationError("ineligible")};
-    if(Number(sourceRule?.required)===1&&input.e2eApproval&&![STAGED_APPROVAL_POLICY,HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,OFFICIAL_DATE_ONLY_POLICY,SCOTUS_AUTOMATIC_POLICY].includes(input.e2eApproval.policyVersion))return {ok:false,error:articlePublicationError("ineligible")};
+    if(Number(sourceRule?.required)===1&&input.e2eApproval&&![STAGED_APPROVAL_POLICY,HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,OFFICIAL_DATE_ONLY_POLICY,SCOTUS_AUTOMATIC_POLICY,SPAIN_PUBLISHED_CORRECTION_POLICY].includes(input.e2eApproval.policyVersion))return {ok:false,error:articlePublicationError("ineligible")};
     let reusedApproval=false;
     if(!input.e2eApproval&&!input.officialDateOnlyCorrection&&protectedSource&&input.targetState==="published") {
       if(!managed||managed.expected_publication_state!=="published")return {ok:false,error:articlePublicationError("ineligible")};
@@ -685,6 +689,8 @@ export async function transitionArticlePublicationInD1(
       return { ok: false, error: articlePublicationError("ineligible") };
     }
     const article = neuris?.reviewedArticle ?? storedArticle;
+    if(input.e2eApproval?.policyVersion===SPAIN_PUBLISHED_CORRECTION_POLICY&&
+      (input.targetState!=="published"||input.e2eApproval.mode!=="automatic"||!await verifySpainCorrectionSnapshot(article)))return {ok:false,error:articlePublicationError("ineligible")};
     if(input.e2eApproval?.policyVersion===SCOTUS_AUTOMATIC_POLICY&&
       (input.targetState!=="published"||input.e2eApproval.mode!=="automatic"||!await scotusAutomaticSnapshot(article)))return {ok:false,error:articlePublicationError("ineligible")};
     if (input.expectedLegacyUpdatedAt && String(article.updated_at ?? "") !== input.expectedLegacyUpdatedAt) {
