@@ -42,7 +42,6 @@ import {
   bverfgCaseNumberFromText,
   bverfgOfficialUrlCandidatesFromUrl,
 } from "@/lib/crawlee/bverfg-spider";
-import { isSpainMetadataOnlyNotice } from "@/lib/crawlee/spain-tribunal-constitucional-spider";
 import { isCloudflareWorkerRuntime } from "@/lib/runtime/platform";
 import { writeIngestionRunViaBoundary } from "@/lib/cloudflare/ingest-write/boundary-client";
 import {
@@ -710,9 +709,12 @@ async function loadTrackedSpainSourceTextPendingItems() {
   for (const row of data ?? []) {
     const metadata = isRecord(row.source_metadata) ? row.source_metadata : undefined;
     const sourceTextStatus = stringValue(metadata?.sourceTextStatus);
-    const notice = stringValue(metadata?.notice);
-    if (sourceTextStatus === "not_available" || isSpainMetadataOnlyNotice(notice)) continue;
-    if (sourceTextStatus && sourceTextStatus !== "awaiting_hj_full_text") continue;
+    // Legacy rows can have an obsolete not_available status set solely from
+    // a no-new-doctrine notice. Revisit the official HJ body instead of
+    // suppressing retries based on doctrinal novelty.
+    const safety = isRecord(metadata?.collectionSafety) ? metadata.collectionSafety : {};
+    if (safety.contenidoIrrelevanteParaInternet === true) continue;
+    if (sourceTextStatus && sourceTextStatus !== "awaiting_hj_full_text" && sourceTextStatus !== "not_available") continue;
     const canonicalUrl = safeCanonicalUrl(row.canonical_url ?? row.original_url);
     if (!canonicalUrl) continue;
     items.push({
@@ -741,9 +743,10 @@ function isSpainSourceTextPending(article: NormalizedArticle) {
   if (article.sourceKey !== SPAIN_TC_SOURCE_KEY) return false;
   const collection = isRecord(article.metadata?.collection) ? article.metadata.collection : {};
   const sourceTextStatus = stringValue(article.metadata?.sourceTextStatus);
+  const safety = isRecord(article.metadata?.collectionSafety) ? article.metadata.collectionSafety : {};
   return collection.sourceTextAvailable !== true
-    && (!sourceTextStatus || sourceTextStatus === "awaiting_hj_full_text")
-    && !isSpainMetadataOnlyNotice(stringValue(article.metadata?.notice));
+    && safety.contenidoIrrelevanteParaInternet !== true
+    && (!sourceTextStatus || sourceTextStatus === "awaiting_hj_full_text" || sourceTextStatus === "not_available");
 }
 
 async function closeTrackedBverfgCandidates(urls: string[], diagnostics?: CrawlerDiagnosticsCollector) {

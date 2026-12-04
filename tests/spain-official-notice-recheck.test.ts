@@ -104,6 +104,19 @@ test("real SQLite atomically repairs only obsolete machine notice; preserves ori
   assert.equal(f.core.db.prepare("SELECT COUNT(*) AS n FROM article_lifecycle_events_p2 WHERE article_id=?").get(ID)?.n,1);
 });
 
+test("a current no-doctrine advisory is preserved and cannot block verified source recovery", async t => {
+  const f=await fixture(t);
+  assert.equal((await f.run(false,{...payload,AVISO:notice})).state,"eligible");
+  const applied=await f.run(true,{...payload,AVISO:notice});
+  assert.equal(applied.state,"corrected");
+  const metadata=JSON.parse(String(f.current().source_metadata));
+  assert.equal(metadata.notice,notice);
+  assert.equal(metadata.review,undefined);
+  assert.equal(metadata.officialNoticeRecheck.currentNotice,notice);
+  assert.equal(metadata.officialNoticeRecheck.humanApproval,false);
+  assert.equal(f.current().lifecycle_review_state,"unreviewed");
+});
+
 test("summary risk, changed official source and explicit internet restriction cannot be reclassified", async t => {
   const flagged=await fixture(t,["legal_uncertainty"]);
   const before=flagged.current();
@@ -117,7 +130,7 @@ test("recheck rejects changed official source, stale Core revision and operator 
   const f=await fixture(t);
   assert.equal((await f.run(true,{...payload,RESOLUCIONES_FUNDAMENTOS:[{TEXTO:"Changed official reasons"}]})).state,"official_snapshot_changed");
   assert.equal((await f.run(true,{...payload,CONTENIDO_IRRELEVANTE_PARA_INTERNET:true})).state,"official_internet_restricted");
-  assert.equal((await f.run(true,{...payload,AVISO:notice})).state,"official_advisory_still_present");
+  assert.equal((await f.run(false,{...payload,AVISO:notice})).state,"eligible");
   f.core.db.prepare("UPDATE articles SET lifecycle_review_state='approved' WHERE id=?").run(ID);
   assert.equal((await f.run(true)).state,"protected_other_state");
 });

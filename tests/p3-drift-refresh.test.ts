@@ -77,6 +77,10 @@ test("official HJ 59 full-text evidence can safely reconcile contradictory legac
   assert.equal(updated.rawTextSha256, undefined);
   assert.equal(updated.sourceRevalidation.previousCollectionSafety.publishable, false);
   assert.equal(assessP3RefreshCandidate({ ...row, source_metadata: JSON.stringify(updated) }).eligible, true);
+  const informativeNotice = revalidatedSentencia59Metadata(row, {
+    ...official, AVISO: "Este auto no incorpora doctrina constitucional."
+  }, "2026-10-10T00:00:00Z");
+  assert.equal(JSON.parse(informativeNotice).sourceTextStatus, "available", "doctrine commentary cannot block source revalidation");
   assert.throws(() => revalidatedSentencia59Metadata(row, { ...official, CONTENIDO_IRRELEVANTE_PARA_INTERNET: true }, "2026-10-10T00:00:00Z"), /official_identity_or_safety_invalid/);
   assert.throws(() => revalidatedSentencia59Metadata({ ...row, cleaned_text: "x".repeat(65000) }, official, "2026-10-10T00:00:00Z"), /official_full_text_does_not_match_core/);
 });

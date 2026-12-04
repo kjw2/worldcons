@@ -95,14 +95,13 @@ export async function recheckSpanishOfficialNotice(input:{
   try { official=await readSpainOfficialAdvisorySnapshot(Number(hjId),input.bindings,{fetch:input.fetch}); }
   catch { return {state:"official_unavailable"} as const; }
   if (official.explicitlyRestricted) return {state:"official_internet_restricted"} as const;
-  if (official.advisory) return {state:"official_advisory_still_present"} as const;
   if (official.candidate.url !== a.canonical_url || official.candidate.title !== a.original_title ||
       official.candidate.publishedAt !== a.original_published_at ||
       !official.text || official.text !== a.cleaned_text || official.contentHash !== a.content_hash)
     return {state:"official_snapshot_changed"} as const;
   const evidence={policy:SPAIN_NOTICE_RECHECK_POLICY,checkedAt:input.now??new Date().toISOString(),
     officialUrl:a.canonical_url,hjId,decisionDate:official.candidate.publishedAt,
-    contentHash:official.contentHash,previousNotice:String(meta.notice??""),currentNotice:null,
+    contentHash:official.contentHash,previousNotice:String(meta.notice??""),currentNotice:official.advisory,
     internetRestriction:false,textMatches:true,originalReviewReason:REVIEW_REASON,
     authorizationKind:"account_iam_official_recheck",humanApproval:false};
   if (!input.apply) return {state:"eligible",articleId:String(a.id),originalTitle:String(a.original_title),
@@ -112,7 +111,10 @@ export async function recheckSpanishOfficialNotice(input:{
     return {state:"stale_revision"} as const;
   const nextMeta:Row={...meta,officialNoticeRecheck:evidence};
   delete nextMeta.review;
-  delete nextMeta.notice;
+  // Keep the court's current informational advisory for display/provenance.
+  // Its presence or absence is never a collection/translation eligibility gate.
+  if (official.advisory) nextMeta.notice = official.advisory;
+  else delete nextMeta.notice;
   const nextMetadata=JSON.stringify(nextMeta);
   const now=input.now??new Date().toISOString();
   const transition=await transitionArticleLifecycleInD1(input.coreDb,{

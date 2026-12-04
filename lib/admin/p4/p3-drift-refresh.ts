@@ -105,8 +105,7 @@ export function revalidatedSentencia59Metadata(
   if (payload.TIPO_RESOLUCION !== "SENTENCIA"
     || Number(payload.NUMERO_RESOLUCION) !== 59
     || Number(payload.ANNO_RESOLUCION) !== 2026
-    || payload.CONTENIDO_IRRELEVANTE_PARA_INTERNET !== false
-    || (typeof payload.AVISO === "string" && /no incorpora doctrina|no contiene doctrina/i.test(payload.AVISO))) {
+    || payload.CONTENIDO_IRRELEVANTE_PARA_INTERNET !== false) {
     throw new Error("p3_revalidate.official_identity_or_safety_invalid");
   }
   const sectionNames = [

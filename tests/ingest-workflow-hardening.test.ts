@@ -25,7 +25,7 @@ import {
 } from "../lib/ingest/run";
 import { crawlerErrorStatus } from "../lib/crawlee/shared";
 import { DEFAULT_CRAWLER_USER_AGENT, crawlerHeaders } from "../lib/crawler/user-agents";
-import { buildSpainTcRawArticleFromJson, isSpainMetadataOnlyNotice } from "../lib/crawlee/spain-tribunal-constitucional-spider";
+import { buildSpainTcRawArticleFromJson } from "../lib/crawlee/spain-tribunal-constitucional-spider";
 import { caseNumberFromArticle, withCaseNumberMetadata } from "../lib/ingest/case-number";
 import { scotusRevisionDateFromRowText } from "../lib/sources/supremecourt";
 import type { SourceUrlCandidateRecord } from "../lib/db/source-url-candidates";
@@ -107,9 +107,7 @@ test("crawler defaults identify the bot and send browser-compatible request head
   assert.match(headers["Accept-Language"], /de/);
 });
 
-test("Spain explicitly metadata-only notices are not retried as missing full text", () => {
-  assert.equal(isSpainMetadataOnlyNotice("Este auto no incorpora doctrina constitucional."), true);
-  assert.equal(isSpainMetadataOnlyNotice("Resolución con doctrina constitucional."), false);
+test("Spain no-doctrine advisory never permanently excludes a source-text recovery candidate", () => {
   const raw = buildSpainTcRawArticleFromJson({
     ID: 32117,
     TIPO_RESOLUCION: "AUTO",
@@ -118,8 +116,23 @@ test("Spain explicitly metadata-only notices are not retried as missing full tex
     FECHA_REGISTRO: "08/07/2026 0:00:00",
     AVISO: "Este auto no incorpora doctrina constitucional.",
   });
-  assert.equal(raw.metadata?.sourceTextStatus, "not_available");
-  assert.match(String(raw.metadata?.collection?.reason), /intentionally unavailable/);
+  assert.equal(raw.metadata?.sourceTextStatus, "awaiting_hj_full_text");
+  assert.equal(raw.metadata?.notice, "Este auto no incorpora doctrina constitucional.");
+  assert.equal(raw.metadata?.collection?.sourceTextAvailable, false, "the source body is actually absent");
+  const fullText = buildSpainTcRawArticleFromJson({
+    ...{
+      ID: 32117, TIPO_RESOLUCION: "AUTO", NUMERO_RESOLUCION: 52,
+      ANNO_RESOLUCION: 2026, FECHA_REGISTRO: "08/07/2026 0:00:00",
+      AVISO: "Este auto no incorpora doctrina constitucional.",
+      CONTENIDO_IRRELEVANTE_PARA_INTERNET: false,
+    },
+    RESOLUCIONES_ANTECEDENTES: [{ TEXTO: "Antecedentes y hechos ".repeat(100) }],
+    RESOLUCIONES_FUNDAMENTOS: [{ TEXTO: "Fundamentos y motivos ".repeat(100) }],
+    RESOLUCIONES_DICTAMEN: [{ TEXTO: "El tribunal decide conforme al procedimiento. ".repeat(20) }],
+  });
+  assert.equal(fullText.metadata?.sourceTextStatus, "available");
+  assert.equal(fullText.metadata?.collection?.sourceTextAvailable, true);
+  assert.equal(fullText.metadata?.collection?.publishable, true);
 });
 
 test("canonical caseNumber metadata is populated from source-specific aliases", () => {

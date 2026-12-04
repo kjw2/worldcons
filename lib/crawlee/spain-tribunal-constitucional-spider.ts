@@ -433,16 +433,6 @@ function sourceTextQuality(text: string, hasSubstantiveSection: boolean, canonic
   };
 }
 
-export function isSpainMetadataOnlyNotice(value?: string | null) {
-  const normalized = (value ?? "")
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .replace(/\s+/g, " ")
-    .trim();
-  return /no incorpora doctrina constitucional|no contiene doctrina constitucional|sin doctrina constitucional/.test(normalized);
-}
-
 function reviewFor(reason?: string) {
   if (!reason) return undefined;
   return {
@@ -454,12 +444,10 @@ function reviewFor(reason?: string) {
 function collectionReason(params: {
   publishable: boolean;
   sourceTextAvailable: boolean;
-  expectedMetadataOnly?: boolean;
   reviewReason?: string;
   fetchMethod: string;
 }) {
   if (params.publishable) return undefined;
-  if (params.expectedMetadataOnly) return "HJ explicitly reports that this resolution contains no constitutional doctrine; official source text is intentionally unavailable.";
   if (params.reviewReason === "contenido_irrelevante_para_internet") return "HJ marks this resolution as irrelevant for internet publication; automatic summarization is blocked.";
   if (params.reviewReason === "date_validation_failed") return "HJ decision date validation failed; official metadata requires human review.";
   if (params.reviewReason === "fallback_parse") return "HJ JSON API was unavailable and fallback parsing requires human review.";
@@ -523,7 +511,6 @@ export function buildSpainTcRawArticleFromJson(payload: SpainHjJson, options: Bu
   const parseConfidence = options.parseConfidence ?? "high";
   const contentIrrelevant = payload.CONTENIDO_IRRELEVANTE_PARA_INTERNET === true;
   const notice = stringValue(payload.AVISO);
-  const expectedMetadataOnly = !quality.sourceTextAvailable && isSpainMetadataOnlyNotice(notice);
   const fallbackReview = fetchMethod !== "json_api";
   const reviewReason =
     options.fallbackReason ??
@@ -566,7 +553,9 @@ export function buildSpainTcRawArticleFromJson(payload: SpainHjJson, options: Bu
       contenidoIrrelevanteParaInternet: contentIrrelevant,
       publishable,
     },
-    sourceTextStatus: quality.sourceTextAvailable ? "available" : expectedMetadataOnly ? "not_available" : "awaiting_hj_full_text",
+    // Court statements about doctrinal novelty are descriptive metadata, not
+    // a reason to classify a missing body as permanently unavailable.
+    sourceTextStatus: quality.sourceTextAvailable ? "available" : "awaiting_hj_full_text",
     notice,
     sections,
     auxiliaryMetadata: {
@@ -604,7 +593,6 @@ export function buildSpainTcRawArticleFromJson(payload: SpainHjJson, options: Bu
         reason: collectionReason({
           publishable,
           sourceTextAvailable: quality.sourceTextAvailable,
-          expectedMetadataOnly,
           reviewReason,
           fetchMethod,
         }),
