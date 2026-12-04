@@ -1,5 +1,6 @@
 import {protectedSourceRequired,recordRemovalAuthority} from "../e2e/manual-approval";
 import {franceConstitUrlId,franceLegifranceEvidenceMatches} from "@/lib/ingest/france-legifrance-identity";
+import {SCOTUS_AUTOMATIC_POLICY,scotusAutomaticSnapshot} from "@/lib/ingest/scotus-automatic-policy";
 import {
   automaticPublicationCandidates,
 } from "../publication/automatic-eligibility";
@@ -202,6 +203,9 @@ export function approvalSourceMetadata(value: unknown, includeApprovalSafety = f
       .map(key => [key, legifrance[key]]),
   );
   return {
+    ...(jsonObject(source.scotusAutomatic).policy===SCOTUS_AUTOMATIC_POLICY?{
+      scotusAutomatic:jsonObject(source.scotusAutomatic),docket:source.docket,officialPdf:jsonObject(source.officialPdf)
+    }:{}),
     ...(source.legifrance !== undefined ? { legifrance: officialConstit } : {}),
     ...(includeApprovalSafety && source.sourceTextStatus !== undefined ? { sourceTextStatus: source.sourceTextStatus } : {}),
     ...(includeApprovalSafety && safety.publishable !== undefined ? { collectionSafety: { publishable: safety.publishable } } : {}),
@@ -638,9 +642,9 @@ export async function transitionArticlePublicationInD1(
     const managed=await hasE2ETable(binding,"e2e_generation_heads_v1")?await one<Row>(binding,
       "SELECT g.* FROM e2e_generation_heads_v1 h JOIN e2e_generations_v1 g ON g.generation_id=h.generation_id WHERE h.article_id=?",[input.articleId]):null;
     if(input.e2eApproval&&((input.e2eApproval.policyVersion===HUMAN_APPROVAL_POLICY&&input.e2eApproval.mode!=="human")
-      ||([STAGED_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY].includes(input.e2eApproval.policyVersion)&&input.e2eApproval.mode!=="automatic")))return {ok:false,error:articlePublicationError("invalid_input")};
+      ||([STAGED_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,SCOTUS_AUTOMATIC_POLICY].includes(input.e2eApproval.policyVersion)&&input.e2eApproval.mode!=="automatic")))return {ok:false,error:articlePublicationError("invalid_input")};
     if(input.e2eApproval?.policyVersion===REMOVAL_AUTHORITY_POLICY&&input.targetState==="published")return {ok:false,error:articlePublicationError("ineligible")};
-    if(Number(sourceRule?.required)===1&&input.e2eApproval&&![STAGED_APPROVAL_POLICY,HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,OFFICIAL_DATE_ONLY_POLICY].includes(input.e2eApproval.policyVersion))return {ok:false,error:articlePublicationError("ineligible")};
+    if(Number(sourceRule?.required)===1&&input.e2eApproval&&![STAGED_APPROVAL_POLICY,HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,OFFICIAL_DATE_ONLY_POLICY,SCOTUS_AUTOMATIC_POLICY].includes(input.e2eApproval.policyVersion))return {ok:false,error:articlePublicationError("ineligible")};
     let reusedApproval=false;
     if(!input.e2eApproval&&!input.officialDateOnlyCorrection&&protectedSource&&input.targetState==="published") {
       if(!managed||managed.expected_publication_state!=="published")return {ok:false,error:articlePublicationError("ineligible")};
@@ -681,6 +685,8 @@ export async function transitionArticlePublicationInD1(
       return { ok: false, error: articlePublicationError("ineligible") };
     }
     const article = neuris?.reviewedArticle ?? storedArticle;
+    if(input.e2eApproval?.policyVersion===SCOTUS_AUTOMATIC_POLICY&&
+      (input.targetState!=="published"||input.e2eApproval.mode!=="automatic"||!await scotusAutomaticSnapshot(article)))return {ok:false,error:articlePublicationError("ineligible")};
     if (input.expectedLegacyUpdatedAt && String(article.updated_at ?? "") !== input.expectedLegacyUpdatedAt) {
       return { ok: false, error: articlePublicationError("stale_revision") };
     }
@@ -699,7 +705,8 @@ export async function transitionArticlePublicationInD1(
         const host = article.source_key === "de-bverfg" && input.e2eApproval.policyVersion===NEURIS_OPERATOR_APPROVAL_POLICY && (neuris || reusedApproval)
           ? "testphase.rechtsinformationen.bund.de"
           : article.source_key === "fr-conseil-constitutionnel" ? "www.conseil-constitutionnel.fr"
-          : article.source_key === "es-tribunal-constitucional" ? "hj.tribunalconstitucional.es" : null;
+          : article.source_key === "es-tribunal-constitucional" ? "hj.tribunalconstitucional.es"
+          : article.source_key==="us-scotus"&&input.e2eApproval.policyVersion===SCOTUS_AUTOMATIC_POLICY?"www.supremecourt.gov":null;
         let url: URL;
         try { url = new URL(String(article.canonical_url ?? "")); }
         catch { return { ok: false, error: articlePublicationError("ineligible") }; }

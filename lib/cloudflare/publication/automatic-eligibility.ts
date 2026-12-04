@@ -1,5 +1,6 @@
 import type { D1RuntimeDatabase } from "@/lib/cloudflare/d1/runtime-binding";
 import { hasE2ETable } from "@/lib/cloudflare/e2e/generation-state";
+import { SCOTUS_AUTOMATIC_POLICY } from "@/lib/ingest/scotus-automatic-policy";
 
 // The automatic legacy lane is narrower than the publication authority. In
 // particular it requires an explicit translation status and top-level collection
@@ -57,7 +58,11 @@ export async function hasPendingP3Publication(db: D1RuntimeDatabase): Promise<bo
     const from = await automaticPublicationCandidates(db);
     const result = await db.prepare(`SELECT a.id ${from} LIMIT 1`).all<{ id: string }>();
     if (result.success === false || result.error || !Array.isArray(result.results)) throw new Error("publication_d1.query_failed");
-    return result.results.length > 0;
+    if(result.results.length>0)return true;
+    if(!await hasE2ETable(db,"e2e_generation_heads_v1"))return false;
+    const us=await db.prepare("SELECT a.id FROM articles a WHERE a.source_key='us-scotus' AND a.content_type='opinion' AND a.status='summarized' AND a.translation_status='translated' AND a.lifecycle_collection_state='source_text_ready' AND a.lifecycle_processing_state='complete' AND a.lifecycle_review_state='unreviewed' AND a.lifecycle_attention_state='clear' AND COALESCE(a.review_state,'') IN ('','summarized') AND json_valid(a.source_metadata) AND json_extract(a.source_metadata,'$.scotusAutomatic.policy')=? AND json_extract(a.source_metadata,'$.collection.publishable')=1 AND COALESCE(json_extract(a.source_metadata,'$.scotusDraftRecovery.tagsReady'),1)=1 AND json_valid(a.summary_json) AND json_array_length(json_extract(a.summary_json,'$.riskFlags'))=0 AND NOT EXISTS(SELECT 1 FROM article_publications_p3 p WHERE p.article_id=a.id) AND NOT EXISTS(SELECT 1 FROM e2e_generation_heads_v1 g WHERE g.article_id=a.id) LIMIT 1").bind(SCOTUS_AUTOMATIC_POLICY).all();
+    if(us.success===false||us.error)throw Error("scotus.pending_probe_failed");
+    return Boolean(us.results?.length);
   } catch (error) {
     throw new Error("m8.pending_publication_probe_failed", { cause: error });
   }

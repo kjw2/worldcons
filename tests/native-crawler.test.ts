@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { SqliteD1, articleId } from "./helpers/e2e-core-fixture";
+import { validSummary } from "./helpers/e2e-m4-summary";
+import { publishScotusAutomatically, scotusPublicationReplay } from "@/lib/cloudflare/publication/us-automatic-publication";
+import { hasPendingP3Publication } from "@/lib/cloudflare/publication/automatic-eligibility";
+import { consumeSearchRepair } from "@/lib/cloudflare/e2e/search-repair-consumer";
+import { verifySearchRepair } from "@/lib/cloudflare/e2e/search-verification";
+import { handleWorldconsSearchRequest } from "@/lib/integrations/cclrag2/provider-handler";
+import { SCOTUS_AUTOMATIC_POLICY, scotusKeywordRelevant } from "@/lib/ingest/scotus-automatic-policy";
 import {
   effectiveNativeRangeDays,
+  normalizeNativeSourceText,
   crawlNativeStageCandidate,
   discoverNativeStageCandidates,
   parseNativeSourceListing,
@@ -15,6 +24,11 @@ import {
 
 const now = new Date("2026-09-30T00:00:00.000Z");
 const robots = "User-agent: *\nAllow: /\nCrawl-delay: 0";
+
+test("SCOTUS constitutional relevance recognizes PDF line-break hyphenation without weakening the filter",()=>{
+  assert.equal(scotusKeywordRelevant("FCC v. Brown","Our system of sepa-\nration of powers"),true);
+  assert.equal(scotusKeywordRelevant("Ordinary damages","Contract damages only."),false);
+});
 
 test("verified HJ full text replaces stale metadata-only safety flags without affecting unverified records", () => {
   const old = {
@@ -77,7 +91,7 @@ function scotusPdfFixture(docket = "26-100", paragraphs = 36): Uint8Array<ArrayB
   return bytes;
 }
 
-test("SCOTUS official PDF extraction preserves bytes and hash while holding publication for review", async () => {
+test("SCOTUS official PDF extraction preserves bytes and hash and enables automatic processing", async () => {
   const store = memoryBindings();
   const candidate = fixture("us-scotus");
   const discovered = parseNativeSourceListing("us-scotus", candidate.listing, candidate.listingUrl)[0];
@@ -92,7 +106,7 @@ test("SCOTUS official PDF extraction preserves bytes and hash while holding publ
   assert.match(fetched.text, /No\. 26-100/);
   assert.equal((fetched.candidate.metadata.collection as Record<string, unknown>).sourceTextAvailable, true);
   assert.equal((fetched.candidate.metadata.collection as Record<string, unknown>).sourceUrlVerified, true);
-  assert.equal((fetched.candidate.metadata.collection as Record<string, unknown>).publishable, false);
+  assert.equal((fetched.candidate.metadata.collection as Record<string, unknown>).publishable, true);
   const provenance = fetched.candidate.metadata.officialPdf as Record<string, unknown>;
   assert.equal(provenance.pageCount, 1);
   assert.equal(provenance.docketVerified, true);
@@ -103,15 +117,15 @@ test("SCOTUS official PDF extraction preserves bytes and hash while holding publ
   const persisted = await persistNativeStageRecord(fetched.candidate, fetched.text, store.bindings, {
     runId: "scotus-p2-1-unit", fetchedAt: "2026-10-09T00:00:00.000Z",
   });
-  assert.equal(persisted.status, "needs_review");
+  assert.equal(persisted.status, "cleaned");
   const article = [...store.articles.values()][0];
   const savedProvenance = JSON.parse(String(article.source_metadata)) as { officialPdf: Record<string, unknown> };
   assert.equal(savedProvenance.officialPdf.sha256, expectedSha);
   assert.equal(savedProvenance.officialPdf.r2Key, provenance.r2Key);
-  assert.equal(article.status, "metadata_only");
-  assert.equal(article.translation_status, "not_required");
-  assert.equal(article.lifecycle_processing_state, "not_ready");
-  assert.equal(article.review_state, "needs_triage");
+  assert.equal(article.status, "cleaned");
+  assert.equal(article.translation_status, "pending");
+  assert.equal(article.lifecycle_processing_state, "ready");
+  assert.equal(article.review_state, null);
   assert.equal(store.blobs.size, 2, "PDF original and raw text snapshot are separate R2 objects");
   assert.equal(store.statements.some((item) => /INSERT INTO article_publications_p3/.test(item.sql)), false);
   const failure = await crawlNativeStageCandidate(
@@ -184,7 +198,39 @@ test("SCOTUS PDF verification failures stay metadata-only and never write PDF to
   }
 });
 
-test("SCOTUS application docket official PDF (letter, no hyphen) extracts and stays review-gated", async () => {
+test("SCOTUS verified PDF and summary automatically publish and reach verified search without human receipt",async(t)=>{
+  const store=memoryBindings(),core=new SqliteD1(),search=new SqliteD1("search");
+  t.after(()=>{core.close();search.close();});
+  const listing='<table class="table"><tr><td>Opinion</td><td>9/25/26</td><td>26A388</td><td><a href="/opinions/25pdf/26a388_q86b.pdf">Per Curiam</a></td></tr></table>';
+  const candidate=parseNativeSourceListing("us-scotus",listing,"https://www.supremecourt.gov/opinions/slipopinion/25")[0];
+  const pdf=scotusPdfFixture("26A388");
+  const got=await crawlNativeStageCandidate(candidate,store.bindings,{fetch:async(input)=>String(input).endsWith("/robots.txt")?response(robots):new Response(pdf,{headers:{"content-type":"application/pdf"}})});
+  const m=got.candidate.metadata,proof=m.scotusAutomatic as {bodyHash:string};
+  const body=normalizeNativeSourceText(got.text),summary={...validSummary,originalTitle:got.candidate.title};
+  core.db.prepare("UPDATE articles SET source_key='us-scotus',jurisdiction='US',institution_name='Supreme Court of the United States',content_type='opinion',original_url=?,canonical_url=?,original_title=?,original_published_at=?,original_language='en',cleaned_text=?,content_hash=?,source_metadata=?,summary_json=?,korean_title=?,review_state='summarized'").run(
+    got.candidate.url,got.candidate.url,got.candidate.title,got.candidate.publishedAt!,body,proof.bodyHash,JSON.stringify(m),JSON.stringify(summary),summary.koreanTitle);
+  const bucket={async get(key:string){const v=store.blobs.get(key);return v?{size:v.byteLength,arrayBuffer:async()=>new Uint8Array(v).buffer}:null;},async put(){}};
+  assert.equal(await hasPendingP3Publication(core),true);
+  await assert.rejects(publishScotusAutomatically(core,articleId,{...bucket,get:async()=>null}),/scotus.automatic_pdf_missing/);
+  assert.equal(core.rows("article_publications_p3").length,0);
+  core.db.prepare("UPDATE articles SET summary_json=?").run(JSON.stringify({...summary,riskFlags:["translation_uncertain"]}));
+  assert.equal(await publishScotusAutomatically(core,articleId,bucket),null);
+  core.db.prepare("UPDATE articles SET summary_json=?").run(JSON.stringify(summary));
+  const result=await publishScotusAutomatically(core,articleId,bucket);
+  assert.ok(result?.generation);
+  const receipt=core.rows("e2e_approval_evidence_v1")[0];
+  assert.equal(receipt.policy_version,SCOTUS_AUTOMATIC_POLICY);
+  assert.equal(JSON.parse(String(receipt.evidence_document)).humanApproval,false);
+  assert.equal(await hasPendingP3Publication(core),false);
+  assert.ok(await scotusPublicationReplay(core,articleId));
+  const message={schemaVersion:1,type:"e2e-search-repair",outboxId:result.generation.searchRepairOutboxId};
+  assert.equal((await consumeSearchRepair(core,search,message)).status,"awaiting_verification");
+  const apiBaseUrl="https://fixture.example/api";
+  const fetcher:typeof fetch=async(input)=>handleWorldconsSearchRequest(new Request(String(input)),{ENVIRONMENT:"test",PUBLIC_BASE_URL:apiBaseUrl},{coreBinding:core,searchBinding:search});
+  assert.equal((await verifySearchRepair(core,search,message,{apiBaseUrl,fetch:fetcher,deploymentRef:"fixture:scotus-auto"})).status,"completed_verified");
+});
+
+test("SCOTUS application docket official PDF (letter, no hyphen) enables automatic processing", async () => {
   const store = memoryBindings();
   const listing = `<table class="table"><tr><td>Opinion</td><td>9/25/26</td><td>26A388</td><td><a href="/opinions/25pdf/26a388_q86b.pdf">Per Curiam</a></td></tr></table>`;
   const listingUrl = "https://www.supremecourt.gov/opinions/slipopinion/25";
@@ -206,12 +252,12 @@ test("SCOTUS application docket official PDF (letter, no hyphen) extracts and st
   assert.equal(provenance.sha256, expectedSha);
   assert.match(String(provenance.r2Key), /^artifacts\/scotus_pdf\/[0-9a-f]{64}\.pdf$/);
   assert.deepEqual(store.blobs.get(String(provenance.r2Key)), pdf);
-  assert.equal((fetched.candidate.metadata.collection as Record<string, unknown>).publishable, false);
-  assert.equal((fetched.candidate.metadata.review as Record<string, unknown>).required, true);
+  assert.equal((fetched.candidate.metadata.collection as Record<string, unknown>).publishable, true);
+  assert.equal(fetched.candidate.metadata.review, undefined);
   const persisted = await persistNativeStageRecord(fetched.candidate, fetched.text, store.bindings, {
     runId: "scotus-p2-m1-application-docket", fetchedAt: "2026-10-13T00:00:00.000Z",
   });
-  assert.equal(persisted.status, "needs_review");
+  assert.equal(persisted.status, "cleaned");
   const article = [...store.articles.values()][0];
   const savedProvenance = JSON.parse(String(article.source_metadata)) as { officialPdf: { sha256: string; docketVerified: boolean } };
   assert.equal(savedProvenance.officialPdf.docketVerified, true);
@@ -326,13 +372,13 @@ test("SCOTUS October term rollover still collects a revised prior-term official 
   assert.deepEqual(requested.filter((url) => url.includes("/slipopinion/")), [listing26, listing25]);
   assert.ok(requested.includes(pdfUrl));
   const [article] = store.articles.values();
-  assert.equal(article.status, "metadata_only");
-  assert.equal(article.lifecycle_review_state, "needs_review");
-  assert.equal(article.translation_status, "not_required");
+  assert.equal(article.status, "cleaned");
+  assert.equal(article.lifecycle_review_state, "unreviewed");
+  assert.equal(article.translation_status, "pending");
   const metadata = JSON.parse(String(article.source_metadata)) as { officialPdf: { url: string; r2Key: string }; collection: { publishable: boolean }; listingUrl: string };
   assert.equal(metadata.officialPdf.url, pdfUrl);
   assert.equal(metadata.listingUrl, listing25);
-  assert.equal(metadata.collection.publishable, false);
+  assert.equal(metadata.collection.publishable, true);
   assert.ok(store.blobs.has(metadata.officialPdf.r2Key));
   assert.equal(store.statements.some((item) => /INSERT INTO article_publications_p3/.test(item.sql)), false);
 });

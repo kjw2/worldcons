@@ -156,7 +156,7 @@
               "jurisdiction": "United States",
               "lawName": "United States Constitution",
               "article": "Article I, Section 1",
-              "description": "원고가 소장에서 제시한 헌법상 근거. 이 조항의 독립적인 위반을 인정한 대법원 판단이 아니다.",
+              "description": "원고가 소장에서 제시한 헌법상 주장의 근거이며, 이 조항의 독립적인 위반을 인정한 대법원 판단이 아니다.",
               "confidence": "high"
             }
           ],

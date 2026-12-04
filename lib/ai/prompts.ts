@@ -51,6 +51,7 @@ function schemaRulesForSource(sourceKey?: string) {
 }
 
 export function buildSummarySystemPrompt(sourceKey?: string) {
+  if(sourceKey==="us-scotus")return SUMMARY_SYSTEM_PROMPT+"\nSCOTUS: distinguish emergency stay decisions from final merits judgments. Include the operative disposition, separate applications, express termination conditions and stated dissenting votes. Attribute constitutional provisions raised only by a party to that party in the provision description and distinguish them from the Court's holding. Retain all risk flags.";
   return hasInstitutionalConstitutionalScope(sourceKey)
     ? SUMMARY_SYSTEM_PROMPT.replace(SUMMARY_SCHEMA_RULES, schemaRulesForSource(sourceKey)) + "\n\n" + CONSTITUTIONAL_SCOPE_RULE
     : SUMMARY_SYSTEM_PROMPT;
@@ -62,7 +63,7 @@ export function buildSummaryUserPrompt(article: NormalizedArticle) {
   // opinions after the legacy excerpt. Send the entire verified source for
   // Spain; never silently truncate it or filter it by doctrinal novelty.
   return buildSummaryPromptWithText(article,
-    article.sourceKey === "es-tribunal-constitucional" ? body : body.slice(0, 40_000));
+    ["es-tribunal-constitucional","us-scotus"].includes(article.sourceKey) ? body : body.slice(0, 40_000));
 }
 
 /** The bounded NeuRIS private lane must never silently discard a decision's reasons. */

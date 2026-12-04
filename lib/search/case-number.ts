@@ -51,6 +51,8 @@ function normalizeSpain(value: string) {
 }
 
 function normalizeUs(value: string) {
+  const application=value.normalize("NFKC").match(/\b(\d{1,3})\s*([A-Z])\s*(\d{1,6})\b/iu);
+  if(application)return application[1]+application[2].toUpperCase()+String(Number(application[3]));
   const match = value.normalize("NFKC").match(US_PATTERN);
   if (!match) return undefined;
   return `${Number(match[1])}-${Number(match[2])}`;

@@ -116,7 +116,10 @@ export function auditLegalEvidence(source: SourceForLegalAudit, summary: Summary
   if (source.sourceKey === "us-scotus"
     && /respondents?\s+(?:claimed|argued|contended|alleged)/i.test(original)
     && /Article\s+I,\s*Section\s+1/i.test(original)
-    && summary.summary.referencedProvisions.some(p => /article\s*i|제\s*1\s*조/i.test(p.article))) {
+    && summary.summary.referencedProvisions.some(p => /article\s*i|제\s*1\s*조/i.test(p.article))
+    && !(summary.summary.referencedProvisions.filter(p=>/article\s*i|제\s*1\s*조/i.test(p.article)).every(p=>
+      /(?:원고|상대방|피신청인|당사자).{0,45}주장/u.test(p.description)&&/(?:아니|않|구별)/u.test(p.description))
+      && /(?:원고|상대방|피신청인|당사자).{0,65}주장/u.test(narrative))) {
     add("party_claim_attribution_review", "review");
   }
   return {

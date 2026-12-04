@@ -1,4 +1,5 @@
 import { hasE2ETable } from "./generation-state";
+import { SCOTUS_AUTOMATIC_POLICY } from "@/lib/ingest/scotus-automatic-policy";
 import { allPredicates } from "./sql-predicates";
 import { searchRepairReservation } from "./search-repair-reservation";
 import { canonicalJson } from "@/lib/backfill/canonical-json";
@@ -90,7 +91,7 @@ export async function prepareGenerationCommit(binding: D1RuntimeDatabase, input:
   values.push(input.articleId, previous ? JSON.stringify([previous.generation_id,previous.generation_seq]) : "null");
   predicates.push(`(${TAG_SNAPSHOT_SQL.replace(' AS snapshot','')})=?`);
   values.push(input.articleId, tagSnapshot);
-  if ([STAGED_APPROVAL_POLICY,HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,OFFICIAL_DATE_ONLY_POLICY].includes(approval.policyVersion)) {
+  if ([STAGED_APPROVAL_POLICY,HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,OFFICIAL_DATE_ONLY_POLICY,SCOTUS_AUTOMATIC_POLICY].includes(approval.policyVersion)) {
     predicates.push(`EXISTS (SELECT 1 FROM e2e_approval_evidence_v1 WHERE approval_key=? AND article_id=?
       AND approval_snapshot_hash=? AND source_content_hash=? AND policy_version=? AND evidence_ref=?
       AND source_artifact_ref=? AND pipeline_run_id=? AND discovery_candidate_id=?)`);

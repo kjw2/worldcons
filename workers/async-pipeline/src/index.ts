@@ -557,6 +557,16 @@ export class WorldconsBackfillPublishWorkflow extends WorkflowEntrypoint<Env, Ba
  */
 export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, OperatorCanaryEvent | string> {
   async run(event: WorkflowEvent<OperatorCanaryEvent | string>, step: WorkflowStep) {
+    const scotus=event.payload as unknown as {mode?:unknown;articleId?:unknown};
+    if(scotus?.mode==="scotus-auto-recover-one"){
+      if(Object.keys(scotus).sort().join(",")!=="articleId,mode"||typeof scotus.articleId!=="string"||!(/^[a-f0-9-]{36}$/u.test(scotus.articleId)))
+        throw new NonRetryableError("scotus.recovery_invalid_command");
+      const articleId=scotus.articleId;
+      const app=this.env.WORLDCONS_APP_SERVICE as unknown as WorldconsOpsStageService&{runScotusAutoRecovery(input:{articleId:string}):Promise<{state:string}>};
+      const prepared=await step.do("scotus-policy-migration-"+articleId,{timeout:"2 minutes",retries:{limit:0,delay:"1 second"}},()=>app.runScotusAutoRecovery({articleId}));
+      const publication=await step.do("scotus-automatic-publication-"+articleId,{timeout:"2 minutes",retries:{limit:1,delay:"10 seconds"}},()=>app.runPublishArticle({articleId}));
+      return {prepared,publication};
+    }
     const german=parseGermanyRecoveryCommand(event.payload);
     if(german){
       const flags=ingestStageGateFromEnvironment(this.env as unknown as Record<string,string|undefined>);

@@ -91,6 +91,7 @@ import type { NeurisBindings } from "../workers/async-pipeline/src/neuris-core-p
 import { operatorNeurisTokenAuthorized } from "../workers/async-pipeline/src/worker-auth";
 import { setRuntimeGatewayEnvironment } from "@/lib/ai/gateway-runtime";
 import { runD1PublishArticle, runD1PublicationDrain } from "@/lib/cloudflare/publication/d1-publication-drain";
+import { recoverScotusDraft } from "@/lib/cloudflare/publication/us-automatic-publication";
 import { syncSearchProjectionForArticle } from "@/lib/cloudflare/search-projection/d1-sync";
 import { invalidatePublicContentCaches } from "@/lib/public-content-cache";
 import { createD1ReadCost, wrapD1BindingWithReadCost, type D1ReadCost } from "@/lib/cloudflare/d1/read-cost";
@@ -562,7 +563,7 @@ export class WorldconsOpsService extends WorkerEntrypoint<WorldconsWorkerEnv> {
     const env = this.env;
     setRuntimePlatform("cloudflare-worker");
     setRuntimeD1Bindings({ worldcons_core: env.WORLDCONS_CORE, worldcons_ingest: env.WORLDCONS_INGEST });
-    return runD1PublicationDrain(input);
+    return runD1PublicationDrain({...input,rawBucket:env.WORLDCONS_RAW});
   }
 
   async runSummaryDrain(input: { limit?: number; maxPasses?: number; sourceKey?: string; retryAttempts?: number; retryDelayMs?: number; source?: "scheduled" | "admin" }) {
@@ -651,7 +652,13 @@ export class WorldconsOpsService extends WorkerEntrypoint<WorldconsWorkerEnv> {
     const env = this.env;
     setRuntimePlatform("cloudflare-worker");
     setRuntimeD1Bindings({ worldcons_core: env.WORLDCONS_CORE, worldcons_ingest: env.WORLDCONS_INGEST });
-    return runD1PublishArticle({ articleId: input.articleId, actorId: input.actorId });
+    return runD1PublishArticle({ articleId: input.articleId, actorId: input.actorId,rawBucket:env.WORLDCONS_RAW });
+  }
+  async runScotusAutoRecovery(input:{articleId:string}) {
+    const env=this.env;
+    setRuntimePlatform("cloudflare-worker");
+    setRuntimeD1Bindings({worldcons_core:env.WORLDCONS_CORE,worldcons_ingest:env.WORLDCONS_INGEST});
+    return recoverScotusDraft(env.WORLDCONS_CORE,input.articleId,env.WORLDCONS_RAW);
   }
 
   /**

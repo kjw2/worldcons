@@ -1,4 +1,5 @@
 import { canonicalOfficialArticleUrl } from "@/lib/search/official-case-url";
+import { SCOTUS_AUTOMATIC_POLICY,scotusAutomaticSnapshot } from "@/lib/ingest/scotus-automatic-policy";
 import { franceConstitUrlId, franceLegifranceEvidenceMatches } from "@/lib/ingest/france-legifrance-identity";
 import { SummarySchema, applicableSummaryRiskFlags, hasInstitutionalConstitutionalScope, INSTITUTIONAL_CONSTITUTIONAL_SCOPE_POLICY } from "@/lib/ai/schema";
 import { allPredicates } from "./sql-predicates";
@@ -193,8 +194,11 @@ export async function verifySearchRepair(core:D1RuntimeDatabase,search:D1Runtime
       &&checks.dateOnlyChange===true&&checks.officialHeadingIdentity===true&&checks.officialDateMatches===true
       &&checks.boeDistinct===true&&checks.sourceContentUnchanged===true
       &&(proof.authorizationBasis==="managed_generation"?checks.previousApprovalBound===true:checks.operatorAuthorized===true);
-    if(!automatic&&!human&&!neurisOperator&&!removal&&!dateOnly)throw new Error("e2e.approval_evidence_mismatch");
-    if((human||neurisOperator||removal)&&(await sha256Canonical(proof.sourceArtifact)!==approval.source_artifact_hash
+    const scotus=proof.schema==="worldcons.scotus-automatic-approval.v1"&&g.policy_version===SCOTUS_AUTOMATIC_POLICY&&g.approval_mode==="automatic"&&proof.humanApproval===false&&proof.legalAccuracyVerified===false&&
+      ["officialHost","officialPdfHash","pdfTextMatches","docketVerified","constitutionalKeywordRelevant","summarySchema","noRiskFlags","automatedLegalAuditPassed"].every(key=>checks[key]===true)&&
+      await sha256Canonical(proof.pdf)===await sha256Canonical(await scotusAutomaticSnapshot(version));
+    if(!automatic&&!human&&!neurisOperator&&!removal&&!dateOnly&&!scotus)throw new Error("e2e.approval_evidence_mismatch");
+    if((human||neurisOperator||removal||scotus)&&(await sha256Canonical(proof.sourceArtifact)!==approval.source_artifact_hash
       ||record(proof.sourceArtifact).cleanedText!==version.cleaned_text||record(proof.sourceArtifact).canonicalUrl!==version.canonical_url))throw new Error("e2e.approval_evidence_mismatch");
     const projection=await desiredSearchProjection(core,g),fingerprints=await projectionFingerprints(projection.document,projection.fts);
     if (fingerprints.documentFingerprint!==receipt.document_fingerprint||fingerprints.ftsFingerprint!==receipt.fts_fingerprint

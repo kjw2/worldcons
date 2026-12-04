@@ -9,6 +9,7 @@ import { readArticleLifecycleFromD1, transitionArticleLifecycleInD1 } from "../.
 import type { D1RuntimeDatabase } from "../../../lib/cloudflare/d1/runtime-binding";
 import { shouldRetryBverfgCandidates, type BverfgTrackedCandidate } from "../../../lib/ingest/bverfg-candidate-retry";
 import { extractOfficialScotusPdf, isOfficialScotusPdfUrl, SCOTUS_PDF_MAX_BYTES } from "./scotus-pdf";
+import {scotusSourceProof,scotusKeywordRelevant,SCOTUS_AUTOMATIC_POLICY,scotusObject} from "../../../lib/ingest/scotus-automatic-policy";
 import {
   isOfficialHost,
   verifyBverfgOfficialText as verifyBverfgOfficialTextShared,
@@ -877,7 +878,11 @@ function articleStatus(candidate: NativeArticleCandidate, text: string) {
     collection.sourceTextAvailable = false;
     collection.publishable = false;
   }
-  if (candidate.sourceKey === "us-scotus" || (candidate.metadata.review as Record<string, unknown> | undefined)?.required === true) {
+  if (candidate.sourceKey === "us-scotus") {
+    if(sourceTextAvailable&&collection.publishable===true&&scotusObject(candidate.metadata.scotusAutomatic).policy===SCOTUS_AUTOMATIC_POLICY)return "cleaned";
+    return "needs_review";
+  }
+  if ((candidate.metadata.review as Record<string, unknown> | undefined)?.required === true) {
     if (candidate.sourceKey === "es-tribunal-constitucional") collection.publishable = false;
     return "needs_review";
   }
@@ -1138,6 +1143,10 @@ async function persistArticle(bindings: NativeCrawlerBindings, candidate: Native
     }
   }
   const clean = normalizeNativeSourceText(text);
+  if(candidate.sourceKey==="us-scotus"&&scotusObject(candidate.metadata.collection).publishable===true) {
+    const proof=await scotusSourceProof(candidate.metadata,canonical,candidate.title,clean);
+    if(!proof||await sha256Canonical(proof)!==await sha256Canonical(candidate.metadata.scotusAutomatic))throw Error("scotus.automatic_source_proof_invalid");
+  }
   if (candidate.sourceKey === "fr-conseil-constitutionnel") {
     // API evidence is mandatory for a new official DILA URL. Existing
     // Conseil website rows are never overwritten by a transport cutover.
@@ -1242,6 +1251,20 @@ async function persistArticle(bindings: NativeCrawlerBindings, candidate: Native
   // SCOTUS original with the synthetic discovery title/URL fallback text.
   const previousPdf = oldMetadata.officialPdf as Record<string, unknown> | undefined;
   const currentPdf = candidate.metadata.officialPdf as Record<string, unknown> | undefined;
+  const usSourceRecovered = Boolean(existing && candidate.sourceKey === "us-scotus" && status === "cleaned"
+    && existing.status === "metadata_only" && existing.summary_json == null && existing.review_state === "needs_triage"
+    && scotusObject(oldMetadata.review).required === true
+    && ["scotus_pdf_extraction_unverified","scotus_pdf_human_review_required","scotus_source_integrity_unverified","scotus_constitutional_relevance_not_established"].includes(String(scotusObject(oldMetadata.review).reason))
+    && Object.keys(scotusObject(oldMetadata.review)).length === 2 && oldMetadata.reviewHistory == null
+    && lifecycleBefore?.ok && lifecycleBefore.data.collectionState === "metadata_only"
+    && lifecycleBefore.data.processingState === "not_ready" && lifecycleBefore.data.reviewState === "needs_review"
+    && lifecycleBefore.data.attentionState === "active" && lifecycleBefore.data.attentionSource === "collection"
+    && ["collection.pdf_text_unavailable","collection.metadata_only"].includes(String(lifecycleBefore.data.attentionCode)));
+  if(usSourceRecovered){
+    const protectedVersion=await core.prepare("SELECT EXISTS(SELECT 1 FROM article_publications_p3 WHERE article_id=?) AS has_publication, EXISTS(SELECT 1 FROM article_content_versions_p3 WHERE article_id=?) AS has_version, EXISTS(SELECT 1 FROM e2e_generation_heads_v1 WHERE article_id=?) AS has_generation, EXISTS(SELECT 1 FROM case_catalog_publications_v1 WHERE article_id=?) AS has_catalog, EXISTS(SELECT 1 FROM article_lifecycle_events_p2 WHERE article_id=? AND applied=1 AND actor_type NOT IN ('ingestion','summary_worker')) AS has_review").bind(existing!.id,existing!.id,existing!.id,existing!.id,existing!.id).first<Record<string,unknown>>();
+    if(!protectedVersion||Object.values(protectedVersion).some(v=>Number(v)!==0))return preserved();
+    sourceGateResolved=true;
+  }
   if (existing && candidate.sourceKey === "us-scotus" && previousPdf?.docketVerified === true && currentPdf?.docketVerified !== true) {
     return { outcome: "preserved", articleId: String(existing.id), canonicalUrl: canonical, contentHash, status };
   }
@@ -1274,8 +1297,18 @@ async function persistArticle(bindings: NativeCrawlerBindings, candidate: Native
     }
     return attached();
   };
+  // Do not release an actual human/legacy hold or rewrite an immutable
+  // published snapshot merely because collection now supports automation.
+  if(existing&&candidate.sourceKey==="us-scotus"&&
+    (existing.review_state==="closed_private"||existing.review_state==="rejected"||
+      (existing.status==="summarized"&&scotusObject(oldMetadata.scotusAutomatic).policy!==SCOTUS_AUTOMATIC_POLICY)||
+      (existing.status==="summarized"&&existing.content_hash!==contentHash)))return preserveOrAttach();
+  if(existing&&candidate.sourceKey==="us-scotus"&&existing.status==="summarized"&&scotusObject(oldMetadata.scotusAutomatic).policy===SCOTUS_AUTOMATIC_POLICY&&previousPdf?.sha256!==currentPdf?.sha256)return preserved();
   const metadata = reconcileSpanishOfficialTextMetadata({ ...oldMetadata, ...candidate.metadata, collection: { ...(oldMetadata.collection as Record<string, unknown> ?? {}), ...(candidate.metadata.collection as Record<string, unknown>), diagnosticsId: runId, source: SOURCE_INFO[candidate.sourceKey].baseUrl }, ingestion: { runId, crawler: "worldcons-ingest-native-v1", fetchedAt } }, candidate, clean);
-  if (pendingBodyRefresh && sourceGateResolved) delete metadata.review;
+  if ((pendingBodyRefresh || usSourceRecovered) && sourceGateResolved) {
+    delete metadata.review;
+    if(usSourceRecovered)delete metadata.pdfExtractionError;
+  }
   // When a genuinely re-verified US PDF refreshes the row, also carry the
   // append-only provenance history into the same source_metadata write.
   if (additiveProvenance) {
@@ -1326,15 +1359,15 @@ async function persistArticle(bindings: NativeCrawlerBindings, candidate: Native
         idempotencyKey: `native-crawler:${runId}:${contentHash}`,
         actorType: "ingestion",
         actorId: "worldcons-ingest-native-v1",
-        source: "ingestion.refresh",
-        reasonCode: sourceGateResolved ? (pendingBodyRefresh ? "spain_pending_body_gate_resolved" : "spain_short_source_gate_resolved") : "source_content_refreshed",
+        source: usSourceRecovered ? "backfill.reconcile" : "ingestion.refresh",
+        reasonCode: usSourceRecovered ? "scotus_verified_source_recovered" : sourceGateResolved ? (pendingBodyRefresh ? "spain_pending_body_gate_resolved" : "spain_short_source_gate_resolved") : "source_content_refreshed",
         collectionState,
         processingState,
         ...(sourceGateResolved ? { reviewState: "unreviewed" as const } : status === "needs_review" && before.reviewState !== "closed_private" ? { reviewState: "needs_review" as const } : before.reviewState === null ? { reviewState: "unreviewed" as const } : {}),
-        ...(status === "cleaned" && before.attentionState === "active" && before.attentionCode === "collection.metadata_only" ? { attention: { operation: "clear" as const, resolvesCodes: ["collection.metadata_only"] } } : {}),
+        ...(status === "cleaned" && before.attentionState === "active" && (before.attentionCode === "collection.metadata_only" || (usSourceRecovered && before.attentionCode === "collection.pdf_text_unavailable")) ? { attention: { operation: "clear" as const, resolvesCodes: [before.attentionCode] } } : {}),
         ...(status === "metadata_only" ? { attention: { operation: "raise" as const, code: "collection.metadata_only", retryable: true, severity: "low" as const, source: "collection" as const } } : {}),
-    }, [sourceCas(before.revision, verifiedShortSource || pendingBodyRefresh), sourceUpdate] as unknown as import("@/lib/cloudflare/d1/runtime-binding").D1RuntimePreparedStatement[],
-    sourceGateResolved ? (pendingBodyRefresh
+    }, [sourceCas(before.revision, verifiedShortSource || pendingBodyRefresh || usSourceRecovered), sourceUpdate] as unknown as import("@/lib/cloudflare/d1/runtime-binding").D1RuntimePreparedStatement[],
+    sourceGateResolved && !usSourceRecovered ? (pendingBodyRefresh
       ? { spainPendingBody: { url: candidate.url, metadata: candidate.metadata, text: clean } }
       : { spainShortSource: { url: candidate.url, metadata: candidate.metadata, text: clean } }) : undefined);
     if (!after.ok) {
@@ -1520,12 +1553,19 @@ async function fetchCandidate(candidate: NativeArticleCandidate, bindings: Nativ
       collection.sourceUrlVerified = true;
       collection.strictSourceTextAvailable = true;
       collection.sourceTextAvailable = true;
-      // P2-1 validates collection and provenance, not SCOTUS public judgment.
-      collection.publishable = false;
-      collection.reason = "Official SCOTUS PDF and docket verified; awaiting separate public-judgment readiness.";
-      candidate.metadata.review = { required: true, reason: "scotus_pdf_human_review_required" };
+      const proof=await scotusSourceProof(candidate.metadata,candidate.url,candidate.title,normalizeNativeSourceText(document.text));
+      collection.publishable=Boolean(proof);
+      if(proof){
+        candidate.metadata.scotusAutomatic=proof;
+        delete candidate.metadata.review;
+        collection.reason="Verified official SCOTUS PDF; automatic summary and publication checks apply.";
+      }else{
+        delete candidate.metadata.scotusAutomatic;
+        candidate.metadata.review={required:true,reason:scotusKeywordRelevant(candidate.title,document.text)?"scotus_source_integrity_unverified":"scotus_constitutional_relevance_not_established"};
+      }
       return { text: document.text, status: downloaded.status, fetched: true };
     } catch (error) {
+      delete candidate.metadata.scotusAutomatic;
       const reason = error instanceof Error ? error.message.slice(0, 120) : "scotus.pdf_extraction_failed";
       candidate.metadata.pdfExtractionError = reason;
       candidate.metadata.review = { required: true, reason: "scotus_pdf_extraction_unverified" };

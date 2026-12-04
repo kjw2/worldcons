@@ -8,6 +8,7 @@ import { articlePublicationService } from "@/lib/article-publication/service";
 import type { ArticlePublicationTransitionInput } from "@/lib/article-publication/types";
 import { getRuntimeD1Binding, type D1RuntimePreparedStatement } from "@/lib/cloudflare/d1/runtime-binding";
 import { boundedInteger } from "@/lib/utils/numbers";
+import { publishScotusAutomatically, scotusPublicationReplay, SCOTUS_AUTO_CANDIDATES, type ScotusRawBucket } from "./us-automatic-publication";
 
 type Row = Record<string, unknown>;
 
@@ -202,10 +203,18 @@ async function readArticleReplay(articleId: string): Promise<RunD1PublishArticle
   };
 }
 
-export async function runD1PublishArticle(input: { articleId: string; actorId?: string }): Promise<RunD1PublishArticleResult> {
+export async function runD1PublishArticle(input: { articleId: string; actorId?: string; rawBucket?: ScotusRawBucket }): Promise<RunD1PublishArticleResult> {
   const articleId = input.articleId?.trim();
   if (!articleId) throw new Error("publication_d1.article_id_required");
   const db = core();
+  if(input.rawBucket){
+    const us=await publishScotusAutomatically(db,articleId,input.rawBucket);
+    if(us){await syncBackfillPublication(articleId);return {articleId,published:true,skippedReason:null,state:us.publicationState,
+      versionId:us.versionId,publicationRevision:us.publicationRevision,idempotent:us.idempotent,searchFreshnessReconciled:0};}
+    const replay=await scotusPublicationReplay(db,articleId);
+    if(replay)return {articleId,published:true,skippedReason:null,state:"published",versionId:String(replay.version_id),
+      publicationRevision:Number(replay.revision),idempotent:true,searchFreshnessReconciled:0};
+  }
   const candidates = await automaticPublicationCandidates(db);
   const row = ensureSuccess(await db.prepare(`${candidateProjection} ${candidates} AND a.id=?`).bind(articleId).all<Row>())[0];
   if (!row) return readArticleReplay(articleId);
@@ -232,7 +241,7 @@ export async function runD1PublishArticle(input: { articleId: string; actorId?: 
   };
 }
 
-export async function runD1PublicationDrain(input: { limit?: number } = {}) {
+export async function runD1PublicationDrain(input: { limit?: number; rawBucket?:ScotusRawBucket } = {}) {
   const limit = boundedInteger(input.limit, 50, { min: 1, max: 500 });
   const db = core();
   const candidates = await automaticPublicationCandidates(db);
@@ -242,6 +251,15 @@ export async function runD1PublicationDrain(input: { limit?: number } = {}) {
   let publishedCount = 0;
   let skippedCount = 0;
   const failures: Array<{ articleId: string; error: string }> = [];
+  const usRows=input.rawBucket?ensureSuccess(await db.prepare("SELECT a.id "+SCOTUS_AUTO_CANDIDATES+" ORDER BY a.summarized_at,a.id LIMIT ?").bind(Math.max(0,limit-rows.length)).all<Row>()):[];
+  for(const row of usRows){
+    const articleId=String(row.id);
+    try{
+      const result=await publishScotusAutomatically(db,articleId,input.rawBucket!);
+      if(result){if(result.idempotent)skippedCount++;else publishedCount++;await syncBackfillPublication(articleId);}
+      else skippedCount++;
+    }catch(error){failures.push({articleId,error:(error instanceof Error?error.message:String(error)).slice(0,200)});}
+  }
   for (const row of rows) {
     const articleId = String(row.id ?? "");
     try {
@@ -265,14 +283,15 @@ export async function runD1PublicationDrain(input: { limit?: number } = {}) {
   }
   const searchFreshnessReconciled = await reconcilePublishedSearchFreshness(Math.max(limit * 2, 100));
   const remaining = ensureSuccess(await db.prepare(`SELECT COUNT(*) AS count ${candidates}`).all<{ count: number | string }>())[0];
+  const usRemaining=input.rawBucket?ensureSuccess(await db.prepare("SELECT COUNT(*) AS count "+SCOTUS_AUTO_CANDIDATES).all<{count:number|string}>())[0]:null;
   return {
     mode: "database" as const,
     status: failures.length > 0 ? "degraded" as const : "completed" as const,
-    selectedCount: rows.length,
+    selectedCount: rows.length+usRows.length,
     publishedCount,
     skippedCount,
     failedCount: failures.length,
-    remainingCount: Number(remaining?.count ?? 0),
+    remainingCount: Number(remaining?.count ?? 0)+Number(usRemaining?.count??0),
     searchFreshnessReconciled,
     failures,
   };
