@@ -17,6 +17,15 @@ import { articleLifecycleService } from "@/lib/article-lifecycle/service";
 import { boundedInteger } from "@/lib/utils/numbers";
 import { refreshD1TagCountMetrics } from "./d1-tag-count-refresh";
 import type { ArticleLifecycleTransitionInput } from "@/lib/article-lifecycle/types";
+import { sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
+
+/** Exact snapshot guard for the existing IAM Spanish summary recovery. */
+export interface SpainResummarySnapshotGuard {
+  contentHash: string;
+  summaryHash: string;
+  metadataHash: string;
+  updatedAt: string;
+}
 
 interface SummaryCandidateRow {
   id: string;
@@ -360,6 +369,7 @@ export async function runD1SummarizeArticle(input: {
   slug?: string;
   /** Ingest replays must not force a second LLM request; admin retries may. */
   source?: "ingest" | "admin";
+  expectedSpainResummary?: SpainResummarySnapshotGuard;
   apiKeys: string[];
   model?: string;
   gateway?: GatewaySummaryConfig;
@@ -377,6 +387,16 @@ export async function runD1SummarizeArticle(input: {
   ).bind(value).all<SummaryCandidateRow>());
   let row = rows[0];
   if (!row) throw new Error("summary_d1.article_not_found");
+  if (input.expectedSpainResummary) {
+    const expected = input.expectedSpainResummary;
+    if (input.source !== "admin" || !input.gateway ||
+        row.source_key !== "es-tribunal-constitucional" || row.status !== "summarized" ||
+        row.content_hash !== expected.contentHash || row.updated_at !== expected.updatedAt ||
+        await sha256Canonical(row.summary_json) !== expected.summaryHash ||
+        await sha256Canonical(row.source_metadata) !== expected.metadataHash) {
+      throw new Error("summary_d1.spain_resummary_snapshot_changed");
+    }
+  }
   // An explicit operator (admin) retry is the audited recovery path for an
   // exhausted automatic retry budget. It clears only the retry bookkeeping; the
   // provider call, legal-evidence gate and publication gates still run.

@@ -45,7 +45,12 @@ Terminology rules:
 ${SUMMARY_SCHEMA_RULES}`;
 
 export function buildSummaryUserPrompt(article: NormalizedArticle) {
-  return buildSummaryPromptWithText(article, (article.cleanedText ?? "").slice(0, 40_000));
+  const body = article.cleanedText ?? "";
+  // HJ decisions may place the court's reasons, operative order and separate
+  // opinions after the legacy excerpt. Send the entire verified source for
+  // Spain; never silently truncate it or filter it by doctrinal novelty.
+  return buildSummaryPromptWithText(article,
+    article.sourceKey === "es-tribunal-constitucional" ? body : body.slice(0, 40_000));
 }
 
 /** The bounded NeuRIS private lane must never silently discard a decision's reasons. */
@@ -64,6 +69,9 @@ export function buildNeurisSummaryUserPrompt(article: NormalizedArticle) {
 
 function buildSummaryPromptWithText(article: NormalizedArticle, sourceText: string) {
   const dateLabel = article.sourceKey === "es-tribunal-constitucional" ? "Decision date (HJ FECHA_REGISTRO)" : "Published date";
+  const sourceInstructions = article.sourceKey === "es-tribunal-constitucional"
+    ? "\nSpain HJ: summarize the actual resolution, including procedural orders and decisions that add no new constitutional doctrine. Do not use doctrinal novelty or an advisory about constitutional doctrine as a source-incompleteness or relevance criterion. Consider the whole supplied text, including the operative order and any separate opinions. Retain appropriate risk flags for actual missing or incomplete source text and other genuine uncertainty.\n"
+    : "";
   return `Source jurisdiction: ${article.jurisdiction}
 Institution: ${article.institutionName}
 Content type: ${article.contentType}
@@ -71,6 +79,7 @@ Original language: ${article.originalLanguage}
 Original URL: ${article.originalUrl}
 Original title: ${article.originalTitle ?? ""}
 ${dateLabel}: ${article.originalPublishedAt ?? ""}
+${sourceInstructions}
 
 Cleaned source text:
 ${sourceText}

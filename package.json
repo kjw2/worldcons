@@ -86,7 +86,7 @@
     "plugin:smoke": "tsx scripts/smoke-chatgpt-plugin.ts",
     "test:plugin": "tsx --test tests/chatgpt-plugin-package.test.ts tests/chatgpt-plugin-mcp.test.ts tests/chatgpt-plugin-guide.test.ts",
     "test:ingest-workflow": "tsx --test tests/ingest-workflow-hardening.test.ts",
-    "test:ingest-stages": "tsx --test tests/ingest-stage-pipeline.test.ts tests/ingest-stage-handlers.test.ts tests/ingest-stage-article-services.test.ts tests/ingest-stage-redrive.test.ts",
+    "test:ingest-stages": "tsx --test tests/ingest-stage-pipeline.test.ts tests/ingest-stage-handlers.test.ts tests/ingest-stage-article-services.test.ts tests/ingest-stage-redrive.test.ts tests/spain-full-source-summary.test.ts tests/spain-full-source-resummary.test.ts",
     "test:native-crawler": "tsx --test tests/native-crawler.test.ts tests/spain-incremental-recovery.test.ts tests/spain-short-source.test.ts tests/spain-short-persistence.test.ts tests/spain-short-source-refresh.test.ts tests/incremental-checkpoint-d1.test.ts",
     "test:bverfg-neuris": "tsx --test tests/bverfg-neuris.test.ts",
     "test:spain-decision-date": "tsx --test tests/spain-decision-date-recovery.test.ts",

@@ -16,6 +16,8 @@ import {
 } from "./spain-short-source-refresh";
 import { applySpainDateOnlyRepublication } from "@/lib/ingest/spain-date-only-apply";
 import { parseSpainNoticeRecheckCommand, recheckSpanishOfficialNotice, type SpainNoticeRecheckResult } from "./spain-official-notice-recheck";
+import { applySpainFullSourceResummary, isPreparedSpainResummary, parseSpainResummaryCommand, prepareSpainFullSourceResummary, type SpainResummaryResult } from "./spain-full-source-resummary";
+import type { SpainResummarySnapshotGuard } from "@/lib/cloudflare/summary/d1-summary-drain";
 import { redriveIngestStageDeadLetter, INGEST_STAGE_REDRIVE_MAX_PER_WINDOW } from "@/lib/cloudflare/ingest-stages/redrive";
 import { consumeSearchRepair } from "@/lib/cloudflare/e2e/search-repair-consumer";
 import { verifySearchRepair } from "@/lib/cloudflare/e2e/search-verification";
@@ -1010,6 +1012,38 @@ export class WorldconsSpainDateOperatorWorkflow extends WorkflowEntrypoint<Env, 
 export class WorldconsSpainIncrementalRecoveryWorkflow extends WorkflowEntrypoint<Env, unknown> {
   async run(event: WorkflowEvent<unknown>, step: WorkflowStep) {
     const payload = event.payload;
+    if (payload && typeof payload === "object" && !Array.isArray(payload)
+      && (payload as Record<string, unknown>).mode === "resummarize-incomplete-source") {
+      const command = parseSpainResummaryCommand(payload);
+      if (!command) throw new NonRetryableError("spain_resummary.invalid_command");
+      const flags = ingestStageGateFromEnvironment(this.env as unknown as Record<string, string | undefined>);
+      if (!isIngestStageEnabled(flags,"public-judgment") ||
+          !pairedSpainStagedOwnership(this.env.WORLDCONS_INGEST_STAGE_SOURCE_ALLOWLIST,this.env.M8_CRAWLER_SOURCE_EXCLUDE))
+        throw new NonRetryableError("spain_resummary.staged_ownership_unavailable");
+      const ctx = {coreDb:this.env.WORLDCONS_CORE,ingestDb:this.env.WORLDCONS_INGEST,bindings:stageCrawlerBindings(this.env)};
+      const service = this.env.WORLDCONS_APP_SERVICE as unknown as {
+        runSummaryArticle(input:{articleId:string;source:"admin";requestedProvider:"cloudflare-ai-gateway";expectedSpainResummary:SpainResummarySnapshotGuard}):Promise<unknown>
+      };
+      const results: SpainResummaryResult[] = [];
+      for (const articleId of command.articleIds) {
+        const prepared = await step.do("verify-full-source-"+articleId,{timeout:"3 minutes"},() => prepareSpainFullSourceResummary(ctx,articleId));
+        if (!isPreparedSpainResummary(prepared)) {
+          results.push({articleId,state:prepared.state});
+          continue;
+        }
+        if (command.action === "preview") {
+          results.push({articleId,state:"ready",hjId:prepared.hjId,sourceChars:prepared.sourceChars});
+          continue;
+        }
+        // A resummary is a paid, mutating request. Never repeat it automatically
+        // after an ambiguous service response; the helper verifies durable effects.
+        const result = await step.do("resummarize-and-redrive-"+articleId,{timeout:"5 minutes",retries:{limit:0,delay:"1 second"}},() =>
+          applySpainFullSourceResummary(ctx,prepared,guard => service.runSummaryArticle({articleId,source:"admin",requestedProvider:"cloudflare-ai-gateway",expectedSpainResummary:guard})));
+        results.push(result);
+      }
+      return {mode:command.mode,action:command.action,selected:command.articleIds.length,
+        verified:results.filter(x=>x.state==="summary_verified").length,redriven:results.filter(x=>x.redrive==="redriven").length,results};
+    }
     if (payload && typeof payload === "object" && !Array.isArray(payload)
       && (payload as Record<string, unknown>).mode === "recheck-official-notice-batch") {
       const parsed = parseSpainNoticeRecheckCommand(payload);

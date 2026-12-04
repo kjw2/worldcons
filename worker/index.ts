@@ -80,7 +80,7 @@ import {
   type WorldconsOpsWriteWorkerEnv,
 } from "../workers/ops-write/src/index";
 import { countMissingEmbeddings, getEmbeddingReadiness, runEmbeddingBacklog } from "@/lib/ingest/embedding-backlog";
-import { runD1RefreshTagCounts, runD1SummarizeArticle, runD1SummaryDrain } from "@/lib/cloudflare/summary/d1-summary-drain";
+import { runD1RefreshTagCounts, runD1SummarizeArticle, runD1SummaryDrain, type SpainResummarySnapshotGuard } from "@/lib/cloudflare/summary/d1-summary-drain";
 import { runD1PrivateUsSummary } from "@/lib/cloudflare/summary/us-private-summary";
 import { resolveSummaryGateway, type GatewaySummaryAiBinding } from "@/lib/ai/gateway-summary";
 import { runNeurisDownstream, type NeurisDownstreamRequest, type NeurisReviewerConfig } from "../workers/async-pipeline/src/neuris-downstream";
@@ -592,7 +592,7 @@ export class WorldconsOpsService extends WorkerEntrypoint<WorldconsWorkerEnv> {
     });
   }
 
-  async runSummaryArticle(input: { articleId?: string; slug?: string; model?: string; source?: "ingest" | "admin"; requestedProvider?: "gemini" | "cloudflare-ai-gateway" }) {
+  async runSummaryArticle(input: { articleId?: string; slug?: string; model?: string; source?: "ingest" | "admin"; requestedProvider?: "gemini" | "cloudflare-ai-gateway"; expectedSpainResummary?: SpainResummarySnapshotGuard }) {
     const env = this.env;
     setRuntimePlatform("cloudflare-worker");
     setRuntimeJsonStateStore(createMemoryRuntimeJsonStateStore());

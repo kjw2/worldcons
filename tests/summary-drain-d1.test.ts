@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { setRuntimeD1Bindings, type D1RuntimeDatabase, type D1RuntimePreparedStatement } from "@/lib/cloudflare/d1/runtime-binding";
 import { runD1SummaryDrain, runD1SummarizeArticle, runD1SyncSummaryTags, SUMMARY_RETRY_EXHAUSTED_CODE, SUMMARY_RETRY_MAX_ATTEMPTS } from "@/lib/cloudflare/summary/d1-summary-drain";
 import type { GatewaySummaryConfig } from "@/lib/ai/gateway-summary";
+import { sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
 import { runD1PublicationDrain, runD1PublishArticle } from "@/lib/cloudflare/publication/d1-publication-drain";
 
 const goodSummary = {
@@ -124,6 +125,25 @@ const p1Gateway: GatewaySummaryConfig = {
   gatewayId: "default",
   route: "gemini-flash-fallback",
 };
+
+test("Spain IAM resummary guard refuses a changed snapshot before any paid call", async () => {
+  const db = setup({status:"summarized"});
+  try {
+    const id = "11111111-1111-4111-8111-111111111111";
+    db.core.prepare("UPDATE articles SET source_key='es-tribunal-constitucional',translation_status='translated',content_hash=?,summary_json=?,korean_title=? WHERE id=?")
+      .run("a".repeat(64),JSON.stringify({...goodSummary,riskFlags:["source_text_incomplete"]}),goodSummary.koreanTitle,id);
+    const row=db.core.prepare("SELECT * FROM articles WHERE id=?").get(id)!;
+    const guard={contentHash:String(row.content_hash),updatedAt:String(row.updated_at),
+      summaryHash:await sha256Canonical(row.summary_json),metadataHash:await sha256Canonical(row.source_metadata)};
+    let calls=0;
+    const input={articleId:id,source:"admin" as const,apiKeys:[],gateway:p1Gateway,
+      summarize:async()=>{calls++;return goodSummary as never;}};
+    await assert.rejects(runD1SummarizeArticle({...input,expectedSpainResummary:{...guard,summaryHash:"b".repeat(64)}}),/spain_resummary_snapshot_changed/);
+    await assert.rejects(runD1SummarizeArticle({...input,source:"ingest",expectedSpainResummary:guard}),/spain_resummary_snapshot_changed/);
+    assert.equal(calls,0);
+    assert.deepEqual(db.core.prepare("SELECT * FROM articles WHERE id=?").get(id),row);
+  } finally { close(db); }
+});
 
 test("P1 G1 single-article path allows Gateway without direct Gemini key and retains private publication gate", async () => {
   const db = setup();
