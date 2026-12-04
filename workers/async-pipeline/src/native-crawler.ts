@@ -1,7 +1,7 @@
 import {canonicalOfficialArticleUrl as canonicalNativeArticleUrl,spainOfficialDecisionId} from "../../../lib/search/official-case-url";
 export {canonicalOfficialArticleUrl as canonicalNativeArticleUrl} from "../../../lib/search/official-case-url";
 import {normalizeCaseNumber} from "../../../lib/search/case-number";
-import { SPAIN_HJ_SHORT_AUTO_POLICY, SPAIN_HJ_SHORT_AUTO_MIN_TEXT_LENGTH, hasVerifiedSpainShortSourceEvidence, isSpainStrictSourceTextReview, validateSpainShortAutoSource } from "../../../lib/ingest/spain-short-source";
+import { SPAIN_HJ_SHORT_AUTO_POLICY, SPAIN_HJ_SHORT_AUTO_MIN_TEXT_LENGTH, hasVerifiedSpainShortSourceEvidence, isSpainStrictSourceTextReview, validateSpainShortAutoSource, isSpainPendingBodyReview, hasVerifiedSpainPendingBodySnapshot, SPAIN_HJ_BODY_SNAPSHOT_POLICY } from "../../../lib/ingest/spain-short-source";
 import { sha256Canonical } from "../../../lib/cloudflare/e2e/contracts";
 import { readArticleLifecycleFromD1, transitionArticleLifecycleInD1 } from "../../../lib/cloudflare/core-write/authority";
 import type { D1RuntimeDatabase } from "../../../lib/cloudflare/d1/runtime-binding";
@@ -1153,7 +1153,7 @@ async function persistArticle(bindings: NativeCrawlerBindings, candidate: Native
   // Abort the entire D1 batch when the source snapshot changed after its read.
   const sourceCas = (revision: number, sourceGateResolved = false) => core.prepare(
     "SELECT CASE WHEN EXISTS (SELECT 1 FROM articles WHERE id=? AND fetched_at IS ? AND content_hash IS ? AND source_metadata IS ? AND updated_at IS ? AND review_state IS ? AND status IS ? AND CAST(lifecycle_revision AS INTEGER)=?"
-      + (sourceGateResolved ? " AND summary_json IS NULL AND NOT EXISTS (SELECT 1 FROM article_publications_p3 p WHERE p.article_id=articles.id) AND NOT EXISTS (SELECT 1 FROM article_content_versions_p3 v WHERE v.article_id=articles.id)" : "")
+      + (sourceGateResolved ? " AND summary_json IS NULL AND NOT EXISTS (SELECT 1 FROM article_publications_p3 p WHERE p.article_id=articles.id) AND NOT EXISTS (SELECT 1 FROM article_content_versions_p3 v WHERE v.article_id=articles.id) AND NOT EXISTS (SELECT 1 FROM e2e_generation_heads_v1 g WHERE g.article_id=articles.id) AND NOT EXISTS (SELECT 1 FROM case_catalog_publications_v1 c WHERE c.article_id=articles.id)" : "")
       + ") THEN 1 ELSE json('crawler_source_cas_failed') END AS assertion",
   ).bind(existing!.id, existing!.fetched_at ?? null, existing!.content_hash ?? null, existing!.source_metadata ?? null, existing!.updated_at ?? null, existing!.review_state ?? null, existing!.status ?? null, revision);
   const lifecycleBefore = existing ? await readArticleLifecycleFromD1(core as unknown as D1RuntimeDatabase, String(existing.id)) : null;
@@ -1165,7 +1165,25 @@ async function persistArticle(bindings: NativeCrawlerBindings, candidate: Native
   const verifiedShortSource = candidate.sourceKey === "es-tribunal-constitucional"
     && hasVerifiedSpainShortSourceEvidence(candidate.metadata, clean, candidate.url);
   let sourceGateResolved = false;
-  if (existing && verifiedShortSource) {
+  const pendingBodyRefresh = Boolean(existing && candidate.sourceKey === "es-tribunal-constitucional"
+    && isSpainPendingBodyReview(oldMetadata.review));
+  if (existing && pendingBodyRefresh) {
+    if (!lifecycleBefore?.ok) throw new Error("crawler.lifecycle_read_failed");
+    const before = lifecycleBefore.data;
+    const protectedVersion = await core.prepare(
+      "SELECT EXISTS(SELECT 1 FROM article_publications_p3 WHERE article_id=?) AS has_publication, EXISTS(SELECT 1 FROM article_content_versions_p3 WHERE article_id=?) AS has_version, EXISTS(SELECT 1 FROM e2e_generation_heads_v1 WHERE article_id=?) AS has_generation, EXISTS(SELECT 1 FROM case_catalog_publications_v1 WHERE article_id=?) AS has_catalog",
+    ).bind(existing.id,existing.id,existing.id,existing.id).first<Record<string,unknown>>();
+    if (!protectedVersion || Object.values(protectedVersion).some(v=>Number(v)!==0) ||
+        existing.summary_json != null || existing.status !== "metadata_only" || existing.review_state !== "needs_triage" ||
+        before.collectionState !== "metadata_only" || before.processingState !== "not_ready" ||
+        before.reviewState !== "needs_review" || before.attentionState !== "active" ||
+        before.attentionCode !== "collection.metadata_only" ||
+        !(await hasVerifiedSpainPendingBodySnapshot(candidate.metadata,clean,canonical,status === "cleaned",oldMetadata))) return preserved();
+    // A fresh, still-empty response updates only the private metadata/source
+    // snapshot; the machine hold is released only for an actual body.
+    sourceGateResolved = status === "cleaned";
+  }
+  if (existing && verifiedShortSource && !pendingBodyRefresh) {
     if (!lifecycleBefore?.ok) throw new Error("crawler.lifecycle_read_failed");
     const before = lifecycleBefore.data;
     const protectedVersion = await core.prepare(
@@ -1230,6 +1248,7 @@ async function persistArticle(bindings: NativeCrawlerBindings, candidate: Native
     return attached();
   };
   const metadata = reconcileSpanishOfficialTextMetadata({ ...oldMetadata, ...candidate.metadata, collection: { ...(oldMetadata.collection as Record<string, unknown> ?? {}), ...(candidate.metadata.collection as Record<string, unknown>), diagnosticsId: runId, source: SOURCE_INFO[candidate.sourceKey].baseUrl }, ingestion: { runId, crawler: "worldcons-ingest-native-v1", fetchedAt } }, candidate, clean);
+  if (pendingBodyRefresh && sourceGateResolved) delete metadata.review;
   // When a genuinely re-verified US PDF refreshes the row, also carry the
   // append-only provenance history into the same source_metadata write.
   if (additiveProvenance) {
@@ -1244,7 +1263,7 @@ async function persistArticle(bindings: NativeCrawlerBindings, candidate: Native
   if (existing && existing.content_hash === contentHash && !sourceGateResolved) {
     if (!lifecycleBefore?.ok) throw new Error("crawler.lifecycle_read_failed");
     try {
-      await core.batch([sourceCas(lifecycleBefore.data.revision, verifiedShortSource), core.prepare("UPDATE articles SET original_url=?, original_title=?, original_published_at=?, fetched_at=?, source_metadata=?, updated_at=? WHERE id=?")
+      await core.batch([sourceCas(lifecycleBefore.data.revision, verifiedShortSource || pendingBodyRefresh), core.prepare("UPDATE articles SET original_url=?, original_title=?, original_published_at=?, fetched_at=?, source_metadata=?, updated_at=? WHERE id=?")
         .bind(candidate.url, candidate.title, effectivePublishedAt, fetchedAt, data, fetchedAt, existing.id)]);
     } catch (error) {
       if (/malformed JSON|crawler_source_cas_failed/i.test(String(error))) return preserved();
@@ -1281,14 +1300,16 @@ async function persistArticle(bindings: NativeCrawlerBindings, candidate: Native
         actorType: "ingestion",
         actorId: "worldcons-ingest-native-v1",
         source: "ingestion.refresh",
-        reasonCode: sourceGateResolved ? "spain_short_source_gate_resolved" : "source_content_refreshed",
+        reasonCode: sourceGateResolved ? (pendingBodyRefresh ? "spain_pending_body_gate_resolved" : "spain_short_source_gate_resolved") : "source_content_refreshed",
         collectionState,
         processingState,
         ...(sourceGateResolved ? { reviewState: "unreviewed" as const } : status === "needs_review" && before.reviewState !== "closed_private" ? { reviewState: "needs_review" as const } : before.reviewState === null ? { reviewState: "unreviewed" as const } : {}),
         ...(status === "cleaned" && before.attentionState === "active" && before.attentionCode === "collection.metadata_only" ? { attention: { operation: "clear" as const, resolvesCodes: ["collection.metadata_only"] } } : {}),
         ...(status === "metadata_only" ? { attention: { operation: "raise" as const, code: "collection.metadata_only", retryable: true, severity: "low" as const, source: "collection" as const } } : {}),
-    }, [sourceCas(before.revision, verifiedShortSource), sourceUpdate] as unknown as import("@/lib/cloudflare/d1/runtime-binding").D1RuntimePreparedStatement[],
-    sourceGateResolved ? { spainShortSource: { url: candidate.url, metadata: candidate.metadata, text: clean } } : undefined);
+    }, [sourceCas(before.revision, verifiedShortSource || pendingBodyRefresh), sourceUpdate] as unknown as import("@/lib/cloudflare/d1/runtime-binding").D1RuntimePreparedStatement[],
+    sourceGateResolved ? (pendingBodyRefresh
+      ? { spainPendingBody: { url: candidate.url, metadata: candidate.metadata, text: clean } }
+      : { spainShortSource: { url: candidate.url, metadata: candidate.metadata, text: clean } }) : undefined);
     if (!after.ok) {
       if (after.error.code === "unavailable") {
         const latest = await core.prepare("SELECT fetched_at,content_hash,source_metadata,updated_at,review_state,status,summary_json,lifecycle_revision FROM articles WHERE id=?").bind(existing.id).first<Record<string, unknown>>();
@@ -1531,6 +1552,8 @@ async function fetchCandidate(candidate: NativeArticleCandidate, bindings: Nativ
       }
     };
     if (typeof jsonId === "string" && /^\d+$/.test(jsonId)) {
+      // Never reuse evidence carried by an older discovery/crawl payload.
+      delete candidate.metadata.officialHjBodySnapshot;
       const payload = await fetchSpainJson(fetcher, bindings, robotsCache, lastRequest, Number(jsonId), browserNavigate);
       if (payload) {
         let refreshed = spainPayloadCandidate(payload, Number(jsonId));
@@ -1571,8 +1594,17 @@ async function fetchCandidate(candidate: NativeArticleCandidate, bindings: Nativ
         const sufficient = text.length >= 2_000 || shortSource.accepted;
         collection.sourceTextAvailable = sufficient;
         const currentReview = candidate.metadata.review as { required?: boolean; reason?: string } | undefined;
+        const emptyBody = normalizeNativeSourceText(text).length === 0 && shortEvidence.cleanedTextLength === 0;
+        const metadataEndpointIdentity = emptyBody && !Object.hasOwn(payload,"ID")
+          && candidate.url === refreshed?.url && refreshed.metadata.hjId === jsonId;
+        const freshIdentity = refreshedDateValidated && !dateBlocked
+          && (shortEvidence.hjId === jsonId || metadataEndpointIdentity) && shortEvidence.resolutionNumber !== null && shortEvidence.resolutionYear !== null
+          && candidate.metadata.caseNumber === String(shortEvidence.resolutionNumber)+"/"+String(shortEvidence.resolutionYear)
+          && candidate.metadata.decisionDate === shortEvidence.decisionDate
+          && (payload.CONTENIDO_IRRELEVANTE_PARA_INTERNET == null || payload.CONTENIDO_IRRELEVANTE_PARA_INTERNET === false);
         if (sufficient && refreshedDateValidated && !dateBlocked && !irrelevant
           && (isSpainStrictSourceTextReview(currentReview)
+            || (freshIdentity && isSpainPendingBodyReview(currentReview))
             || (currentReview?.required === true && currentReview.reason === "official_metadata_requires_review"
               && Object.keys(currentReview).length === 2))) {
           // Refresh only a stale machine gate after exact current official
@@ -1584,7 +1616,24 @@ async function fetchCandidate(candidate: NativeArticleCandidate, bindings: Nativ
         if (!sufficient && !dateBlocked && retainedReview?.required !== true) {
           candidate.metadata.review = { required: true, reason: "strict_source_text_gate_failed" };
         }
-        return { text: shortSource.accepted ? validatedShortText : sufficient ? text : `${candidate.title}\n${candidate.url}`, status: 200, fetched: true };
+        const bodyAvailable = sufficient && collection.publishable === true;
+        if (freshIdentity && emptyBody && (isSpainPendingBodyReview(currentReview) || !currentReview)) {
+          candidate.metadata.review = { required: true, reason: "official_source_body_unavailable" };
+          candidate.metadata.sourceTextStatus = "awaiting_hj_full_text";
+        }
+        const returnedText = shortSource.accepted ? validatedShortText : sufficient ? text : `${candidate.title}\n${candidate.url}`;
+        if (freshIdentity && (bodyAvailable || (emptyBody && isSpainPendingBodyReview(candidate.metadata.review)))) {
+          const normalized = normalizeNativeSourceText(returnedText);
+          candidate.metadata.officialHjBodySnapshot = {
+            policy: SPAIN_HJ_BODY_SNAPSHOT_POLICY, hjId: jsonId, caseNumber: candidate.metadata.caseNumber,
+            identityBasis: shortEvidence.hjId === jsonId ? "response_id" : "official_metadata_endpoint",
+            resolutionType: String(candidate.metadata.resolutionType).toUpperCase().replace("Ó","O"),
+            decisionDate: candidate.metadata.decisionDate, title: candidate.title,
+            internetRestricted: false, bodyAvailable, textLength: normalized.length,
+            contentHash: await sha256(normalized.replace(/\s+/g," ").trim()),
+          };
+        }
+        return { text: returnedText, status: 200, fetched: true };
       }
     }
     // JSON is unavailable: still recover the authoritative date from the detail

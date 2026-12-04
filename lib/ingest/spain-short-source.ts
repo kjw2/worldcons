@@ -183,6 +183,67 @@ export function isSpainStrictSourceTextReview(value: unknown): boolean {
     && review.required === true && review.reason === "strict_source_text_gate_failed";
 }
 
+/** The two machine-only reasons produced by the official HJ body recheck.
+ * Do not extend this to independent editorial decisions. */
+export function isSpainPendingBodyReview(value: unknown): boolean {
+  const review = sourceEvidenceRecord(value);
+  return !!review && Object.keys(review).sort().join(",") === "reason,required"
+    && review.required === true && ["official_source_body_unavailable", "official_source_body_and_date_mismatch"].includes(String(review.reason));
+}
+
+export const SPAIN_HJ_BODY_SNAPSHOT_POLICY = "spain-hj-body-snapshot-v1" as const;
+
+/** Internal proof of a fresh, identity-checked official JSON response.
+ * This verifies the observed snapshot, not doctrinal relevance. An empty
+ * body may correct private metadata but may never authorize translation. */
+export async function hasVerifiedSpainPendingBodySnapshot(
+  metadata: Record<string, unknown>, text: string, url: string, bodyAvailable: boolean,
+  previous: Record<string, unknown>,
+): Promise<boolean> {
+  const evidence = sourceEvidenceRecord(metadata.officialHjBodySnapshot);
+  const quality = sourceEvidenceRecord(metadata.sourceTextQuality);
+  const collection = sourceEvidenceRecord(metadata.collection);
+  const date = normalizeSpainDateOnly(metadata.decisionDate);
+  const id = officialUrlId(url);
+  const resolutionType = String(metadata.resolutionType ?? "").toUpperCase().replace("Ó", "O");
+  const previousType = String(previous.resolutionType ?? "").toUpperCase().replace("Ó", "O");
+  const previousCollection = sourceEvidenceRecord(previous.collection);
+  const identityVerified = evidence?.identityBasis === "response_id" && quality?.hjId === String(id);
+  // HJ's prepublication JSON contains six metadata fields and omits ID.
+  // The exact requested endpoint + matching stored type/number can refresh a
+  // PRIVATE empty snapshot, but never prove an available body.
+  const metadataOnlyIdentity = !bodyAvailable && evidence?.identityBasis === "official_metadata_endpoint"
+    && quality?.hjId === null && quality?.cleanedTextLength === 0;
+  if (!evidence || !quality || !collection || !date || id === null ||
+      evidence.policy !== SPAIN_HJ_BODY_SNAPSHOT_POLICY || evidence.hjId !== String(id) ||
+      String(metadata.hjId) !== String(id) || String(previous.hjId) !== String(id) ||
+      (!identityVerified && !metadataOnlyIdentity) || evidence.caseNumber !== metadata.caseNumber ||
+      metadata.caseNumber !== previous.caseNumber ||
+      metadata.caseNumber !== String(quality.resolutionNumber)+"/"+String(quality.resolutionYear) ||
+      !["SENTENCIA","AUTO","DECLARACION"].includes(resolutionType) || resolutionType !== previousType ||
+      evidence.resolutionType !== resolutionType || evidence.decisionDate !== date ||
+      normalizeSpainDateOnly(metadata.officialDecisionDate) !== date ||
+      quality.decisionDate !== date || Number(date.slice(0,4)) !== quality.resolutionYear ||
+      sourceEvidenceRecord(metadata.dateValidation)?.ok !== true ||
+      evidence.internetRestricted !== false || evidence.bodyAvailable !== bodyAvailable ||
+      previous.sourceTextStatus !== "awaiting_hj_full_text" ||
+      previousCollection?.sourceTextAvailable !== false || previousCollection.publishable !== false ||
+      previousCollection.sourceUrlVerified !== true ||
+      (previous.reviewHistory != null && (!Array.isArray(previous.reviewHistory) || previous.reviewHistory.length !== 0)) ||
+      sourceEvidenceRecord(previous.collectionSafety)?.contenidoIrrelevanteParaInternet === true ||
+      collection.sourceUrlVerified !== true || collection.strictSourceTextAvailable !== true ||
+      collection.robotsDisallowed === true ||
+      collection.sourceTextAvailable !== bodyAvailable || collection.publishable !== bodyAvailable) return false;
+  if (bodyAvailable ? (!text.trim() || sourceEvidenceRecord(metadata.review)?.required === true)
+    : (quality.cleanedTextLength !== 0 || !isSpainPendingBodyReview(metadata.review) ||
+       metadata.sourceTextStatus !== "awaiting_hj_full_text" ||
+       text !== String(evidence.title)+"\n"+url)) return false;
+  const bytes = new TextEncoder().encode(text.replace(/\s+/g, " ").trim());
+  const hash = [...new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))]
+    .map(x=>x.toString(16).padStart(2,"0")).join("");
+  return evidence.contentHash === hash && evidence.textLength === text.length;
+}
+
 /**
  * Rechecks the persisted short-source evidence against the actual normalized
  * body and exact official identity. This is an internal source gate, not a

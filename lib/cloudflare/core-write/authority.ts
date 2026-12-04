@@ -42,7 +42,7 @@ import type {
   D1RuntimeResult,
 } from "@/lib/cloudflare/d1/runtime-binding";
 import { m13ProfileValueForEnvVar } from "@/lib/cloudflare/m13/profile-override";
-import { hasVerifiedSpainShortSourceEvidence, isSpainStrictSourceTextReview } from "@/lib/ingest/spain-short-source";
+import { hasVerifiedSpainShortSourceEvidence, isSpainStrictSourceTextReview, isSpainPendingBodyReview, hasVerifiedSpainPendingBodySnapshot } from "@/lib/ingest/spain-short-source";
 
 export const CORE_WRITE_AUTHORITY_ENV = "WORLDCONS_CORE_WRITE_AUTHORITY";
 export const CORE_WRITE_CANARY_MARKER_ENV = "WORLDCONS_CORE_WRITE_CANARY_MARKER";
@@ -292,6 +292,7 @@ interface ArticleLifecycleInternalSourceProof {
     metadata: Record<string, unknown>;
     text: string;
   };
+  spainPendingBody?: { url: string; metadata: Record<string, unknown>; text: string };
 }
 
 export async function transitionArticleLifecycleInD1(
@@ -318,8 +319,9 @@ export async function transitionArticleLifecycleInD1(
     const processingState = input.processingState ?? current.processingState;
     const reviewState = input.reviewState ?? current.reviewState;
     let spainShortSourceRecovery = false;
-    if (input.reasonCode === "spain_short_source_gate_resolved") {
-      const proof = internalProof?.spainShortSource;
+    if (input.reasonCode === "spain_short_source_gate_resolved" || input.reasonCode === "spain_pending_body_gate_resolved") {
+      const pendingBody = input.reasonCode === "spain_pending_body_gate_resolved";
+      const proof = pendingBody ? internalProof?.spainPendingBody : internalProof?.spainShortSource;
       let oldMetadata: Record<string, unknown> | null = null;
       if (typeof article.source_metadata === "string") {
         try {
@@ -342,10 +344,13 @@ export async function transitionArticleLifecycleInD1(
         || collectionState !== "source_text_ready" || processingState !== "ready" || reviewState !== "unreviewed"
         || input.attention?.operation !== "clear"
         || input.attention.resolvesCodes.length !== 1 || input.attention.resolvesCodes[0] !== "collection.metadata_only"
-        || !oldMetadata || !isSpainStrictSourceTextReview(oldMetadata.review)
-        || !hasVerifiedSpainShortSourceEvidence(proof.metadata, proof.text, proof.url)
-        || typeof article.canonical_url !== "string"
-        || !hasVerifiedSpainShortSourceEvidence(proof.metadata, proof.text, article.canonical_url)) {
+        || !oldMetadata || typeof article.canonical_url !== "string"
+        || (pendingBody
+          ? (!isSpainPendingBodyReview(oldMetadata.review) || proof.url !== article.canonical_url ||
+            !(await hasVerifiedSpainPendingBodySnapshot(proof.metadata,proof.text,proof.url,true,oldMetadata)))
+          : (!isSpainStrictSourceTextReview(oldMetadata.review) ||
+            !hasVerifiedSpainShortSourceEvidence(proof.metadata,proof.text,proof.url) ||
+            !hasVerifiedSpainShortSourceEvidence(proof.metadata,proof.text,article.canonical_url)))) {
         return { ok: false, error: articleLifecycleError("illegal_transition") };
       }
       // The native caller also repeats these publication/version predicates in

@@ -6,6 +6,7 @@ import { getIngestStageJobById, getIngestStageJobByIdempotencyKey, registerInges
 import type { IngestStageRawBucket } from "./ingest-stage-handlers";
 import { nativeStageCandidateId, parseNativeStageCandidate, type NativeStageCandidate } from "./native-crawler";
 import { SPAIN_INCREMENTAL_SOURCE } from "./spain-incremental-recovery";
+import { isSpainPendingBodyReview } from "@/lib/ingest/spain-short-source";
 
 export const SPAIN_SHORT_SOURCE_REFRESH_POLICY = "spain-short-source-refresh-v1" as const;
 const STRICT_SOURCE_REVIEW_REASON = "strict_source_text_gate_failed";
@@ -72,7 +73,7 @@ function strictSourceReview(value: unknown): boolean {
     try { value = JSON.parse(value); } catch { return false; }
   }
   return record(value) && exactKeys(value, ["required", "reason"])
-    && value.required === true && value.reason === STRICT_SOURCE_REVIEW_REASON;
+    && value.required === true && (value.reason === STRICT_SOURCE_REVIEW_REASON || isSpainPendingBodyReview(value));
 }
 
 interface RefreshPlan {
@@ -250,7 +251,7 @@ export async function seedSpainShortSourceRefresh(input: SeedSpainShortSourceRef
       ...(article.original_published_at ? { publishedAt: article.original_published_at } : {}),
       metadata: {
         hjId: plan.command.hjId,
-        review: { required: true, reason: STRICT_SOURCE_REVIEW_REASON },
+        review: typeof article.source_review === "string" ? JSON.parse(article.source_review) : article.source_review,
         sourceRefresh: {
           policy: SPAIN_SHORT_SOURCE_REFRESH_POLICY, command: plan.command,
           requestHash: plan.requestHash, requestedAt: input.now,

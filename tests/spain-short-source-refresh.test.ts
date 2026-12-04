@@ -162,6 +162,20 @@ function fixture(t: TestContext) {
   return { core, ingest, raw, coreDb, ingestDb, seed, count, failIngest(value: boolean) { failIngestWrites = value; } };
 }
 
+test("targeted existing refresh admits the exact reclassified missing-body machine reasons", async t=>{
+  const f=fixture(t);
+  for (const reason of ["official_source_body_unavailable","official_source_body_and_date_mismatch"]) {
+    await t.test(reason,async sub=>{
+      const s=fixture(sub);
+      s.core.prepare("UPDATE articles SET source_metadata=? WHERE id=?").run(JSON.stringify({...META,sourceTextStatus:"awaiting_hj_full_text",review:{required:true,reason}}),ARTICLE_ID);
+      const result=await s.seed();
+      assert.equal(result.created,true);
+      assert.equal(s.raw.payload().metadata.review.reason,reason);
+    });
+  }
+  assert.equal(f.count(),0);
+});
+
 test("refresh fixture uses real Core tables and enforces required publication fields and generation ownership", t => {
   const f = fixture(t);
   assert.ok(f.core.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='article_content_versions_p3'").get());

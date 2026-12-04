@@ -8,6 +8,7 @@ import {redriveIngestStageDeadLetter} from "./redrive";
 import {isRetryableStageDeadLetter} from "./retry-policy";
 import {INGEST_STAGE_MAX_ATTEMPTS} from "./contracts";
 import type {NativeStageCandidate} from "../../../workers/async-pipeline/src/native-crawler";
+import {isSpainPendingBodyReview} from "@/lib/ingest/spain-short-source";
 
 /**
  * Crawl error codes the crawler records as *recoverable* transport/pacing
@@ -123,7 +124,44 @@ export async function captureDiscoverySnapshot(db:D1RuntimeDatabase,core:D1Runti
   if(snapshot&&snapshot.sourceKey!==input.sourceKey)throw Error("discovery.parent_source_mismatch");
   if(!snapshot) {
     if(input.candidates.some(c=>c.sourceKey!==input.sourceKey||(c.sourceKey==="es-tribunal-constitucional"&&spainOfficialDecisionId(c.url)===null)))throw Error("discovery.invalid_candidate_identity");
-    const candidates=[...new Map(input.candidates.map(c=>({...c,url:canonicalOfficialArticleUrl(c.sourceKey,c.url)})).map(c=>[c.url,c])).values()];
+    // HJ can expose metadata before it includes the decision in the public
+    // search list. Revisit tracked empty-body records on the ordinary daily
+    // discovery schedule, even when they are no longer in the HJ tail.
+    const tracked:NativeStageCandidate[]=[];
+    if(input.sourceKey==="es-tribunal-constitucional"&&input.recheckLimit>0) {
+      const pending=await e2eRows(core,`SELECT a.id,a.canonical_url,a.original_title,a.original_published_at,a.content_type,a.source_metadata
+        FROM articles a WHERE a.source_key=? AND a.status='metadata_only' AND a.review_state='needs_triage'
+          AND a.lifecycle_collection_state='metadata_only' AND a.lifecycle_processing_state='not_ready'
+          AND a.lifecycle_review_state='needs_review' AND a.lifecycle_attention_code='collection.metadata_only'
+          AND a.summary_json IS NULL AND json_valid(a.source_metadata)
+          AND json_extract(a.source_metadata,'$.sourceTextStatus')='awaiting_hj_full_text'
+          AND json_extract(a.source_metadata,'$.review.reason') IN ('official_source_body_unavailable','official_source_body_and_date_mismatch')
+          AND COALESCE(json_extract(a.source_metadata,'$.collectionSafety.contenidoIrrelevanteParaInternet'),0)<>1
+          AND NOT EXISTS(SELECT 1 FROM article_publications_p3 p WHERE p.article_id=a.id)
+          AND NOT EXISTS(SELECT 1 FROM article_content_versions_p3 v WHERE v.article_id=a.id)
+          AND NOT EXISTS(SELECT 1 FROM e2e_generation_heads_v1 g WHERE g.article_id=a.id)
+          AND NOT EXISTS(SELECT 1 FROM case_catalog_publications_v1 c WHERE c.article_id=a.id)
+          AND (a.fetched_at IS NULL OR substr(a.fetched_at,1,10)<?)
+        ORDER BY a.fetched_at,a.id LIMIT ?`,input.sourceKey,owner.now.slice(0,10),Math.max(1,Math.min(20,input.recheckLimit)));
+      for(const row of pending) {
+        const metadata=JSON.parse(String(row.source_metadata)) as Record<string,unknown>;
+        const url=String(row.canonical_url),hjId=spainOfficialDecisionId(url);
+        if(!hjId||String(metadata.hjId)!==String(hjId)||!isSpainPendingBodyReview(metadata.review)
+          ||typeof row.original_title!=="string"||!["decision","order","opinion"].includes(String(row.content_type)))continue;
+        const candidateId="native:"+(await sha256CanonicalUrl(input.sourceKey,url)).slice(0,32);
+        // Do not duplicate a still-running crawl/normalize or bypass a
+        // terminal transport error; ordinary reservation recovery owns those.
+        const jobs=await e2eRows(db,"SELECT stage,status,created_at FROM ingest_stage_jobs WHERE article_id=? AND stage IN ('crawl','normalize') ORDER BY created_at DESC,id DESC LIMIT 2",candidateId);
+        if(jobs.some(j=>j.status!=="succeeded")||jobs.some(j=>String(j.created_at).slice(0,10)===owner.now.slice(0,10)))continue;
+        tracked.push({sourceKey:input.sourceKey,url,title:row.original_title,
+          ...(typeof row.original_published_at==="string"?{publishedAt:row.original_published_at}:{}),
+          contentType:row.content_type as NativeStageCandidate["contentType"],
+          metadata:{hjId:String(hjId),caseNumber:metadata.caseNumber,resolutionType:metadata.resolutionType,
+            review:metadata.review,collection:{},discoveryIndex:"tracked-pending-body"}});
+      }
+    }
+    const trackedUrls=new Set(tracked.map(x=>x.url));
+    const candidates=[...new Map([...input.candidates,...tracked].map(c=>({...c,url:canonicalOfficialArticleUrl(c.sourceKey,c.url)})).map(c=>[c.url,c])).values()];
     const known=new Map<string,Record<string,unknown>>(),latest=new Map<string,Record<string,unknown>>(),downstreamDead=new Map<string,IngestStageJobRow>();
     const identified=await Promise.all(candidates.map(async candidate=>({candidate,id:"native:"+(await sha256CanonicalUrl(candidate.sourceKey,candidate.url)).slice(0,32)})));
     for(let offset=0;offset<identified.length;offset+=40) {
@@ -181,9 +219,10 @@ export async function captureDiscoverySnapshot(db:D1RuntimeDatabase,core:D1Runti
       // revision so source text is re-observed.
       const resume=downstreamResume.has(id);
       const marker=resume?"":needsSpainDateRecovery(article)?":repair-date:":":recheck:";
+      const pendingBody=trackedUrls.has(candidate.url);
       items.push({candidateId:id,candidate,url:candidate.url,snapshotHash,artifactRef,existingArticleId:article?.source_key===input.sourceKey?String(article.id):null,
-        coveredExisting:Boolean(knownReady)&&!rechecks.has(id),priority:article?(needsSpainDateRecovery(article)?30:resume?20:0):50,
-        sourceVersion:"discovery-snapshot-v1:"+snapshotHash+(rechecks.has(id)&&marker?marker+owner.now.slice(0,10):"")});
+        coveredExisting:Boolean(knownReady)&&!rechecks.has(id)&&!pendingBody,priority:article?(pendingBody||needsSpainDateRecovery(article)?30:resume?20:0):50,
+        sourceVersion:"discovery-snapshot-v1:"+snapshotHash+(pendingBody?":body-recheck:"+owner.now.slice(0,10):rechecks.has(id)&&marker?marker+owner.now.slice(0,10):"")});
     }
     const proposed:DiscoverySnapshot={schema:"worldcons.discovery-snapshot.v1",jobId:owner.jobId,sourceKey:input.sourceKey,observedAt:owner.now,
       scope:{rangeDays:input.rangeDays,countryCorpusComplete:false,

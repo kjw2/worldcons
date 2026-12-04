@@ -243,6 +243,68 @@ function addVersion(db: SqliteD1) {
   ).run("protected-version", "1", "protected-version-hash", "import", articleId);
 }
 
+test("pending HJ body recheck corrects a private date and preserves metadata-only, then recovers the actual long decision", async t => {
+  const {db,bindings,rawWrites}=fixture(t);
+  const missing={...sourceMetadata(),resolutionType:"SENTENCIA",sourceTextStatus:"awaiting_hj_full_text",
+    review:{required:true,reason:"official_source_body_and_date_mismatch"}};
+  const oldTitle="SENTENCIA 55/2026, 2026-09-23";
+  const oldPlaceholder=oldTitle+"\n"+officialUrl;
+  seed(db,{content_type:"decision",original_title:oldTitle,original_published_at:"2026-09-23T00:00:00.000Z",
+    source_metadata:JSON.stringify(missing),cleaned_text:oldPlaceholder,content_hash:hash(oldPlaceholder)});
+  const candidate:NativeStageCandidate={sourceKey:"es-tribunal-constitucional",url:officialUrl,title:oldTitle,
+    publishedAt:"2026-09-23T00:00:00.000Z",contentType:"decision",metadata:{hjId:"32148",review:missing.review,collection:{}}};
+  const payload={TIPO_RESOLUCION:"SENTENCIA",NUMERO_RESOLUCION:55,ANNO_RESOLUCION:2026,
+    FECHA_REGISTRO:"22/09/2026 0:00:00",CONTENIDO_IRRELEVANTE_PARA_INTERNET:false,
+    AVISO:"Este auto no incorpora doctrina constitucional."};
+  const crawl=async (fields:Record<string,unknown>={})=>crawlNativeStageCandidate(structuredClone(candidate),bindings,{
+    fetch:async input=>String(input).endsWith("/robots.txt")?new Response("User-agent: *\nAllow: /\nCrawl-delay: 0"):
+      new Response(JSON.stringify({...payload,...fields}),{headers:{"content-type":"application/json"}})});
+  const empty=await crawl();
+  assert.equal(object(empty.candidate.metadata.review).reason,"official_source_body_unavailable");
+  assert.equal(object(empty.candidate.metadata.officialHjBodySnapshot).bodyAvailable,false);
+  assert.equal(object(empty.candidate.metadata.officialHjBodySnapshot).identityBasis,"official_metadata_endpoint");
+  const wrong=await crawl({ID:99999});
+  assert.equal(wrong.candidate.metadata.officialHjBodySnapshot,undefined);
+  assert.equal((await persist(wrong,bindings,"wrong-pending-identity",freshFetch)).outcome,"preserved");
+  assert.equal((await persist(empty,bindings,"pending-date-recheck",freshFetch)).status,"needs_review");
+  const corrected=article(db);
+  assert.equal(corrected.original_published_at,"2026-09-22T00:00:00.000Z");
+  assert.equal(corrected.original_title,"SENTENCIA 55/2026, 2026-09-22");
+  assert.equal(corrected.status,"metadata_only");
+  assert.equal(corrected.summary_json,null);
+  assert.equal(corrected.lifecycle_review_state,"needs_review");
+  assert.equal(object(metadata(db).review).reason,"official_source_body_unavailable");
+  assert.equal(rawWrites.length,1);
+  assert.equal(JSON.parse(new TextDecoder().decode(rawWrites[0].bytes)),empty.text);
+  const complete=await crawl({ID:32148,RESOLUCIONES_ANTECEDENTES:[{TEXTO:"Antecedentes de la sentencia. ".repeat(70)}],
+    RESOLUCIONES_FUNDAMENTOS:[{TEXTO:"Fundamentos jurídicos de la decisión. ".repeat(80)}],
+    RESOLUCIONES_DICTAMEN:[{TEXTO:"Fallo: se resuelve el recurso."}]});
+  assert.equal(complete.candidate.metadata.review,undefined);
+  assert.equal(object(complete.candidate.metadata.officialHjBodySnapshot).bodyAvailable,true);
+  assert.equal(object(complete.candidate.metadata.officialHjBodySnapshot).identityBasis,"response_id");
+  const recovered=await persist(complete,bindings,"pending-full-body-recheck",newerFetch);
+  assert.equal(recovered.status,"cleaned");
+  assert.equal(article(db).status,"cleaned");
+  assert.equal(article(db).translation_status,"pending");
+  assert.equal(article(db).lifecycle_review_state,"unreviewed");
+  assert.equal(article(db).lifecycle_attention_state,"clear");
+  assert.equal(metadata(db).review,undefined);
+  assert.equal(metadata(db).sourceTextStatus,"available");
+  assert.equal(db.rows("article_publications_p3").length,0);
+  assert.equal(db.rows("article_lifecycle_events_p2").at(-1)?.reason_code,"spain_pending_body_gate_resolved");
+});
+
+test("pending HJ recheck cannot change a different identity or an independent publication",async t=>{
+  const {db,bindings}=fixture(t);
+  const source=await refreshedSource(bindings);
+  seed(db,{source_metadata:JSON.stringify({...sourceMetadata(),review:{required:true,reason:"official_source_body_unavailable"},sourceTextStatus:"awaiting_hj_full_text"})});
+  const before=snapshot(db);
+  // A previously valid short-body proof alone is not a fresh pending-body snapshot.
+  delete source.candidate.metadata.officialHjBodySnapshot;
+  assert.equal((await persist(source,bindings,"no-fresh-pending-proof")).outcome,"preserved");
+  assert.deepEqual(snapshot(db),before);
+});
+
 test("verified short AUTO persistence resolves only the mechanical source gate across metadata and both review stores", async (t) => {
   const { db, bindings, rawWrites } = fixture(t);
   const source = await refreshedSource(bindings);

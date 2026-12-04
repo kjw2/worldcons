@@ -28,6 +28,32 @@ function fixture(t:{after(fn:()=>void):void}) {
   return {core,ingest,search,values,bucket,bindings,owner,context};
 }
 
+test("ES re-observes tracked missing-body rows outside the HJ listing without reusing the old succeeded crawl",async t=>{
+  const f=fixture(t),sourceKey="es-tribunal-constitucional" as const;
+  const url="https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32172";
+  const row=f.core.rows("articles")[0];
+  const metadata={hjId:"32172",caseNumber:"76/2026",resolutionType:"SENTENCIA",sourceTextStatus:"awaiting_hj_full_text",
+    review:{required:true,reason:"official_source_body_and_date_mismatch"}};
+  f.core.db.prepare("UPDATE articles SET source_key=?,canonical_url=?,original_url=?,original_title=?,original_published_at=?,content_type='decision',status='metadata_only',review_state='needs_triage',summary_json=NULL,fetched_at='2026-10-18T00:00:00Z',lifecycle_collection_state='metadata_only',lifecycle_processing_state='not_ready',lifecycle_review_state='needs_review',lifecycle_attention_code='collection.metadata_only',source_metadata=? WHERE id=?")
+    .run(sourceKey,url,url,"SENTENCIA 76/2026, 2026-10-18","2026-10-18T00:00:00.000Z",JSON.stringify(metadata),row.id);
+  const nativeId=await nativeStageCandidateId(sourceKey,url);
+  const old=await registerIngestStageJob(f.ingest,{stage:"crawl",articleId:nativeId,sourceKey,sourceVersion:"old-crawl",contentHash:"old",now:"2026-10-18T00:00:00.000Z"});
+  f.ingest.db.prepare("UPDATE ingest_stage_jobs SET status='succeeded' WHERE id=?").run(old.job.id);
+  await enqueueIngestStageDiscovery(f.ingest,f.bucket,{sourceKey,now:NOW});
+  const [job]=await claimIngestStageJobs(f.ingest,{stage:"discovery",workerId:"body-recheck",limit:1,leaseSeconds:300,now:NOW});
+  const snapshot=await captureDiscoverySnapshot(f.ingest,f.core,f.bucket,{jobId:job.id,fencingToken:job.claimed_fencing_token!,now:NOW},
+    {sourceKey,candidates:[],recheckLimit:20,rangeDays:180});
+  assert.equal(snapshot.items.length,1);
+  assert.equal(snapshot.items[0].candidate.metadata.discoveryIndex,"tracked-pending-body");
+  assert.equal(snapshot.items[0].url,url);
+  assert.equal(snapshot.items[0].coveredExisting,false);
+  assert.ok(snapshot.items[0].sourceVersion.endsWith(":body-recheck:2026-10-20"));
+  await reserveDiscoveryCandidates(f.ingest,f.bucket,{sources:[sourceKey],now:NOW,owner:"body-reserve",limit:20});
+  const jobs=f.ingest.rows("ingest_stage_jobs").filter(x=>x.stage==="crawl");
+  assert.equal(jobs.length,2);
+  assert.equal(jobs.filter(x=>x.status==="pending").length,1);
+});
+
 test("M5 limit=1 repeated known head retains every observed candidate and resumes reservation in bounded ticks",async t=>{
   const f=fixture(t),list=[candidate(1200),candidate(1201),candidate(1202)];
   f.core.db.prepare("UPDATE articles SET canonical_url=?,fetched_at=?").run(list[0].url,NOW);
