@@ -66,7 +66,7 @@
     }
   ],
   "vars": {
-    "WORLDCONS_FRANCE_LEGIFRANCE_MODE": "website",
+    "WORLDCONS_FRANCE_LEGIFRANCE_MODE": "api",
     "M8_SCHEDULER_ENABLED": "true",
     "WORLDCONS_E2E_STAGED_APPROVAL_ENABLED": "true",
     "WORLDCONS_E2E_STAGED_SOURCES": "fr-conseil-constitutionnel,es-tribunal-constitucional",
@@ -75,7 +75,7 @@
     "WORLDCONS_E2E_SEARCH_CONSUMER_ENABLED": "true",
     "WORLDCONS_E2E_VERIFIER_ENABLED": "true",
     "WORLDCONS_E2E_VERIFIER_API_BASE_URL": "https://worldcons.cclib.workers.dev/api/cclrag2",
-    "WORLDCONS_E2E_DEPLOYMENT_REF": "git:e0b3706a06ab09cfa3d731cd62c3c693f23a46e2;worldcons:a7d91ad5-0120-444d-9563-0be9bf6d9bed",
+    "WORLDCONS_E2E_DEPLOYMENT_REF": "git:34230c5f9c4e57e0cc3205e15b32a0e830bd920a;worldcons:079f3164-092a-4f06-8f21-f1383681d664",
     "M8_ENABLED_KINDS": "admin-job-drain,watchdog,crawler-daily,search-projection-sync,admin-health,embedding-backfill,translation-drain,publication-drain,analytics-retention",
     "M8_CRAWLER_SOURCE_EXCLUDE": "fr-conseil-constitutionnel,es-tribunal-constitucional,de-bverfg",
     "TRANSLATION_DRAIN_LIMIT": "10",
