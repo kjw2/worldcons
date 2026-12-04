@@ -1024,7 +1024,7 @@ export class WorldconsSpainIncrementalRecoveryWorkflow extends WorkflowEntrypoin
         if (!result.results) throw Error("spain_notice.inventory_unavailable");
         return result.results.map(x=>x.id);
       });
-      const details: Array<{articleId:string;state:string;redrive?:string}> = [];
+      const details: Array<{articleId:string;state:string;dateConflict?:boolean;redrive?:string}> = [];
       let accepted = 0;
       for(const articleId of targets) {
         const result = await step.do<SpainNoticeRecheckResult>("recheck-"+articleId,{timeout:"3 minutes",retries:{limit:2,delay:"30 seconds",backoff:"exponential"}},()=>recheckSpanishOfficialNotice({
@@ -1032,7 +1032,8 @@ export class WorldconsSpainIncrementalRecoveryWorkflow extends WorkflowEntrypoin
           bindings:stageCrawlerBindings(this.env),
           articleId,apply:command.action==="apply",
         }));
-        const row:{articleId:string;state:string;redrive?:string}={articleId,state:result.state};
+        const row:{articleId:string;state:string;dateConflict?:boolean;redrive?:string}={articleId,state:result.state,
+          ...(result.dateConflict?{dateConflict:true}:{})};
         if (command.action === "apply" && result.state === "corrected" && accepted < INGEST_STAGE_REDRIVE_MAX_PER_WINDOW) {
           const moved=await step.do("redrive-after-recheck-"+articleId,{timeout:"2 minutes"},async()=>{
             const jobs=await this.env.WORLDCONS_INGEST.prepare(
@@ -1061,6 +1062,7 @@ export class WorldconsSpainIncrementalRecoveryWorkflow extends WorkflowEntrypoin
         riskHeld:details.filter(x=>["summary_risk_or_invalid","risk_reclassifiable","risk_reclassified"].includes(x.state)).length,
         riskReclassified:details.filter(x=>x.state==="risk_reclassified").length,
         sourceAbsentReclassified:details.filter(x=>x.state==="source_absent_classified").length,
+        dateConflicts:details.filter(x=>x.dateConflict).length,
         redriven:accepted,results:details,
         note:"A no-new-doctrine advisory never excludes cases. Missing official bodies and independent summary risks remain explicitly labeled without changing stored text or summaries. Only fully verified risk-free items are redriven through ordinary fenced approval, publish and search stages."};
     }

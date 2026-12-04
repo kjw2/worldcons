@@ -11,6 +11,7 @@ export interface SpainNoticeRecheckResult {
   originalTitle?: string;
   contentHash?: string;
   riskFlags?: number | null;
+  dateConflict?: boolean;
   hash?: string;
   textChars?: number;
   reviewState?: string;
@@ -102,46 +103,61 @@ export async function recheckSpanishOfficialNotice(input:{
   try { official=await readSpainOfficialAdvisorySnapshot(Number(hjId),input.bindings,{fetch:input.fetch}); }
   catch { return {state:"official_unavailable"} as const; }
   if (official.explicitlyRestricted) return {state:"official_internet_restricted"} as const;
-  if (official.candidate.url !== a.canonical_url || official.candidate.title !== a.original_title ||
-      official.candidate.publishedAt !== a.original_published_at ||
-      (summarized && (!official.text || official.text !== a.cleaned_text || official.contentHash !== a.content_hash)) ||
-      (missingSource && official.text.length !== 0))
+  const titleWithoutDate=(value:string)=>value.replace(/,\s*20\d{2}-\d{2}-\d{2}$/u,"");
+  const dateConflict=official.candidate.publishedAt !== a.original_published_at;
+  if (official.candidate.url !== a.canonical_url ||
+      (summarized && (official.candidate.title !== a.original_title || dateConflict ||
+        !official.text || official.text !== a.cleaned_text || official.contentHash !== a.content_hash)) ||
+      (missingSource && (titleWithoutDate(official.candidate.title)!==titleWithoutDate(String(a.original_title)) ||
+        official.text.length!==0)))
     return {state:"official_snapshot_changed"} as const;
   const evidence={policy:SPAIN_NOTICE_RECHECK_POLICY,checkedAt:input.now??new Date().toISOString(),
     officialUrl:a.canonical_url,hjId,decisionDate:official.candidate.publishedAt,
     contentHash:official.contentHash,previousNotice:String(meta.notice??""),currentNotice:official.advisory,
     internetRestriction:false,textMatches:summarized,sourceBodyAvailable:summarized,
+    originalStoredDate:a.original_published_at,officialDecisionDate:official.candidate.publishedAt,
+    dateConflict,
     summaryRiskFlagsPreserved:riskFlags,originalReviewReason:REVIEW_REASON,
     authorizationKind:"account_iam_official_recheck",humanApproval:false};
   const outcome = missingSource ? "source_absent_classified" : riskFlags.length > 0 ? "risk_reclassified" : "corrected";
   if (!input.apply) return {state:missingSource ? "source_absent" : riskFlags.length > 0 ? "risk_reclassifiable" : "eligible",
     articleId:String(a.id),originalTitle:String(a.original_title),
-    textChars:official.text.length,hash:official.contentHash,riskFlags:riskFlags.length} as const;
+    textChars:official.text.length,hash:official.contentHash,riskFlags:riskFlags.length,dateConflict} as const;
   // Reclassify independent quality or absent-body conditions without changing
   // lifecycle review, publishing, or requeuing an AI/approval job. These are
   // not reasons to suppress discovery but remain separate quality controls.
   if (missingSource || riskFlags.length > 0) {
     const nextMeta:Row={...meta,officialNoticeRecheck:evidence};
-    nextMeta.review={required:true,reason:missingSource?"official_source_body_unavailable":"summary_risk_flags",
+    nextMeta.review={required:true,reason:missingSource
+      ? dateConflict?"official_source_body_and_date_mismatch":"official_source_body_unavailable"
+      :"summary_risk_flags",
       ...(riskFlags.length?{riskFlags}: {})};
     if (missingSource) nextMeta.sourceTextStatus="awaiting_hj_full_text";
     if (official.advisory) nextMeta.notice=official.advisory;
     else delete nextMeta.notice;
     const now=input.now??new Date().toISOString();
-    const check=await input.coreDb.prepare(
+    const serialized=JSON.stringify(nextMeta);
+    // D1 may commit an UPDATE but lose its response or omit meta.changes.
+    // Treat a strict durable read-back as the authority, not the RPC receipt.
+    try { await input.coreDb.prepare(
       "UPDATE articles SET source_metadata=?,updated_at=? WHERE id=? AND source_key=? AND canonical_url=? AND "+
       "source_metadata IS ? AND updated_at IS ? AND content_hash IS ? AND cleaned_text IS ? AND "+
       "summary_json IS ? AND status=? AND review_state=? AND lifecycle_review_state='needs_review' AND "+
       "CAST(lifecycle_revision AS INTEGER)=? AND NOT EXISTS(SELECT 1 FROM article_publications_p3 WHERE article_id=?) AND "+
       "NOT EXISTS(SELECT 1 FROM article_content_versions_p3 WHERE article_id=?) AND "+
       "NOT EXISTS(SELECT 1 FROM e2e_generation_heads_v1 WHERE article_id=?)"
-    ).bind(JSON.stringify(nextMeta),now,a.id,SOURCE,a.canonical_url,a.source_metadata,a.updated_at,
+    ).bind(serialized,now,a.id,SOURCE,a.canonical_url,a.source_metadata,a.updated_at,
       a.content_hash,a.cleaned_text,a.summary_json??null,a.status,a.review_state,Number(a.lifecycle_revision),
-      a.id,a.id,a.id).run?.();
-    if (!check || check.success===false || check.error || Number(check.meta?.changes)!==1)
+      a.id,a.id,a.id).run?.(); } catch { /* A lost receipt may follow a committed write. */ }
+    const [saved]=await rows(input.coreDb,
+      "SELECT source_metadata,updated_at,content_hash,cleaned_text,summary_json,lifecycle_review_state,status FROM articles WHERE id=?",a.id);
+    if (!saved || saved.source_metadata!==serialized || saved.updated_at!==now ||
+      saved.content_hash!==a.content_hash || saved.cleaned_text!==a.cleaned_text ||
+      (saved.summary_json??null)!==(a.summary_json??null) ||
+      saved.lifecycle_review_state!=="needs_review" || saved.status!==a.status)
       return {state:"stale_or_unavailable"} as const;
     return {state:outcome,articleId:String(a.id),originalTitle:String(a.original_title),
-      contentHash:String(a.content_hash),riskFlags:riskFlags.length} as const;
+      contentHash:String(a.content_hash),riskFlags:riskFlags.length,dateConflict} as const;
   }
   const lifecycle=await readArticleLifecycleFromD1(input.coreDb,String(a.id));
   if (!lifecycle.ok || lifecycle.data.revision !== Number(a.lifecycle_revision))

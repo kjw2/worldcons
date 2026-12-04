@@ -167,6 +167,50 @@ test("officially empty HJ source is tracked as awaiting text, never excluded for
   assert.equal((await f.run(true,missing)).state,"protected_other_state");
 });
 
+test("an absent official body with a differing official decision date stays pending without changing stored identity", async t => {
+  const f=await fixture(t);
+  const metadata=JSON.parse(String(f.current().source_metadata));
+  metadata.collection={...metadata.collection,sourceTextAvailable:false,publishable:false};
+  metadata.collectionSafety={contenidoIrrelevanteParaInternet:false,publishable:false};
+  const oldDate="2026-10-06T00:00:00.000Z";
+  const oldTitle="AUTO 57/2026, 2026-10-06";
+  f.core.db.prepare("UPDATE articles SET source_metadata=?,status='metadata_only',review_state='needs_triage',"+
+    "translation_status='not_required',summary_json=NULL,cleaned_text=?,content_hash=?,"+
+    "original_published_at=?,original_title=?,lifecycle_collection_state='metadata_only',"+
+    "lifecycle_processing_state='not_ready',lifecycle_review_state='needs_review',"+
+    "lifecycle_attention_state='active',lifecycle_attention_code='collection.metadata_only' WHERE id=?")
+    .run(JSON.stringify(metadata),oldTitle+"\n"+URL,"c".repeat(64),oldDate,oldTitle,ID);
+  const missing={...payload,AVISO:notice,RESOLUCIONES_ANTECEDENTES:[],RESOLUCIONES_FUNDAMENTOS:[],RESOLUCIONES_DICTAMEN:[]};
+  const preview=await f.run(false,missing);
+  assert.equal(preview.state,"source_absent");
+  assert.equal(preview.dateConflict,true);
+  const applied=await f.run(true,missing);
+  assert.equal(applied.state,"source_absent_classified");
+  assert.equal(applied.dateConflict,true);
+  assert.equal(f.current().original_published_at,oldDate);
+  assert.equal(f.current().original_title,oldTitle);
+  assert.equal(f.current().lifecycle_review_state,"needs_review");
+  const saved=JSON.parse(String(f.current().source_metadata));
+  assert.equal(saved.review.reason,"official_source_body_and_date_mismatch");
+  assert.equal(saved.officialNoticeRecheck.officialDecisionDate,DATE);
+  assert.equal(saved.officialNoticeRecheck.originalStoredDate,oldDate);
+});
+
+test("confirmed metadata update is recognized even when the D1 write receipt omits changes", async t => {
+  const f=await fixture(t,["source_text_incomplete"]);
+  const prepare=f.core.prepare.bind(f.core);
+  f.core.prepare=(sql:string)=>{
+    const statement=prepare(sql);
+    if (sql.startsWith("UPDATE articles SET source_metadata=?,updated_at=?")) {
+      const original=statement.run.bind(statement);
+      statement.run=async()=>{await original();return {success:true,meta:{}};};
+    }
+    return statement;
+  };
+  assert.equal((await f.run(true)).state,"risk_reclassified");
+  assert.equal(JSON.parse(String(f.current().source_metadata)).review.reason,"summary_risk_flags");
+});
+
 test("recheck rejects changed official source, stale Core revision and operator decisions", async t => {
   const f=await fixture(t);
   assert.equal((await f.run(true,{...payload,RESOLUCIONES_FUNDAMENTOS:[{TEXTO:"Changed official reasons"}]})).state,"official_snapshot_changed");
