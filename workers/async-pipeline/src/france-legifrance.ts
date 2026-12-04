@@ -192,20 +192,46 @@ export function createFranceLegifranceClient(env:FranceLegifranceEnvironment,fet
       return {keys:Object.keys(response),total:safe(response.totalResultNumber),observed,sample,failures,detail};
     },
     async discover(from:string,to:string) {
-      const found=new Map<string,FranceLegifranceIdentity>();let expected:number|null=null;
-      for(let page=1;page<=MAX_PAGES;page++) {
-        const data=parseFranceConstitSearchPage(await post("/search",buildFranceConstitSearch(from,to,page)),from,to);
-        if(expected!==null&&data.total!==expected)throw Error("legifrance.search_count_changed");
-        expected=data.total;
-        if(expected>PAGE_SIZE*MAX_PAGES||data.rows.length>PAGE_SIZE||found.size+data.rows.length>expected)throw Error("legifrance.search_page_limit");
-        for(const row of data.rows) {
+      const found=new Map<string,FranceLegifranceIdentity>();
+      let requests=0;
+      const read=async(start:string,end:string,page:number)=>{
+        if(++requests>64)throw Error("legifrance.search_request_limit");
+        return parseFranceConstitSearchPage(await post("/search",buildFranceConstitSearch(start,end,page)),start,end);
+      };
+      const add=(rows:FranceLegifranceIdentity[])=>{
+        for(const row of rows) {
           if(found.has(row.id))throw Error("legifrance.search_duplicate_id");
           found.set(row.id,row);
         }
-        if(found.size===expected)return {total:expected,pages:page,items:[...found.values()]};
-        if(data.rows.length!==PAGE_SIZE)throw Error("legifrance.search_incomplete");
-      }
-      throw Error("legifrance.search_page_limit");
+      };
+      // DATE_DESC can reorder equal-date results between requests. Partition
+      // inclusive date windows into disjoint ranges before using pagination.
+      const scan=async(start:string,end:string):Promise<number>=>{
+        const first=await read(start,end,1);
+        if(first.total>PAGE_SIZE&&start<end) {
+          const day=86_400_000;
+          const middle=Date.parse(start)+Math.floor((Date.parse(end)-Date.parse(start))/day/2)*day;
+          const left=await scan(start,new Date(middle).toISOString().slice(0,10));
+          const right=await scan(new Date(middle+day).toISOString().slice(0,10),end);
+          if(left+right!==first.total)throw Error("legifrance.search_count_changed");
+          return first.total;
+        }
+        if(first.total>PAGE_SIZE*MAX_PAGES||first.rows.length>PAGE_SIZE||first.rows.length>first.total)throw Error("legifrance.search_page_limit");
+        add(first.rows);
+        let seen=first.rows.length,last=first.rows.length;
+        for(let page=2;seen<first.total&&page<=MAX_PAGES;page++) {
+          if(last!==PAGE_SIZE)throw Error("legifrance.search_incomplete");
+          const data=await read(start,end,page);
+          if(data.total!==first.total)throw Error("legifrance.search_count_changed");
+          if(data.rows.length>PAGE_SIZE||seen+data.rows.length>first.total)throw Error("legifrance.search_page_limit");
+          add(data.rows);seen+=data.rows.length;last=data.rows.length;
+        }
+        if(seen!==first.total)throw Error("legifrance.search_incomplete");
+        return first.total;
+      };
+      const total=await scan(from,to);
+      if(found.size!==total)throw Error("legifrance.search_incomplete");
+      return {total,pages:requests,items:[...found.values()].sort((a,b)=>b.date.localeCompare(a.date)||a.id.localeCompare(b.id))};
     },
     async detail(expected:FranceLegifranceIdentity,cleanHtml:(text:string)=>string) {
       return parseFranceConstitDetail(await post("/consult/juri",{textId:expected.id}),expected,cleanHtml);

@@ -93,6 +93,27 @@ test("Secrets Store bindings are resolved only inside the OAuth request; failure
   },async()=>{throw Error("must not request");},async()=>{});
   await assert.rejects(unavailable.discover(date,date),/^Error: legifrance.secret_binding_unavailable$/);
 });
+test("partition multi-date inventories before unstable equal-date pagination",async()=>{
+  const days=["2026-12-02","2026-12-03"];
+  const items=Array.from({length:120},(_,i)=>{
+    const day=days[i%2],n=i+200;
+    const row=hit(n);
+    return {...row,date:Date.parse(day),titles:[{...row.titles[0],title:"Décision 2026-"+n+" L - "+(i%2?"3":"2")+" décembre 2026 - fixture"}]};
+  });
+  const ranges:string[]=[];
+  const client=createFranceLegifranceClient(config,async(input,init)=>{
+    if(String(input)===FRANCE_LEGIFRANCE_TOKEN)return Response.json({access_token:"fixture-token"});
+    const req=JSON.parse(String(init?.body)).recherche;
+    const {start,end}=req.filtres[0].dates;
+    ranges.push(start+"/"+end);
+    assert.equal(req.pageNumber,1);
+    const rows=items.filter(x=>x.date>=Date.parse(start)&&x.date<=Date.parse(end));
+    return Response.json({totalResultNumber:rows.length,results:rows.slice(0,100)});
+  },async()=>{});
+  const result=await client.discover(days[0],days[1]);
+  assert.equal(result.total,120);assert.equal(new Set(result.items.map(i=>i.id)).size,120);
+  assert.equal(result.pages,3);assert.deepEqual(ranges,[days.join("/"),days[0]+"/"+days[0],days[1]+"/"+days[1]]);
+});
 test("missing credentials, incomplete inventory, duplicate IDs, other fonds and invalid dates fail closed",async()=>{
   assert.equal(franceCollectionMode({}),"website");
   assert.throws(()=>createFranceLegifranceClient({}),/credentials_missing/);
