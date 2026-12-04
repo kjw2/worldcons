@@ -1,5 +1,5 @@
 import type { NormalizedArticle } from "@/lib/sources/types";
-import { SUMMARY_ENTITY_TYPES, SUMMARY_RISK_FLAGS } from "@/lib/ai/schema";
+import { SUMMARY_ENTITY_TYPES, SUMMARY_RISK_FLAGS, applicableSummaryRiskFlags, hasInstitutionalConstitutionalScope } from "@/lib/ai/schema";
 
 const SUMMARY_SCHEMA_RULES = `Schema rules:
 - summary.coreSummary must be an array of Korean strings, not one string.
@@ -44,6 +44,18 @@ Terminology rules:
 
 ${SUMMARY_SCHEMA_RULES}`;
 
+const CONSTITUTIONAL_SCOPE_RULE = "All official decisions of this dedicated constitutional adjudication institution are in scope, including procedural decisions and decisions without new doctrine. The risk flag constitutional_relevance_uncertain is not applicable to these resolutions: never emit it. Keep all genuine translation, source-completeness and provision-reference risks.";
+
+function schemaRulesForSource(sourceKey?: string) {
+  return SUMMARY_SCHEMA_RULES.replace(SUMMARY_RISK_FLAGS.join(", "), applicableSummaryRiskFlags(sourceKey, SUMMARY_RISK_FLAGS).join(", "));
+}
+
+export function buildSummarySystemPrompt(sourceKey?: string) {
+  return hasInstitutionalConstitutionalScope(sourceKey)
+    ? SUMMARY_SYSTEM_PROMPT.replace(SUMMARY_SCHEMA_RULES, schemaRulesForSource(sourceKey)) + "\n\n" + CONSTITUTIONAL_SCOPE_RULE
+    : SUMMARY_SYSTEM_PROMPT;
+}
+
 export function buildSummaryUserPrompt(article: NormalizedArticle) {
   const body = article.cleanedText ?? "";
   // HJ decisions may place the court's reasons, operative order and separate
@@ -70,8 +82,8 @@ export function buildNeurisSummaryUserPrompt(article: NormalizedArticle) {
 function buildSummaryPromptWithText(article: NormalizedArticle, sourceText: string) {
   const dateLabel = article.sourceKey === "es-tribunal-constitucional" ? "Decision date (HJ FECHA_REGISTRO)" : "Published date";
   const sourceInstructions = article.sourceKey === "es-tribunal-constitucional"
-    ? "\nSpain HJ: summarize the actual resolution, including procedural orders and decisions that add no new constitutional doctrine. Do not use doctrinal novelty or an advisory about constitutional doctrine as a source-incompleteness or relevance criterion. Consider the whole supplied text, including the operative order and any separate opinions. Retain appropriate risk flags for actual missing or incomplete source text and other genuine uncertainty.\n"
-    : "";
+    ? "\nSpain HJ: summarize the actual resolution, including procedural orders and decisions that add no new constitutional doctrine. Do not use doctrinal novelty or an advisory about constitutional doctrine as a source-incompleteness or relevance criterion. Consider the whole supplied text, including the operative order and any separate opinions. Retain appropriate risk flags for actual missing or incomplete source text and other genuine uncertainty. " + CONSTITUTIONAL_SCOPE_RULE + "\n"
+    : hasInstitutionalConstitutionalScope(article.sourceKey) ? "\n" + CONSTITUTIONAL_SCOPE_RULE + "\n" : "";
   return `Source jurisdiction: ${article.jurisdiction}
 Institution: ${article.institutionName}
 Content type: ${article.contentType}
@@ -99,14 +111,16 @@ Return valid JSON with:
 - categories
 - riskFlags
 
-${SUMMARY_SCHEMA_RULES}`;
+${schemaRulesForSource(article.sourceKey)}`;
 }
 
-export function buildRepairPrompt(rawResponse: string) {
+export function buildRepairPrompt(rawResponse: string, sourceKey?: string) {
   return `The previous response was not valid JSON for the required schema.
 Repair it into valid JSON only. Do not add Markdown fences.
+Follow the source-specific system rules when they narrow the allowed risk flags.
 
-${SUMMARY_SCHEMA_RULES}
+${schemaRulesForSource(sourceKey)}
+${hasInstitutionalConstitutionalScope(sourceKey) ? CONSTITUTIONAL_SCOPE_RULE : ""}
 
 Previous response:
 ${rawResponse.slice(0, 12_000)}`;

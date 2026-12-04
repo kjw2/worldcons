@@ -1,6 +1,6 @@
 import type { D1RuntimeDatabase } from "@/lib/cloudflare/d1/runtime-binding";
 import type { SpainResummarySnapshotGuard } from "@/lib/cloudflare/summary/d1-summary-drain";
-import { SummarySchema } from "@/lib/ai/schema";
+import { SummarySchema, applicableSummaryRiskFlags } from "@/lib/ai/schema";
 import { auditLegalEvidence } from "@/lib/ai/legal-evidence-audit";
 import { sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
 import { readArticleLifecycleFromD1, transitionArticleLifecycleInD1 } from "@/lib/cloudflare/core-write/authority";
@@ -15,7 +15,8 @@ const record = (value: unknown): Row | null => value && typeof value === "object
 const parse = (value: unknown): Row | null => {
   try { return record(typeof value === "string" ? JSON.parse(value) : value); } catch { return null; }
 };
-const sourceIncompleteOnly = (flags: unknown) => Array.isArray(flags) && flags.length === 1 && flags[0] === "source_text_incomplete";
+const sourceIncompleteOnly = (flags: unknown) => Array.isArray(flags) && flags.includes("source_text_incomplete")
+  && flags.every(flag=>flag==="source_text_incomplete"||flag==="constitutional_relevance_uncertain");
 const safeSummary = (row: Row) => SummarySchema.safeParse(parse(row.summary_json));
 const dateWithoutSuffix = (title: unknown) => String(title ?? "").replace(/,\s*20\d{2}-\d{2}-\d{2}$/u, "");
 async function rows(db: D1RuntimeDatabase, sql: string, ...params: unknown[]) {
@@ -41,6 +42,7 @@ interface RecoveryContext { coreDb: D1RuntimeDatabase; ingestDb: D1RuntimeDataba
 interface Prepared {
   state: "ready"; articleId: string; hjId: string; sourceChars: number; guard: SpainResummarySnapshotGuard;
   bodyHash: string; publicationHash: string; lifecycleReview: "needs_review" | "unreviewed";
+  previousRiskFlags: string[];
   jobId: string; fencing: string | null; preparedAt: string;
 }
 type Rejected = { state: string; articleId: string };
@@ -110,6 +112,7 @@ export async function prepareSpainFullSourceResummary(ctx: RecoveryContext, arti
   return {state:"ready",articleId,hjId,sourceChars:official.text.length,
     guard:{contentHash:String(a.content_hash),summaryHash:await sha256Canonical(a.summary_json),metadataHash:await sha256Canonical(a.source_metadata),updatedAt:String(a.updated_at)},
     bodyHash:await sha256Canonical(a.cleaned_text),publicationHash:await publicationHash(a),
+    previousRiskFlags:old.data.riskFlags,
     lifecycleReview:a.lifecycle_review_state as Prepared["lifecycleReview"],jobId:String(jobs[0].id),
     fencing:jobs[0].claimed_fencing_token == null ? null : String(jobs[0].claimed_fencing_token),
     preparedAt:new Date().toISOString()};
@@ -144,7 +147,8 @@ export async function applySpainFullSourceResummary(ctx: RecoveryContext, prepar
       !(Date.parse(summary.data.aiMetadata?.generatedAt ?? "") >= Date.parse(prepared.preparedAt)))
     return finish("summary_not_verified");
   const model = summary.data.aiMetadata?.model;
-  if (summary.data.riskFlags.length) return finish("summary_risk_retained",{model,riskFlags:summary.data.riskFlags});
+  const applicable = applicableSummaryRiskFlags(SOURCE,summary.data.riskFlags);
+  if (applicable.length) return finish("summary_risk_retained",{model,riskFlags:applicable});
   if (auditLegalEvidence({sourceKey:SOURCE,originalTitle:String(a.original_title),cleanedText:String(a.cleaned_text)},summary.data).status !== "pass")
     return finish("legal_evidence_not_verified",{model});
   // Resolve only the exact old machine summary hold, and only after a new
@@ -155,7 +159,8 @@ export async function applySpainFullSourceResummary(ctx: RecoveryContext, prepar
     const meta = parse(a.source_metadata)!;
     const next = {...meta,summaryRiskRecheck:{policy:POLICY,verifiedAt:new Date().toISOString(),
       sourceHash:guard.contentHash,sourceChars:prepared.sourceChars,previousSummaryHash:guard.summaryHash,
-      newSummaryHash:await sha256Canonical(a.summary_json),previousRiskFlags:["source_text_incomplete"],provider:"cloudflare-ai-gateway",model,humanApproval:false}};
+      newSummaryHash:await sha256Canonical(a.summary_json),previousRiskFlags:prepared.previousRiskFlags,
+      ignoredRiskFlags:summary.data.riskFlags.filter(flag=>!applicable.includes(flag)),provider:"cloudflare-ai-gateway",model,humanApproval:false}};
     delete (next as Row).review;
     const serialized = JSON.stringify(next);
     const now = new Date().toISOString();

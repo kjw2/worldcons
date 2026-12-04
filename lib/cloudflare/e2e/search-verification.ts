@@ -1,4 +1,5 @@
 import { canonicalOfficialArticleUrl } from "@/lib/search/official-case-url";
+import { SummarySchema, applicableSummaryRiskFlags, hasInstitutionalConstitutionalScope, INSTITUTIONAL_CONSTITUTIONAL_SCOPE_POLICY } from "@/lib/ai/schema";
 import { allPredicates } from "./sql-predicates";
 import type { D1RuntimeDatabase } from "../d1/runtime-binding";
 import { canonicalJson } from "@/lib/backfill/canonical-json";
@@ -144,8 +145,17 @@ export async function verifySearchRepair(core:D1RuntimeDatabase,search:D1Runtime
       || !/^[a-f0-9]{64}$/.test(String(proof.sourceArtifactHash))
       )
       throw new Error("e2e.approval_evidence_mismatch");
+    const scopeException=(()=>{
+      if(!hasInstitutionalConstitutionalScope(String(version.source_key))||checks.noRiskFlags!==false||checks.noApplicableRiskFlags!==true||
+        proof.riskFlagPolicy!==INSTITUTIONAL_CONSTITUTIONAL_SCOPE_POLICY) return false;
+      const summary=SummarySchema.safeParse(typeof version.summary_json==="string"?JSON.parse(version.summary_json):version.summary_json);
+      return summary.success&&summary.data.riskFlags.length>0&&
+        applicableSummaryRiskFlags(String(version.source_key),summary.data.riskFlags).length===0&&
+        canonicalJson(proof.ignoredRiskFlags)===canonicalJson(summary.data.riskFlags);
+    })();
     const automatic=proof.schema==="worldcons.automatic-approval.v1"&&g.policy_version===STAGED_APPROVAL_POLICY&&g.approval_mode==="automatic"
-      &&["sourceTextMatches","officialHost","publicPermission","translationPersisted","summarySchema","noRiskFlags","noReviewBlock"].every(key=>checks[key]===true);
+      &&["sourceTextMatches","officialHost","publicPermission","translationPersisted","summarySchema","noReviewBlock"].every(key=>checks[key]===true)
+      &&(checks.noRiskFlags===true||scopeException);
     const human=proof.schema==="worldcons.human-approval.v1"&&g.policy_version===HUMAN_APPROVAL_POLICY&&g.approval_mode==="human"&&typeof proof.actorId==="string"&&proof.actorId.length>0
       &&["reviewedExactSnapshot","officialHost","publicPermission","summarySchema","riskFlagsAcknowledged"].every(key=>checks[key]===true);
     const neurisIam=proof.authorizationKind==="iam_workflow"&&typeof proof.operatorWorkflowInstanceId==="string"&&proof.operatorWorkflowInstanceId.length>0;

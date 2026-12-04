@@ -1,0 +1,9 @@
+# Constitutional institution scope policy — 2026-12-04
+
+Owner policy: official resolutions of the Spanish Tribunal Constitucional, German Bundesverfassungsgericht, and French Conseil constitutionnel are in scope by verified source, including procedural decisions and decisions without new constitutional doctrine. Do not evaluate constitutional relevance as an admission or publication criterion for these institutions. Keep US Supreme Court relevance selection unchanged.
+
+Implementation: one source-key policy for es-tribunal-constitucional, de-bverfg and fr-conseil-constitutionnel, applied to summary prompts, model-result normalization, manual summary normalization, automatic FR/ES approval and exact-snapshot search verification, German NeuRIS AI/receipt recovery and automatic release, and Spanish existing recovery paths. Existing legacy snapshots are not rewritten to fake risk-free evidence; only the inapplicable flag is ignored and explicitly recorded when necessary. Other quality, source authority, identity, publication and review controls remain in force.
+
+Production inventory read-only: DE 1,464, ES 478, FR 414 article records. Zero records with constitutional_relevance_uncertain in summary_json or source_metadata; 15 NeuRIS private AI results, zero flagged. Existing catalog metadata for DE: 1,102 verified-authority/verified-relevance rows (source-based admission). No historical summary or publication mutation was needed. These checks do not prove absence of historical omissions.
+
+Tests: 157/157 related tests passed, including German NeuRIS real D1 automatic publication/Search, France/Spain legacy risk-only approval and E2E verification, preservation of real risks and US scope. Root/Ingest type checks and both deployment dry-runs passed. First combined test/typecheck batch exceeded overall wall budget after passing tests; separate Root typecheck and build succeeded. No cron or dispatch-limit changes.

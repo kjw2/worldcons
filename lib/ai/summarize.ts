@@ -2,7 +2,7 @@ import type { SummaryJson } from "@/lib/db/types";
 import type { NormalizedArticle } from "@/lib/sources/types";
 import { normalizeSummaryCandidate, SummarySchema } from "@/lib/ai/schema";
 import { completeJsonWithMetadata, type LlmCompletionOptions, type LlmCompletionResult } from "@/lib/ai/client";
-import { buildRepairPrompt, buildSummaryUserPrompt, SUMMARY_SYSTEM_PROMPT } from "@/lib/ai/prompts";
+import { buildRepairPrompt, buildSummaryUserPrompt, buildSummarySystemPrompt } from "@/lib/ai/prompts";
 import { canonicalizeTerminologyValue } from "@/lib/ai/terminology";
 import { ensureJudicialComplaintTags } from "@/lib/tags/judicial-complaint";
 
@@ -30,9 +30,9 @@ export function mockSummary(article: NormalizedArticle): SummaryJson {
   };
 }
 
-function parseSummaryJson(raw: string) {
+function parseSummaryJson(raw: string, sourceKey: string) {
   const parsed = JSON.parse(raw) as unknown;
-  return SummarySchema.parse(normalizeSummaryCandidate(parsed));
+  return SummarySchema.parse(normalizeSummaryCandidate(parsed, sourceKey));
 }
 
 function attachAiMetadata(summary: SummaryJson, completion: LlmCompletionResult): SummaryJson {
@@ -64,7 +64,7 @@ function finalizeSummary(summary: SummaryJson, article: NormalizedArticle, compl
 
 export async function summarizeArticle(article: NormalizedArticle, options: LlmCompletionOptions = {}): Promise<SummaryJson> {
   const completion = await completeJsonWithMetadata([
-    { role: "system", content: SUMMARY_SYSTEM_PROMPT },
+    { role: "system", content: buildSummarySystemPrompt(article.sourceKey) },
     { role: "user", content: buildSummaryUserPrompt(article) },
   ], options);
 
@@ -77,17 +77,17 @@ export async function summarizeArticle(article: NormalizedArticle, options: LlmC
   }
 
   try {
-    return finalizeSummary(parseSummaryJson(completion.content), article, completion);
+    return finalizeSummary(parseSummaryJson(completion.content, article.sourceKey), article, completion);
   } catch (error) {
     const repaired = await completeJsonWithMetadata([
-      { role: "system", content: SUMMARY_SYSTEM_PROMPT },
-      { role: "user", content: buildRepairPrompt(completion.content) },
+      { role: "system", content: buildSummarySystemPrompt(article.sourceKey) },
+      { role: "user", content: buildRepairPrompt(completion.content, article.sourceKey) },
     ], options);
 
     if (!repaired) {
       throw error;
     }
 
-    return finalizeSummary(parseSummaryJson(repaired.content), article, repaired);
+    return finalizeSummary(parseSummaryJson(repaired.content, article.sourceKey), article, repaired);
   }
 }

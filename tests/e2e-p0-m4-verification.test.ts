@@ -12,14 +12,14 @@ import { SqliteD1,articleId,publish } from "./helpers/e2e-core-fixture";
 import { validSummary } from "./helpers/e2e-m4-summary";
 import { consumeE2ESearchRepairBatch } from "../workers/async-pipeline/src/e2e-search-repair-queue";
 import { publishStagedApproved } from "../workers/async-pipeline/src/staged-e2e";
-async function fixture(t:test.TestContext,source="fr-conseil-constitutionnel",legacy=false,sourceText="official constitutional decision text ".repeat(100)) {
+async function fixture(t:test.TestContext,source="fr-conseil-constitutionnel",legacy=false,sourceText="official constitutional decision text ".repeat(100),riskFlags:string[] = []) {
   const core=new SqliteD1(),search=new SqliteD1("search");t.after(()=>{core.close();search.close();});
   const url=source.startsWith("fr")?"https://www.conseil-constitutionnel.fr/decision/2026/2026912QPC.htm"
     :"https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32114";
   const title=source.startsWith("fr")?"Décision n° 2026-912 QPC":"Sentencia 99/2026";
   const caseNumber=source.startsWith("fr")?"2026-912 QPC":"99/2026";
   core.db.prepare(`UPDATE articles SET source_key=?,original_title=?,canonical_url=?,original_url=?,cleaned_text=?,summary_json=?,korean_title=?,source_metadata=?`).run(
-    source,title,url,url,sourceText,JSON.stringify(validSummary),validSummary.koreanTitle,
+    source,title,url,url,sourceText,JSON.stringify({...validSummary,riskFlags}),validSummary.koreanTitle,
     JSON.stringify({caseNumber,collection:{strategy:"fetch",publishable:true,sourceTextAvailable:true,sourceUrlVerified:true,robotsDisallowed:false}}));
   let approval=await recordAutomaticApproval(core,{articleId,sourceKey:source,candidateId:"native:fixture",pipelineRunId:"ingest-stage:fixture",
     sourceArtifactRef:`stages/ingest-crawl/${source}/fixture.json`,sourceArtifactHash:await sha256Canonical({source}),
@@ -136,6 +136,27 @@ test("M4 Spanish official case passes the same approval and public verification 
   const result=await f.verify();assert.equal(result.status,"completed_verified",JSON.stringify(result));
   const proof=JSON.parse(String(f.core.rows("e2e_approval_evidence_v1")[0].evidence_document));
   assert.equal(proof.caseNumber,"99/2026");
+});
+
+test("M4 France and Spain ignore only constitutional relevance and verify the exact legacy flagged snapshot",async t=>{
+  const flags=["constitutional_relevance_uncertain"];
+  for (const source of ["es-tribunal-constitucional","fr-conseil-constitutionnel"]) {
+  const f=await fixture(t,source,false,undefined,flags);
+  const proof=JSON.parse(String(f.core.rows("e2e_approval_evidence_v1")[0].evidence_document));
+  assert.equal(proof.checks.noRiskFlags,false);
+  assert.equal(proof.checks.noApplicableRiskFlags,true);
+  assert.deepEqual(proof.ignoredRiskFlags,flags);
+  assert.deepEqual(JSON.parse(String(f.core.rows("article_content_versions_p3")[0].summary_json)).riskFlags,flags);
+  assert.equal((await f.verify()).status,"completed_verified");
+  for (const [core,risks] of [[f.core,[...flags,"translation_uncertain"]]] as const) {
+    core.db.prepare("UPDATE articles SET summary_json=?").run(JSON.stringify({...validSummary,riskFlags:risks}));
+    const article=core.rows("articles")[0];
+    await assert.rejects(recordAutomaticApproval(core,{articleId,sourceKey:String(article.source_key),candidateId:"native:fixture",
+      pipelineRunId:"fixture:risk",sourceArtifactRef:"stages/ingest-crawl/risk.json",sourceArtifactHash:"a".repeat(64),
+      cleanedSourceText:String(article.cleaned_text),candidateTitle:String(article.original_title),candidateUrl:String(article.canonical_url),
+      canonicalUrl:String(article.canonical_url),now:new Date().toISOString()}),AutomaticApprovalBlocked);
+  }
+  }
 });
 
 test("M4 summary risks, private/review states, source mismatch and incomplete processing require review",async(t)=>{

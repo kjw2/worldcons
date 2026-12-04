@@ -160,7 +160,7 @@ function failure(error: unknown) {
 function summaryFrom(receipt: Receipt, originalTitle: string) {
   try {
     const completion = receipt.payload.completion;
-    const parsed = SummarySchema.parse(normalizeSummaryCandidate(JSON.parse(completion.content)));
+    const parsed = SummarySchema.parse(normalizeSummaryCandidate(JSON.parse(completion.content),"de-bverfg"));
     if (!/[\uAC00-\uD7A3]/u.test(parsed.koreanTitle) ||
         !parsed.summary.coreSummary.some(line => /[\uAC00-\uD7A3]/u.test(line))) throw Error();
     const saved = { ...parsed, originalTitle,

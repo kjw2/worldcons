@@ -105,7 +105,7 @@ export async function completeGatewaySummaryJson(messages: LlmMessage[], config:
     // One bounded JSON repair through the SAME dynamic Gateway, never a
     // provider-specific or application-level DeepSeek/OpenAI fallback.
     const repaired = await callGateway([
-      { role: "system", content: SUMMARY_SYSTEM_PROMPT },
+      { role: "system", content: messages.find(message => message.role === "system")?.content ?? SUMMARY_SYSTEM_PROMPT },
       { role: "user", content: buildRepairPrompt(content) },
     ]);
     envelope = repaired.envelope;

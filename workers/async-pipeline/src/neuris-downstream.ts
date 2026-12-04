@@ -1,9 +1,9 @@
 import { canonicalJson } from "@/lib/backfill/canonical-json";
 import type { LlmMessage } from "@/lib/ai/client";
-import { buildNeurisSummaryUserPrompt, NEURIS_FULL_SOURCE_MAX_CHARS, NEURIS_FULL_SOURCE_MAX_BYTES, SUMMARY_SYSTEM_PROMPT } from "@/lib/ai/prompts";
+import { buildNeurisSummaryUserPrompt, NEURIS_FULL_SOURCE_MAX_CHARS, NEURIS_FULL_SOURCE_MAX_BYTES, buildSummarySystemPrompt } from "@/lib/ai/prompts";
 import { completeGatewaySummaryJson, type GatewaySummaryConfig } from "@/lib/ai/gateway-summary";
 import { auditLegalEvidence } from "@/lib/ai/legal-evidence-audit";
-import { normalizeSummaryCandidate, SummarySchema } from "@/lib/ai/schema";
+import { normalizeSummaryCandidate, SummarySchema, applicableSummaryRiskFlags } from "@/lib/ai/schema";
 import { approvalSourceMetadata, transitionArticlePublicationInD1 } from "@/lib/cloudflare/core-write/authority";
 import { approvalIdentity, HUMAN_APPROVAL_POLICY, NEURIS_OPERATOR_APPROVAL_POLICY, sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
 import { e2eRows } from "@/lib/cloudflare/e2e/generation-state";
@@ -80,7 +80,7 @@ export function automaticNeurisSummaryIssue(summary: Summary | null, sourceTextK
     return "neuris.summary_provenance_missing";
   // Do not erase an actual model warning. A verified short/operative-only
   // official text may retain its source-text limitation in the published JSON.
-  if (summary.riskFlags.some(flag => flag !== "source_text_incomplete" ||
+  if (applicableSummaryRiskFlags("de-bverfg",summary.riskFlags).some(flag => flag !== "source_text_incomplete" ||
       !["short", "order_only"].includes(String(sourceTextKind))))
     return "neuris.summary_risk_review_required";
   return null;
@@ -276,7 +276,7 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
   if (privateSummary && await sha256Canonical(privateSummary) !== result.summary_hash) throw Error("neuris.invalid_private_summary");
   const editorial = iamPublication ? SummarySchema.parse(iamPublication.publicationSummary) : null;
   if (editorial && (editorial.aiMetadata || editorial.originalTitle !== article.original_title ||
-    !editorial.koreanTitle.trim() || !editorial.summary.coreSummary.length || editorial.riskFlags.length)) throw Error("neuris.invalid_publication_summary");
+    !editorial.koreanTitle.trim() || !editorial.summary.coreSummary.length || applicableSummaryRiskFlags("de-bverfg",editorial.riskFlags).length)) throw Error("neuris.invalid_publication_summary");
   const summary = editorial ? { ...editorial, aiMetadata: { provider: "editorial-assistant", model: "gpt-6.2",
     generatedAt: now } } : privateSummary;
   const publicSummaryJson = editorial ? JSON.stringify(summary) : typeof result?.summary_json === "string" ? result.summary_json : null;
@@ -321,7 +321,7 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
     // Validate and construct the complete bounded request before consuming the permit.
     const userPrompt = buildNeurisSummaryUserPrompt(source);
     const messages: LlmMessage[] = [
-        { role: "system", content: SUMMARY_SYSTEM_PROMPT + (automatic
+        { role: "system", content: buildSummarySystemPrompt(source.sourceKey) + (automatic
           ? "\nFor scheduled NeuRIS publication: ground every statement in the official text. Distinguish procedural nonacceptance, dismissal and interim relief from a merits ruling. Do not infer a chamber, party identity, nationality, dates, provision or outcome from the docket. Distinguish allegations from judicial findings. Omit unnecessary personal details and never infer redacted identities. Cite only provisions explicitly present; preserve actual uncertainty in riskFlags. Use conservative Korean legal terminology."
           : "") + (shortForm
           ? "\nThe official document is a short or operative-only court decision. Summarize only what is actually stated. If reasons are not supplied, explicitly say so and never invent reasoning."
@@ -396,7 +396,7 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
       const completion = await completeGatewaySummaryJson(messages, { ...gateway, repairInvalidJson: false });
       phase = "summary";
       const completedAt = clock();
-      const parsed = SummarySchema.parse(normalizeSummaryCandidate(JSON.parse(completion.content)));
+      const parsed = SummarySchema.parse(normalizeSummaryCandidate(JSON.parse(completion.content), source.sourceKey));
       if (!/[\uAC00-\uD7A3]/u.test(parsed.koreanTitle) || !parsed.summary.coreSummary.some(line => /[\uAC00-\uD7A3]/u.test(line))) {
         throw Error("neuris.invalid_private_summary");
       }

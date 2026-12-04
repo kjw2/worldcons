@@ -63,6 +63,17 @@ export type SummarySchemaOutput = z.infer<typeof SummarySchema>;
 type SummaryEntityType = (typeof SUMMARY_ENTITY_TYPES)[number];
 type SummaryRiskFlag = (typeof SUMMARY_RISK_FLAGS)[number];
 
+/** Dedicated constitutional-court resolutions are in scope by source,
+ * not by the model's view of doctrinal or constitutional relevance.
+ * Keep the shared enum for other sources and historical summary compatibility. */
+export function hasInstitutionalConstitutionalScope(sourceKey: string | null | undefined): boolean {
+  return sourceKey === "es-tribunal-constitucional" || sourceKey === "de-bverfg" || sourceKey === "fr-conseil-constitutionnel";
+}
+export const INSTITUTIONAL_CONSTITUTIONAL_SCOPE_POLICY = "official-constitutional-institution-scope-v1";
+export function applicableSummaryRiskFlags(sourceKey: string | null | undefined, flags: readonly SummaryRiskFlag[]): SummaryRiskFlag[] {
+  return flags.filter(flag => !hasInstitutionalConstitutionalScope(sourceKey) || flag !== "constitutional_relevance_uncertain");
+}
+
 const ENTITY_TYPE_ALIASES: Record<string, SummaryEntityType> = {
   법원: "court",
   재판소: "court",
@@ -188,7 +199,7 @@ function unique<T>(values: T[]) {
   return Array.from(new Set(values));
 }
 
-export function normalizeSummaryCandidate(value: unknown): unknown {
+export function normalizeSummaryCandidate(value: unknown, sourceKey?: string | null): unknown {
   const root = isRecord(value) ? value : {};
   const summary = isRecord(root.summary) ? root.summary : {};
 
@@ -208,7 +219,7 @@ export function normalizeSummaryCandidate(value: unknown): unknown {
     entities: normalizeEntities(root.entities),
     tags: unique(textArray(root.tags)),
     categories: unique(textArray(root.categories)),
-    riskFlags: unique(textArray(root.riskFlags).map(normalizeRiskFlag).filter((flag): flag is SummaryRiskFlag => Boolean(flag))),
+    riskFlags: applicableSummaryRiskFlags(sourceKey, unique(textArray(root.riskFlags).map(normalizeRiskFlag).filter((flag): flag is SummaryRiskFlag => Boolean(flag)))),
   };
 }
 

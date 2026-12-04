@@ -137,7 +137,7 @@ export function parseManualSummaryEditInput(body: unknown, sourceKey?: string | 
     return { ok: false as const, error: "요약 수정 요청 형식이 올바르지 않습니다." };
   }
 
-  const parsedSummary = SummarySchema.safeParse(normalizeSummaryCandidate(parsedBody.data.summary));
+  const parsedSummary = SummarySchema.safeParse(normalizeSummaryCandidate(parsedBody.data.summary, sourceKey));
   if (!parsedSummary.success) {
     return { ok: false as const, error: "요약 JSON 구조가 올바르지 않습니다." };
   }

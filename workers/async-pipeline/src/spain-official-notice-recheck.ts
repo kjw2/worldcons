@@ -1,6 +1,6 @@
 import type { D1RuntimeDatabase } from "@/lib/cloudflare/d1/runtime-binding";
 import { readArticleLifecycleFromD1, transitionArticleLifecycleInD1 } from "@/lib/cloudflare/core-write/authority";
-import { SummarySchema } from "@/lib/ai/schema";
+import { SummarySchema, applicableSummaryRiskFlags } from "@/lib/ai/schema";
 import { sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
 import { readSpainOfficialAdvisorySnapshot, type NativeCrawlerBindings } from "./native-crawler";
 
@@ -80,7 +80,8 @@ export async function recheckSpanishOfficialNotice(input:{
   const summary = summarized ? SummarySchema.safeParse(parsed(a.summary_json)) : null;
   if (summarized && (!summary || !summary.success))
     return {state:"summary_risk_or_invalid",riskFlags:null} as const;
-  const riskFlags = summary && summary.success ? summary.data.riskFlags : [];
+  const storedRiskFlags = summary && summary.success ? summary.data.riskFlags : [];
+  const riskFlags = applicableSummaryRiskFlags(SOURCE,storedRiskFlags);
   const hjId=String(meta.hjId??"");
   if (!/^[1-9][0-9]{0,8}$/.test(hjId) ||
     a.canonical_url !== "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/"+hjId ||
@@ -117,7 +118,7 @@ export async function recheckSpanishOfficialNotice(input:{
     internetRestriction:false,textMatches:summarized,sourceBodyAvailable:summarized,
     originalStoredDate:a.original_published_at,officialDecisionDate:official.candidate.publishedAt,
     dateConflict,
-    summaryRiskFlagsPreserved:riskFlags,originalReviewReason:REVIEW_REASON,
+    summaryRiskFlagsPreserved:storedRiskFlags,summaryRiskFlagsApplicable:riskFlags,originalReviewReason:REVIEW_REASON,
     authorizationKind:"account_iam_official_recheck",humanApproval:false};
   const outcome = missingSource ? "source_absent_classified" : riskFlags.length > 0 ? "risk_reclassified" : "corrected";
   if (!input.apply) return {state:missingSource ? "source_absent" : riskFlags.length > 0 ? "risk_reclassifiable" : "eligible",

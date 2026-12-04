@@ -1166,9 +1166,10 @@ test("NeuRIS scheduled lane sends an unknown future job through real D1 publicat
   const gateway = { gatewayId: "test", route: "fixture", ai: { async run(model: string, input: {messages: {content:string}[]}) {
     calls++;
     assert.match(input.messages[0].content, /never invent reasoning/);
+    assert.match(input.messages[0].content, /constitutional_relevance_uncertain is not applicable/);
     assert.match(input.messages[1].content, /Der Antrag wird abgelehnt/);
     return { model: "fixture", choices: [{ message: { content: JSON.stringify({ ...validSummary,
-      koreanTitle: "신청을 기각한 주문", riskFlags: ["source_text_incomplete"] }) } }] };
+      koreanTitle: "신청을 기각한 주문", riskFlags: ["source_text_incomplete","constitutional_relevance_uncertain"] }) } }] };
   } } };
   assert.equal((await registerArchivedNeurisDownstream(f.ingest, now)).created, 1);
   assert.equal((await registerArchivedNeurisDownstream(f.ingest, now)).created, 0);
@@ -1219,6 +1220,8 @@ test("NeuRIS scheduled lane sends an unknown future job through real D1 publicat
 test("NeuRIS scheduled publication retains actual uncertainty and blocks unsupported claims", () => {
   const summary = SummarySchema.parse(validSummary);
   assert.equal(automaticNeurisSummaryIssue(summary, "body", "pass"), null);
+  assert.equal(automaticNeurisSummaryIssue({...summary, riskFlags: ["constitutional_relevance_uncertain"]}, "body", "pass"), null);
+  assert.equal(automaticNeurisSummaryIssue({...summary, riskFlags: ["constitutional_relevance_uncertain","translation_uncertain"]}, "body", "pass"), "neuris.summary_risk_review_required");
   assert.equal(automaticNeurisSummaryIssue(summary, "body", "review"), "neuris.legal_evidence_blocked");
   assert.equal(automaticNeurisSummaryIssue({...summary, riskFlags: ["translation_uncertain"]}, "body", "pass"), "neuris.summary_risk_review_required");
   assert.equal(automaticNeurisSummaryIssue({...summary, riskFlags: ["source_text_incomplete"]}, "body", "pass"), "neuris.summary_risk_review_required");

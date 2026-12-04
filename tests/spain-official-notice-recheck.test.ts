@@ -137,6 +137,18 @@ test("independent summary risk is reclassified without approval or text/summary 
   assert.equal((await flagged.run(true)).state,"protected_other_state");
 });
 
+test("a legacy Spanish relevance-only flag cannot retain the obsolete doctrinal notice hold", async t=>{
+  const f=await fixture(t,["constitutional_relevance_uncertain"]);
+  const before=f.current();
+  assert.equal((await f.run(false)).state,"eligible");
+  assert.equal((await f.run(true)).state,"corrected");
+  assert.equal(f.current().summary_json,before.summary_json);
+  assert.equal(f.current().lifecycle_review_state,"unreviewed");
+  const evidence=JSON.parse(String(f.current().source_metadata)).officialNoticeRecheck;
+  assert.deepEqual(evidence.summaryRiskFlagsPreserved,["constitutional_relevance_uncertain"]);
+  assert.deepEqual(evidence.summaryRiskFlagsApplicable,[]);
+});
+
 test("officially empty HJ source is tracked as awaiting text, never excluded for doctrinal novelty", async t => {
   const f=await fixture(t);
   const original=JSON.parse(String(f.current().source_metadata));

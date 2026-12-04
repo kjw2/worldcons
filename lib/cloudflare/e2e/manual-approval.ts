@@ -1,5 +1,5 @@
 import {canonicalOfficialArticleUrl} from "@/lib/search/official-case-url";
-import {SummarySchema} from "@/lib/ai/schema";
+import {SummarySchema,applicableSummaryRiskFlags} from "@/lib/ai/schema";
 import {canonicalJson} from "@/lib/backfill/canonical-json";
 import {approvalSourceMetadata} from "../core-write/authority";
 import type {D1RuntimeDatabase} from "../d1/runtime-binding";
@@ -65,9 +65,10 @@ export async function recordHumanApproval(core:D1RuntimeDatabase,input:{articleI
     const owner=(await e2eRows(core,"SELECT id FROM articles WHERE source_key=? AND (canonical_url IN (?,?) OR instr(canonical_url,?)=1 OR instr(canonical_url,?)=1) ORDER BY created_at,id LIMIT 1",article.source_key,canonical,canonical.replace("/HJ/es/","/es/"),canonical+"?",canonical.replace("/HJ/es/","/es/")+"?"))[0];
     if(owner&&owner.id!==article.id)throw new HumanApprovalBlocked("human_approval.duplicate_official_case");
   }
-  if(summary.data.riskFlags.length&&!input.note?.trim())throw new HumanApprovalBlocked("human_approval.risk_note_required");
+  const applicable=applicableSummaryRiskFlags(String(article.source_key),summary.data.riskFlags);
+  if(applicable.length&&!input.note?.trim())throw new HumanApprovalBlocked("human_approval.risk_note_required");
   return persist(core,input.articleId,reviewed.snapshot,HUMAN_APPROVAL_POLICY,"human",{schema:"worldcons.human-approval.v1",actorId:input.actorId,note:input.note??null,requestId:input.requestId,
-    checks:{reviewedExactSnapshot:true,officialHost:true,publicPermission:true,summarySchema:true,riskFlagsAcknowledged:summary.data.riskFlags.length===0||Boolean(input.note?.trim())},riskFlags:summary.data.riskFlags},input.now);
+    checks:{reviewedExactSnapshot:true,officialHost:true,publicPermission:true,summarySchema:true,riskFlagsAcknowledged:applicable.length===0||Boolean(input.note?.trim())},riskFlags:summary.data.riskFlags,applicableRiskFlags:applicable},input.now);
 }
 /** Index removal authorizes privacy, never publication or legal meaning of the body. */
 export function recordRemovalAuthority(core:D1RuntimeDatabase,input:{articleId:string;snapshot:GenerationRow;actorType:string;actorId?:string|null;requestId:string;targetState:string;now:string}) {

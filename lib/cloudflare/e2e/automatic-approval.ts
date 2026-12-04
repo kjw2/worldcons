@@ -1,5 +1,5 @@
 import {canonicalOfficialArticleUrl} from "@/lib/search/official-case-url";
-import { SummarySchema } from "@/lib/ai/schema";
+import { SummarySchema, applicableSummaryRiskFlags, INSTITUTIONAL_CONSTITUTIONAL_SCOPE_POLICY } from "@/lib/ai/schema";
 import { canonicalJson } from "@/lib/backfill/canonical-json";
 import { canonicalArticleCaseNumber, normalizeCaseNumber } from "@/lib/search/case-number";
 import { approvalSourceMetadata } from "../core-write/authority";
@@ -46,7 +46,8 @@ export async function recordAutomaticApproval(core:D1RuntimeDatabase,input:Autom
   const parsed=SummarySchema.safeParse(object(article.summary_json));
   if (!parsed.success||!/[가-힣]/.test(String(article.korean_title))||!/[가-힣]/.test(parsed.data.koreanTitle)
     || !parsed.data.summary.coreSummary.length||parsed.data.summary.coreSummary.some(text=>!/[가-힣]/.test(text))
-    || parsed.data.riskFlags.length) return blocked();
+    || applicableSummaryRiskFlags(input.sourceKey,parsed.data.riskFlags).length) return blocked();
+  const ignoredRiskFlags=parsed.data.riskFlags.filter(flag=>!applicableSummaryRiskFlags(input.sourceKey,[flag]).length);
   if (!input.candidateId.startsWith("native:")||!input.pipelineRunId||!input.sourceArtifactRef.startsWith("stages/ingest-crawl/")||!/^[a-f0-9]{64}$/.test(input.sourceArtifactHash)) return blocked();
   const candidateCase=normalizeCaseNumber(input.sourceKey,input.candidateTitle);
   // Old Spanish list artifacts omitted the authoritative case number. Fill it only
@@ -67,7 +68,9 @@ export async function recordAutomaticApproval(core:D1RuntimeDatabase,input:Autom
   const document={schema:"worldcons.automatic-approval.v1",...identity,articleId:input.articleId,policyVersion:STAGED_APPROVAL_POLICY,
     candidateId:input.candidateId,pipelineRunId:input.pipelineRunId,caseNumber,sourceArtifactRef:input.sourceArtifactRef,
     sourceArtifactHash:input.sourceArtifactHash,canonicalUrl:input.canonicalUrl,checks:{sourceTextMatches:true,
-      officialHost:true,publicPermission:true,translationPersisted:true,summarySchema:true,noRiskFlags:true,noReviewBlock:true},observedAt:input.now};
+      officialHost:true,publicPermission:true,translationPersisted:true,summarySchema:true,noRiskFlags:ignoredRiskFlags.length===0,noReviewBlock:true,
+      ...(ignoredRiskFlags.length?{noApplicableRiskFlags:true}:{})},
+    ...(ignoredRiskFlags.length?{riskFlagPolicy:INSTITUTIONAL_CONSTITUTIONAL_SCOPE_POLICY,ignoredRiskFlags}:{}),observedAt:input.now};
   await e2eRows(core,`INSERT INTO e2e_approval_evidence_v1 (approval_key,article_id,approval_snapshot_hash,source_content_hash,
     policy_version,evidence_ref,source_artifact_ref,source_artifact_hash,discovery_candidate_id,pipeline_run_id,evidence_document,created_at)
     VALUES (?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(approval_key) DO NOTHING`,identity.approvalKey,input.articleId,
