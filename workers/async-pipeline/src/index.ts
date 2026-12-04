@@ -69,6 +69,7 @@ import { createFranceLegifranceClient, franceApiConfigured, franceCollectionMode
 import { parseFranceRecoveryCommand, seedFranceRecovery, advanceFranceRecovery, type FranceRecoveryProgress } from "./france-legifrance-recovery";
 import { parseFranceAuditRetryCommand, prepareFranceAuditRetry, applyFranceAuditRetry } from "./france-enfance-audit-retry";
 import { parseGermanyRecoveryCommand, recoverGermanLegacySummary } from "./germany-legacy-recovery";
+import {NEUBAUER_RECOVERY_ARTICLE,recoverNeubauerCatalogEnrichment} from "./german-catalog-enrichment-recovery";
 import { runNeurisCorePromotion } from "./neuris-core-promotion";
 import { getIngestStageJobById } from "../../../lib/cloudflare/ingest-stages/repository";
 import { handleBrowserNavigate } from "./browser-navigate";
@@ -557,6 +558,14 @@ export class WorldconsBackfillPublishWorkflow extends WorkflowEntrypoint<Env, Ba
  */
 export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, OperatorCanaryEvent | string> {
   async run(event: WorkflowEvent<OperatorCanaryEvent | string>, step: WorkflowStep) {
+    const catalog=event.payload as unknown as {mode?:unknown;articleId?:unknown};
+    if(catalog?.mode==="repair-neubauer-anchor"){
+      if(Object.keys(catalog).sort().join(",")!=="articleId,mode"||catalog.articleId!==NEUBAUER_RECOVERY_ARTICLE)throw new NonRetryableError("neubauer_recovery.invalid_command");
+      const publication=await step.do("repair-neubauer-current-anchor",{timeout:"2 minutes",retries:{limit:0,delay:"1 second"}},()=>recoverNeubauerCatalogEnrichment(this.env.WORLDCONS_CORE,NEUBAUER_RECOVERY_ARTICLE));
+      const app=this.env.WORLDCONS_APP_SERVICE as unknown as WorldconsOpsStageService;
+      const projection=await step.do("project-neubauer-current-version",{timeout:"2 minutes",retries:{limit:1,delay:"10 seconds"}},()=>app.runProjectArticle({articleId:NEUBAUER_RECOVERY_ARTICLE}));
+      return {publication,projection};
+    }
     const scotus=event.payload as unknown as {mode?:unknown;articleId?:unknown};
     if(scotus?.mode==="scotus-auto-recover-one"){
       if(Object.keys(scotus).sort().join(",")!=="articleId,mode"||typeof scotus.articleId!=="string"||!(/^[a-f0-9-]{36}$/u.test(scotus.articleId)))
