@@ -117,13 +117,54 @@ test("a current no-doctrine advisory is preserved and cannot block verified sour
   assert.equal(f.current().lifecycle_review_state,"unreviewed");
 });
 
-test("summary risk, changed official source and explicit internet restriction cannot be reclassified", async t => {
-  const flagged=await fixture(t,["legal_uncertainty"]);
+test("independent summary risk is reclassified without approval or text/summary changes", async t => {
+  const flagged=await fixture(t,["source_text_incomplete"]);
   const before=flagged.current();
-  assert.equal((await flagged.run(true)).state,"summary_risk_or_invalid");
+  assert.equal((await flagged.run(false)).state,"risk_reclassifiable");
   assert.deepEqual(flagged.current(),before);
-  const restricted=await flagged.run(true,{...payload,CONTENIDO_IRRELEVANTE_PARA_INTERNET:true});
-  assert.equal(restricted.state,"summary_risk_or_invalid");
+  assert.equal((await flagged.run(false,{...payload,CONTENIDO_IRRELEVANTE_PARA_INTERNET:true})).state,"official_internet_restricted");
+  assert.equal((await flagged.run(true)).state,"risk_reclassified");
+  const after=flagged.current();
+  assert.equal(after.cleaned_text,before.cleaned_text);
+  assert.equal(after.content_hash,before.content_hash);
+  assert.equal(after.summary_json,before.summary_json);
+  assert.equal(after.lifecycle_review_state,"needs_review","risk stays independently held");
+  assert.equal(after.status,"summarized");
+  const metadata=JSON.parse(String(after.source_metadata));
+  assert.equal(metadata.review.reason,"summary_risk_flags");
+  assert.deepEqual(metadata.review.riskFlags,["source_text_incomplete"]);
+  assert.equal(metadata.officialNoticeRecheck.originalReviewReason,"official_metadata_requires_review");
+  assert.equal((await flagged.run(true)).state,"protected_other_state");
+});
+
+test("officially empty HJ source is tracked as awaiting text, never excluded for doctrinal novelty", async t => {
+  const f=await fixture(t);
+  const original=JSON.parse(String(f.current().source_metadata));
+  original.collection={...original.collection,sourceTextAvailable:false,publishable:false};
+  original.collectionSafety={contenidoIrrelevanteParaInternet:false,publishable:false};
+  const synthetic=title+"\n"+URL;
+  f.core.db.prepare("UPDATE articles SET source_metadata=?,status='metadata_only',review_state='needs_triage',"+
+    "translation_status='not_required',summary_json=NULL,cleaned_text=?,content_hash=?,"+
+    "lifecycle_collection_state='metadata_only',lifecycle_processing_state='not_ready',"+
+    "lifecycle_review_state='needs_review',lifecycle_attention_state='active',lifecycle_attention_code='collection.metadata_only' WHERE id=?")
+    .run(JSON.stringify(original),synthetic,"b".repeat(64),ID);
+  const missing={...payload,AVISO:notice,RESOLUCIONES_ANTECEDENTES:[],RESOLUCIONES_FUNDAMENTOS:[],RESOLUCIONES_DICTAMEN:[]};
+  const baseline=f.current();
+  assert.equal((await f.run(false,missing)).state,"source_absent");
+  assert.deepEqual(f.current(),baseline);
+  const applied=await f.run(true,missing);
+  assert.equal(applied.state,"source_absent_classified");
+  const after=f.current();
+  const meta=JSON.parse(String(after.source_metadata));
+  assert.equal(meta.review.reason,"official_source_body_unavailable");
+  assert.equal(meta.notice,notice);
+  assert.equal(meta.sourceTextStatus,"awaiting_hj_full_text");
+  assert.equal(after.cleaned_text,baseline.cleaned_text);
+  assert.equal(after.content_hash,baseline.content_hash);
+  assert.equal(after.summary_json,null);
+  assert.equal(after.lifecycle_review_state,"needs_review");
+  assert.equal(after.lifecycle_attention_code,"collection.metadata_only");
+  assert.equal((await f.run(true,missing)).state,"protected_other_state");
 });
 
 test("recheck rejects changed official source, stale Core revision and operator decisions", async t => {

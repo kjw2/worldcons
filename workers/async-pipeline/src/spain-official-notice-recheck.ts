@@ -45,8 +45,9 @@ export function parseSpainNoticeRecheckCommand(value: unknown):
 }
 
 /** Exact source/summary snapshot checks; no human approval is synthesized.
- * Refuses every other review condition, nonempty summary risks, existing P3
- * versions, identity ambiguity and altered official source text.
+ * Refuses other review conditions, existing P3 versions, identity ambiguity
+ * and altered official source text. Independent summary risks are preserved
+ * as risks, NOT misattributed to a court statement about doctrinal novelty.
  */
 export async function recheckSpanishOfficialNotice(input:{
   coreDb:D1RuntimeDatabase; bindings:NativeCrawlerBindings; articleId:string;
@@ -56,23 +57,29 @@ export async function recheckSpanishOfficialNotice(input:{
   const [a] = await rows(input.coreDb,"SELECT * FROM articles WHERE id=?",input.articleId);
   if (!a) return {state:"not_found"} as const;
   const meta=parsed(a.source_metadata), review=parsed(meta?.review), coll=parsed(meta?.collection), safety=parsed(meta?.collectionSafety);
+  const summarized = a.status === "summarized" && a.review_state === "summarized"
+    && a.translation_status === "translated"
+    && a.lifecycle_collection_state === "source_text_ready" && a.lifecycle_processing_state === "complete"
+    && a.lifecycle_review_state === "needs_review" && a.lifecycle_attention_state === "clear"
+    && coll?.sourceTextAvailable === true && coll?.sourceUrlVerified === true && coll?.publishable === true
+    && safety?.publishable === true && safety?.contenidoIrrelevanteParaInternet === false
+    && typeof a.summary_json === "string" && a.summary_json.length > 0;
+  const missingSource = a.status === "metadata_only" && a.review_state === "needs_triage"
+    && a.translation_status === "not_required" && a.summary_json == null
+    && a.lifecycle_collection_state === "metadata_only" && a.lifecycle_processing_state === "not_ready"
+    && a.lifecycle_review_state === "needs_review" && a.lifecycle_attention_state === "active"
+    && a.lifecycle_attention_code === "collection.metadata_only"
+    && coll?.sourceTextAvailable === false && coll?.publishable === false
+    && coll?.sourceUrlVerified === true && safety?.contenidoIrrelevanteParaInternet !== true;
   if (a.source_key !== SOURCE || !meta || !review || Object.keys(review).sort().join(",") !== "reason,required" ||
-      review.required !== true || review.reason !== REVIEW_REASON ||
-      a.status !== "summarized" || a.review_state !== "summarized" ||
-      a.translation_status !== "translated" ||
-      a.lifecycle_collection_state !== "source_text_ready" ||
-      a.lifecycle_processing_state !== "complete" ||
-      a.lifecycle_review_state !== "needs_review" ||
-      a.lifecycle_attention_state !== "clear" ||
-      coll?.sourceTextAvailable !== true || coll?.sourceUrlVerified !== true || coll?.publishable !== true ||
-      safety?.publishable !== true || safety?.contenidoIrrelevanteParaInternet !== false ||
+      review.required !== true || review.reason !== REVIEW_REASON || (!summarized && !missingSource) ||
       typeof a.cleaned_text !== "string" || !a.cleaned_text ||
-      typeof a.content_hash !== "string" || !HASH.test(a.content_hash) ||
-      typeof a.summary_json !== "string" || !a.summary_json)
+      typeof a.content_hash !== "string" || !HASH.test(a.content_hash))
     return {state:"protected_other_state"} as const;
-  const summary = SummarySchema.safeParse(parsed(a.summary_json));
-  if (!summary.success || summary.data.riskFlags.length)
-    return {state:"summary_risk_or_invalid",riskFlags:summary.success?summary.data.riskFlags.length:null} as const;
+  const summary = summarized ? SummarySchema.safeParse(parsed(a.summary_json)) : null;
+  if (summarized && (!summary || !summary.success))
+    return {state:"summary_risk_or_invalid",riskFlags:null} as const;
+  const riskFlags = summary && summary.success ? summary.data.riskFlags : [];
   const hjId=String(meta.hjId??"");
   if (!/^[1-9][0-9]{0,8}$/.test(hjId) ||
     a.canonical_url !== "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/"+hjId ||
@@ -97,15 +104,45 @@ export async function recheckSpanishOfficialNotice(input:{
   if (official.explicitlyRestricted) return {state:"official_internet_restricted"} as const;
   if (official.candidate.url !== a.canonical_url || official.candidate.title !== a.original_title ||
       official.candidate.publishedAt !== a.original_published_at ||
-      !official.text || official.text !== a.cleaned_text || official.contentHash !== a.content_hash)
+      (summarized && (!official.text || official.text !== a.cleaned_text || official.contentHash !== a.content_hash)) ||
+      (missingSource && official.text.length !== 0))
     return {state:"official_snapshot_changed"} as const;
   const evidence={policy:SPAIN_NOTICE_RECHECK_POLICY,checkedAt:input.now??new Date().toISOString(),
     officialUrl:a.canonical_url,hjId,decisionDate:official.candidate.publishedAt,
     contentHash:official.contentHash,previousNotice:String(meta.notice??""),currentNotice:official.advisory,
-    internetRestriction:false,textMatches:true,originalReviewReason:REVIEW_REASON,
+    internetRestriction:false,textMatches:summarized,sourceBodyAvailable:summarized,
+    summaryRiskFlagsPreserved:riskFlags,originalReviewReason:REVIEW_REASON,
     authorizationKind:"account_iam_official_recheck",humanApproval:false};
-  if (!input.apply) return {state:"eligible",articleId:String(a.id),originalTitle:String(a.original_title),
-    textChars:official.text.length,hash:official.contentHash,riskFlags:0} as const;
+  const outcome = missingSource ? "source_absent_classified" : riskFlags.length > 0 ? "risk_reclassified" : "corrected";
+  if (!input.apply) return {state:missingSource ? "source_absent" : riskFlags.length > 0 ? "risk_reclassifiable" : "eligible",
+    articleId:String(a.id),originalTitle:String(a.original_title),
+    textChars:official.text.length,hash:official.contentHash,riskFlags:riskFlags.length} as const;
+  // Reclassify independent quality or absent-body conditions without changing
+  // lifecycle review, publishing, or requeuing an AI/approval job. These are
+  // not reasons to suppress discovery but remain separate quality controls.
+  if (missingSource || riskFlags.length > 0) {
+    const nextMeta:Row={...meta,officialNoticeRecheck:evidence};
+    nextMeta.review={required:true,reason:missingSource?"official_source_body_unavailable":"summary_risk_flags",
+      ...(riskFlags.length?{riskFlags}: {})};
+    if (missingSource) nextMeta.sourceTextStatus="awaiting_hj_full_text";
+    if (official.advisory) nextMeta.notice=official.advisory;
+    else delete nextMeta.notice;
+    const now=input.now??new Date().toISOString();
+    const check=await input.coreDb.prepare(
+      "UPDATE articles SET source_metadata=?,updated_at=? WHERE id=? AND source_key=? AND canonical_url=? AND "+
+      "source_metadata IS ? AND updated_at IS ? AND content_hash IS ? AND cleaned_text IS ? AND "+
+      "summary_json IS ? AND status=? AND review_state=? AND lifecycle_review_state='needs_review' AND "+
+      "CAST(lifecycle_revision AS INTEGER)=? AND NOT EXISTS(SELECT 1 FROM article_publications_p3 WHERE article_id=?) AND "+
+      "NOT EXISTS(SELECT 1 FROM article_content_versions_p3 WHERE article_id=?) AND "+
+      "NOT EXISTS(SELECT 1 FROM e2e_generation_heads_v1 WHERE article_id=?)"
+    ).bind(JSON.stringify(nextMeta),now,a.id,SOURCE,a.canonical_url,a.source_metadata,a.updated_at,
+      a.content_hash,a.cleaned_text,a.summary_json??null,a.status,a.review_state,Number(a.lifecycle_revision),
+      a.id,a.id,a.id).run?.();
+    if (!check || check.success===false || check.error || Number(check.meta?.changes)!==1)
+      return {state:"stale_or_unavailable"} as const;
+    return {state:outcome,articleId:String(a.id),originalTitle:String(a.original_title),
+      contentHash:String(a.content_hash),riskFlags:riskFlags.length} as const;
+  }
   const lifecycle=await readArticleLifecycleFromD1(input.coreDb,String(a.id));
   if (!lifecycle.ok || lifecycle.data.revision !== Number(a.lifecycle_revision))
     return {state:"stale_revision"} as const;

@@ -1058,9 +1058,11 @@ export class WorldconsSpainIncrementalRecoveryWorkflow extends WorkflowEntrypoin
       }
       return {mode:command.mode,action:command.action,selected:targets.length,
         corrected:details.filter(x=>x.state==="corrected").length,
-        riskHeld:details.filter(x=>x.state==="summary_risk_or_invalid").length,
+        riskHeld:details.filter(x=>["summary_risk_or_invalid","risk_reclassifiable","risk_reclassified"].includes(x.state)).length,
+        riskReclassified:details.filter(x=>x.state==="risk_reclassified").length,
+        sourceAbsentReclassified:details.filter(x=>x.state==="source_absent_classified").length,
         redriven:accepted,results:details,
-        note:"The official recheck never changes a published version or stored AI summary; redrives use the ordinary fenced, rate-limited stage queue and re-evaluate the public approval gate."};
+        note:"A no-new-doctrine advisory never excludes cases. Missing official bodies and independent summary risks remain explicitly labeled without changing stored text or summaries. Only fully verified risk-free items are redriven through ordinary fenced approval, publish and search stages."};
     }
     if (payload && typeof payload === "object" && !Array.isArray(payload)
       && (payload as Record<string, unknown>).mode === "refresh-short-source") {
