@@ -34,7 +34,7 @@ export interface SourceForLegalAudit {
   cleanedText?: string | null;
 }
 
-const MINOR_IN_SOURCE = /\b(?:kind(?:er|es|ern|heit)?|minderjährig(?:e|en|er)?|child(?:ren)?|minor(?:s)?|juvenile(?:s)?|menor(?:es)?|niñ[oa]s?|infan(?:t|ce)s?|enfants?|mineur(?:e|s)?)\b|未成年|児童|미성년|아동/i;
+const MINOR_IN_SOURCE = /\b(?:kind(?:er|es|ern|heit)?|minderjährig(?:e|en|er)?|child(?:ren)?|minor(?:s)?|juvenile(?:s)?|menor(?:es)?|niñ[oa]s?|infan(?:t|ce)s?|enfan(?:t|ce)s?|mineur(?:e|s)?)\b|未成年|児童|미성년|아동/i;
 const MINOR_IN_KOREAN = /(?:아동|미성년자?|어린이|어린아이|청소년)/;
 
 function caseNumbers(text: string): string[] {

@@ -592,7 +592,7 @@ export class WorldconsOpsService extends WorkerEntrypoint<WorldconsWorkerEnv> {
     });
   }
 
-  async runSummaryArticle(input: { articleId?: string; slug?: string; model?: string; source?: "ingest" | "admin"; requestedProvider?: "gemini" | "cloudflare-ai-gateway"; expectedSpainResummary?: SpainResummarySnapshotGuard }) {
+  async runSummaryArticle(input: { articleId?: string; slug?: string; model?: string; source?: "ingest" | "admin"; requestedProvider?: "gemini" | "cloudflare-ai-gateway"; expectedSpainResummary?: SpainResummarySnapshotGuard; expectedFranceAuditRetry?: SpainResummarySnapshotGuard }) {
     const env = this.env;
     setRuntimePlatform("cloudflare-worker");
     setRuntimeJsonStateStore(createMemoryRuntimeJsonStateStore());

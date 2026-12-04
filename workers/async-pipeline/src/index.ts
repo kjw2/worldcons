@@ -67,6 +67,7 @@ import { handleStageCanary } from "./stage-canary-route";
 import type { NativeCrawlerBindings, NativeCrawlerSource } from "./native-crawler";
 import { createFranceLegifranceClient, franceApiConfigured, franceCollectionMode, matchFranceLegifranceOwner, franceLegifranceOwners, type FranceLegifranceEnvironment } from "./france-legifrance";
 import { parseFranceRecoveryCommand, seedFranceRecovery, advanceFranceRecovery, type FranceRecoveryProgress } from "./france-legifrance-recovery";
+import { parseFranceAuditRetryCommand, prepareFranceAuditRetry, applyFranceAuditRetry } from "./france-enfance-audit-retry";
 import { handleBrowserNavigate } from "./browser-navigate";
 import { runNativeAdminJobDrain } from "./admin-job-drain";
 import { runNativeSourceCollection, NATIVE_CRAWLER_SOURCES } from "./native-crawler";
@@ -1249,8 +1250,9 @@ export class WorldconsFranceLegifranceProbeWorkflow extends WorkflowEntrypoint<E
  * Physical Queue delivery and ordinary fenced consumers own every mutation. */
 export class WorldconsFranceLegifranceRecoveryWorkflow extends WorkflowEntrypoint<Env,unknown> {
   async run(event:WorkflowEvent<unknown>,step:WorkflowStep) {
-    const command=parseFranceRecoveryCommand(event.payload);
-    if(!command)throw new NonRetryableError("france_recovery.invalid_command");
+    const retry=parseFranceAuditRetryCommand(event.payload);
+    let command=parseFranceRecoveryCommand(event.payload);
+    if(!command&&!retry)throw new NonRetryableError("france_recovery.invalid_command");
     const bindings=stageCrawlerBindings(this.env);
     const flags=ingestStageGateFromEnvironment(this.env as unknown as Record<string,string|undefined>);
     const lists=[this.env.WORLDCONS_INGEST_STAGE_SOURCE_ALLOWLIST,this.env.M8_CRAWLER_SOURCE_EXCLUDE,this.env.WORLDCONS_E2E_STAGED_SOURCES];
@@ -1258,8 +1260,21 @@ export class WorldconsFranceLegifranceRecoveryWorkflow extends WorkflowEntrypoin
       this.env.WORLDCONS_E2E_STAGED_APPROVAL_ENABLED!=="true"||
       lists.some(v=>!String(v??"").split(",").map(s=>s.trim()).includes("fr-conseil-constitutionnel"))||
       !INGEST_STAGE_NAMES.every(stage=>isIngestStageEnabled(flags,stage)))throw new NonRetryableError("france_recovery.staged_ownership_unavailable");
+    if(retry){
+      const ctx={coreDb:this.env.WORLDCONS_CORE,ingestDb:this.env.WORLDCONS_INGEST};
+      const service=this.env.WORLDCONS_APP_SERVICE as unknown as {
+        runSummaryArticle(input:{articleId:string;source:"admin";requestedProvider:"cloudflare-ai-gateway";expectedFranceAuditRetry:SpainResummarySnapshotGuard}):Promise<unknown>
+      };
+      const prepared=await step.do("prepare-enfance-audit-retry",{timeout:"1 minute",retries:{limit:0,delay:"1 second"}},()=>prepareFranceAuditRetry(ctx,retry));
+      const result=await step.do("retry-summary-and-verify-machine-hold",{timeout:"5 minutes",retries:{limit:0,delay:"1 second"}},()=>
+        applyFranceAuditRetry(ctx,prepared,guard=>service.runSummaryArticle({articleId:retry.articleId,source:"admin",requestedProvider:"cloudflare-ai-gateway",expectedFranceAuditRetry:guard})));
+      if(result.state!=="summary_verified"||result.redrive!=="redriven")return result;
+      command={schemaVersion:1,mode:"recover-missing",decisionDate:prepared.decisionDate,ids:[prepared.constitId]};
+    }
+    if(!command)throw new NonRetryableError("france_recovery.invalid_command");
+    const recoveryCommand=command;
     const seeded=await step.do("seed-exact-official-constit-candidates",{timeout:"2 minutes",retries:{limit:0,delay:"1 second"}},()=>
-      seedFranceRecovery({command,bindings,ingestDb:this.env.WORLDCONS_INGEST,rawBucket:this.env.WORLDCONS_RAW,now:event.timestamp.toISOString()}));
+      seedFranceRecovery({command:recoveryCommand,bindings,ingestDb:this.env.WORLDCONS_INGEST,rawBucket:this.env.WORLDCONS_RAW,now:event.timestamp.toISOString()}));
     let progress:FranceRecoveryProgress[]=[];
     // A bounded operator pass does not change the ordinary scheduler budgets.
     // Pending work can always be resumed by the existing dispatcher.

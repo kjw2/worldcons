@@ -22,6 +22,9 @@ import { createIngestStageHandlers, type IngestStageRawBucket } from "../workers
 import { consumeIngestStageBatch } from "../workers/async-pipeline/src/ingest-stage-consumer";
 import { INGEST_STAGE_NAMES, INGEST_STAGE_QUEUES, type IngestStageQueueMessage } from "@/lib/cloudflare/ingest-stages/contracts";
 import { resolveIngestStageRolloutGate } from "@/lib/cloudflare/ingest-stages/flags";
+import { prepareFranceAuditRetry, applyFranceAuditRetry } from "../workers/async-pipeline/src/france-enfance-audit-retry";
+import { transitionArticleLifecycleInD1 } from "@/lib/cloudflare/core-write/authority";
+import { registerIngestStageJob } from "@/lib/cloudflare/ingest-stages/repository";
 
 const source = "fr-conseil-constitutionnel" as const;
 const date = "2026-12-03";
@@ -275,5 +278,52 @@ test("exact missing CONSTIT recovery seeds idempotently and follows real fenced 
   assert.deepEqual(f.core.rows("articles").find(r=>r.id===articleId),original);
   assert.equal(f.ingest.rows("ingest_stage_jobs").length,6);
   assert.equal((await seed()).seeds[1].rootJobId,seeded.seeds[1].rootJobId);
+});
+
+test("French enfance retry resolves only a machine hold after a fresh audited summary",async(t)=>{
+  for(const risk of [false,true]){
+    const f=fixture(t),candidate=franceApiCandidate(identity(344),null);
+    const base=transport([hit(344)]);
+    const got=await crawlNativeStageCandidate(candidate,f.bindings,{fetch:async(input,init)=>{
+      const response=await base(input,init);
+      if(!String(input).endsWith("/consult/juri"))return response;
+      return Response.json(detail(344,"L",body+" Haut Conseil de la famille, de l'enfance et de l'âge."));
+    }});
+    const persisted=await persistNativeStageRecord(got.candidate,got.text,f.bindings,{runId:"audit-retry",fetchedAt:now});
+    const target=persisted.articleId!;
+    const row=()=>f.core.rows("articles").find(r=>r.id===target)!;
+    const transition=async(reasonCode:string,extra:Record<string,unknown>)=>{
+      const r=await transitionArticleLifecycleInD1(f.core,{articleId:target,expectedRevision:Number(row().lifecycle_revision),
+        idempotencyKey:"fixture:"+reasonCode+":"+row().lifecycle_revision,actorType:"summary_worker",actorId:"m8-summary-drain",
+        source:"summary.generate",reasonCode,...extra});
+      assert.equal(r.ok,true,JSON.stringify(r));
+    };
+    await transition("legacy.summary.started",{processingState:"running"});
+    const code="summary_gateway.legal_evidence_review_required",error=code+":unsubstantiated_child_claim";
+    f.core.db.prepare("UPDATE articles SET status='failed_summary',translation_status='failed',review_state='needs_triage',summary_json=NULL,error_class=?,error_context=? WHERE id=?")
+      .run(code,JSON.stringify({message:error}),target);
+    await transition("legacy.summary.failed",{processingState:"ready",reviewState:"needs_review",
+      attention:{operation:"raise",code,retryable:false,severity:"high",source:"processing"}});
+    const hash=String(row().content_hash);
+    const {job}=await registerIngestStageJob(f.ingest,{stage:"translate",articleId:target,sourceKey:source,sourceVersion:hash,
+      contentHash:hash,payloadRef:"stages/ingest-crawl/fr/fixture.json",now});
+    f.ingest.db.prepare("UPDATE ingest_stage_jobs SET status='dead_letter',claimed_fencing_token='1',attempt_count=1,last_error_code='ingest_stage.translate_call_failed',last_error_summary=? WHERE id=?").run(error,job.id);
+    const ctx={coreDb:f.core,ingestDb:f.ingest};
+    const command={schemaVersion:1 as const,mode:"retry-lexical-audit" as const,articleId:target,expectedContentHash:hash};
+    await assert.rejects(prepareFranceAuditRetry(ctx,{...command,expectedContentHash:"a".repeat(64)}),/protected_or_changed/);
+    const prepared=await prepareFranceAuditRetry(ctx,command);
+    const result=await applyFranceAuditRetry(ctx,prepared,async()=>{
+      await transition("legacy.summary.started",{processingState:"running"});
+      const summary={...validSummary,originalTitle:got.candidate.title,koreanTitle:"가족·아동·고령 관련 결정",
+        riskFlags:risk?["source_text_incomplete"]:[],aiMetadata:{provider:"cloudflare-ai-gateway",model:"fixture",generatedAt:new Date().toISOString()}};
+      f.core.db.prepare("UPDATE articles SET status='summarized',translation_status='translated',translation_provider='cloudflare-ai-gateway',review_state='summarized',summary_json=?,korean_title=?,error_class=NULL,error_context=NULL WHERE id=?")
+        .run(JSON.stringify(summary),summary.koreanTitle,target);
+      await transition("legacy.summary.completed",{processingState:"complete"});
+    });
+    assert.equal(result.state,risk?"fresh_summary_audit_failed":"summary_verified");
+    assert.equal(row().lifecycle_review_state,risk?"needs_review":"unreviewed");
+    assert.equal(f.ingest.rows("ingest_stage_jobs")[0].status,risk?"dead_letter":"pending");
+    assert.equal(f.core.rows("article_publications_p3").length,0);
+  }
 });
 

@@ -45,6 +45,16 @@ test("P3 avoids a false positive when the original expressly mentions children",
   assert.equal(result.legalAccuracyVerified,false);
 });
 
+test("French enfance supports child policy terminology without disabling the absence check", () => {
+  const originalTitle="Décision n° 2026-330 L";
+  const source={sourceKey:"fr-conseil-constitutionnel",originalTitle,
+    cleanedText:"Haut Conseil de la famille, de l'enfance et de l'âge. Les dispositions sont de nature réglementaire."};
+  const summary=sample({originalTitle,koreanTitle:"가족·아동·고령 고등위원회 결정",
+    summary:{...sample().summary,coreSummary:["가족·아동·고령 고등위원회에 관한 규정은 명령 사항이다."]}});
+  assert.equal(auditLegalEvidence(source,summary).status,"pass");
+  assert.equal(auditLegalEvidence({...source,cleanedText:"Les dispositions sont de nature réglementaire."},summary).status,"block");
+});
+
 test("P3 catches observed German Asyl and Senat mistranslations missed by structural validation", () => {
   const source={...german,cleanedText:german.cleanedText+" 3. Kammer des Zweiten Senats. Asylantrag."};
   const bad=sample({

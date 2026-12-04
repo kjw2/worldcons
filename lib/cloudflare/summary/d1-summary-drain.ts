@@ -370,6 +370,7 @@ export async function runD1SummarizeArticle(input: {
   /** Ingest replays must not force a second LLM request; admin retries may. */
   source?: "ingest" | "admin";
   expectedSpainResummary?: SpainResummarySnapshotGuard;
+  expectedFranceAuditRetry?: SpainResummarySnapshotGuard;
   apiKeys: string[];
   model?: string;
   gateway?: GatewaySummaryConfig;
@@ -395,6 +396,20 @@ export async function runD1SummarizeArticle(input: {
         await sha256Canonical(row.summary_json) !== expected.summaryHash ||
         await sha256Canonical(row.source_metadata) !== expected.metadataHash) {
       throw new Error("summary_d1.spain_resummary_snapshot_changed");
+    }
+  }
+  if (input.expectedFranceAuditRetry) {
+    const expected = input.expectedFranceAuditRetry;
+    const error = normalizeSourceMetadata(row.error_context);
+    if (input.source !== "admin" || !input.gateway ||
+        row.source_key !== "fr-conseil-constitutionnel" || row.status !== "failed_summary" ||
+        row.translation_status !== "failed" || row.review_state !== "needs_triage" ||
+        row.error_class !== "summary_gateway.legal_evidence_review_required" ||
+        error.message !== "summary_gateway.legal_evidence_review_required:unsubstantiated_child_claim" ||
+        row.summary_json != null || row.content_hash !== expected.contentHash || row.updated_at !== expected.updatedAt ||
+        await sha256Canonical(row.summary_json) !== expected.summaryHash ||
+        await sha256Canonical(row.source_metadata) !== expected.metadataHash) {
+      throw new Error("summary_d1.france_audit_retry_snapshot_changed");
     }
   }
   // An explicit operator (admin) retry is the audited recovery path for an
