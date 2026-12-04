@@ -2,7 +2,7 @@ import {canonicalOfficialArticleUrl as canonicalNativeArticleUrl,spainOfficialDe
 export {canonicalOfficialArticleUrl as canonicalNativeArticleUrl} from "../../../lib/search/official-case-url";
 import {normalizeCaseNumber} from "../../../lib/search/case-number";
 import { franceConstitUrlId, franceConseilPath, franceLegifranceEvidenceMatches } from "../../../lib/ingest/france-legifrance-identity";
-import { crawlFranceLegifrance, discoverFranceLegifrance, franceCollectionMode, franceApiCandidateIdentity, franceLegifranceOwners, matchFranceLegifranceOwner, type FranceLegifranceEnvironment } from "./france-legifrance";
+import { crawlFranceLegifrance, discoverFranceLegifrance, franceCollectionMode, franceApiCandidateIdentity, franceLegifranceOwners, matchFranceLegifranceOwner, FRANCE_LEGIFRANCE_RANGE_DAYS, type FranceLegifranceEnvironment } from "./france-legifrance";
 import { SPAIN_HJ_SHORT_AUTO_POLICY, SPAIN_HJ_SHORT_AUTO_MIN_TEXT_LENGTH, hasVerifiedSpainShortSourceEvidence, isSpainStrictSourceTextReview, validateSpainShortAutoSource, isSpainPendingBodyReview, hasVerifiedSpainPendingBodySnapshot, SPAIN_HJ_BODY_SNAPSHOT_POLICY } from "../../../lib/ingest/spain-short-source";
 import { sha256Canonical } from "../../../lib/cloudflare/e2e/contracts";
 import { readArticleLifecycleFromD1, transitionArticleLifecycleInD1 } from "../../../lib/cloudflare/core-write/authority";
@@ -1375,7 +1375,9 @@ async function persistArticle(bindings: NativeCrawlerBindings, candidate: Native
   return { outcome: "inserted", articleId: id, canonicalUrl: canonical, contentHash, status };
 }
 
-function effectiveRange(source: NativeCrawlerSource, now: Date, configured?: number) {
+function effectiveRange(source: NativeCrawlerSource, now: Date, configured?: number, bindings?: FranceLegifranceEnvironment) {
+  if(source==="fr-conseil-constitutionnel"&&bindings&&franceCollectionMode(bindings)==="api")
+    return Math.min(730,Math.max(FRANCE_LEGIFRANCE_RANGE_DAYS,configured??0));
   const floor = SOURCE_INFO[source].rangeDays;
   if (source === "es-tribunal-constitucional") return Math.min(730, Math.max(floor, configured ?? 0));
   return Math.max(floor, configured ?? 0);
@@ -1709,7 +1711,7 @@ export async function runNativeSourceCollection(source: NativeCrawlerSource, bin
     : crypto.randomUUID();
   const fetcher = options.fetch ?? fetch;
   const limit = Math.max(1, Math.min(20, Math.trunc(options.limit ?? 20)));
-  const rangeDays = effectiveRange(source, options.now ?? new Date(), options.rangeDays);
+  const rangeDays = effectiveRange(source, options.now ?? new Date(), options.rangeDays, bindings);
   const robotsCache = new Map<string, string>();
   const lastRequest = new Map<string, number>();
   let discovered: NativeArticleCandidate[] = [];
@@ -1897,7 +1899,7 @@ export async function discoverNativeStageCandidates(
   const bverfgOfficialOnly = source === "de-bverfg" && options.bverfgOfficialOnly === true;
   const retain = bverfgOfficialOnly || (options.retainAllObserved === true && ["fr-conseil-constitutionnel","es-tribunal-constitucional"].includes(source));
   const limit = retain ? Number.MAX_SAFE_INTEGER : Math.max(1, Math.min(20, Math.trunc(options.limit ?? 20)));
-  const rangeDays = effectiveRange(source, now, options.rangeDays);
+  const rangeDays = effectiveRange(source, now, options.rangeDays, bindings);
   const rangeStart = now.getTime() - (rangeDays - Number(bverfgOfficialOnly)) * 86_400_000;
   const robotsCache = new Map<string, string>();
   const lastRequest = new Map<string, number>();

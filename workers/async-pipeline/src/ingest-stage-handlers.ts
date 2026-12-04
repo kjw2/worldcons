@@ -821,7 +821,8 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
         // the bounded 20 verified missing-date cases; normal FR/DE budgets
         // continue to honor the request limit.
         {sourceKey:request.sourceKey,candidates,recheckLimit:request.sourceKey==="es-tribunal-constitucional"?20:(request.limit??1),
-          rangeDays:request.sourceKey==="fr-conseil-constitutionnel"?Math.max(14,request.rangeDays??14):Math.min(730,Math.max(180,request.rangeDays??180))});
+          rangeDays:request.sourceKey==="fr-conseil-constitutionnel"&&deps.crawlerBindings.WORLDCONS_FRANCE_LEGIFRANCE_MODE!=="api"?Math.max(14,request.rangeDays??14):Math.min(730,Math.max(180,request.rangeDays??180)),
+          ...(request.sourceKey==="fr-conseil-constitutionnel"&&deps.crawlerBindings.WORLDCONS_FRANCE_LEGIFRANCE_MODE==="api"?{window:"official CONSTIT API counted date-window inventory; provider publication delay possible"}:{})});
       return {status:"succeeded" as const,resultRef:"discovery-snapshot:"+snapshot.jobId+":"+snapshot.items.length,registerNext:false};
     };
     // A retry resumes the committed snapshot even if the official page has changed.

@@ -11,6 +11,10 @@ export interface FranceLegifranceEnvironment {
   LEGIFRANCE_CLIENT_ID?: FranceSecretBinding;
   LEGIFRANCE_CLIENT_SECRET?: FranceSecretBinding;
 }
+// CONSTIT publication can lag the court website by more than two weeks.
+// Retain a bounded overlapping window rather than advance a decision-date
+// cursor past a decision that has not reached the API index yet.
+export const FRANCE_LEGIFRANCE_RANGE_DAYS = 180;
 export function franceCollectionMode(env: FranceLegifranceEnvironment): "website" | "api" {
   const mode=env.WORLDCONS_FRANCE_LEGIFRANCE_MODE ?? "website";
   if (mode !== "website" && mode !== "api") throw Error("legifrance.invalid_mode");
@@ -108,7 +112,11 @@ export function parseFranceConstitSearchPage(payload:unknown,from:string,to:stri
     const id=[...ids][0];
     const matches=titles.filter(t=>t.id===id||t.cid===id);
     const title=matches.find(t=>franceDecisionReference(titleValue(t.title)))?.title;
-    const parsed=identity(id,title,hit.dateDecision??hit.date,hit.ecli);
+    // Observed in the live CONSTIT response: date=null, and the date is
+    // embedded in the official title. Only use that exact heading format
+    // when structured decision date is absent, not a date in the subject.
+    const structuredDate=hit.dateDecision??hit.date;
+    const parsed=identity(id,title,structuredDate??franceTitleDecisionDate(titleValue(title)),hit.ecli);
     if(parsed.date<from||parsed.date>to)throw Error("legifrance.search_date_outside_window");
     rows.push(parsed);
   }
@@ -116,10 +124,11 @@ export function parseFranceConstitSearchPage(payload:unknown,from:string,to:stri
 }
 export function parseFranceConstitDetail(payload:unknown,expected:FranceLegifranceIdentity,cleanHtml:(text:string)=>string) {
   const r=franceRecord(payload),text=franceRecord(r.text);
+  if(text.juridiction!==undefined&&text.juridiction!==null&&String(text.juridiction).trim().toLowerCase()!=="conseil constitutionnel")throw Error("legifrance.detail_court_mismatch");
   const got=identity(text.id,text.titre,text.dateTexte??text.dateDecision,text.ecli);
   if(got.id!==expected.id||got.referenceStem!==expected.referenceStem||got.date!==expected.date||
      (got.ecli&&expected.ecli&&got.ecli.toUpperCase()!==expected.ecli.toUpperCase()))throw Error("legifrance.detail_identity_mismatch");
-  const body=typeof text.texte==="string"?cleanHtml(text.texte):"";
+  const body=typeof text.texte==="string"&&text.texte.trim()?cleanHtml(text.texte):typeof text.texteHtml==="string"?cleanHtml(text.texteHtml):"";
   if(!body.trim())throw Error("legifrance.official_body_unavailable");
   // Dereferencing is not a doctrinal-relevance signal. Retain the provider's
   // field as provenance, without equating it to a legal publication ban.
@@ -148,6 +157,40 @@ export function createFranceLegifranceClient(env:FranceLegifranceEnvironment,fet
       body:JSON.stringify(body)});
   }
   return {
+    // Only the account-IAM read-only probe calls this. Never return tokens,
+    // provider errors, full judgment text or unrestricted response fields.
+    async inspectContract(from:string,to:string) {
+      const response=await post("/search",buildFranceConstitSearch(from,to,1));
+      const safe=(v:unknown)=>typeof v==="string"?v.slice(0,320):typeof v==="number"||typeof v==="boolean"?v:null;
+      const fields=(r:Row)=>Object.fromEntries(Object.entries(r).filter(([k])=>/^(?:id|cid|titre|title|date|dateDecision|dateTexte|ecli|nature|num|numero|nor|juridiction|typeDecision|url|urlCc)$/i.test(k)).map(([k,v])=>[k,safe(v)]));
+      const rows=Array.isArray(response.results)?response.results.map(franceRecord):[];
+      const describe=(row:Row)=>({keys:Object.keys(row),fields:fields(row),titles:Array.isArray(row.titles)?row.titles.slice(0,4).map(t=>({keys:Object.keys(franceRecord(t)),fields:fields(franceRecord(t))})):null});
+      const sample=rows.slice(0,5).map(describe);
+      const failures: Array<{error:string;row:ReturnType<typeof describe>}>= [];
+      let observed=0;
+      const inspectRows=(items:Row[])=>{
+        observed+=items.length;
+        for(const row of items) {
+          try {parseFranceConstitSearchPage({totalResultNumber:1,results:[row]},from,to);}
+          catch(e) {if(failures.length<20)failures.push({error:e instanceof Error?e.message:"invalid",row:describe(row)});}
+        }
+      };
+      inspectRows(rows);
+      if(typeof response.totalResultNumber==="number"&&response.totalResultNumber<=PAGE_SIZE*MAX_PAGES)
+        for(let page=2;page<=Math.ceil(response.totalResultNumber/PAGE_SIZE);page++) {
+          const next=await post("/search",buildFranceConstitSearch(from,to,page));
+          if(Array.isArray(next.results))inspectRows(next.results.map(franceRecord));
+        }
+      const firstId=rows.flatMap(r=>Array.isArray(r.titles)?r.titles.flatMap(t=>[franceRecord(t).id,franceRecord(t).cid]):[]).find(franceConstitId);
+      let detail:unknown=null;
+      if(typeof firstId==="string") {
+        try {
+          const raw=await post("/consult/juri",{textId:firstId});
+          detail={keys:Object.keys(raw),fields:fields(raw),children:Object.entries(raw).filter(([,v])=>v&&typeof v==="object"&&!Array.isArray(v)).slice(0,8).map(([key,value])=>({key,keys:Object.keys(franceRecord(value)),fields:fields(franceRecord(value)),bodyLengths:Object.fromEntries(Object.entries(franceRecord(value)).filter(([k,v])=>/texte|text|content/i.test(k)&&typeof v==="string").map(([k,v])=>[k,(v as string).length]))}))};
+        } catch(e) {detail={error:e instanceof Error&&/^legifrance\.[a-z0-9_]+$/u.test(e.message)?e.message:"legifrance.probe_failed"};}
+      }
+      return {keys:Object.keys(response),total:safe(response.totalResultNumber),observed,sample,failures,detail};
+    },
     async discover(from:string,to:string) {
       const found=new Map<string,FranceLegifranceIdentity>();let expected:number|null=null;
       for(let page=1;page<=MAX_PAGES;page++) {

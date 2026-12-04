@@ -42,22 +42,33 @@ export function franceDateOnly(value: unknown): string | null {
 /** The entire docket group and type, not a bare number or a word in the body.
  * Preserve unknown official uppercase decision types (ORGA, LP, RIP, etc.).
  */
-export function franceDecisionReference(title: string): { caseNumber: string; stem: string; first: string; type: string } | null {
+export function franceDecisionReference(title: string): { caseNumber: string; stem: string; first: string; type: string; subcase?: string } | null {
   const t = title.normalize("NFKC").replace(/\u00a0/g," ").replace(/\u2013|\u2011/g,"-");
-  const m = t.match(/(?:^|\b[Dd][eé]cision\s+(?:n[°ºo]\s*)?)(\d{4})\s*-\s*(\d+)((?:\s*[/_,]\s*(?:\d{4}-)?\d+)*)\s+([A-Z][A-Z0-9]{0,11})(?=\s|$|[.,;:])/u);
+  const m = t.match(/(?:^|\b[Dd][eé]cision\s+(?:n[°ºo]\s*)?)(\d{4})\s*-\s*(\d+)((?:\s*[/_,]\s*(?:\d{4}-)?\d+)*)?(?:-(\d+))?\s+(?:(DR|R)\s+)?([A-Z][A-Z0-9]{0,11})(?:-[a-z][a-z0-9]{0,15})?(?=\s|$|[.,;:])/u);
   if (!m) return null;
-  const more = m[3].match(/\d+(?:-\d+)?/gu) ?? [];
+  const more = m[3]?.match(/\d+(?:-\d+)?/gu) ?? [];
   const numbers = [m[2], ...more.map(n => n.includes("-") ? n.split("-")[1] : n)];
   if (more.some(n => n.includes("-") && n.split("-")[0] !== m[1])) return null;
   if (new Set(numbers).size !== numbers.length) return null;
-  const type = m[4];
-  return { caseNumber: m[1] + "-" + numbers.join("/") + " " + type,
-    stem: (m[1]+numbers.join("_")+type).toLowerCase(), first: m[1]+"."+numbers[0], type };
+  const subcase=m[4];
+  // CONSTIT drops DR from recusal headings. Its ECLI and official Conseil
+  // URL keep the sub-number and DR.DC; never collapse it into the main DC.
+  if(subcase&&(more.length||m[6]!=="DC"||(m[5]&&m[5]!=="DR")))return null;
+  if(m[5]==="DR"&&!subcase)return null;
+  const qualifier=subcase?"DR":m[5];
+  const type=(qualifier?qualifier+".":"")+m[6];
+  return { caseNumber: m[1] + "-" + numbers.join("/") + (subcase?"-"+subcase:"") + " " + type.replace(/\./g," "),
+    stem: (m[1]+numbers.join("_")+(subcase??"")+type.replace(/\./g,"")).toLowerCase(), first: m[1]+"."+numbers[0], type,
+    ...(subcase?{subcase}:{}) };
 }
 export function franceTitleDecisionDate(title: string): string | null {
   const months: Record<string,string> = {janvier:"01",fevrier:"02",mars:"03",avril:"04",mai:"05",juin:"06",juillet:"07",aout:"08",septembre:"09",octobre:"10",novembre:"11",decembre:"12"};
   const normalized = title.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/\u00a0/g," ");
-  const m = normalized.match(/\bdu\s+(\d{1,2})(?:er)?\s+([a-z]+)\s+(\d{4})\b/u);
+  // CONSTIT search titles use "Décision 2026-1234 QPC - 20 novembre 2026 - ...".
+  // The Conseil website uses "Décision n° ... du 20 novembre 2026".
+  // Anchor the date to the decision heading, never a later date in the subject.
+  const heading = normalized.match(/^decision\s+(?:n[°ºo]\s*)?\d{4}\s*-\s*\d+(?:\s*[/_,]\s*(?:\d{4}-)?\d+)*(?:-\d+)?\s+(?:(?:dr|r)\s+)?[a-z][a-z0-9]{0,11}(?:-[a-z][a-z0-9]{0,15})?\s+(?:du\s+|-\s*)(\d{1,2})(?:er)?\s+([a-z]+)\s+(\d{4})\b/u);
+  const m = heading;
   return m && months[m[2]] ? franceDateOnly(m[3]+"-"+months[m[2]]+"-"+m[1].padStart(2,"0")) : null;
 }
 
@@ -73,8 +84,9 @@ export function franceConseilPath(value: unknown): { year: string; stem: string 
 export function franceConstitEcliMatches(value: unknown, reference: ReturnType<typeof franceDecisionReference>, date: string): boolean {
   if (value === null || value === undefined || value === "") return true;
   if (typeof value !== "string" || !reference) return false;
-  const m = value.toUpperCase().match(/^ECLI:FR:CC:(\d{4}):(\d{4}\.\d+)(?:[._]\d+)*\.([A-Z][A-Z0-9]{0,11})$/u);
-  return !!m && m[1] === date.slice(0,4) && m[2] === reference.first && m[3] === reference.type;
+  const m = value.toUpperCase().match(/^ECLI:FR:CC:(\d{4}):(\d{4}\.\d+)((?:[._]\d+)*)\.([A-Z][A-Z0-9]{0,11}(?:\.[A-Z][A-Z0-9]{0,11})?)$/u);
+  return !!m && m[1] === date.slice(0,4) && m[2] === reference.first && m[4] === reference.type &&
+    (!reference.subcase||m[3]==="."+reference.subcase);
 }
 
 export async function franceLegifranceTextHash(text: string): Promise<string> {

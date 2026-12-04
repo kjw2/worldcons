@@ -1214,8 +1214,9 @@ function stageCrawlerBindings(env: Env): NativeCrawlerBindings {
  * This is a smoke test, never an approval prerequisite per document. */
 export class WorldconsFranceLegifranceProbeWorkflow extends WorkflowEntrypoint<Env,unknown> {
   async run(event:WorkflowEvent<unknown>,step:WorkflowStep) {
-    const p=event.payload as {schemaVersion?:unknown;from?:unknown;to?:unknown};
-    if(!p||Object.keys(p).sort().join(",")!=="from,schemaVersion,to"||p.schemaVersion!==1||
+    const p=event.payload as {schemaVersion?:unknown;from?:unknown;to?:unknown;inspect?:unknown};
+    if(!p||!["from,schemaVersion,to","from,inspect,schemaVersion,to"].includes(Object.keys(p).sort().join(","))||p.schemaVersion!==1||
+      (p.inspect!==undefined&&typeof p.inspect!=="boolean")||
       typeof p.from!=="string"||typeof p.to!=="string"||!/^\d{4}-\d{2}-\d{2}$/u.test(p.from)||
       !/^\d{4}-\d{2}-\d{2}$/u.test(p.to)||!Number.isFinite(Date.parse(p.from))||!Number.isFinite(Date.parse(p.to))||
       Date.parse(p.to)<Date.parse(p.from)||Date.parse(p.to)-Date.parse(p.from)>730*86_400_000)
@@ -1226,6 +1227,7 @@ export class WorldconsFranceLegifranceProbeWorkflow extends WorkflowEntrypoint<E
       const mode=franceCollectionMode(bindings);
       if(!franceApiConfigured(bindings))return {state:"credentials_missing",mode,source:"CONSTIT",mutated:false};
       const client=createFranceLegifranceClient(bindings);
+      if(p.inspect===true)return {state:"contract_observed",mode,source:"CONSTIT",mutated:false,contractJson:JSON.stringify(await client.inspectContract(from,to))};
       const inventory=await client.discover(from,to);
       const owners=await franceLegifranceOwners(bindings);
       let matched=0;const missing:Array<{id:string;caseNumber:string;date:string}>=[];
@@ -1235,7 +1237,8 @@ export class WorldconsFranceLegifranceProbeWorkflow extends WorkflowEntrypoint<E
       }
       const item=inventory.items[0];
       const detail=item?await client.detail(item,text=>text.replace(/<[^>]+>/gu," ").replace(/\s+/gu," ").trim()):null;
-      return {state:detail?"verified_search_and_detail":"verified_empty_inventory",mode,source:"CONSTIT",total:inventory.total,pages:inventory.pages,matched,missingCount:missing.length,missing:missing.slice(0,100),
+      const latestDecisionDate=inventory.items.reduce((latest,item)=>item.date>latest?item.date:latest,"");
+      return {state:detail?"verified_search_and_detail":"verified_empty_inventory",mode,source:"CONSTIT",total:inventory.total,pages:inventory.pages,matched,missingCount:missing.length,missing:missing.slice(0,100),latestDecisionDate,
         detail:detail?{id:detail.identity.id,caseNumber:detail.identity.caseNumber,date:detail.identity.date,bodyChars:detail.text.length}:null,mutated:false};
     });
   }

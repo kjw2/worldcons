@@ -113,6 +113,36 @@ test("detail must match exact official ID, docket, date and body",()=>{
   assert.throws(()=>parseFranceConstitDetail({...detail(343),text:{...detail(343).text,dateTexte:Date.parse("2026-12-02")}},expected,x=>x),/date_mismatch/);
   assert.throws(()=>parseFranceConstitDetail(detail(343,"L",""),expected,x=>x),/body_unavailable/);
 });
+test("live CONSTIT title format supplies the decision date when search date is null",()=>{
+  const title="Décision 2026-1234 QPC - 20 novembre 2026 - Validation législative - Non conformité totale";
+  const rows=parseFranceConstitSearchPage({totalResultNumber:1,results:[{date:null,nature:"qpc",titles:[{id:"CONSTEXT000055127822",cid:"CONSTEXT000055127822",title}]}]},"2026-11-20","2026-12-04").rows;
+  assert.equal(rows[0].date,"2026-11-20");
+  assert.equal(rows[0].caseNumber,"2026-1234 QPC");
+  const response={text:{id:rows[0].id,titre:title,dateTexte:1795132800000,ecli:"ECLI:FR:CC:2026:2026.1234.QPC",juridiction:"Conseil constitutionnel",texte:body}};
+  assert.equal(parseFranceConstitDetail(response,rows[0],x=>x).text,body);
+  assert.throws(()=>parseFranceConstitDetail({text:{...response.text,juridiction:"Cour de cassation"}},rows[0],x=>x),/detail_court_mismatch/);
+  assert.throws(()=>parseFranceConstitSearchPage({totalResultNumber:1,results:[{date:null,titles:[{id:rows[0].id,title:"Décision 2026-1234 QPC - sujet du 20 novembre 2026"}]}]},"2026-11-20","2026-12-04"),/invalid_decision_identity/);
+});
+test("live ORGA-rapp title maps to the official ORGA decision stem",()=>{
+  const title="Décision 2026-169 ORGA-rapp - 08 octobre 2026 - Nomination de rapporteurs adjoints";
+  const row=parseFranceConstitSearchPage({totalResultNumber:1,results:[{date:null,nature:"orga",titles:[{id:"CONSTEXT000054998622",title}]}]},"2026-10-01","2026-12-04").rows[0];
+  assert.equal(row.caseNumber,"2026-169 ORGA");
+  assert.equal(row.referenceStem,"2026169orga");
+  assert.equal(row.date,"2026-10-08");
+});
+test("live recusal and rectification identities stay distinct from main judgments",()=>{
+  const examples=[
+    {id:"CONSTEXT000054952975",title:"Décision 2026-910-2 DC - 14 août 2026 - Demande de récusation",date:"2026-08-14",caseNumber:"2026-910-2 DR DC",stem:"20269102drdc",ecli:"ECLI:FR:CC:2026:2026.910.2.DR.DC"},
+    {id:"CONSTEXT000054952974",title:"Décision 2026-910-1 DC - 14 août 2026 - Demande de récusation",date:"2026-08-14",caseNumber:"2026-910-1 DR DC",stem:"20269101drdc",ecli:"ECLI:FR:CC:2026:2026.910.1.DR.DC"},
+    {id:"CONSTEXT000053378292",title:"Décision 2025-6561 R AN - 12 décembre 2025 - Rejet",date:"2025-12-12",caseNumber:"2025-6561 R AN",stem:"20256561ran",ecli:"ECLI:FR:CC:2025:2025.6561.R.AN"},
+    {id:"CONSTEXT000051185642",title:"Décision 2024-6306 R AN - 13 février 2025 - Rejet",date:"2025-02-13",caseNumber:"2024-6306 R AN",stem:"20246306ran",ecli:"ECLI:FR:CC:2025:2024.6306.R.AN"},
+  ];
+  for(const x of examples) {
+    const row=parseFranceConstitSearchPage({totalResultNumber:1,results:[{date:null,titles:[{id:x.id,title:x.title}]}]},"2025-01-01","2026-12-04").rows[0];
+    assert.equal(row.caseNumber,x.caseNumber);assert.equal(row.referenceStem,x.stem);assert.equal(row.date,x.date);
+    assert.equal(parseFranceConstitDetail({text:{id:x.id,titre:x.title,dateTexte:Date.parse(x.date),ecli:x.ecli,texte:body}},row,v=>v).text,body);
+  }
+});
 test("existing Conseil URL is the same owner even with a stale date; ambiguous owner is rejected",()=>{
   const owner={id:articleId,canonical_url:"https://www.conseil-constitutionnel.fr/decision/2026/2026343L.htm",original_title:"legacy",original_published_at:"2026-12-04",content_hash:"legacy",status:"summarized"};
   assert.equal(matchFranceLegifranceOwner([owner],identity(343))?.id,articleId);
