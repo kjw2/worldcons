@@ -56,6 +56,7 @@ import {
   type CanaryDiscoverySourceKey,
 } from "../../../lib/cloudflare/ingest-stages/canary-discovery";
 import { isOfficialHost } from "../../../lib/ingest/official-source-verify";
+import { WEBSITE_DUPLICATE_JOB,verifyKnownWebsiteDuplicate } from "./neuris-known-website-recovery";
 import { readArticleLifecycleFromD1, transitionArticleLifecycleInD1 } from "../../../lib/cloudflare/core-write/authority";
 import { ARTICLE_LIFECYCLE_SUMMARY_ATTENTION_CODES } from "../../../lib/article-lifecycle/compatibility";
 import {
@@ -982,6 +983,13 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
     if (isNeurisCandidate(candidate)) return privateEvidenceOnly;
     if (candidate.sourceKey === BVERFG_SOURCE && germanMode === "invalid") return invalidGermanMode;
     try {
+      if(context.job.id===WEBSITE_DUPLICATE_JOB){
+        if(germanMode!=="primary")return privateEvidenceOnly;
+        const proof=await verifyKnownWebsiteDuplicate({coreDb:context.coreDb,ingestDb:context.ingestDb,bucket:deps.rawBucket},context.job);
+        const ref="stages/private-neuris/bverfg-verified-website-duplicate-v1/"+await sha256Canonical(proof)+".json";
+        await deps.rawBucket.put(ref,new TextEncoder().encode(JSON.stringify(proof)),{httpMetadata:{contentType:"application/json"}});
+        return {status:"succeeded",resultRef:"existing_owner:"+proof.articleId+":"+ref,registerNext:false};
+      }
       const persisted = await persistNativeStageRecord(candidate, payload.text, deps.crawlerBindings, {
         runId: `ingest-stage:${context.job.id}`,
         fetchedAt: typeof payload.fetchedAt === "string" ? payload.fetchedAt : context.now,

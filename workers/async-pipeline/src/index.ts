@@ -69,6 +69,7 @@ import { createFranceLegifranceClient, franceApiConfigured, franceCollectionMode
 import { parseFranceRecoveryCommand, seedFranceRecovery, advanceFranceRecovery, type FranceRecoveryProgress } from "./france-legifrance-recovery";
 import { parseFranceAuditRetryCommand, prepareFranceAuditRetry, applyFranceAuditRetry } from "./france-enfance-audit-retry";
 import { parseGermanyRecoveryCommand, recoverGermanLegacySummary } from "./germany-legacy-recovery";
+import { WEBSITE_DUPLICATE_JOB,verifyKnownWebsiteDuplicate } from "./neuris-known-website-recovery";
 import {NEUBAUER_RECOVERY_ARTICLE,recoverNeubauerCatalogEnrichment} from "./german-catalog-enrichment-recovery";
 import {repairPublishedSpainSummary} from "./spain-published-correction";
 import {spainCorrectionTarget} from "@/lib/ingest/spain-published-correction";
@@ -587,6 +588,28 @@ export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, Ope
       const prepared=await step.do("scotus-policy-migration-"+articleId,{timeout:"2 minutes",retries:{limit:0,delay:"1 second"}},()=>app.runScotusAutoRecovery({articleId}));
       const publication=await step.do("scotus-automatic-publication-"+articleId,{timeout:"2 minutes",retries:{limit:1,delay:"10 seconds"}},()=>app.runPublishArticle({articleId}));
       return {prepared,publication};
+    }
+    const website=event.payload as unknown as {mode?:unknown;jobId?:unknown};
+    if(website?.mode==="resolve-known-neuris-website-duplicate"){
+      if(Object.keys(website).sort().join(",")!=="jobId,mode"||website.jobId!==WEBSITE_DUPLICATE_JOB||
+        this.env.WORLDCONS_BVERFG_NEURIS_MODE!=="primary")throw new NonRetryableError("neuris.known_duplicate_invalid_command");
+      const bindings={coreDb:this.env.WORLDCONS_CORE,ingestDb:this.env.WORLDCONS_INGEST,bucket:this.env.WORLDCONS_RAW as unknown as NeurisBindings["bucket"]};
+      const verified=await step.do("verify-known-website-duplicate",{timeout:"2 minutes",retries:{limit:0,delay:"1 second"}},async()=>{
+        const job=await getIngestStageJobById(bindings.ingestDb,WEBSITE_DUPLICATE_JOB);
+        if(!job||job.status!=="dead_letter"||job.last_error_code!=="neuris.core_identity_conflict")throw new NonRetryableError("neuris.known_duplicate_wrong_job");
+        return {fence:job.claimed_fencing_token,proof:await verifyKnownWebsiteDuplicate(bindings,job)};
+      });
+      const redrive=await step.do("redrive-verified-duplicate",{timeout:"1 minute",retries:{limit:0,delay:"1 second"}},()=>redriveIngestStageDeadLetter(bindings.ingestDb,{
+        jobId:WEBSITE_DUPLICATE_JOB,stage:"normalize",expectedFencingToken:verified.fence,operatorId:"operator:cloudflare-iam-german-recovery",
+        reason:"Exact same ECLI, tenor, complete 78 numbered reasons and existing verified NeuRIS publication",
+        now:new Date().toISOString()
+      }));
+      if(redrive.outcome!=="redriven")return {state:redrive.outcome};
+      const dispatch=await step.do("dispatch-known-website-duplicate",{timeout:"1 minute"},()=>dispatchIngestStagePass({
+        ingestDb:bindings.ingestDb,queue:stageQueueSender(this.env,"normalize"),stage:"normalize",workerId:"german-recovery:"+event.instanceId,
+        limit:1,leaseSeconds:300,now:new Date().toISOString(),jobId:WEBSITE_DUPLICATE_JOB
+      }));
+      return {state:"verified_duplicate_redriven",proof:verified.proof,dispatch};
     }
     const german=parseGermanyRecoveryCommand(event.payload);
     if(german){

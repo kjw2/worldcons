@@ -7,6 +7,7 @@ import { getIngestStageJobById } from "../../../lib/cloudflare/ingest-stages/rep
 import type { IngestStageRawBucket } from "./ingest-stage-handlers";
 import { NEURIS_POLICY, neurisDailyWindow, parseNeurisSearchPage } from "./neuris-bverfg";
 import { verifyNeurisDelayComplaintAlias } from "./neuris-vz-identity";
+import { suspectNeurisDissentHeadingOnly } from "./neuris-source-integrity";
 import {
   BVERFG_SOURCE, NEURIS_PROCESSING_POLICY, compareNeurisCore, compareNeurisInventory, neurisIdentityDocketKeys,
   readBverfgCoreIdentities, readNeurisAcquisitionArtifact, readNeurisNormalized, verifyArchivedNeuris,
@@ -182,6 +183,10 @@ export async function runNeurisCorePromotion(
       : { state: "existing_owner" as const, articleIds: ownership.articleIds };
   }
   if (expectedState !== "held_for_approval" && !acceptedShort) return { state: "conflict" as const, reviewReasons: ["archived_owner_missing"] };
+  // A title-only dissent must not be treated as a complete new source.
+  // Leave historical published receipts intact; recovery is a separate action.
+  if (suspectNeurisDissentHeadingOnly(record(rawDetail).abweichendeMeinung))
+    return { state: "conflict" as const, reviewReasons: ["dissent_heading_only"] };
   if (options.approval === undefined && !options.technicalAdmission) return { state: "held_for_approval" as const, evidence, evidenceHash };
   if (!options.technicalAdmission && !options.privateEnabled) throw Error("neuris.private_promotion_disabled");
   // Technical admission records only official identifiers and references.

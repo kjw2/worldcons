@@ -12,6 +12,7 @@ import type { NormalizedArticle } from "@/lib/sources/types";
 import { neurisDetailUrl } from "./neuris-bverfg";
 import { readNeurisNormalized, sha256Bytes } from "./neuris-bverfg-stage";
 import { runNeurisCorePromotion, type NeurisBindings } from "./neuris-core-promotion";
+import { suspectNeurisDissentHeadingOnly } from "./neuris-source-integrity";
 import { NEURIS_AUTO_ACTOR, readNeurisAutoStage, type NeurisAutoRequest } from "./neuris-auto-contract";
 import { inspectNeurisAiRecovery, NEURIS_AI_RECOVERY_POLICY, runNeurisRecoverableAi } from "./neuris-ai-recovery";
 
@@ -221,6 +222,8 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
     LEFT JOIN e2e_generation_heads_v1 h ON h.article_id=r.article_id
     LEFT JOIN e2e_generation_progress_v1 g ON g.generation_id=h.generation_id WHERE r.article_id=?`, input.articleId);
   const replay = input.approval === undefined ? null : await sha256Canonical(input.approval);
+  if (!release && input.action !== "inspect" && suspectNeurisDissentHeadingOnly(body.split("\n\n").at(-1)))
+    throw Error("neuris.source_incomplete_dissent");
   let retryPrior: { approvalHash: string; expiresAt: number } | null = null;
   if (input.action === "ai" && automatic && result?.summary_hash) {
     if (!result.summary_json ||
