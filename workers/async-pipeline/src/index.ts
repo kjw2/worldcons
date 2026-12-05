@@ -75,11 +75,13 @@ import { publishNeurisDissentSupplement,verifyPublishedDissentSupplement } from 
 import {NEUBAUER_RECOVERY_ARTICLE,recoverNeubauerCatalogEnrichment} from "./german-catalog-enrichment-recovery";
 import {repairPublishedSpainSummary} from "./spain-published-correction";
 import {spainCorrectionTarget} from "@/lib/ingest/spain-published-correction";
+import { spainPriorityTarget } from "@/lib/ingest/spain-priority-correction";
+import { publishSpainPriorityCorrectionInD1 } from "@/lib/cloudflare/core-write/authority";
 import { runNeurisCorePromotion } from "./neuris-core-promotion";
 import { getIngestStageJobById } from "../../../lib/cloudflare/ingest-stages/repository";
 import { handleBrowserNavigate } from "./browser-navigate";
 import { runNativeAdminJobDrain } from "./admin-job-drain";
-import { runNativeSourceCollection, NATIVE_CRAWLER_SOURCES } from "./native-crawler";
+import { readSpainOfficialAdvisorySnapshot, runNativeSourceCollection, NATIVE_CRAWLER_SOURCES } from "./native-crawler";
 import { runNativeSearchProjectionSync } from "./search-projection-sync";
 import { runCheckpointedSearchProjectionSync, type SearchSyncCheckpointAdapter } from "./checkpointed-search-sync";
 import { needsSearchSyncAfterCrawler, needsSearchSyncAfterPublication } from "../../../lib/cloudflare/async-pipeline/search-sync-gate";
@@ -572,6 +574,21 @@ export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, Ope
       const app=this.env.WORLDCONS_APP_SERVICE as unknown as WorldconsOpsStageService;
       const projection=await step.do("project-corrected-public-version",{timeout:"2 minutes",retries:{limit:1,delay:"15 seconds"}},()=>app.runProjectArticle({articleId:id}));
       return {result,projection};
+    }
+    if (spanish?.mode === "repair-priority-spain-snapshot") {
+      const target = spainPriorityTarget(spanish.articleId);
+      if (Object.keys(spanish).sort().join(",") !== "articleId,mode" || !target) {
+        throw new NonRetryableError("spain_priority.invalid_command");
+      }
+      const { id, hj } = target.source;
+      const result = await step.do("correct-exact-priority-snapshot", { timeout: "3 minutes", retries: { limit: 0, delay: "1 second" } }, async () => {
+        const official = await readSpainOfficialAdvisorySnapshot(hj, stageCrawlerBindings(this.env), { includeDetailIdentity: true });
+        return publishSpainPriorityCorrectionInD1(this.env.WORLDCONS_CORE, this.env.WORLDCONS_SEARCH, id, official);
+      });
+      const app = this.env.WORLDCONS_APP_SERVICE as unknown as WorldconsOpsStageService;
+      const projection = await step.do("project-priority-correction", { timeout: "2 minutes", retries: { limit: 1, delay: "15 seconds" } },
+        () => app.runProjectArticle({ articleId: id }));
+      return { result, projection };
     }
     const catalog=event.payload as unknown as {mode?:unknown;articleId?:unknown};
     if(catalog?.mode==="repair-neubauer-anchor"){

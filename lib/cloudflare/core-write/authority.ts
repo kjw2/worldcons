@@ -2,6 +2,8 @@ import {protectedSourceRequired,recordRemovalAuthority} from "../e2e/manual-appr
 import {franceConstitUrlId,franceLegifranceEvidenceMatches} from "@/lib/ingest/france-legifrance-identity";
 import {SCOTUS_AUTOMATIC_POLICY,scotusAutomaticSnapshot} from "@/lib/ingest/scotus-automatic-policy";
 import {SPAIN_PUBLISHED_CORRECTION_POLICY,verifySpainCorrectionSnapshot} from "@/lib/ingest/spain-published-correction";
+import { SPAIN_PRIORITY_CORRECTION_POLICY, spainPriorityTarget, type SpainPriorityOfficial } from "@/lib/ingest/spain-priority-correction";
+import { prepareSpainPriorityCorrection, readSpainPriorityReplay, spainPriorityRequestKey, type SpainPriorityCorrectionPlan } from "./spain-priority-correction";
 import {NEURIS_DISSENT_SUPPLEMENT_POLICY,NEURIS_DISSENT_TARGET,verifyNeurisDissentSupplementSnapshot} from "@/lib/ingest/neuris-dissent-supplement";
 import {
   automaticPublicationCandidates,
@@ -193,7 +195,7 @@ function jsonObject(value: unknown) {
   }
 }
 
-export function approvalSourceMetadata(value: unknown, includeApprovalSafety = false) {
+export function approvalSourceMetadata(value: unknown, includeApprovalSafety = false, includeSpainPriorityCorrection = false) {
   const source = jsonObject(value);
   const collection = jsonObject(source.collection);
   const safety = jsonObject(source.collectionSafety);
@@ -211,6 +213,9 @@ export function approvalSourceMetadata(value: unknown, includeApprovalSafety = f
     ...(jsonObject(source.spainSummaryCorrection).policy===SPAIN_PUBLISHED_CORRECTION_POLICY?{
       spainSummaryCorrection:jsonObject(source.spainSummaryCorrection),hjId:source.hjId
     }:{}),
+    ...(includeSpainPriorityCorrection && jsonObject(source.spainPriorityCorrection).policy === SPAIN_PRIORITY_CORRECTION_POLICY ? {
+      spainPriorityCorrection: jsonObject(source.spainPriorityCorrection), hjId: source.hjId, ecli: source.ecli,
+    } : {}),
     ...(jsonObject(source.scotusAutomatic).policy===SCOTUS_AUTOMATIC_POLICY?{
       scotusAutomatic:jsonObject(source.scotusAutomatic),docket:source.docket,officialPdf:jsonObject(source.officialPdf)
     }:{}),
@@ -636,11 +641,49 @@ export interface NeurisDissentSupplementCommit {
   onFailure?: (reason:string)=>void;
 }
 
-export async function transitionArticlePublicationInD1(
+export async function publishSpainPriorityCorrectionInD1(
+  core: D1RuntimeDatabase, search: D1RuntimeDatabase, articleId: string, official: SpainPriorityOfficial,
+) {
+  const target = spainPriorityTarget(articleId);
+  if (!target) throw Error("spain_priority.target_not_allowed");
+  const replay = await readSpainPriorityReplay(core, target, official);
+  if (replay) return replay;
+  const plan = await prepareSpainPriorityCorrection(core, search, target, official,
+    metadata => approvalSourceMetadata(metadata, true, true));
+  const { source } = target;
+  const policy = SPAIN_PRIORITY_CORRECTION_POLICY;
+  const result = await transitionArticlePublication(core, {
+    articleId, expectedVersionRevision: source.archivedVersionRevision, expectedPublicationRevision: source.publicationRevision,
+    idempotencyKey: spainPriorityRequestKey(target), targetState: "published", captureLegacy: true,
+    actorType: "compatibility", actorId: policy, provenanceActorType: "import", provenanceActorId: policy, promptRef: policy,
+    reason: "Correct the exact HJ disposition and reasoning using the verified current Core source.",
+    safeMetadata: { previousVersionId: source.archivedVersionId, officialEvidenceHash: plan.sourceArtifactHash, humanApproval: false },
+    e2eApproval: plan.e2eApproval,
+  }, undefined, undefined, plan);
+  if (!result.ok) throw Error("spain_priority.publication:" + result.error.code);
+  const generation = result.data.generation;
+  if (!generation?.searchRepairOutboxId) throw Error("spain_priority.outbox_missing");
+  return {
+    articleId, versionId: result.data.versionId, publicationRevision: result.data.publicationRevision,
+    generationId: generation.generationId, outboxId: generation.searchRepairOutboxId, replay: result.data.idempotent,
+  };
+}
+
+export function transitionArticlePublicationInD1(
   binding: D1RuntimeDatabase,
   input: ArticlePublicationTransitionInput,
   neuris?: NeurisPublicationCommit,
   supplement?: NeurisDissentSupplementCommit,
+): Promise<ArticlePublicationResult<ArticlePublicationTransitionResult>> {
+  return transitionArticlePublication(binding, input, neuris, supplement);
+}
+
+async function transitionArticlePublication(
+  binding: D1RuntimeDatabase,
+  input: ArticlePublicationTransitionInput,
+  neuris?: NeurisPublicationCommit,
+  supplement?: NeurisDissentSupplementCommit,
+  spainPriority?: SpainPriorityCorrectionPlan,
 ): Promise<ArticlePublicationResult<ArticlePublicationTransitionResult>> {
   try {
     const automatic = input.automaticLegacyPublication === true;
@@ -649,6 +692,9 @@ export async function transitionArticlePublicationInD1(
       return { ok: false, error: articlePublicationError("invalid_input") };
     }
     if(input.e2eApproval!==undefined&&!validE2EApproval(input.e2eApproval))return {ok:false,error:articlePublicationError("invalid_input")};
+    if (input.e2eApproval?.policyVersion === SPAIN_PRIORITY_CORRECTION_POLICY && !spainPriority) {
+      return { ok: false, error: articlePublicationError("ineligible") };
+    }
     if(supplement&&(neuris||automatic||input.officialDateOnlyCorrection||input.articleId!==NEURIS_DISSENT_TARGET.articleId||
       input.e2eApproval?.policyVersion!==NEURIS_DISSENT_SUPPLEMENT_POLICY||input.e2eApproval.mode!=="automatic"||
       input.targetState!=="published"||input.actorType!=="system"||input.captureLegacy!==true))
@@ -667,7 +713,7 @@ export async function transitionArticlePublicationInD1(
     if(input.e2eApproval&&((input.e2eApproval.policyVersion===HUMAN_APPROVAL_POLICY&&input.e2eApproval.mode!=="human")
       ||([STAGED_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,SCOTUS_AUTOMATIC_POLICY,SPAIN_PUBLISHED_CORRECTION_POLICY].includes(input.e2eApproval.policyVersion)&&input.e2eApproval.mode!=="automatic")))return {ok:false,error:articlePublicationError("invalid_input")};
     if(input.e2eApproval?.policyVersion===REMOVAL_AUTHORITY_POLICY&&input.targetState==="published")return {ok:false,error:articlePublicationError("ineligible")};
-    if(Number(sourceRule?.required)===1&&input.e2eApproval&&![STAGED_APPROVAL_POLICY,HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,OFFICIAL_DATE_ONLY_POLICY,SCOTUS_AUTOMATIC_POLICY,SPAIN_PUBLISHED_CORRECTION_POLICY,NEURIS_DISSENT_SUPPLEMENT_POLICY].includes(input.e2eApproval.policyVersion))return {ok:false,error:articlePublicationError("ineligible")};
+    if(Number(sourceRule?.required)===1&&input.e2eApproval&&![STAGED_APPROVAL_POLICY,HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,OFFICIAL_DATE_ONLY_POLICY,SCOTUS_AUTOMATIC_POLICY,SPAIN_PUBLISHED_CORRECTION_POLICY,NEURIS_DISSENT_SUPPLEMENT_POLICY,SPAIN_PRIORITY_CORRECTION_POLICY].includes(input.e2eApproval.policyVersion))return {ok:false,error:articlePublicationError("ineligible")};
     let reusedApproval=false;
     if(!input.e2eApproval&&!input.officialDateOnlyCorrection&&protectedSource&&input.targetState==="published") {
       if(!managed||managed.expected_publication_state!=="published")return {ok:false,error:articlePublicationError("ineligible")};
@@ -707,7 +753,7 @@ export async function transitionArticlePublicationInD1(
       storedArticle.status !== "metadata_only" || !jsonObject(storedArticle.source_metadata).neurisPromotion)) {
       return { ok: false, error: articlePublicationError("ineligible") };
     }
-    const article = supplement?.reviewedArticle ?? neuris?.reviewedArticle ?? storedArticle;
+    const article: Row = spainPriority?.revised ?? supplement?.reviewedArticle ?? neuris?.reviewedArticle ?? storedArticle;
     if(supplement){
       const t=NEURIS_DISSENT_TARGET;
       const old=await one<Row>(binding,"SELECT * FROM article_content_versions_p3 WHERE id=? AND article_id=?",[t.versionId,t.articleId]);
@@ -946,7 +992,7 @@ export async function transitionArticlePublicationInD1(
         now, newVersionId, input.articleId, dateOnly.correctedOriginalPublishedAt,
       );
     } else if (input.captureLegacy === true) {
-      const sourceMetadata = approvalSourceMetadata(article.source_metadata, Boolean(input.e2eApproval));
+      const sourceMetadata = approvalSourceMetadata(article.source_metadata, Boolean(input.e2eApproval), Boolean(spainPriority));
       const errorMetadata = safeErrorMetadata(article.error_metadata, article.error_class);
       const versionDocument = {
         slug: article.slug,
@@ -1105,6 +1151,11 @@ export async function transitionArticlePublicationInD1(
     const generationCommit = input.e2eApproval ? await prepareGenerationCommit(binding, input,
       { article: storedArticle, p3Head, v4Head, publication },
       { version, publicationId, publicationRevision, now, reviewedState: neuris ? "approved" : undefined }) : null;
+    if (spainPriority && (!versionCreated || !publicationApplied || !generationCommit?.result.created
+      || oldVersionId !== spainPriority.archived.id || head?.current_version_id !== spainPriority.archived.id)) {
+      return { ok: false, error: articlePublicationError("stale_revision") };
+    }
+    const spainStatements = spainPriority && await spainPriority.statements({ ...version, parent_version_id: head?.current_version_id });
     const statements: D1RuntimePreparedStatement[] = [];
     const automaticGuardToken = automaticCandidates ? crypto.randomUUID() : null;
     if (automaticGuardToken) {
@@ -1140,6 +1191,7 @@ export async function transitionArticlePublicationInD1(
     if (dateOnlyEvidenceInsert) statements.push(dateOnlyEvidenceInsert);
     if (neuris) statements.push(neuris.approvalEvidence);
     if (supplement) statements.push(await supplement.approvalEvidence(version));
+    if (spainStatements) statements.push(...spainStatements.guards, spainStatements.approval);
     // CHECK failure aborts the ENTIRE D1 batch before any P3/outbox/audit write.
     // Checking UPDATE changes after batch() would leave other writes committed.
     if (generationCommit) {
@@ -1148,6 +1200,7 @@ export async function transitionArticlePublicationInD1(
     }
     if (neuris) statements.push(...neuris.releaseStatements(version, now));
     if (dateOnlyArticleDateUpdate) statements.push(dateOnlyArticleDateUpdate);
+    if (spainStatements) statements.push(spainStatements.update);
     if (versionInsert) statements.push(versionInsert);
     if (dateOnlyFreshnessInsert) statements.push(dateOnlyFreshnessInsert);
     // A newly captured, published legacy snapshot is the authoritative current
@@ -1284,6 +1337,7 @@ export async function transitionArticlePublicationInD1(
       );
     }
     if (automaticGuardToken) statements.push(binding.prepare("DELETE FROM e2e_commit_guards_v1 WHERE token=?").bind(automaticGuardToken));
+    if (spainStatements) statements.push(spainStatements.cleanup);
     await batch(binding, statements);
     return {
       ok: true,

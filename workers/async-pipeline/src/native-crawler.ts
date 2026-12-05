@@ -756,15 +756,30 @@ async function fetchSpainJson(fetcher: typeof fetch, bindings: NativeCrawlerBind
  */
 export async function readSpainOfficialAdvisorySnapshot(
   hjId: number, bindings: NativeCrawlerBindings,
-  options: Pick<CrawlerOptions, "fetch" | "browserNavigate"> & { requestPacing?: { robotsCache: Map<string,string>; lastRequest: Map<string,number> } } = {},
+  options: Pick<CrawlerOptions, "fetch" | "browserNavigate"> & {
+    requestPacing?: { robotsCache: Map<string,string>; lastRequest: Map<string,number> };
+    includeDetailIdentity?: boolean;
+  } = {},
 ) {
   if (!Number.isSafeInteger(hjId) || hjId <= 0) throw new Error("spain_notice.invalid_hj_id");
-  const payload = await fetchSpainJson(options.fetch ?? fetch, bindings,
-    options.requestPacing?.robotsCache ?? new Map<string, string>(), options.requestPacing?.lastRequest ?? new Map<string, number>(), hjId, options.browserNavigate);
+  const fetcher = options.fetch ?? fetch;
+  const robotsCache = options.requestPacing?.robotsCache ?? new Map<string, string>();
+  const lastRequest = options.requestPacing?.lastRequest ?? new Map<string, number>();
+  const payload = await fetchSpainJson(fetcher, bindings, robotsCache, lastRequest, hjId, options.browserNavigate);
   if (!payload) throw new Error("spain_notice.official_json_unavailable");
   const candidate = spainPayloadCandidate(payload, hjId);
   if (!candidate || !candidate.publishedAt || (candidate.metadata.dateValidation as {ok?: boolean})?.ok !== true)
     throw new Error("spain_notice.official_identity_or_date_invalid");
+  let detailIdentity: { heading: string; ecli: string; decisionDate: string } | undefined;
+  if (options.includeDetailIdentity) {
+    const html = await fetchSpainDetailHtml(fetcher, bindings, robotsCache, lastRequest, hjId, options.browserNavigate);
+    const detail = html && spainDetailEvidence(payload, hjId, html);
+    if (!detail || !detail.ok || detail.dateBasis !== "detail_heading" || !detail.heading?.identifierText
+      || !detail.heading.ecli || !detail.decisionDate || candidate.publishedAt.slice(0, 10) !== detail.decisionDate) {
+      throw Error("spain_notice.official_detail_identity_changed");
+    }
+    detailIdentity = { heading: detail.heading.identifierText, ecli: detail.heading.ecli, decisionDate: detail.decisionDate };
+  }
   const text = normalizeNativeSourceText(spainPayloadText(payload));
   const hash = await sha256(text.replace(/\s+/g, " ").trim());
   return {
@@ -777,6 +792,7 @@ export async function readSpainOfficialAdvisorySnapshot(
     },
     explicitlyRestricted: payload.CONTENIDO_IRRELEVANTE_PARA_INTERNET === true,
     advisory: typeof payload.AVISO === "string" ? payload.AVISO : null,
+    ...(detailIdentity ? { detailIdentity } : {}),
   };
 }
 

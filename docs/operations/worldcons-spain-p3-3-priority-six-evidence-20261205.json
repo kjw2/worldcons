@@ -1,0 +1,608 @@
+{
+  "schema": "worldcons.spain-p3-3-priority-six-evidence.v1",
+  "readOnly": true,
+  "humanApproval": false,
+  "legalAccuracyVerified": false,
+  "observedAt": "2026-12-05T07:14:14.120Z",
+  "records": [
+    {
+      "hj": 32085,
+      "id": "500129ec-521b-4747-a580-6e44c23016b8",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32085",
+      "date": "2026-04-27T00:00:00.000Z",
+      "coreTitle": "SENTENCIA 34/2026",
+      "archivedTitle": "SENTENCIA 34/2026, de 27 de abril de 2026",
+      "caseNumber": "34/2026",
+      "officialTitle": "SENTENCIA 34/2026, 2026-04-27",
+      "archivedFormat": "html",
+      "coreContentHash": "3db8d26b8920204558530987dbc0f20d942ba2704eeebe287bae7d984e3dddbb",
+      "coreBodyHash": "1c9b1988ea574c324888c1eb86891ff59ec10762c1bc07d619c65c16272ae177",
+      "coreSummaryHash": "707f0e4caeb715f63bc3511e8555e19b4808800b422c606a17dee6da5738a586",
+      "coreSnapshotHash": "2257d9cc216687bcf1ef09e1ce351c7c8b877d52fd81ef206b53c430323ec080",
+      "coreMetadataHash": "7e054d6282b6258a438a28165459fb735a48a6f9a4e346ce682210ff439c3c41",
+      "archivedVersionId": "3f9bc930-6e4c-552c-a907-d820772af9a8",
+      "archivedVersionRevision": 3,
+      "archivedVersionHash": "119c655143e49d737ec3bce503408da1f8ddfc1af6e6df042a72b8b36a1c3f3f",
+      "archivedBodyHash": "0665a39ab5aded0de0a650ca405312494aee1fb489c037848952d352898d5472",
+      "archivedSummaryHash": "c36de96f7e54c77cfabbda189b9c969092936a41dd2d9860cf2166910522afba",
+      "archivedMetadataHash": "78ffce137f1fca9bc5ed008436482b80e47f9ba6037ef297d595ab9a6592cba9",
+      "archivedSnapshotHash": "9fc761cc901f0d8e6ba163d16706ee0cbe41cf2db036085d244094fc442e2def",
+      "publicationId": "452deb99-8354-40a4-bf8c-9f21963338f2",
+      "publicationRevision": 3,
+      "publicationSnapshotHash": "16706da8b16051177e89f40bcf4d693bd25c71c974e2c9938a7335f63c8b575c",
+      "p3HeadHash": "9d61758e29eb1ae23448d7f1289dbb1410006b6787a8cc1dae1a3e442977d3e8",
+      "v4HeadHash": "3664be9a1b02492a23fcee13e830f15207c55fb6dd9d14fbeb4692ca70b785b4",
+      "officialBodyHash": "1c9b1988ea574c324888c1eb86891ff59ec10762c1bc07d619c65c16272ae177",
+      "officialNormalizedWhitespaceHash": "3db8d26b8920204558530987dbc0f20d942ba2704eeebe287bae7d984e3dddbb",
+      "officialCoverage": {
+        "chars": 44419,
+        "chunks": 1,
+        "manifestHash": "46bf91b2eb160c860989c7cd95a889be483dedfb5944b4632a8c81bca7c57ace"
+      },
+      "archivedCoverage": {
+        "chars": 45877,
+        "chunks": 1,
+        "manifestHash": "1fe234322a060ae13ebe8ed14a3b08190ed7a382ac9c07338076b2d1c7772a73"
+      },
+      "officialSectionHashes": {
+        "antecedents": "8af34aabdfd1e989ed30b2d256c88cd17c51cde92f44b1bfae3407074356b26c",
+        "order": "a3ee66c0067b423f2791377e8cd5a8f10c4608a5042fee3feb7264cec106cc24",
+        "reasons": "75bd68d8c6ec1b733da8a3d823afb038ae27075ce485cbe7e72019dfd8bbf24e",
+        "opinions": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archivedSectionHashes": {
+        "order": "a3ee66c0067b423f2791377e8cd5a8f10c4608a5042fee3feb7264cec106cc24",
+        "reasons": "9a1ce20db053520cdb565116b7b5c466c316073035ff3191264c165741fd7868",
+        "opinions": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "normalizedSectionsMatch": {
+        "order": true,
+        "reasons": false,
+        "opinions": true
+      },
+      "priorGeneration": null,
+      "duplicate": {
+        "id": "5f158de3-8033-4a79-b59a-d89452063bee",
+        "canonicalUrl": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32085?ACTION=resoluciones-de-organos-judiciales-impugnadas",
+        "slug": "spain-es-tribunal-constitucional-undated-sentencia-34-2026-86de87",
+        "articleDate": "2026-04-27T00:00:00.000Z",
+        "articleStatus": "summarized",
+        "hj": "32085",
+        "publication": {
+          "id": "ed41a240-d3c2-4ce3-aed3-5c926fa7ad8f",
+          "article_id": "5f158de3-8033-4a79-b59a-d89452063bee",
+          "state": "withdrawn",
+          "version_id": "31a4eeca-8c01-533e-aa5a-c9a84d5778a0",
+          "revision": "2",
+          "decided_by_type": "system",
+          "decided_by_id": "e2e-p0-official-identity-repair",
+          "reason": "Withdraw duplicate official HJ 32085 URL alias; original article 500129ec-521b-4747-a580-6e44c23016b8 and all snapshots retained",
+          "published_at": "2026-10-11T23:45:57.135Z",
+          "withdrawn_at": "2026-10-12T04:35:41.693Z",
+          "created_at": "2026-10-11T23:45:57.135Z",
+          "updated_at": "2026-10-12T04:35:41.693Z"
+        },
+        "versionDecisionDate": null,
+        "versionHash": "84bc9e26f58762422c4b83bbe76636debfbf8f2c4087a376d08e21dafd5a2ed0",
+        "generationId": "27ca58ed13849470105355f8d5bfcfb3e8466db1eea61e634abe109ccfecb620",
+        "expectedPublicationState": "withdrawn",
+        "policy": "worldcons.private-transition.v1",
+        "progress": "blocked",
+        "catalog": null,
+        "search": [
+          {
+            "article_id": "500129ec-521b-4747-a580-6e44c23016b8",
+            "docs": 1,
+            "fts": 1
+          },
+          {
+            "article_id": "5f158de3-8033-4a79-b59a-d89452063bee",
+            "docs": 0,
+            "fts": 0
+          }
+        ],
+        "publicDetail": [
+          {
+            "id": "500129ec-521b-4747-a580-6e44c23016b8",
+            "url": "https://worldcons.cclib.workers.dev/articles/spain-es-tribunal-constitucional-2026-04-27-sentencia-342026-de-27-de-abril-de-2026-a541dc",
+            "httpStatus": 200,
+            "location": null,
+            "title": "젠더 폭력 사건의 부실한 수사와 불충분한 판결 이유에 대한 헌법소원 인용 결정 | 헌법판례요약시스템"
+          },
+          {
+            "id": "5f158de3-8033-4a79-b59a-d89452063bee",
+            "url": "https://worldcons.cclib.workers.dev/articles/spain-es-tribunal-constitucional-undated-sentencia-34-2026-86de87",
+            "httpStatus": 200,
+            "location": null,
+            "title": "헌법판례요약시스템",
+            "noindex": true,
+            "heading": null
+          }
+        ],
+        "snapshotHashes": {
+          "a": "4b34f65ba0a3aac0a3afed24f8070089fc6b50c7cb99571ff7b9b2dd1b2ef0fd",
+          "p": "ac1fdd42a5224b04c1c214dc7ca0661bed7ba85b78f92f2849da291042f02f52",
+          "v": "87988bc17e8d1b5d791f454376ad2ec0c425107952b25c3cb4a59744c8d568af",
+          "h": "94c0a0b92ba23e17f4e4f6df7fedef32e648de447327ff762fc692478bb52995",
+          "h4": "94c0a0b92ba23e17f4e4f6df7fedef32e648de447327ff762fc692478bb52995",
+          "gh": "65a1f165ff24bee316952916c692219858e0ed714b38d8f7e463ac118a1bf307",
+          "g": "6fc6b83973f955d7d4e8407247835df5bf5440217304f4889dd5a2aa7467b456"
+        },
+        "publicApi": {
+          "detail": [
+            {
+              "id": "500129ec-521b-4747-a580-6e44c23016b8",
+              "url": "https://worldcons.cclib.workers.dev/api/cclrag2/articles/spain-es-tribunal-constitucional-2026-04-27-sentencia-342026-de-27-de-abril-de-2026-a541dc?textLimit=4000",
+              "httpStatus": 200,
+              "articleId": "500129ec-521b-4747-a580-6e44c23016b8",
+              "error": null
+            },
+            {
+              "id": "5f158de3-8033-4a79-b59a-d89452063bee",
+              "url": "https://worldcons.cclib.workers.dev/api/cclrag2/articles/spain-es-tribunal-constitucional-undated-sentencia-34-2026-86de87?textLimit=4000",
+              "httpStatus": 404,
+              "articleId": null,
+              "error": {
+                "code": "NOT_FOUND",
+                "message": "Article not found.",
+                "retryable": false
+              }
+            }
+          ],
+          "search": {
+            "url": "https://worldcons.cclib.workers.dev/api/cclrag2/search?q=34%2F2026&mode=fulltext&source=es-tribunal-constitucional&pageSize=20&count=none",
+            "status": 200,
+            "error": null,
+            "results": [
+              {
+                "articleId": "02b539a7-8607-4a49-a3f9-19356f4eb890",
+                "hj": 32111
+              },
+              {
+                "articleId": "500129ec-521b-4747-a580-6e44c23016b8",
+                "hj": 32085
+              }
+            ]
+          }
+        }
+      },
+      "coreKoreanTitle": "스페인 헌법재판소, 젠더폭력 사건에서 졸속 수사종결 및 이유제시 미흡을 이유로 피해자의 실효적 재판청구권 침해 확인",
+      "archivedKoreanTitle": "젠더 폭력 사건의 부실한 수사와 불충분한 판결 이유에 대한 헌법소원 인용 결정",
+      "coreRiskFlags": [
+        "source_text_incomplete"
+      ],
+      "archivedRiskFlags": [
+        "source_text_incomplete"
+      ],
+      "anchorsHash": "53b3e184b2aa43fd938630262e0d7d1d4814d64135e966d0e3e023e416e921f7",
+      "correctedSummaryHash": "3df033b87ca723d7be9855e9bb57ae314ba224b98224698eddab3ee7259f0867",
+      "officialDetailIdentity": {
+        "heading": "SENTENCIA 34/2026, de 27 de abril",
+        "ecli": "ECLI:ES:TC:2026:34",
+        "decisionDate": "2026-04-27"
+      }
+    },
+    {
+      "hj": 32092,
+      "id": "dfb04619-3a7f-4b82-8405-24d171b2abd3",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32092",
+      "date": "2026-05-26T00:00:00.000Z",
+      "coreTitle": "SENTENCIA 41/2026",
+      "archivedTitle": "SENTENCIA 41/2026, de 26 de mayo de 2026",
+      "caseNumber": "41/2026",
+      "officialTitle": "SENTENCIA 41/2026, 2026-05-26",
+      "archivedFormat": "html",
+      "coreContentHash": "2d649e091973e6dc5cabdd3b61a28179da0a0572e00a812f2b93466bcd7139d0",
+      "coreBodyHash": "7dd5596f66d85844b49dc14e994ad9e4c9aaf31fdbd8934f1854e87159f28d9d",
+      "coreSummaryHash": "4296974d1697844a75c33d86a358b85f7034498b1c38b55aa41cbfa6b9a9395b",
+      "coreSnapshotHash": "c29783700e7f969460646a927dbff752f2ed3c7e6cd5131f70989a48403fe07d",
+      "coreMetadataHash": "e18379564c525721794b7ae72323a68a26015f57be6876ae31eb9b3294a5a8c5",
+      "archivedVersionId": "7bf7b055-643e-59a5-a809-89f9a0308418",
+      "archivedVersionRevision": 2,
+      "archivedVersionHash": "5924a4c5ce2ab4ef7fc1d4285bd75e40e53aa3893890cfa22f1e7652b66548e6",
+      "archivedBodyHash": "c7be7e43b5aa1caadb979741d0cc165d19802778b5cee7e9062e296bdf9209a0",
+      "archivedSummaryHash": "651244d93b8534a8e643b596f381085a7389ae010e41f649898ba09a11e832fb",
+      "archivedMetadataHash": "11c5407f0f8484620022ec2dcb2173913cf4e2840763fc37364f8f945ed5c036",
+      "archivedSnapshotHash": "f97b51194f7c7cfdd27657af420ff2c1043f271b5b770f042e3b64bc80e70e42",
+      "publicationId": "2e1d6046-5964-4b5a-937d-a2fffe6e8215",
+      "publicationRevision": 2,
+      "publicationSnapshotHash": "f41e2c4b94f886f6198e1ee597432eb0db49ee34420dc26ab26a273bb77b3dc3",
+      "p3HeadHash": "00fbadc6f6c6a95ad893e99359e309fe38737647c58d18ab707dacad104364d1",
+      "v4HeadHash": "64000096313e37977933b0b5dc104a412f2d761f9fa276930b0c68a225732130",
+      "officialBodyHash": "7dd5596f66d85844b49dc14e994ad9e4c9aaf31fdbd8934f1854e87159f28d9d",
+      "officialNormalizedWhitespaceHash": "2d649e091973e6dc5cabdd3b61a28179da0a0572e00a812f2b93466bcd7139d0",
+      "officialCoverage": {
+        "chars": 111733,
+        "chunks": 2,
+        "manifestHash": "70b27143f103defdddd32f9b08520e6af21a5fa5627a42dbd97c5cdc11e28b75"
+      },
+      "archivedCoverage": {
+        "chars": 112990,
+        "chunks": 2,
+        "manifestHash": "c887244d368916a4018d6c4346ced0e3bcba66c892a92ed9d3cdaad84ed99d94"
+      },
+      "officialSectionHashes": {
+        "antecedents": "ac3b58d77709757584fad620739e4171b32ec387ec87597284ed228907cfa74b",
+        "order": "decaa27383c6b2f61a0c59bd3bfedbe9954bafecf4746290cca8641c9a3bd3e4",
+        "reasons": "d84a3d167351c0f7a48e300eb0d1cce8e369bca2ffc3e19891e0fff711645123",
+        "opinions": "15904875650b7e2c4a618cd15d64e7ab341fd1d24a53c34512efd643c4a7f524"
+      },
+      "archivedSectionHashes": {
+        "order": "decaa27383c6b2f61a0c59bd3bfedbe9954bafecf4746290cca8641c9a3bd3e4",
+        "reasons": "bec01fe78e6d0963513e836a4f32cf67803dbbd67f6f4c89bdde13e062397b54",
+        "opinions": "83150e0950d3434a3c92c270939d0bf187241e292ab74e1ece4fd83045fe51dd"
+      },
+      "normalizedSectionsMatch": {
+        "order": true,
+        "reasons": false,
+        "opinions": false
+      },
+      "priorGeneration": null,
+      "duplicate": null,
+      "coreKoreanTitle": "스페인 헌법재판소, 카탈루냐 의회가 제기한 국가 주택권법(Ley 12/2023) 위헌법률심판 청구 사건 심리 진행",
+      "archivedKoreanTitle": "스페인 헌법재판소, 카탈루냐 의회가 제기한 국가 주택법(Ley 12/2023) 위헌법률심판 청구 사건",
+      "coreRiskFlags": [
+        "source_text_incomplete"
+      ],
+      "archivedRiskFlags": [
+        "source_text_incomplete"
+      ],
+      "anchorsHash": "fca11831d9dda28526db7e39b9a7a70b9c7458168d39495cbbad5f1867a073bd",
+      "correctedSummaryHash": "1e1e6c4739ef75154c2f615a96e8b9d629bb0ba94b70d119453ff23fc6343b4b",
+      "officialDetailIdentity": {
+        "heading": "SENTENCIA 41/2026, de 26 de mayo",
+        "ecli": "ECLI:ES:TC:2026:41",
+        "decisionDate": "2026-05-26"
+      }
+    },
+    {
+      "hj": 32093,
+      "id": "7932d759-18bd-434b-b14a-87c2684a49f9",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32093",
+      "date": "2026-05-26T00:00:00.000Z",
+      "coreTitle": "SENTENCIA 40/2026, 2026-05-26",
+      "archivedTitle": "SENTENCIA 40/2026, de 26 de mayo de 2026",
+      "caseNumber": "40/2026",
+      "officialTitle": "SENTENCIA 40/2026, 2026-05-26",
+      "archivedFormat": "html",
+      "coreContentHash": "b9842400c10fb5d6a6a375b900cc7b99d3ad23a9803a0044fb7786bbb604b1c4",
+      "coreBodyHash": "ee518a0fc2ea0a41997b421b4901572ec941e5b9ac519fa0c7c13dc1752e5f55",
+      "coreSummaryHash": "bae19b6a8171232d85f8872336fc1e5e9d21d3f4e89afa4530749f25b1e50531",
+      "coreSnapshotHash": "ddb9ff0fb8acc4acb98fb237aad7fd7d319ec4f966577cc055b043d7a56ef3c1",
+      "coreMetadataHash": "3597c1e8ec441e1347252b9c2eeefffb435d721ab9266ac5cfb755616d013785",
+      "archivedVersionId": "e699a16b-3b0e-5ceb-abb4-2a52f0de74e3",
+      "archivedVersionRevision": 2,
+      "archivedVersionHash": "f8db6026ccbe90513df0c047b07efd59cfc6c95cc09e5bd1b76b24d5392f04a9",
+      "archivedBodyHash": "1e4c8dbfc3ed31e082113ee867317bd0e7bfc8d6221fdc45fbc2f323435b8c36",
+      "archivedSummaryHash": "7fb169089d077a2f862c7a0817ab5ab7d64e7e22a1eae918eb9e3c618f38dac3",
+      "archivedMetadataHash": "5e25f8cdb3f139a9393a41045ad83b33acb3b3c91ec9110d6d4188f0b1bfc7e6",
+      "archivedSnapshotHash": "97af0aa08e5e56aab9bfe7f2ea467764eaecec7cd46a26ead5acda0ee7cee6db",
+      "publicationId": "533a56ed-cecf-423d-840e-0e6913767026",
+      "publicationRevision": 2,
+      "publicationSnapshotHash": "2363d4fbdc34dc02078522ea7f77b90473e74527f7961dc0acecc49683f7be4a",
+      "p3HeadHash": "eefd4d07d4e98ddc0b47a7a4dc06a46702510e741b77b99147d15a752cf54b05",
+      "v4HeadHash": "f083795fbb5934694d5328eaedcf1fa2e9a5ee70a90f277a73748d85e19261a6",
+      "officialBodyHash": "ee518a0fc2ea0a41997b421b4901572ec941e5b9ac519fa0c7c13dc1752e5f55",
+      "officialNormalizedWhitespaceHash": "b9842400c10fb5d6a6a375b900cc7b99d3ad23a9803a0044fb7786bbb604b1c4",
+      "officialCoverage": {
+        "chars": 111263,
+        "chunks": 2,
+        "manifestHash": "74a7835f88eb5613d1c4d1949003dc772c53c4534802be9d90d22741c9d9b32f"
+      },
+      "archivedCoverage": {
+        "chars": 112901,
+        "chunks": 2,
+        "manifestHash": "687024818f77f229537995230ebe758bb963e0a4523ef09211dce53ea3b68783"
+      },
+      "officialSectionHashes": {
+        "antecedents": "dc4f65fc3b86023f3d7d1ae8572cdcb2e0bc1a9f3328091fc7c7a3ea429034a2",
+        "order": "5bb9657b26d05766fb948ebb205a981f0e1fbda87c9aa217eb87334753473a36",
+        "reasons": "9092f080460317240ce92fb83d2111d1bff7970590d70bfe4059d4ec3873b008",
+        "opinions": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archivedSectionHashes": {
+        "order": "5bb9657b26d05766fb948ebb205a981f0e1fbda87c9aa217eb87334753473a36",
+        "reasons": "951a117a6aec0ca3e94401010b99ad0ef6a31bcb39d63f9f07da4fd643b3ea32",
+        "opinions": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "normalizedSectionsMatch": {
+        "order": true,
+        "reasons": false,
+        "opinions": true
+      },
+      "priorGeneration": null,
+      "duplicate": null,
+      "coreKoreanTitle": "스페인 헌법재판소의 노동개혁 긴급입법 및 절차적 쟁점에 관한 결정 (SENTENCIA 40/2026)",
+      "archivedKoreanTitle": "스페인 헌법재판소의 노동개혁법(RDL 32/2021) 위헌소송 판결",
+      "coreRiskFlags": [],
+      "archivedRiskFlags": [
+        "source_text_incomplete"
+      ],
+      "anchorsHash": "982ee71ffdb918311f7dc0cbcba0ace5251b7bd5bec971b4ebb80f35556bf7d3",
+      "correctedSummaryHash": "8ab707dc420d69ea5d69b21b84eebb57080a725f8eba02266bad651d55b9283a",
+      "officialDetailIdentity": {
+        "heading": "SENTENCIA 40/2026, de 26 de mayo",
+        "ecli": "ECLI:ES:TC:2026:40",
+        "decisionDate": "2026-05-26"
+      }
+    },
+    {
+      "hj": 32100,
+      "id": "b6b43d8b-98cf-4fe1-9604-9ee5e09f2624",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32100",
+      "date": "2026-06-10T00:00:00.000Z",
+      "coreTitle": "SENTENCIA 44/2026, 2026-06-10",
+      "archivedTitle": "SENTENCIA 44/2026, de 10 de junio de 2026",
+      "caseNumber": "44/2026",
+      "officialTitle": "SENTENCIA 44/2026, 2026-06-10",
+      "archivedFormat": "html",
+      "coreContentHash": "59f83e14ac0272be6074f6c084a85b68cfcc3f94bb9bf2bd5c806ab39bd643e6",
+      "coreBodyHash": "4ab5d2dcac6e19be4f5ea35a21cd6528637c4e56bedb4752c60744b46bee6bd2",
+      "coreSummaryHash": "dddee6231b4a1cabc1f8a9eae0a46b2608ae4b24e74df525e909da81ef73ad12",
+      "coreSnapshotHash": "6f3c7750ca9207a28dc66e1864f9c53c75aa603f3cf1eb94c5ced3377f080ccb",
+      "coreMetadataHash": "492304555f6dd31eee8f9a3324d2d08d8b5fd8978f7d7788f6673bf96e1f5610",
+      "archivedVersionId": "daf10010-3e75-54a0-a39a-679787917a11",
+      "archivedVersionRevision": 2,
+      "archivedVersionHash": "0c11e6920516a98a80482cf98a0909b7069dfad6ebc85943686b6c911a87d36b",
+      "archivedBodyHash": "bff512828116c735eb99de94e0eae1bd5ecddbd4a9c752e8fd685c059dcd6bda",
+      "archivedSummaryHash": "f804242b3ca718f6d573a37f92abdb7971861088a7aeec0dcd61d7f9d33c1e55",
+      "archivedMetadataHash": "08b5c3de06cfefc21d50c2470fdc21ac37d9f553eb15566fa00da1475ba41e22",
+      "archivedSnapshotHash": "e9649cd844e392084863bc96e6c7ddcdf6d7bb302bdbddaf872a4a951d2c735f",
+      "publicationId": "6fbb0d27-25f2-4dd2-b0ba-45d89dae29e3",
+      "publicationRevision": 2,
+      "publicationSnapshotHash": "777a793bb2ac60001f11408f5385d5d37247c5dc9329f258cdab0c040b129ccc",
+      "p3HeadHash": "e7f0ce3e7933f9218ccce0b5a29cc1fbe2aa5cc3261271e4cdc059b80b1bc2af",
+      "v4HeadHash": "4f4a05363505a828804df8810752d118735f245d0b83d32ec67ecd07962c6040",
+      "officialBodyHash": "4ab5d2dcac6e19be4f5ea35a21cd6528637c4e56bedb4752c60744b46bee6bd2",
+      "officialNormalizedWhitespaceHash": "59f83e14ac0272be6074f6c084a85b68cfcc3f94bb9bf2bd5c806ab39bd643e6",
+      "officialCoverage": {
+        "chars": 143068,
+        "chunks": 2,
+        "manifestHash": "5e9fda2c6bb197825844933862d0f82495b9a740e15e32f74a927ca6f43da042"
+      },
+      "archivedCoverage": {
+        "chars": 144116,
+        "chunks": 2,
+        "manifestHash": "4aafe24864980e8fbd4ae6580d822eaf23f144e217ed17be3557b8d1b9e1e1af"
+      },
+      "officialSectionHashes": {
+        "antecedents": "bed3246a97f1c950960784074c45ba6d14a4df268ea26550329850339c0285f7",
+        "order": "99474988d0643ecf7d645fd708dd0531c3c0c0fd269f2f5d7a113ad3c3029c7d",
+        "reasons": "1a2b3f91d70424bf2c966a552a9374db2581943f6cf3c2a0dbe9377dcc6e2f3c",
+        "opinions": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "archivedSectionHashes": {
+        "order": "99474988d0643ecf7d645fd708dd0531c3c0c0fd269f2f5d7a113ad3c3029c7d",
+        "reasons": "ecb831369a2bdcf46dc170a2e27ddd41e59e6a36d49ab4653f7b5254133db0c7",
+        "opinions": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "normalizedSectionsMatch": {
+        "order": true,
+        "reasons": false,
+        "opinions": true
+      },
+      "priorGeneration": null,
+      "duplicate": null,
+      "coreKoreanTitle": "라리오하 경관법에 대한 스페인 정부의 위헌소원 사건",
+      "archivedKoreanTitle": "국가 관할 인프라 사업에 대한 자치지방 경관법의 적용 한계와 권한 갈등에 관한 위헌법률심판 사건",
+      "coreRiskFlags": [
+        "source_text_incomplete"
+      ],
+      "archivedRiskFlags": [
+        "source_text_incomplete"
+      ],
+      "anchorsHash": "4c82a29e71045cc48d475cbbd266c867a705b11ec4f10a816f1f38b9033fe804",
+      "correctedSummaryHash": "eb2e253b33c938ad2fe55ae74084babbf22507854e9b3e9e4444228fab964c4c",
+      "officialDetailIdentity": {
+        "heading": "SENTENCIA 44/2026, de 10 de junio",
+        "ecli": "ECLI:ES:TC:2026:44",
+        "decisionDate": "2026-06-10"
+      }
+    },
+    {
+      "hj": 32101,
+      "id": "e5d20a1e-5d32-40b7-b5ef-d9fc2b1d706a",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32101",
+      "date": "2026-06-09T00:00:00.000Z",
+      "coreTitle": "SENTENCIA 43/2026, 2026-06-09",
+      "archivedTitle": "SENTENCIA 43/2026, de 9 de junio de 2026",
+      "caseNumber": "43/2026",
+      "officialTitle": "SENTENCIA 43/2026, 2026-06-09",
+      "archivedFormat": "html",
+      "coreContentHash": "b80c7292a28e3b74e1fe0a5f69fc4cbcbdd48117897c55670f343dcf23ca98d5",
+      "coreBodyHash": "c5b3d9172043a790d93047e05f05d9309d33bc0c3fe52ca2ca4367e3c5ca17b4",
+      "coreSummaryHash": "8d8ba39e7b46c5d40bca53fb8baad6119881e16e562199aed7be2830914456af",
+      "coreSnapshotHash": "d17b9b6ab54eb9fb0b0f73bc6df3170ad5e32d8ef550f06ced72d8f873d64097",
+      "coreMetadataHash": "3d65700b3170ceab1cfe12f2617500c3811f4a4ced5cddd75ec878240d5946f6",
+      "archivedVersionId": "9321d694-5bc4-523c-ab8c-70b22b6773c1",
+      "archivedVersionRevision": 2,
+      "archivedVersionHash": "bea9672d5377c5d47c80213c004efb12219706382cef1d9f61e2e00fe78c4b4c",
+      "archivedBodyHash": "7f0bc532e2f73e4ed056c20fe7c4fc496193e968d2b8ff0861630cc938f586f5",
+      "archivedSummaryHash": "cf840c15cf5109e02497e94fdcab028103b14517801a364ee7f627c03115d58c",
+      "archivedMetadataHash": "e0514aede26f1ac27314ad277dd67c27cd8c531897c2b84a5ba4ece783355724",
+      "archivedSnapshotHash": "ac9eaa3646a27eb43eb65552b047695a70079ca6ebda26ca919d301dd1e1ba3d",
+      "publicationId": "f287c57b-fceb-45ce-9261-958911e6620f",
+      "publicationRevision": 2,
+      "publicationSnapshotHash": "c10da536435731751d9eb2abeebdb3461061936b2493049e3dd2218cf9c1b5da",
+      "p3HeadHash": "a905bd5d110a5400c2612bd9988b693e624089f34c1971585ba06a2d5acd668f",
+      "v4HeadHash": "0943be8a422e0418cb4ff0cc254b8ee26b666c1108bd1d34085e2058094acecc",
+      "officialBodyHash": "c5b3d9172043a790d93047e05f05d9309d33bc0c3fe52ca2ca4367e3c5ca17b4",
+      "officialNormalizedWhitespaceHash": "b80c7292a28e3b74e1fe0a5f69fc4cbcbdd48117897c55670f343dcf23ca98d5",
+      "officialCoverage": {
+        "chars": 85892,
+        "chunks": 2,
+        "manifestHash": "8357f2706988793dc9c9d8dc08838501fb9a19431d3ccda763036e74474e83c5"
+      },
+      "archivedCoverage": {
+        "chars": 86964,
+        "chunks": 2,
+        "manifestHash": "857ffe9b192c8ddb7369aa6cc789b28179d472e7d1ec20ff26876d2077d94c8e"
+      },
+      "officialSectionHashes": {
+        "antecedents": "3762c881ab7b7aec95b5b83abce6721823c929904e5c18d682a9bb280bccbde9",
+        "order": "96598fd4627c6f1db2b86102effc9ec5f843da6707d67f00e0a3ff6d754d882f",
+        "reasons": "f3854299b5b1f57effc2e236c0be0186a099eb5071dcf8b3f6ed2ede56eba536",
+        "opinions": "08a6baab6554860ccb256f7ee6eaf6bc21881fe68845950ab7ca630ef9a82019"
+      },
+      "archivedSectionHashes": {
+        "order": "96598fd4627c6f1db2b86102effc9ec5f843da6707d67f00e0a3ff6d754d882f",
+        "reasons": "6628436326624e1f6c0610599473e26985c73ab5ff09639665f27823350e4308",
+        "opinions": "4d68197a936a268c4b82420e140cc3dbfa06a918874c5cc53e11e330e2a0884f"
+      },
+      "normalizedSectionsMatch": {
+        "order": true,
+        "reasons": false,
+        "opinions": false
+      },
+      "priorGeneration": null,
+      "duplicate": null,
+      "coreKoreanTitle": "스페인 헌법재판소의 카탈루냐 독립 프로세스 관련 사면법 위헌 심판 절차",
+      "archivedKoreanTitle": "카탈루냐 사면법(유기법 제1/2024호)에 대한 아라곤 지방정부의 위헌법률심판 청구 사건",
+      "coreRiskFlags": [
+        "source_text_incomplete"
+      ],
+      "archivedRiskFlags": [
+        "source_text_incomplete"
+      ],
+      "anchorsHash": "146970711c107c522332cafb9602692766f8f11fc53e302fcfe452a6a5be26c7",
+      "correctedSummaryHash": "45c046e1f8f46c5e838dae553bf0a6f9f59c576e00cb976011465425d108c2a4",
+      "officialDetailIdentity": {
+        "heading": "SENTENCIA 43/2026, de 9 de junio",
+        "ecli": "ECLI:ES:TC:2026:43",
+        "decisionDate": "2026-06-09"
+      }
+    },
+    {
+      "hj": 32120,
+      "id": "a643203c-c5f5-4781-b87f-cc7737b39432",
+      "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32120",
+      "date": "2026-07-08T00:00:00.000Z",
+      "coreTitle": "SENTENCIA 53/2026",
+      "archivedTitle": "SENTENCIA 53/2026",
+      "caseNumber": "53/2026",
+      "officialTitle": "SENTENCIA 53/2026, 2026-07-08",
+      "archivedFormat": "api",
+      "coreContentHash": "ffbfd01a450a87015638a3682334dbfd7b3580f9527af5eab6e8cb8ea8d5bf02",
+      "coreBodyHash": "444b10c6a06f57ec5caef11cd64c3622f272458f5e65da4b51b99e4ee7fa414e",
+      "coreSummaryHash": "4b47c31ddf432a33703316a14878436f9c8d5e24c36641b10f3c34e90fc07eba",
+      "coreSnapshotHash": "527b37e16f5505100e0f8f416c620428a130c0bf3d7597143f69fa4ba3d0cc51",
+      "coreMetadataHash": "31a2882cd2de21e86a4265098e8bb7ea7238637c3c432aabd829d9be553fc687",
+      "archivedVersionId": "d3e49c9e-539f-583e-a429-ceac876ec302",
+      "archivedVersionRevision": 4,
+      "archivedVersionHash": "c325a9efd8e1c7b2310381121a27006efcf5d97a54ab7087678e7637fb20c883",
+      "archivedBodyHash": "444b10c6a06f57ec5caef11cd64c3622f272458f5e65da4b51b99e4ee7fa414e",
+      "archivedSummaryHash": "12a8db57f02de7a6e0c1d1442510f981fc126f750fd7eff20bfd3e680f4aec26",
+      "archivedMetadataHash": "00752a740536768e7b99283747620da0f46a69eab8c9977534cd5c03d62450bb",
+      "archivedSnapshotHash": "577811890f9f187b68ec6e551a59cca284ab16a7f69588e3013b18e379aae0ae",
+      "publicationId": "a9a27e42-8d56-4bf6-ab0f-3aa247ee7d00",
+      "publicationRevision": 4,
+      "publicationSnapshotHash": "c59a70516b055f38c599b49ea02e04bf6b4e3ac901ffb33093697ed21a851e7d",
+      "p3HeadHash": "c69bc0336ee778e9d9575f88825c7841479e2b4a7e6a30ee8e76cccd550845b6",
+      "v4HeadHash": "c69bc0336ee778e9d9575f88825c7841479e2b4a7e6a30ee8e76cccd550845b6",
+      "officialBodyHash": "444b10c6a06f57ec5caef11cd64c3622f272458f5e65da4b51b99e4ee7fa414e",
+      "officialNormalizedWhitespaceHash": "ffbfd01a450a87015638a3682334dbfd7b3580f9527af5eab6e8cb8ea8d5bf02",
+      "officialCoverage": {
+        "chars": 108035,
+        "chunks": 2,
+        "manifestHash": "5107b7c896e0620420af37505a5763813e40391b2f5c9afe6dd228abf0ff9fe7"
+      },
+      "archivedCoverage": {
+        "chars": 108035,
+        "chunks": 2,
+        "manifestHash": "5107b7c896e0620420af37505a5763813e40391b2f5c9afe6dd228abf0ff9fe7"
+      },
+      "officialSectionHashes": {
+        "antecedents": "c60105a6a05fc3c536b6ec7b6bd49832039a299b6cdc1b71e8357ad74603b0d1",
+        "order": "cf7921fa1b950f54196cf8d5515222f42eb57b25404a91eafa867f2045181354",
+        "reasons": "7281893397f3a79684dd25c4039020fc7d8e2ba1e893035de3bda79f3e615e19",
+        "opinions": "3288e96966584cfa1e64dfcbdc30c0f54c38fcacc59f4878ada303a5548f40ee"
+      },
+      "archivedSectionHashes": {
+        "order": "cf7921fa1b950f54196cf8d5515222f42eb57b25404a91eafa867f2045181354",
+        "reasons": "7281893397f3a79684dd25c4039020fc7d8e2ba1e893035de3bda79f3e615e19",
+        "opinions": "3288e96966584cfa1e64dfcbdc30c0f54c38fcacc59f4878ada303a5548f40ee"
+      },
+      "normalizedSectionsMatch": {
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      },
+      "priorGeneration": {
+        "id": "9223d47549cbfa7d53ffdd58485dc16147f6f9263c6857e8b971766d0d81179a",
+        "policy": "worldcons.official-date-only-correction.v1",
+        "seq": 1,
+        "state": "completed_verified",
+        "expectedVersionId": "d3e49c9e-539f-583e-a429-ceac876ec302",
+        "expectedPublicationId": "a9a27e42-8d56-4bf6-ab0f-3aa247ee7d00",
+        "approvalKey": "672b9b2585f03edc3876193828a972c1c4bd4cabb4ebeb1c699ca99fec016b72",
+        "approvalSnapshotHash": "c02d95b284a816eef6089b4ca9cbef5dec966e1f7a2d8a8bc9012c2489c5629c",
+        "sourceContentHash": "8880f6322e442bd207d32b48f6572230892e518cf9cd5a8941caa0ec9cc6be8a",
+        "sourceArtifactHash": "19d91b3c991c9b21cea7a3c870297b71a95d04b32ff59f9290795774a0704880",
+        "outboxId": "d5bc9f4d015eb5df515a169423d853f8f6e118fe279472707324958a905b5f1a",
+        "outboxStatus": "verified",
+        "headHash": "b5eec0958b289336f8af83e8846f6c4e283839997382c309925dba4834b4b62c",
+        "generationHash": "1bc557b396893f44323dc82b0590d68f43b3c522c0843ed21b1ccc7f249773fe",
+        "progressHash": "b1bdc0b7b3268abc0e9351450a9049e6ef926a31d921bb2c0020dc13df6ca32e",
+        "approvalHash": "edb3e8e2f8d7d9dd0c6928d0b00357e314533d7a36662d3d39d297e5d8c57bf3",
+        "outboxHash": "1f58ed3d5143354fb3a81d528c5783c8f1f73d5b97fb03ab8d1ca977ce60e369",
+        "identityMatches": true
+      },
+      "duplicate": null,
+      "coreKoreanTitle": "스페인 헌법재판소, 카탈루냐 주정부가 제기한 주거권법 관련 위헌심판 청구 사건 심리 개시 및 쟁점 검토",
+      "archivedKoreanTitle": "스페인 주택권법(Ley 12/2023)에 대한 카탈루냐 주정부의 위헌심판청구 사건",
+      "coreRiskFlags": [
+        "source_text_incomplete"
+      ],
+      "archivedRiskFlags": [
+        "source_text_incomplete"
+      ],
+      "anchorsHash": "023f5eeaac170ba78f682b789fe5a0932c36f1679a026ff7245f8964826f84d6",
+      "correctedSummaryHash": "2584fdf8f036f736137e96161509d1cfe94934b143eae32fc2b40df7dd6a9f13",
+      "officialDetailIdentity": {
+        "heading": "SENTENCIA 53/2026, de 8 de julio",
+        "ecli": "ECLI:ES:TC:2026:53",
+        "decisionDate": "2026-07-08"
+      }
+    }
+  ],
+  "normalizedOwnerInventory": {
+    "observedAt": "2026-12-05T07:32:53.609Z",
+    "rows": [
+      {
+        "hj": 32085,
+        "id": "500129ec-521b-4747-a580-6e44c23016b8",
+        "canonical_url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32085"
+      },
+      {
+        "hj": 32085,
+        "id": "5f158de3-8033-4a79-b59a-d89452063bee",
+        "canonical_url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32085?ACTION=resoluciones-de-organos-judiciales-impugnadas"
+      },
+      {
+        "hj": 32092,
+        "id": "dfb04619-3a7f-4b82-8405-24d171b2abd3",
+        "canonical_url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32092"
+      },
+      {
+        "hj": 32093,
+        "id": "7932d759-18bd-434b-b14a-87c2684a49f9",
+        "canonical_url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32093"
+      },
+      {
+        "hj": 32100,
+        "id": "b6b43d8b-98cf-4fe1-9604-9ee5e09f2624",
+        "canonical_url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32100"
+      },
+      {
+        "hj": 32101,
+        "id": "e5d20a1e-5d32-40b7-b5ef-d9fc2b1d706a",
+        "canonical_url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32101"
+      },
+      {
+        "hj": 32120,
+        "id": "a643203c-c5f5-4781-b87f-cc7737b39432",
+        "canonical_url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32120"
+      }
+    ]
+  }
+}
