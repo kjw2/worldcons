@@ -76,7 +76,8 @@ import {NEUBAUER_RECOVERY_ARTICLE,recoverNeubauerCatalogEnrichment} from "./germ
 import {repairPublishedSpainSummary} from "./spain-published-correction";
 import {spainCorrectionTarget} from "@/lib/ingest/spain-published-correction";
 import { spainPriorityTarget } from "@/lib/ingest/spain-priority-correction";
-import { publishSpainPriorityCorrectionInD1 } from "@/lib/cloudflare/core-write/authority";
+import { spainRemainingTarget } from "@/lib/ingest/spain-remaining-manifest";
+import { publishSpainPriorityCorrectionInD1, publishSpainRemainingCorrectionInD1 } from "@/lib/cloudflare/core-write/authority";
 import { runNeurisCorePromotion } from "./neuris-core-promotion";
 import { getIngestStageJobById } from "../../../lib/cloudflare/ingest-stages/repository";
 import { handleBrowserNavigate } from "./browser-navigate";
@@ -588,6 +589,25 @@ export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, Ope
       const app = this.env.WORLDCONS_APP_SERVICE as unknown as WorldconsOpsStageService;
       const projection = await step.do("project-priority-correction", { timeout: "2 minutes", retries: { limit: 1, delay: "15 seconds" } },
         () => app.runProjectArticle({ articleId: id }));
+      return { result, projection };
+    }
+    const remaining = event.payload as unknown as { mode?: unknown; articleId?: unknown; ledgerHash?: unknown };
+    if (remaining?.mode === "repair-remaining-spain-snapshot") {
+      if (Object.keys(remaining).sort().join(",") !== "articleId,ledgerHash,mode"
+        || typeof remaining.ledgerHash !== "string" || !/^[a-f0-9]{64}$/u.test(remaining.ledgerHash)) {
+        throw new NonRetryableError("spain_remaining.invalid_command");
+      }
+      const ledgerHash = remaining.ledgerHash;
+      const target = await spainRemainingTarget(remaining.articleId, ledgerHash);
+      if (!target) throw new NonRetryableError("spain_remaining.target_not_allowed");
+      const { id, hj } = target.evidence;
+      const result = await step.do("correct-exact-remaining-snapshot", { timeout: "3 minutes", retries: { limit: 0, delay: "1 second" } }, async () => {
+        const official = await readSpainOfficialAdvisorySnapshot(hj, stageCrawlerBindings(this.env), { includeDetailIdentity: true });
+        return publishSpainRemainingCorrectionInD1(this.env.WORLDCONS_CORE, this.env.WORLDCONS_SEARCH, id, ledgerHash, official);
+      });
+      const projection = await step.do("project-remaining-correction", { timeout: "2 minutes", retries: { limit: 1, delay: "15 seconds" } },
+        () => consumeSearchRepair(this.env.WORLDCONS_CORE, this.env.WORLDCONS_SEARCH,
+          { schemaVersion: 1, type: "e2e-search-repair", outboxId: result.outboxId }));
       return { result, projection };
     }
     const catalog=event.payload as unknown as {mode?:unknown;articleId?:unknown};
