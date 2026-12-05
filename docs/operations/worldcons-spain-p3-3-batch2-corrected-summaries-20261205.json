@@ -1,0 +1,1282 @@
+{
+  "schema": "worldcons.spain-published-correction-drafts.v1",
+  "items": [
+    {
+      "hj": 31392,
+      "koreanTitle": "발레아레스 의회 무소속 의원의 의정활동 제한에 관한 헌법소원 기각(14/2025)",
+      "reasonAnchors": [
+        "la concreta asignación de medios materiales no integra el núcleo esencial de la función representativa",
+        "no se ha limitado ninguna facultad del recurrente"
+      ],
+      "opinionAnchors": [
+        "un escrutinio más minucioso por parte de este tribunal"
+      ],
+      "summary": {
+        "coreSummary": [
+          "재판소는 발레아레스 의회 무소속 의원이 제기한 헌법소원을 기각하였다.",
+          "의원 개인의 독립 사무실 등 구체적인 물적 자원 배정은 대의기능의 본질적 핵심에 해당하지 않으며, 해당 배정이 입법·통제 기능을 실질적으로 막거나 차별하지 않았다고 보았다.",
+          "문제된 의장단 결정은 의회 규칙상 재고신청이 허용되는 문서 심사·처리 결정에 해당하지 않아 재고신청 불허 역시 권리침해가 아니라고 판단하였다.",
+          "별개의견은 무소속 의원에 대한 제한을 보다 엄밀히 심사하도록 기존 법리를 발전시킬 필요가 있다고 보았다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "23.2",
+            "description": "대의직 수행권",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "발레아레스 의회 규칙",
+            "article": "32.2",
+            "description": "재고신청 적용범위",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "헌법재판소 조직법(LOTC)",
+            "article": "42",
+            "description": "의회 결정에 대한 헌법소원",
+            "confidence": "high"
+          }
+        ],
+        "background": "정당·교섭단체에서 이탈한 의원이 의장단의 무소속 분류와 자원·의정활동 관련 결정을 다투었다.",
+        "caseStructure": "의회의 여러 내부 결정에 대한 헌법소원 사건이다.",
+        "implications": "무소속 의원도 핵심 대의기능을 보장받지만 교섭단체와 동일한 자원 배정이 당연히 요구되지는 않는다.",
+        "practicalNotes": "의회 규칙상 재고신청의 적용범위와 직접 헌법소원 가능성을 구별한다."
+      }
+    },
+    {
+      "hj": 32032,
+      "koreanTitle": "수송·장학·에너지 절약 긴급입법에 대한 위헌심판 일부 취하·대상 소멸 및 기각(4/2026)",
+      "reasonAnchors": [
+        "sin que la demanda haya especificado qué concretas garantías se habrían visto mermadas",
+        "en cuanto al control sobre la validez tanto de las órdenes ministeriales como de las directrices operativas"
+      ],
+      "opinionAnchors": [
+        "debió declarar la inconstitucionalidad y consiguiente nulidad del impugnado art. 10.1 y 2"
+      ],
+      "summary": {
+        "coreSummary": [
+          "재판소는 왕립긴급법령 14/2022 제1조 제1·4항 및 제2조 제1항에 관한 일부 취하를 받아들였다.",
+          "제29조 제1·4항에 대한 심판대상은 사후 소멸하였고, 나머지 청구는 기각하였다.",
+          "긴급 상황에서 운용지침을 의무화하는 부령의 긴급 제정절차에 관한 위헌 주장을 배척하였다. 구체적으로 어떤 절차적 보장이 침해됐는지 논증이 부족하였으며 해당 부령과 지침의 적법성은 일반법원이 심사할 수 있다.",
+          "별개의견은 제10조 제1·2항을 위헌·무효로 선언했어야 한다고 보았다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "9.3, 103, 106.1",
+            "description": "법적 안정성과 행정의 적법성 통제",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "왕립긴급법령 14/2022",
+            "article": "1.1, 1.4, 2.1, 10, 29.1, 29.4",
+            "description": "주문 및 심판 대상",
+            "confidence": "high"
+          }
+        ],
+        "background": "Vox 소속 의원 52명이 수송, 장학, 에너지 절약 관련 긴급법령을 다투었다.",
+        "caseStructure": "일부 청구 취하 및 대상 소멸 후 나머지 조항의 위헌 여부를 심리한 규범통제 사건이다.",
+        "implications": "취하, 심판대상 소멸, 본안 기각은 서로 다른 절차적 효과를 가진다.",
+        "practicalNotes": "이 판결은 개별 부령·운용지침의 적법성을 확정한 것이 아니다."
+      }
+    },
+    {
+      "hj": 32072,
+      "koreanTitle": "마드리드 의회 단독독회 절차에 관한 의원들의 헌법소원 인용(22/2026)",
+      "reasonAnchors": [
+        "dado que esta tramitación, sin enmiendas, era factible en supuesto de unanimidad",
+        "bastará con el reconocimiento del derecho vulnerado y con la anulación de los acuerdos de la mesa y el Pleno"
+      ],
+      "opinionAnchors": [
+        "no plantee cuestión de inconstitucionalidad en relación artículo 167 del Reglamento de la Asamblea de Madrid"
+      ],
+      "summary": {
+        "coreSummary": [
+          "재판소는 의원들의 헌법소원을 인용하여 헌법 제23조 제2항의 평등한 공직 접근·수행권을 인정하였다.",
+          "마드리드 라디오텔레비전법 개정안의 단독독회 처리를 제안한 2021년 6월 23일 의장단 결정과 이를 의결한 7월 8일 본회의 결정을 무효로 하였다.",
+          "수정안 제출이 배제되는 당시 규칙은 만장일치인 경우 합헌적으로 적용할 여지가 있지만, 이 사건에는 만장일치가 없었다.",
+          "별개의견은 절차적 장애사유 처리 및 의회 규칙 제167조에 대한 내부 위헌심판 제청을 하지 않은 판단에 이의를 제기하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "23.2",
+            "description": "평등한 공직 접근 및 의원의 직무권",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "마드리드 의회 규칙",
+            "article": "167",
+            "description": "단독독회 절차",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "헌법재판소 조직법(LOTC)",
+            "article": "55.2",
+            "description": "내부 위헌법률심판 제청",
+            "confidence": "high"
+          }
+        ],
+        "background": "야당 의원들이 라디오텔레비전법 개정안의 단독독회 처리로 수정안 제출권이 제한되었다고 다투었다.",
+        "caseStructure": "의회의 입법절차상 결정 두 건에 대한 헌법소원이다.",
+        "implications": "단독독회라는 절차의 선택에도 의원의 핵심 대의기능을 존중해야 한다.",
+        "practicalNotes": "개정 법률 1/2021 자체의 합헌성에 대해서는 판단하지 않았다."
+      }
+    },
+    {
+      "hj": 32020,
+      "koreanTitle": "법인세 최저 중간예납액 산정방식 위헌법률심판 기각(191/2025)",
+      "reasonAnchors": [
+        "pagos fraccionados que podrán ser superiores o inferiores a la cuota líquida",
+        "debemos desestimar la presente cuestión remitiéndonos íntegramente a la mencionada STC 175/2025"
+      ],
+      "opinionAnchors": [
+        "Contra esta sentencia formulé voto particular"
+      ],
+      "summary": {
+        "coreSummary": [
+          "재판소는 법인세 중간예납액의 최저액 산정방식에 관한 위헌법률심판을 기각하였다.",
+          "선행 STC 175/2025의 판단을 원용하여 회계이익을 기준으로 한 예납금 산정방식은 담세력 원칙에 위반되지 않는다고 보았다.",
+          "2019년 해당 법인의 예납액은 확정 순세액보다 낮았으며 환급액은 원천징수에 기인하였다. 예납액은 회계연도의 경제수치에 따라 확정세액보다 높거나 낮을 수 있다.",
+          "별개의견들은 선행 STC 175/2025에 대한 반대의견을 원용하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "31.1",
+            "description": "경제적 담세력",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "법인세법 27/2014",
+            "article": "추가규정 14.1 a)",
+            "description": "최저 중간예납액",
+            "confidence": "high"
+          }
+        ],
+        "background": "발렌시아 고등법원이 법인세 예납 제도의 담세력 침해 여부를 제청하였다.",
+        "caseStructure": "법인세법 추가규정 제14조 제1항 a)의 구체적 규범통제 사건이다.",
+        "implications": "예납의 잠정적 성격과 최종 조세부담의 차이를 고려한 담세력 심사다.",
+        "practicalNotes": "개별 회계연도에서 예납액이 확정세액을 초과한다는 이유만으로 위헌이 되는 것은 아니다."
+      }
+    },
+    {
+      "hj": 31970,
+      "koreanTitle": "EU 국가보조금 회수 관련 기업의 재판접근권 침해 헌법소원 인용(152/2025)",
+      "reasonAnchors": [
+        "sitúan a los órganos jurisdiccionales nacionales en una posición clave",
+        "decisiones impeditivas de un pronunciamiento sobre el fondo que, atendiendo a su excesivo rigorismo o formalismo, resultan desproporcionadas"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "재판소는 기업의 헌법소원을 인용하고 헌법 제24조 제1항의 재판접근권 침해를 인정하였다.",
+          "바스크 고등법원 판결 188/2020, 대법원의 2021년 4월 22일 상고 불수리 및 9월 21일 무효신청 불수리 결정을 무효로 하였다.",
+          "EU의 불법·양립불가능 국가보조금 회수 과정에서 국내 법원에 남는 심사권한을 과도한 형식논리로 배제한 것은 불균형한 재판접근 제한이라고 보았다. 사건을 원심 판결 이전으로 되돌려 본안을 판단하도록 하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "24.1",
+            "description": "재판접근권",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "EU 기본권헌장",
+            "article": "47",
+            "description": "실효적 권리구제",
+            "confidence": "high"
+          }
+        ],
+        "background": "기업이 알라바 지방 투자세액공제에 관한 EU 보조금 회수 과정의 국내 재판을 다투었다.",
+        "caseStructure": "국내 행정재판의 본안심사 배제에 대한 헌법소원이다.",
+        "implications": "EU 회수결정의 이행과 국내 법원의 관할 범위 내에서의 사법구제를 조화해야 한다.",
+        "practicalNotes": "보조금이 적법하다고 확정하거나 회수의무 자체를 부정한 결정이 아니다."
+      }
+    },
+    {
+      "hj": 31481,
+      "koreanTitle": "직업교육 왕령에 대한 카탈루냐 권한쟁의 일부 인용(82/2025)",
+      "reasonAnchors": [
+        "la educación es una materia compartida entre el Estado y las comunidades autónomas",
+        "la impugnación de la disposición final sexta ha de ser desestimada"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "재판소는 왕령 659/2023 제9조 제3·5항, 제96조 제2항 c), 제103조 제2항 a)·b), 제109조 제1·4항, 제112조 제1항 d) 및 부속서 IV에 관한 권한쟁의를 각하하였다.",
+          "제108조 제1항 d) 및 제113조 제4항의 심판대상은 소멸하였다.",
+          "일부 인용하여 제47조 제1항 b), 제155조 제2항 첫 문단의 두 번째 문구, 제166조 제2·3·4·6항, 제203조 제2·3·4항 및 제205조 제1항의 주문에 특정된 문구·항목을 해당 판결이유의 범위에서 위헌·무효로 하였다. 나머지는 기각하였다.",
+          "교육은 국가와 자치주가 권한을 공유하는 분야이다. 왕령 최종규정 제6조가 헌법 제149조 제1항 제1·30호를 원용한 점 자체는 위헌이 아니라고 보았다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "27, 149.1.1, 149.1.30",
+            "description": "교육권 및 교육 관련 국가 기본규범 권한",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "왕령 659/2023",
+            "article": "47.1 b), 155.2, 166, 203, 205.1",
+            "description": "일부 무효 대상",
+            "confidence": "high"
+          }
+        ],
+        "background": "카탈루냐 자치정부가 국가의 직업교육 체계 규율이 교육 관련 자치권을 침해한다고 다투었다.",
+        "caseStructure": "적극적 권한쟁의 사건으로 각하, 대상 소멸, 일부 인용, 나머지 기각을 구별하였다.",
+        "implications": "국가의 교육 기본규범 권한을 인정하되 개별 규정의 권한 침해를 심사하였다.",
+        "practicalNotes": "무효 범위는 제155조 및 제205조의 경우 조문 전체가 아니라 주문에 특정된 문구와 항목이며 판결이유 5의 관련 항목을 참조한다."
+      }
+    },
+    {
+      "hj": 31996,
+      "koreanTitle": "법인세 중간예납 최저액 산정방식에 관한 위헌법률심판 기각(175/2025)",
+      "reasonAnchors": [
+        "los pagos a cuenta son autónomos y provisionales respecto de la obligación tributaria principal",
+        "no vulnera el principio de capacidad económica como medida de la imposición"
+      ],
+      "opinionAnchors": [
+        "debió ser estimatoria de la cuestión de inconstitucionalidad"
+      ],
+      "summary": {
+        "coreSummary": [
+          "재판소는 법인세 추가규정 제14조 제1항 a)의 최저 중간예납액 산정방식에 대한 제청을 기각하였다.",
+          "회계이익과 과세표준의 크기는 서로 달라질 수 있어 예납액이 반드시 최종 순세액을 초과하는 것은 아니다.",
+          "중간예납은 본세 납세의무에 대해 독립적이고 잠정적인 성격을 가지므로 담세력 원칙은 본세보다 완화된 강도로 적용된다. 문제된 방식은 헌법 제31조 제1항에 위반되지 않는다.",
+          "별개의견은 문제 규정의 위헌 제청을 인용했어야 한다며 과도한 선납에 따른 인위적 재정 조달 문제 등을 지적하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "31.1",
+            "description": "담세력 원칙",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "법인세법 27/2014",
+            "article": "추가규정 14.1 a)",
+            "description": "최저 예납액 산정",
+            "confidence": "high"
+          }
+        ],
+        "background": "발렌시아 고등법원이 법인세 중간예납액의 회계이익 기준 산정에 관해 위헌 의문을 제기하였다.",
+        "caseStructure": "법인세법 27/2014의 추가규정 제14조에 관한 구체적 규범통제이다.",
+        "implications": "중간예납의 산정 방식에 대한 입법재량과 헌법상 담세력 원칙의 관계를 설명한다.",
+        "practicalNotes": "중간예납 자체와 최종 세액의 적법성 판단은 구별한다."
+      }
+    },
+    {
+      "hj": 31525,
+      "koreanTitle": "항공사고 의회 조사보고서에 대한 명예권 관련 헌법소원 기각(108/2025)",
+      "reasonAnchors": [
+        "afirman una responsabilidad política genérica, colectiva aunque nominativa",
+        "las consideraciones anteriores conducen a desestimar el amparo solicitado"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "재판소는 스패네어 항공사고 조사위원회 보고서의 제10 결론 및 제9 권고를 다툰 헌법소원을 기각하였다.",
+          "공적 직무 수행자는 사인에 비해 인격권에 대한 일정한 개입을 더 감수할 수 있으며 의회의 조사는 정부뿐 아니라 그 지휘 아래의 행정작용에도 미친다.",
+          "이 사건의 보고서에는 구체적이고 개인별로 특정되는 비판보다는 이름이 언급된 집단적·포괄적 정치적 책임이 제시되어 있어 명예권 침해를 인정하지 않았다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "18.1",
+            "description": "명예권",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "97",
+            "description": "정부의 행정 지휘",
+            "confidence": "high"
+          }
+        ],
+        "background": "전·현직 공직자들이 항공사고 조사보고서의 내용에 대해 헌법소원을 제기하였다.",
+        "caseStructure": "2021년 4월 22일 위원회와 5월 13일 하원 본회의가 승인한 보고서 일부에 대한 소원이다.",
+        "implications": "의회의 정치적 조사·통제와 개인 명예권의 관계를 구체적으로 심사한 판결이다.",
+        "practicalNotes": "개별 형사책임을 확정한 판단이 아니다."
+      }
+    },
+    {
+      "hj": 32049,
+      "koreanTitle": "나바라 공공계약 예약제 일부 위헌·무효 및 장래효 선언(11/2026)",
+      "reasonAnchors": [
+        "vulneran el orden constitucional de distribución de competencias",
+        "tendrá únicamente efectos pro futuro"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "재판소는 나바라 법률 35/2022의 최종규정 제2조 제6·7항 관련 위헌심판의 대상 소멸을 선언하였다.",
+          "일부 인용하여 공공계약법 2/2018 제36조 제1항 중 비영리 특별고용센터 및 특정 비영리 사회통합기업 촉진기관을 계약 예약 대상에 포함하는 두 문구를 위헌·무효로 하였다.",
+          "국가 공공계약 기본법과 모순되는 예약 대상 규율은 헌법상 권한배분을 침해한다. 법적 안정성을 위해 무효의 효력은 장래에 한정하며 이미 체결된 예약계약의 효력은 유지된다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "149.1.18",
+            "description": "공공계약 기본입법 권한",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "9.3",
+            "description": "법적 안정성",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "나바라 공공계약법 2/2018",
+            "article": "36.1",
+            "description": "무효 대상 문구",
+            "confidence": "high"
+          }
+        ],
+        "background": "스페인 정부수반이 나바라의 2023년 예산법을 통한 공공계약법 개정을 다투었다.",
+        "caseStructure": "일부 대상 소멸과 일부 위헌·무효를 선언한 규범통제 판결이다.",
+        "implications": "공공계약 분야의 국가 기본법과 나바라의 자치 규율 권한 사이의 한계를 확인하였다.",
+        "practicalNotes": "이미 이루어진 계약 낙찰을 소급해 무효화하지 않는다."
+      }
+    },
+    {
+      "hj": 31462,
+      "koreanTitle": "상원의 긴급 입법절차 결정권 규칙 일부 위헌·무효(63/2025)",
+      "reasonAnchors": [
+        "ha de entenderse que comprende tanto los proyectos de ley como las proposiciones de ley",
+        "hemos de declarar la inconstitucionalidad y nulidad del art. 133.2 RS"
+      ],
+      "opinionAnchors": [
+        "manifestamos nuestra discrepancia con la sentencia que estima el recurso de inconstitucionalidad"
+      ],
+      "summary": {
+        "coreSummary": [
+          "재판소는 위헌법률심판을 인용하여 2023년 11월 14일 개정된 상원 규칙 제133조 제2항을 위헌·무효로 선언하였다.",
+          "헌법 제90조 제3항의 법률안은 정부 제출 법률안과 의원 발의 법률안을 모두 포함한다. 정부와 하원이 선언하는 긴급절차의 상원 심의상 효과를 상원 의장단의 독점적 판단으로 대체할 수 없다.",
+          "해당 실체적 위헌 판단으로 관련 규칙 개정절차의 하자를 별도로 판단할 필요가 없어졌다.",
+          "별개의견은 다수의견의 인용 판단에 반대하고 상원의 규칙 자율권 등을 논의하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "90.3",
+            "description": "긴급 입법절차",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "상원 규칙",
+            "article": "133.2",
+            "description": "위헌·무효 조항",
+            "confidence": "high"
+          }
+        ],
+        "background": "사회당 상원의원들이 상원 규칙 제133·182조 개정을 다투었다.",
+        "caseStructure": "판결에서 심판대상을 제133조 제2항으로 한정하여 판단하였다.",
+        "implications": "양원제의 긴급 입법절차와 의회 자율권의 헌법상 관계를 구체화하였다.",
+        "practicalNotes": "상원 규칙 전체나 제182조를 무효로 선언한 것으로 해석하지 않는다."
+      }
+    },
+    {
+      "hj": 32000,
+      "koreanTitle": "카탈루냐 고등법원의 카탈루냐 사면법 위헌법률심판 제청 일부 대상 소멸·기각(182/2025)",
+      "reasonAnchors": [
+        "La concesión de una amnistía"
+      ],
+      "opinionAnchors": [
+        "expreso mi discrepancia con el fallo y la fundamentación jurídica de la sentencia"
+      ],
+      "summary": {
+        "coreSummary": [
+          "재판소는 카탈루냐 고등법원의 위헌법률심판 제청 중 조직법 1/2024 제1조 제1항 d)에 대한 부분의 심판대상이 사후 소멸했다고 선언하였다. 그 범위는 판결이유 3 D)에 따른다.",
+          "나머지 청구는 기각하였다. 선행 STC 137/2025 등에서 내린 사면법 판단을 후속 사건에 적용하였다.",
+          "사면에 관한 일반·추상적 법률은 개별인의 유무죄 판정이나 재판 집행 자체와 구별된다는 선행 법리를 적용하였다.",
+          "별개의견은 선행 사면법 판결의 반대 견해를 원용하는 등 다수의견에 이의를 제기하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "조직법 1/2024(사면법)",
+            "article": "1.1, 1.3",
+            "description": "선행 결정의 효과와 관련된 적용 범위·기간",
+            "confidence": "high"
+          }
+        ],
+        "background": "카탈루냐 고등법원가 사면법의 적용과 헌법적 정당성을 다투었다.",
+        "caseStructure": "위헌법률심판 제청에 대한 후속 본안판결이다.",
+        "implications": "선행 위헌 결정의 효과를 적용하여 일부 대상 소멸과 나머지 기각을 구분한다.",
+        "practicalNotes": "대상 소멸은 이 판결에서 법률 전체를 새롭게 무효로 한 것이 아니다. 판결이유 3 D) 및 STC 137/2025를 함께 확인한다."
+      }
+    },
+    {
+      "hj": 31999,
+      "koreanTitle": "카탈루냐 고등법원의 카탈루냐 사면법 위헌법률심판 제청 일부 대상 소멸·기각(181/2025)",
+      "reasonAnchors": [
+        "no puede verse afectada la reserva de jurisdicción"
+      ],
+      "opinionAnchors": [
+        "expreso mi discrepancia con el fallo y la fundamentación jurídica de la sentencia"
+      ],
+      "summary": {
+        "coreSummary": [
+          "재판소는 카탈루냐 고등법원의 위헌법률심판 제청 중 조직법 1/2024 제1조 제1항 d)에 대한 부분의 심판대상이 사후 소멸했다고 선언하였다. 그 범위는 판결이유 3 D)에 따른다.",
+          "나머지 청구는 기각하였다. 선행 STC 137/2025 등에서 내린 사면법 판단을 후속 사건에 적용하였다.",
+          "사면은 일정 과거 행위의 형벌적 책임을 소멸시키는 일반·추상적 입법으로서 개별인의 유무죄를 결정하는 사법작용과 구별된다고 판단하였다.",
+          "별개의견은 선행 사면법 판결의 반대 견해를 원용하는 등 다수의견에 이의를 제기하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "조직법 1/2024(사면법)",
+            "article": "1.1, 1.3",
+            "description": "선행 결정의 효과와 관련된 적용 범위·기간",
+            "confidence": "high"
+          }
+        ],
+        "background": "카탈루냐 고등법원가 사면법의 적용과 헌법적 정당성을 다투었다.",
+        "caseStructure": "위헌법률심판 제청에 대한 후속 본안판결이다.",
+        "implications": "선행 위헌 결정의 효과를 적용하여 일부 대상 소멸과 나머지 기각을 구분한다.",
+        "practicalNotes": "대상 소멸은 이 판결에서 법률 전체를 새롭게 무효로 한 것이 아니다. 판결이유 3 D) 및 STC 137/2025를 함께 확인한다."
+      }
+    },
+    {
+      "hj": 32065,
+      "koreanTitle": "발레아레스 자치정부의 카탈루냐 사면법 위헌법률심판 일부 대상 소멸·기각(19/2026)",
+      "reasonAnchors": [
+        "la amnistía, en cuanto causa legal de extinción de la responsabilidad penal, no comporta declaración alguna de culpabilidad"
+      ],
+      "opinionAnchors": [
+        "expreso mi discrepancia con el fallo y la fundamentación jurídica de la sentencia"
+      ],
+      "summary": {
+        "coreSummary": [
+          "재판소는 발레아레스 자치정부의 위헌법률심판 중 조직법 1/2024 제1조 제1항 및 제1조 제3항 둘째 문단에 대한 부분의 심판대상이 사후 소멸했다고 선언하였다. 그 범위는 판결이유 3.1 B) 및 3.2 b)에 따른다.",
+          "나머지 청구는 기각하였다. 선행 STC 137/2025 등에서 내린 사면법 판단을 후속 사건에 적용하였다.",
+          "무죄추정은 충분한 증거 없이 유죄판결을 받지 않을 권리이지 무죄선고를 받기 위해 형사재판을 끝까지 계속할 권리는 아니므로 사면으로 인한 책임소멸이 무죄추정에 반하지 않는다고 보았다.",
+          "별개의견은 선행 사면법 판결의 반대 견해를 원용하는 등 다수의견에 이의를 제기하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "조직법 1/2024(사면법)",
+            "article": "1.1, 1.3",
+            "description": "선행 결정의 효과와 관련된 적용 범위·기간",
+            "confidence": "high"
+          }
+        ],
+        "background": "발레아레스 자치정부가 사면법의 적용과 헌법적 정당성을 다투었다.",
+        "caseStructure": "위헌법률심판에 대한 후속 본안판결이다.",
+        "implications": "선행 위헌 결정의 효과를 적용하여 일부 대상 소멸과 나머지 기각을 구분한다.",
+        "practicalNotes": "대상 소멸은 이 판결에서 법률 전체를 새롭게 무효로 한 것이 아니다. 판결이유 3.1 B) 및 3.2 b) 및 STC 137/2025를 함께 확인한다."
+      }
+    },
+    {
+      "hj": 31998,
+      "koreanTitle": "발렌시아 자치정부의 카탈루냐 사면법 위헌법률심판 일부 대상 소멸·기각(178/2025)",
+      "reasonAnchors": [
+        "negó expresamente la aplicabilidad de dicha doctrina a la norma aquí cuestionada"
+      ],
+      "opinionAnchors": [
+        "expreso mi discrepancia con el fallo y la fundamentación jurídica de la sentencia"
+      ],
+      "summary": {
+        "coreSummary": [
+          "재판소는 발렌시아 자치정부의 위헌법률심판 중 조직법 1/2024 제1조 제1항 및 제1조 제3항 둘째 문단에 대한 부분의 심판대상이 사후 소멸했다고 선언하였다. 그 범위는 판결이유 6 및 7에 따른다.",
+          "나머지 청구는 기각하였다. 선행 STC 137/2025 등에서 내린 사면법 판단을 후속 사건에 적용하였다.",
+          "평등원칙과 개별법률에 관한 나머지 주장 및 권력분립에 관한 주장은 STC 137/2025의 법리에 따라 배척하였다.",
+          "별개의견은 선행 사면법 판결의 반대 견해를 원용하는 등 다수의견에 이의를 제기하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "조직법 1/2024(사면법)",
+            "article": "1.1, 1.3",
+            "description": "선행 결정의 효과와 관련된 적용 범위·기간",
+            "confidence": "high"
+          }
+        ],
+        "background": "발렌시아 자치정부가 사면법의 적용과 헌법적 정당성을 다투었다.",
+        "caseStructure": "위헌법률심판에 대한 후속 본안판결이다.",
+        "implications": "선행 위헌 결정의 효과를 적용하여 일부 대상 소멸과 나머지 기각을 구분한다.",
+        "practicalNotes": "대상 소멸은 이 판결에서 법률 전체를 새롭게 무효로 한 것이 아니다. 판결이유 6 및 7 및 STC 137/2025를 함께 확인한다."
+      }
+    },
+    {
+      "hj": 32001,
+      "koreanTitle": "카스티야이레온 자치정부의 카탈루냐 사면법 위헌법률심판 일부 대상 소멸·기각(179/2025)",
+      "reasonAnchors": [
+        "sin que para ello resulte preciso una previa reforma constitucional"
+      ],
+      "opinionAnchors": [
+        "expreso mi discrepancia con el fallo y la fundamentación jurídica de la sentencia"
+      ],
+      "summary": {
+        "coreSummary": [
+          "재판소는 카스티야이레온 자치정부의 위헌법률심판 중 조직법 1/2024 제1조 제1항 및 제1조 제3항 둘째 문단에 대한 부분의 심판대상이 사후 소멸했다고 선언하였다. 그 범위는 판결이유 6.2.3 및 7.2 b)에 따른다.",
+          "나머지 청구는 기각하였다. 선행 STC 137/2025 등에서 내린 사면법 판단을 후속 사건에 적용하였다.",
+          "사면을 입법으로 규정하기 위해 선행 헌법개정이 필요하지 않으며 사면을 형사·회계책임 소멸 사유로 규정하는 것 역시 은폐된 헌법개정이라고 볼 수 없다고 판단하였다.",
+          "별개의견은 선행 사면법 판결의 반대 견해를 원용하는 등 다수의견에 이의를 제기하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "조직법 1/2024(사면법)",
+            "article": "1.1, 1.3",
+            "description": "선행 결정의 효과와 관련된 적용 범위·기간",
+            "confidence": "high"
+          }
+        ],
+        "background": "카스티야이레온 자치정부가 사면법의 적용과 헌법적 정당성을 다투었다.",
+        "caseStructure": "위헌법률심판에 대한 후속 본안판결이다.",
+        "implications": "선행 위헌 결정의 효과를 적용하여 일부 대상 소멸과 나머지 기각을 구분한다.",
+        "practicalNotes": "대상 소멸은 이 판결에서 법률 전체를 새롭게 무효로 한 것이 아니다. 판결이유 6.2.3 및 7.2 b) 및 STC 137/2025를 함께 확인한다."
+      }
+    },
+    {
+      "hj": 31993,
+      "koreanTitle": "무르시아 자치정부의 카탈루냐 사면법 위헌법률심판 일부 대상 소멸·기각(176/2025)",
+      "reasonAnchors": [
+        "ha introducido como salvaguarda justamente la posibilidad de que los entes públicos se opongan a la terminación del procedimiento"
+      ],
+      "opinionAnchors": [
+        "expreso mi discrepancia con el fallo y la fundamentación jurídica de la sentencia"
+      ],
+      "summary": {
+        "coreSummary": [
+          "재판소는 무르시아 자치정부의 위헌법률심판 중 조직법 1/2024 제1조 제1항 및 제1조 제3항 둘째 문단에 대한 부분의 심판대상이 사후 소멸했다고 선언하였다. 그 범위는 판결이유 4 c) 및 g)에 따른다.",
+          "나머지 청구는 기각하였다. 선행 STC 137/2025 등에서 내린 사면법 판단을 후속 사건에 적용하였다.",
+          "회계책임 면제에는 공공재산 보호를 위하여 공공기관이 절차 종료에 반대할 수 있는 보호장치가 마련되어 있다고 보았다.",
+          "별개의견은 선행 사면법 판결의 반대 견해를 원용하는 등 다수의견에 이의를 제기하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "조직법 1/2024(사면법)",
+            "article": "1.1, 1.3",
+            "description": "선행 결정의 효과와 관련된 적용 범위·기간",
+            "confidence": "high"
+          }
+        ],
+        "background": "무르시아 자치정부가 사면법의 적용과 헌법적 정당성을 다투었다.",
+        "caseStructure": "위헌법률심판에 대한 후속 본안판결이다.",
+        "implications": "선행 위헌 결정의 효과를 적용하여 일부 대상 소멸과 나머지 기각을 구분한다.",
+        "practicalNotes": "대상 소멸은 이 판결에서 법률 전체를 새롭게 무효로 한 것이 아니다. 판결이유 4 c) 및 g) 및 STC 137/2025를 함께 확인한다."
+      }
+    },
+    {
+      "hj": 32066,
+      "koreanTitle": "칸타브리아 의회의 사면법 위헌심판 일부 인용 및 조직법 성격 제한(18/2026)",
+      "reasonAnchors": [
+        "carecen de carácter orgánico y son, por tanto, ley ordinaria",
+        "con excepción de lo ya señalado en el fundamento jurídico precedente en relación con la infracción de la reserva de ley orgánica"
+      ],
+      "opinionAnchors": [
+        "expreso mi discrepancia con el fallo y la fundamentación jurídica de la sentencia"
+      ],
+      "summary": {
+        "coreSummary": [
+          "재판소는 조직법 1/2024 제1조 제1항과 제1조 제3항 둘째 문단에 대한 심판대상 소멸을 선언하였다.",
+          "청구를 일부 인용하여 행정·회계책임에 관한 제3조 및 제5조부터 제16조까지는 조직법적 성격을 가지지 않는 일반법률이라고 선언하였다.",
+          "나머지 청구는 기각하였다. 선행 STC 137/2025 및 165/2025의 판단을 적용하였다.",
+          "별개의견은 기존 사면법 판결에 대한 반대의견을 원용하는 등 다수의견에 반대하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "81.1",
+            "description": "조직법 유보",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "조직법 1/2024(사면법)",
+            "article": "1.1, 1.3, 3, 5–16",
+            "description": "주문 대상",
+            "confidence": "high"
+          }
+        ],
+        "background": "칸타브리아 의회가 사면법 전체 및 일부 조항을 다투었다.",
+        "caseStructure": "조직법 유보와 선행 위헌 결정의 효과를 판단한 위헌법률심판이다.",
+        "implications": "조직법적 성격이 부정된 조항을 일반법률로 취급하는 효과와 무효 선언을 구별해야 한다.",
+        "practicalNotes": "제3조는 행정·회계책임 부분에 한정된다."
+      }
+    },
+    {
+      "hj": 32019,
+      "koreanTitle": "발레아레스 자치정부의 국가 주택법 위헌심판 일부 대상 소멸·기각(190/2025)",
+      "reasonAnchors": [
+        "a las distintas administraciones públicas, en el ámbito de sus competencias en materia de vivienda y servicios sociales",
+        "ha de ser desestimada, sin perjuicio de advertir que su penúltimo párrafo se refiere a previsiones que ya han sido anuladas"
+      ],
+      "opinionAnchors": [
+        "discrepancia con parte de la fundamentación jurídica y fallo de la sentencia aprobada"
+      ],
+      "summary": {
+        "coreSummary": [
+          "재판소는 주택법 12/2023 제16조 제1항 d), 제19조 제3항 중 주문에서 특정한 문구 이후 부분, 제27조 제1·3항, 경과규정 제1조 둘째 문단 및 최종규정 제5조 제2항 중 민사소송법 제439조 제6항 c)와 제7항을 추가하는 부분의 심판대상 소멸을 선언하였다.",
+          "나머지 청구는 기각하였다. 민사소송법 제441조 제5항 관련 규율은 사법적 퇴거에 따른 주거 취약상황에 대응하는 관할 공공기관의 역할과 구별하여 판단하였다.",
+          "별개의견은 기존 주택법 결정에 대한 반대 견해 및 일부 주택·민사소송 규정의 권한침해 문제를 제기하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "149.1.1, 149.1.13",
+            "description": "국가 기본조건 및 경제계획 권한",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "법률 12/2023(주택법)",
+            "article": "16.1 d), 19.3, 27.1, 27.3",
+            "description": "대상 소멸 관련 조항",
+            "confidence": "high"
+          }
+        ],
+        "background": "발레아레스 자치정부는 국가 주택법이 자치주의 주택·도시계획 권한을 침해한다고 주장하였다.",
+        "caseStructure": "선행 STC 79/2024 및 26/2025 등을 고려한 후속 규범통제이다.",
+        "implications": "이미 무효가 된 조항에 대한 심판대상 소멸과 나머지 조항의 본안 기각을 구분한다.",
+        "practicalNotes": "민사소송법 조항의 정확한 적용 범위는 선행 결정과 이 판결의 주문을 함께 확인해야 한다."
+      }
+    },
+    {
+      "hj": 32069,
+      "koreanTitle": "마드리드 자치정부의 국가 주택법 위헌심판 일부 대상 소멸·기각(17/2026)",
+      "reasonAnchors": [
+        "ofrece un amplio margen de maniobra a las comunidades autónomas",
+        "el art. 17.4 de la Ley 12/2023 ha de entenderse legítimamente aprobado"
+      ],
+      "opinionAnchors": [
+        "invade la competencia autonómica exclusiva en materia de urbanismo"
+      ],
+      "summary": {
+        "coreSummary": [
+          "재판소는 주택법 12/2023 제16조 제1항 d), 제19조 제3항의 특정 문구 이후 부분, 제27조 제1·3항에 관한 심판대상 소멸을 선언하였다.",
+          "나머지 청구는 기각하였다. 제17조 제4항은 저렴한 임대주택 공급 확대를 위한 경제계획의 기본·조정 규율로서 자치주에 넓은 구체화 여지를 남긴다고 보았다.",
+          "별개의견은 앞선 주택법 사건에서의 반대 견해를 원용하고 국가 규율이 도시계획 고유기법에 직접 개입해 자치권을 침해한다는 의견을 제시하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "149.1.13",
+            "description": "경제계획의 기본·조정 권한",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "법률 12/2023(주택법)",
+            "article": "17.4",
+            "description": "임대주택 공급 관련 규율",
+            "confidence": "high"
+          }
+        ],
+        "background": "마드리드 자치정부가 국가 주택법의 여러 조항을 다투었다.",
+        "caseStructure": "일부 심판대상 소멸 및 나머지 기각의 규범통제 판결이다.",
+        "implications": "경제계획 권한과 주택·도시계획 자치권의 경계를 다룬다.",
+        "practicalNotes": "기존 요약과 달리 나머지 청구에 관한 주문은 각하가 아닌 기각이다."
+      }
+    },
+    {
+      "hj": 32033,
+      "koreanTitle": "검찰 고위직 임명 취소에 대한 헌법소원 인용(7/2026)",
+      "reasonAnchors": [
+        "sin retroacción alguna",
+        "la restitución del recurrente en amparo en la condición de fiscal de sala"
+      ],
+      "opinionAnchors": [
+        "el recurso de amparo debió ser desestimado"
+      ],
+      "summary": {
+        "coreSummary": [
+          "재판소는 헌법소원을 인용하고 헌법 제23조 제2항의 평등한 공직 접근권 침해를 인정하였다. 대법원 판결 1024/2023 및 2023년 10월 11일 결정을 무효로 하였다.",
+          "법률이 정하지 않은 미성년자 분야의 전문성을 사실상 유일한 임명기준으로 삼아 임명된 후보자를 배제할 수는 없다고 판단하였다.",
+          "구제는 절차를 되돌리지 않고 고위 검사(fiscal de sala) 직급을 회복하는 데 한정된다. 이미 후임자가 임명된 미성년자 담당 보직에는 복귀하지 않는다.",
+          "별개의견은 헌법소원 인용에 반대하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "23.2",
+            "description": "평등한 공직 접근권",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "왕령",
+            "article": "417/2022",
+            "description": "임명 및 직급 승진 근거",
+            "confidence": "high"
+          }
+        ],
+        "background": "미성년자 담당 고위 검사 임명을 취소한 대법원 판결에 임명 대상자가 불복하였다.",
+        "caseStructure": "검찰 인사에 관한 재량권 통제와 법정 공직 접근요건을 심사한 헌법소원이다.",
+        "implications": "공직 접근권 침해의 구제 범위와 인사재량에 대한 사법통제의 법률상 한계를 구별한다.",
+        "practicalNotes": "판결이유 제5항에 따라 직급 회복만 인정하며 특정 보직의 복귀를 명하지 않았다."
+      }
+    },
+    {
+      "hj": 32034,
+      "koreanTitle": "검찰 고위직 임명 취소에 대한 헌법소원 인용(6/2026)",
+      "reasonAnchors": [
+        "convertir un concreto mérito en único determinante del nombramiento",
+        "la restitución del recurrente en amparo en la condición de fiscal de sala"
+      ],
+      "opinionAnchors": [
+        "el presente recurso de amparo núm. 7432-2023 debió ser desestimado"
+      ],
+      "summary": {
+        "coreSummary": [
+          "재판소는 헌법소원을 인용하고 헌법 제23조 제2항의 평등한 공직 접근권 침해를 인정하였다. 대법원 판결 1051/2023 및 2023년 10월 11일 결정을 무효로 하였다.",
+          "법률이 정하지 않은 미성년자 분야의 전문성을 사실상 유일한 임명기준으로 삼아 임명된 후보자를 배제할 수는 없다고 판단하였다.",
+          "구제는 절차를 되돌리지 않고 고위 검사(fiscal de sala) 직급을 회복하는 데 한정된다. 이미 후임자가 임명된 미성년자 담당 보직에는 복귀하지 않는다.",
+          "별개의견은 헌법소원 인용에 반대하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "23.2",
+            "description": "평등한 공직 접근권",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "왕령",
+            "article": "417/2022",
+            "description": "임명 및 직급 승진 근거",
+            "confidence": "high"
+          }
+        ],
+        "background": "미성년자 담당 고위 검사 임명을 취소한 대법원 판결에 임명 대상자가 불복하였다.",
+        "caseStructure": "검찰 인사에 관한 재량권 통제와 법정 공직 접근요건을 심사한 헌법소원이다.",
+        "implications": "공직 접근권 침해의 구제 범위와 인사재량에 대한 사법통제의 법률상 한계를 구별한다.",
+        "practicalNotes": "판결이유 제5항에 따라 직급 회복만 인정하며 특정 보직의 복귀를 명하지 않았다."
+      }
+    },
+    {
+      "hj": 31427,
+      "koreanTitle": "안달루시아 경제활동 촉진 긴급법령 일부 위헌·무효(40/2025)",
+      "reasonAnchors": [
+        "no pueda aceptarse que mediante decreto-ley el Gobierno regule, siquiera en grado mínimo",
+        "declarar la inconstitucionalidad y nulidad del art. 7 del Decreto-ley 2/2020"
+      ],
+      "opinionAnchors": [
+        "El punto esencial de nuestra discrepancia radica en el juicio positivo de constitucionalidad"
+      ],
+      "summary": {
+        "coreSummary": [
+          "재판소는 긴급법령 2/2020에 대한 위헌심판을 일부 인용하였다. 제13조의 권한배분 관련 청구는 대상이 소멸하였다.",
+          "제7·22·23·25조를 위헌·무효로 하고 나머지 청구를 기각하였다.",
+          "제7조는 자치헌장이 의회 제정법에 맡긴 시청각위원회 관련 사항을 긴급법령으로 규율하여 허용한계를 넘었다. 이 사건의 구체적 사정에서는 의회 상설위원회의 추인 결정은 헌법에 반하지 않는다고 판단하였다.",
+          "별개의견은 특히 상설위원회의 긴급법령 추인을 합헌으로 인정한 다수의견에 반대하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "23.2",
+            "description": "의원 직무권",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "안달루시아 자치헌장",
+            "article": "110.1, 131.3",
+            "description": "긴급법령과 의회 제정법 유보",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "긴급법령 2/2020",
+            "article": "7, 22, 23, 25",
+            "description": "위헌·무효 조항",
+            "confidence": "high"
+          }
+        ],
+        "background": "사회당 소속 상원의원 50인 이상이 안달루시아의 규제 개선·경제활동 촉진 긴급법령을 다투었다.",
+        "caseStructure": "긴급법령의 절차와 실체적 한계에 관한 위헌법률심판이다.",
+        "implications": "긴급입법이라도 자치헌장이 의회 제정법에 유보한 사항을 침해할 수 없다.",
+        "practicalNotes": "위헌·무효 대상은 주문에 특정된 네 조항이며, 제13조의 대상 소멸과 나머지 기각을 구별한다."
+      }
+    },
+    {
+      "hj": 31571,
+      "koreanTitle": "바스크 코로나19 대응법의 기본권 제한 관련 조항 일부 위헌·무효(133/2025)",
+      "reasonAnchors": [
+        "Infracción de la reserva de ley orgánica para el desarrollo de los derechos fundamentales",
+        "la impugnación del art. 19.3 de la Ley 2/2021 ha de ser desestimada"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "재판소는 법률 2/2021 제14조 제3항, 제15조 제2항, 제23조 제1항, 제26조 제1·3항, 제30조 제1항, 제32조 제1항, 제34조 제1항 a)·b)를 위헌·무효로 하였다.",
+          "연결·결과 관계에 따라 제23조 제2~5항, 제28조 제1항 a), 제40조 제1항 d), 제2항 e) 및 제1항 f)·제3항 j)의 주문에 특정된 문구에도 무효를 확장하였다. 나머지는 기각하였다.",
+          "진단·예방접종, 격리, 통행 및 집회 제한 등에 관하여 헌법 제81조 제1항의 기본권 발전에 관한 조직법 유보 위반을 심사하였다. 한편 사업장 개방·영업 제한에 관한 제19조 제3항의 청구는 보건 보호를 위한 법률상 적절한 조치라고 보아 기각하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "81.1",
+            "description": "기본권 발전에 관한 조직법 유보",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "15, 17, 18, 19, 21, 38",
+            "description": "관련 기본권",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "바스크 법률 2/2021",
+            "article": "14.3, 15.2, 23, 26, 30, 32, 34, 40",
+            "description": "무효 및 효력 확장 관련 조항",
+            "confidence": "high"
+          }
+        ],
+        "background": "Vox 소속 의원들이 바스크의 코로나19 방역법을 다투었다.",
+        "caseStructure": "기본권 제한의 조직법 유보 등을 중심으로 한 일부 인용 결정이다.",
+        "implications": "보건권한을 행사하는 자치주 법률도 기본권 규율에 관한 조직법 유보를 준수해야 한다.",
+        "practicalNotes": "방역법 전체가 무효가 된 것은 아니다."
+      }
+    },
+    {
+      "hj": 31539,
+      "koreanTitle": "사망 경위에 관한 수사 불충분으로 헌법소원 인용 및 수사절차 환송(126/2025)",
+      "reasonAnchors": [
+        "habrán de referirse exclusivamente a la investigación del fallecimiento",
+        "los plazos previstos en dicha norma empezarán a computar desde la fecha de notificación"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "재판소는 유족들의 생명권과 결부된 유효한 사법적 보호를 받을 권리(헌법 제24조 제1항 및 제15조) 침해를 인정하였다.",
+          "빌바오 제5 예비심리법원의 2022년 6월 1일 및 2023년 1월 3일 결정과 2022년 7월 5일 결정을 무효로 하고 첫 결정 이전으로 절차를 되돌려 새 결정을 내리도록 하였다.",
+          "형사소송법 제324조의 수사기간은 이 판결이 해당 법원에 통지된 날부터 계산한다. 다시 이루어지는 절차는 사망 수사에 한정되며 별도 재산범죄 관련 절차의 기판력은 유지된다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "24.1, 15",
+            "description": "사법적 보호 및 생명권",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "형사소송법",
+            "article": "324",
+            "description": "수사기간",
+            "confidence": "high"
+          }
+        ],
+        "background": "의심스러운 사망 사건의 수사 관련 법원 결정에 대해 유족들이 헌법소원을 제기하였다.",
+        "caseStructure": "생명권과 결부된 실효적 수사 및 사법적 보호에 대한 헌법소원이다.",
+        "implications": "구제의 실효성을 확보하되 사망 수사와 별도 재산범죄 절차를 구별한다.",
+        "practicalNotes": "주문의 환송 기준일은 2022년 6월 1일이며 다른 형사사건 전체를 취소한 것이 아니다."
+      }
+    },
+    {
+      "hj": 31403,
+      "koreanTitle": "카탈루냐 주거 긴급대응법 일부 대상 소멸·위헌 및 한정합헌(25/2025)",
+      "reasonAnchors": [
+        "expulsado del ordenamiento jurídico el inciso cuestionado",
+        "no rompe con el “justo equilibrio”"
+      ],
+      "opinionAnchors": [
+        "Comparto la declaración de inconstitucionalidad del inciso del art. 15.4 anulado en la sentencia"
+      ],
+      "summary": {
+        "coreSummary": [
+          "재판소는 법률 1/2022 제1조 제3항, 제7·11조, 제12조 중 추가규정 제1조 제1·2항 및 제3항의 특정 기간 문구, 경과규정 관련 심판대상 소멸을 선언하였다.",
+          "일부 인용하여 법률 4/2016 제15조 제4항 중 수용재산의 소유권 내용을 가치의 50%로 줄여 차액을 수용 행정기관에 귀속시키는 문구를 위헌·무효로 하였다.",
+          "법률 18/2007 제124조 제2항 j)는 판결이유 5.2 a)의 해석에 따르는 한 합헌이다. 나머지 청구는 기각하였다. 법인 소유 빈집의 임시 강제양도 제도는 공익목적과 수단 사이의 정당한 균형을 잃지 않는다고 판단하였다.",
+          "별개의견은 일부 무효 및 합헌적 해석에는 동의하면서 다른 조항의 기각에 이의를 제기하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "33, 47, 53.1",
+            "description": "재산권과 주거 관련 헌법원칙",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "법률 4/2016",
+            "article": "15.4",
+            "description": "수용재산 가치 관련 무효 문구",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "법률 18/2007",
+            "article": "124.2 j)",
+            "description": "합헌적 해석",
+            "confidence": "high"
+          }
+        ],
+        "background": "Vox 소속 의원들이 카탈루냐의 주거 긴급대응 입법을 다투었다.",
+        "caseStructure": "재산권 보호와 국가·자치주 권한배분을 함께 심사한 위헌법률심판이다.",
+        "implications": "수용가격 관련 규율, 빈집의 사회적 기능 및 소유권 제한을 구별한다.",
+        "practicalNotes": "무효 및 한정합헌은 주문의 정확한 문구와 판결이유를 기준으로 적용한다."
+      }
+    },
+    {
+      "hj": 31504,
+      "koreanTitle": "카나리아 코로나19 보건 위기 긴급법령 일부 위헌·무효(95/2025)",
+      "reasonAnchors": [
+        "por afectar al contenido de los derechos fundamentales previstos en los arts. 15, 17, 18, 19 y 21 CE",
+        "esta declaración de inconstitucionalidad y nulidad ha de extenderse a los apartados 3, 4, 6 y 7"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "재판소는 긴급법령 11/2021 제9조 제1항의 권한 관련 및 판결이유 2 A) b) 말미에 해당하는 실체적 청구의 대상 소멸을 선언하였다.",
+          "일부 인용하여 제6조 제1·2항의 주문에 특정된 격리 관련 문구, 제12조 제1·2·5항, 제14조 제2항 둘째·셋째 문단, 제15조 제7항, 제25·26·27·28조 제2항을 위헌·무효로 하였다.",
+          "제12조 제3·4·6·7항에도 무효의 효력을 확장하고 나머지 청구를 기각하였다. 기본권의 내용에 영향을 미치는 격리·검사·모임 규율 등은 긴급법령의 실체적 한계를 위반하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "86.1",
+            "description": "긴급법령의 실체적 제한",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "15, 17, 18, 19, 21",
+            "description": "관련 기본권",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "헌법재판소 조직법(LOTC)",
+            "article": "39.1",
+            "description": "연결·결과 관계에 따른 무효 확장",
+            "confidence": "high"
+          }
+        ],
+        "background": "국회의원들이 카나리아 자치정부의 방역 관련 긴급법령을 다투었다.",
+        "caseStructure": "일부 대상 소멸 및 위헌·무효, 효력 확장에 관한 규범통제이다.",
+        "implications": "긴급입법의 기본권 관련 실체적 한계와 연결된 규정의 무효 확장을 확인하였다.",
+        "practicalNotes": "긴급법령 전체를 위헌으로 판단한 것은 아니다."
+      }
+    },
+    {
+      "hj": 31442,
+      "koreanTitle": "선거관리 사무 방해 관련 형사유죄판결에 대한 헌법소원 기각(51/2025)",
+      "reasonAnchors": [
+        "careciendo por tanto de justificación la exclusión de ciudadanos españoles",
+        "no ha existido vulneración del derecho de la recurrente a la legalidad penal"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "재판소는 선거사무 관련 형사유죄판결에 대한 헌법소원을 기각하였다.",
+          "투표소 구성원 추첨에서 스페인 국민을 외국계 성명만을 이유로 배제할 정당한 근거가 없으며 청구인의 행위가 추첨 결과를 변경하였다는 일반법원의 판단은 불합리하지 않다고 보았다.",
+          "선거법 제139조 제2항 적용에 관한 원심의 이유가 명백히 비논리적이거나 헌법적 가치에 반하지 않아 죄형법정주의 위반을 인정하지 않았다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "25.1",
+            "description": "죄형법정주의",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "선거법(LOREG)",
+            "article": "26.2, 139.2",
+            "description": "선거사무 및 벌칙",
+            "confidence": "high"
+          }
+        ],
+        "background": "선거관리위원회의 대리인이 투표소 구성 절차와 관련하여 선고받은 형사판결에 불복하였다.",
+        "caseStructure": "형벌법규의 법원 해석과 죄형법정주의에 관한 헌법소원이다.",
+        "implications": "헌법재판소의 형벌법규 해석 심사는 일반법원의 사실·법률 판단을 다시 하는 절차가 아니다.",
+        "practicalNotes": "선거법 제26조 제2항의 투표소 구성원 선정요건 및 제139조 제2항을 함께 참조한다."
+      }
+    },
+    {
+      "hj": 32014,
+      "koreanTitle": "구금 정보 접근 및 인신보호절차 관련 헌법소원 일부 인용(188/2025)",
+      "reasonAnchors": [
+        "La estimación parcial del amparo conlleva la declaración de nulidad del auto 338/2023",
+        "sin que resulte necesaria la retroacción de actuaciones"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "재판소는 헌법소원을 일부 인용하여 법률상 요건에 따른 신체자유 보장, 체포 사실·이유의 고지 및 구금 적법성 다툼에 필요한 자료 접근권(헌법 제17조 제1·3항) 침해를 인정하였다.",
+          "인신보호절차를 통한 구금의 사법적 통제권(제17조 제1·4항)도 침해되었다고 판단하고 파를라 제6법원의 2023년 5월 30일 결정 338/2023을 무효로 하였다.",
+          "구금이 이미 종료되었으므로 절차를 되돌릴 필요는 없다고 보았다. 나머지 청구는 기각하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "17.1, 17.3, 17.4",
+            "description": "신체자유 및 구금의 사법통제",
+            "confidence": "high"
+          }
+        ],
+        "background": "피구금자가 경찰의 자료 접근 제한과 인신보호신청 처리에 대해 다투었다.",
+        "caseStructure": "구금 과정 및 인신보호절차에 대한 헌법소원이다.",
+        "implications": "구금 적법성을 실질적으로 다툴 수 있는 정보 접근과 사법통제를 보장한다.",
+        "practicalNotes": "이 판결의 구제는 해당 결정의 무효이며 이미 종료된 구금에 관한 환송은 하지 않았다."
+      }
+    },
+    {
+      "hj": 31801,
+      "koreanTitle": "상원 법률안 불수리에 대한 의원들의 헌법소원 인용(143/2025)",
+      "reasonAnchors": [
+        "sin incidencia en el presupuesto en vigor",
+        "los efectos del amparo han de limitarse al reconocimiento de la vulneración"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "재판소는 국민당 상원의원들의 헌법소원을 인용하여 제23조 제2항의 대의직 수행권과 결부된 제23조 제1항의 시민 정치참여권 침해를 인정하였다.",
+          "현재 예산에 영향을 미치지 않는 법률안에 대한 정부의 예산 거부권을 상원 의장단이 수용하여 법률안 처리를 거부한 것은 핵심 입법발의권을 침해한다.",
+          "이미 해당 회기가 종료되어 구제는 침해 인정 및 2021년 9월 14일과 21일 의장단 결정의 무효에 한정하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "23.1, 23.2",
+            "description": "정치참여 및 대의직 수행권",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "134.6",
+            "description": "정부의 예산 관련 동의권",
+            "confidence": "high"
+          }
+        ],
+        "background": "정부의 예산상 불동의를 이유로 상원 의장단이 법률안을 접수하지 않은 사건이다.",
+        "caseStructure": "상원 교섭단체 구성원의 대의직 수행권에 대한 헌법소원이다.",
+        "implications": "정부 예산 거부권은 현행 예산과의 직접적 관련성을 요구한다.",
+        "practicalNotes": "법률안을 실제로 다시 심의하도록 명한 것은 아니다."
+      }
+    },
+    {
+      "hj": 31964,
+      "koreanTitle": "의심스러운 사망 사건의 불충분한 수사에 관한 헌법소원 인용(154/2025)",
+      "reasonAnchors": [
+        "incumple las exigencias de investigación oficial suficiente y eficaz",
+        "se vulneró el derecho a la tutela judicial efectiva en conexión con el derecho a la vida"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "재판소는 헌법소원을 인용하여 생명권과 결부된 유효한 사법적 보호를 받을 권리(헌법 제24조 제1항 및 제15조)의 침해를 인정하였다.",
+          "피게레스 제7 예비심리법원의 2021년 12월 10일 결정과 이를 확인한 지로나 지방법원 제3부의 2022년 3월 8일 결정을 무효로 하였다.",
+          "실종·사망의 경위를 밝힐 수 있는 신속하고 충분한 조사와 이유 제시가 이루어지지 않았다고 판단하여 첫 결정 이전으로 절차를 되돌리고 새 결정을 내리도록 하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "24.1, 15",
+            "description": "사법적 보호 및 생명권",
+            "confidence": "high"
+          }
+        ],
+        "background": "의심스러운 상황에서 사망한 피해자의 유족이 불충분한 조사와 수사종결에 불복하였다.",
+        "caseStructure": "생명권과 관련한 수사 및 사법적 보호 의무에 관한 헌법소원이다.",
+        "implications": "구체적인 수사 단서에 대해 충분한 조사를 하고 합리적으로 판단해야 한다.",
+        "practicalNotes": "사망 원인이나 제3자의 형사책임을 확정한 것은 아니다."
+      }
+    },
+    {
+      "hj": 31533,
+      "koreanTitle": "소비자 불공정계약 소송의 소송비용 관련 헌법소원 인용(121/2025)",
+      "reasonAnchors": [
+        "el órgano judicial se aparta sin ofrecer justificación",
+        "no satisface las exigencias de motivación judicial fijadas en la doctrina constitucional"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "재판소는 헌법소원을 인용하여 헌법 제24조 제1항의 실효적 사법보호권 침해를 인정하였다.",
+          "대법원 민사부의 2023년 2월 22일 판결과 6월 5일 결정을 무효로 하였다.",
+          "소비자가 EU법상 권리를 실효적으로 행사하기 위해 제기한 불복절차의 비용에 관해 EU법의 실효성 및 동등성 원칙을 고려한 설명이 부족하였다. 사건을 최초 판결 이전으로 되돌려 새 결정을 내리도록 하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "24.1",
+            "description": "실효적 사법보호권",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "민사소송법",
+            "article": "398.2",
+            "description": "불복절차 비용",
+            "confidence": "high"
+          }
+        ],
+        "background": "불공정 계약조항 관련 소비자 소송에서 항소·상고 비용 부담을 다투었다.",
+        "caseStructure": "대법원의 비용 관련 판단에 대한 헌법소원이다.",
+        "implications": "소송비용 규칙을 적용할 때 EU 소비자 권리 행사를 과도하게 위축시키지 않도록 이유를 제시해야 한다.",
+        "practicalNotes": "헌법재판소가 구체적인 비용액을 확정한 것은 아니다."
+      }
+    },
+    {
+      "hj": 31965,
+      "koreanTitle": "민사소송 공시송달로 인한 방어권 침해 헌법소원 인용(157/2025)",
+      "reasonAnchors": [
+        "antes de acudir a la notificación por edictos",
+        "con retroacción del procedimiento ordinario núm. 242-2020"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "재판소는 민사소송 피고였던 협회의 헌법소원을 인용하여 방어권을 포함한 유효한 사법적 보호를 받을 권리 침해를 인정하였다.",
+          "공시송달 전에 실제 주소를 확인할 수단을 충분히 사용하지 않았고 이후 무효신청에 대한 법원의 대응도 침해를 시정하지 못하였다.",
+          "레이노사 제1법원의 2024년 7월 2일 무효신청 불수리 결정과 2021년 3월 24일 공시송달 결정 이후의 모든 절차를 무효로 하고 그 결정 이전으로 절차를 되돌렸다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "24.1",
+            "description": "방어권 및 유효한 사법적 보호",
+            "confidence": "high"
+          },
+          {
+            "jurisdiction": "Spain",
+            "lawName": "민사소송법",
+            "article": "155.3",
+            "description": "송달 및 주소 확인",
+            "confidence": "high"
+          }
+        ],
+        "background": "문화·체육협회가 민사사건에서 공시송달을 받은 뒤 재판에 참여하지 못했다고 다투었다.",
+        "caseStructure": "민사 통상절차 242-2020 관련 헌법소원이다.",
+        "implications": "공시송달은 실제 송달주소 확인을 위한 합리적 수단을 소진한 뒤 사용해야 한다.",
+        "practicalNotes": "형사 피고인 사건이 아니며, 본안의 민사상 권리관계를 확정한 판단도 아니다."
+      }
+    },
+    {
+      "hj": 31853,
+      "koreanTitle": "위탁가정 지원 서비스 국가계약의 권한침해 일부 인용(151/2025)",
+      "reasonAnchors": [
+        "ha supuesto una vulneración de las competencias autonómicas",
+        "procede declarar la nulidad de dicho contrato tan solo en lo que concierne a tal extremo"
+      ],
+      "opinionAnchors": [
+        "el conflicto hubiera debido ser estimado en su totalidad"
+      ],
+      "summary": {
+        "coreSummary": [
+          "재판소는 마드리드 자치정부의 적극적 권한쟁의를 일부 인용하였다.",
+          "국가가 위탁가정 발굴·모집·인식 개선·유지 지원 서비스 설계에 관한 용역을 일방적으로 계약한 부분은 자치주의 권한을 침해하여 그 범위에서 계약을 무효로 하였다.",
+          "위탁가정에 관한 지식을 축적해 공공정책을 개선하는 계약의 다른 목적에 관한 권한쟁의는 기각하였다.",
+          "별개의견은 국가의 권한이 인정되지 않으므로 권한쟁의를 전부 인용했어야 한다고 보았다."
+        ],
+        "referencedProvisions": [],
+        "background": "마드리드 자치정부는 국가가 발주한 위탁가정 지원 서비스 설계 계약의 권한침해를 주장하였다.",
+        "caseStructure": "중앙정부의 계약행위를 대상으로 한 적극적 권한쟁의이다.",
+        "implications": "국가의 정책 연구·협력 기능과 자치주가 수행할 구체적 서비스 설계를 구별한다.",
+        "practicalNotes": "계약 전부가 아니라 판결이유 4 C)에 특정된 서비스 설계 부분만 무효이다."
+      }
+    },
+    {
+      "hj": 31413,
+      "koreanTitle": "수색허가의 증거능력 관련 형사 항소판결에 대한 헌법소원 인용(31/2025)",
+      "reasonAnchors": [
+        "carecen de la debida motivación y razonabilidad",
+        "sin que, por ello, proceda un pronunciamiento nuestro sobre la queja de vulneración del derecho fundamental sustantivo"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "재판소는 헌법소원을 인용하여 헌법 제24조 제1항의 실효적 사법보호권 침해를 인정하였다.",
+          "바르셀로나 지방법원 제21부의 2022년 9월 1일 항소판결 354/2022 및 2023년 6월 1일 무효신청 기각 결정을 이유 부족 및 불합리성을 근거로 무효로 하였다.",
+          "항소판결 이전으로 절차를 되돌려 기본권을 존중하는 새 결정을 내리도록 하였다. 주거불가침권(헌법 제18조 제2항)의 실체적 침해 주장은 새 항소판결에서 답할 사항으로 남겼다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "24.1, 18.2",
+            "description": "실효적 사법보호권 및 주거불가침권",
+            "confidence": "high"
+          }
+        ],
+        "background": "행정법원이 허가한 주거 출입·수색에서 확보된 증거의 적법성에 관한 형사 항소판결을 다투었다.",
+        "caseStructure": "항소판결의 이유제시와 사법적 보호에 관한 헌법소원이다.",
+        "implications": "이유제시의 헌법적 요구를 통해 실체적 기본권 주장에 대한 일반법원의 판단을 확보한다.",
+        "practicalNotes": "수색 자체가 위헌이라거나 증거가 무효라고 헌법재판소가 확정한 것이 아니다."
+      }
+    },
+    {
+      "hj": 32021,
+      "koreanTitle": "마드리드 의회 의원의 본회의 구두질문 불수리에 대한 헌법소원 인용(3/2026)",
+      "reasonAnchors": [
+        "no puede considerarse suficiente y adecuada",
+        "una limitación injustificada del derecho de la recurrente a formular preguntas al Consejo de Gobierno"
+      ],
+      "opinionAnchors": [],
+      "summary": {
+        "coreSummary": [
+          "재판소는 헌법소원을 인용하여 의원이 제출한 본회의 구두답변용 질문 다섯 건의 불수리가 헌법 제23조 제2항의 대의직 수행권 및 제23조 제1항의 정치참여권을 침해하였다고 판단하였다.",
+          "마드리드 의회 의장단의 2024년 3월 22일 불수리 및 4월 25일 재고신청 기각 결정을 무효로 하였다.",
+          "질문은 자치정부 및 고위 공직자의 직무 관련 행위에 대한 정부 통제에 관한 것이고 의장단의 형식적 이유는 충분하지 않았다. 최초 결정 이전으로 절차를 되돌려 새 결정을 내리도록 하였다."
+        ],
+        "referencedProvisions": [
+          {
+            "jurisdiction": "Spain",
+            "lawName": "스페인 헌법(CE)",
+            "article": "23.1, 23.2",
+            "description": "대의직 수행 및 시민의 정치참여",
+            "confidence": "high"
+          }
+        ],
+        "background": "마드리드 의회 의원이 정부에 대한 본회의 질문의 불수리에 불복하였다.",
+        "caseStructure": "의장단의 두 결정에 관한 헌법소원이다.",
+        "implications": "정부 통제에 관련된 의원 질문권은 핵심 대의기능이며 제한에는 충분한 이유가 필요하다.",
+        "practicalNotes": "서면답변용 질문이 아닌 본회의 구두답변을 위한 질문이다."
+      }
+    }
+  ]
+}

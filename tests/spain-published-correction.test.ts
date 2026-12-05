@@ -8,12 +8,16 @@ import {approvalSourceMetadata} from "@/lib/cloudflare/core-write/authority";
 import {repairPublishedSpainSummary} from "../workers/async-pipeline/src/spain-published-correction";
 import sourceChecks from "../docs/operations/worldcons-spain-five-source-recheck-20261204.json";
 import batch1SourceChecks from "../docs/operations/worldcons-spain-p3-3-batch1-source-recheck-20261204.json";
+import batch2SourceChecks from "../docs/operations/worldcons-spain-p3-3-batch2-source-recheck-20261205.json";
 
-test("only the 17 exact audited published Spain records are eligible",async()=>{
+test("only the 52 exact audited published Spain records are eligible",async()=>{
   assert.equal(spainCorrectionTarget("unrelated"),null);
   assert.equal(sourceChecks.records.length,5);
   assert.equal(batch1SourceChecks.records.length,12);
-  for(const source of [...sourceChecks.records,...batch1SourceChecks.records])assert.equal(spainCorrectionTarget(source.id)?.draft.hj,source.hj);
+  assert.equal(batch2SourceChecks.records.length,35);
+  const all=[...sourceChecks.records,...batch1SourceChecks.records,...batch2SourceChecks.records];
+  assert.equal(new Set(all.map(x=>x.id)).size,52);
+  for(const source of all)assert.equal(spainCorrectionTarget(source.id)?.draft.hj,source.hj);
   await assert.rejects(repairPublishedSpainSummary({} as never,"unrelated","test"),/target_not_allowed/);
 });
 test("coverage spans handle over 1.34M characters without silently truncating",async()=>{
@@ -47,8 +51,8 @@ test("invalid source identity cannot use the correction policy",async()=>{
 });
 // Explicit remote mode verifies the current immutable production corpus in
 // memory. It never fetches external provider text or writes to production.
-test("all 17 actual immutable versions pass replacement schema, anchor and full-body integrity tests",{skip:!process.env.WORLDCONS_TEST_SPANISH_REPAIR_REMOTE},async()=>{
-  for(const source of [...sourceChecks.records,...batch1SourceChecks.records]){
+test("all 52 actual immutable versions pass replacement schema, anchor and full-body integrity tests",{skip:!process.env.WORLDCONS_TEST_SPANISH_REPAIR_REMOTE},async()=>{
+  for(const source of [...sourceChecks.records,...batch1SourceChecks.records,...batch2SourceChecks.records]){
     const sql="SELECT v.* FROM article_content_versions_p3 v WHERE id='"+source.versionId+"'";
     const stdout=execFileSync(process.execPath,["node_modules/wrangler/bin/wrangler.js","d1","execute","worldcons_core","--remote","--yes","--json","--config","workers/async-pipeline/wrangler.jsonc","--command",sql],{encoding:"utf8",maxBuffer:16*1024*1024,windowsHide:true});
     const [old]=JSON.parse(stdout)[0].results;

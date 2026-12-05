@@ -1,0 +1,461 @@
+{
+  "checkedAt": "2026-12-04T15:50:06.038Z",
+  "readOnly": true,
+  "records": [
+    {
+      "hj": 31392,
+      "id": "2f17f88f-0604-4000-8f3d-e7c25e297a98",
+      "versionId": "23ac2d35-ac66-533c-a139-45094b7e8015",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 32032,
+      "id": "33097359-ed3a-4aca-aa4e-9842172fc556",
+      "versionId": "9364a0f6-f921-5399-a600-029c429858ad",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 32072,
+      "id": "364b4381-4568-478a-960e-248f95ea6a3b",
+      "versionId": "298ad769-ea39-5d97-afb7-652ee91da1fb",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 32020,
+      "id": "507b6bf8-3049-4631-80ed-c17763d4b1de",
+      "versionId": "f773b68b-f428-57da-a10d-57e1d708c367",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 31970,
+      "id": "73ca15a3-5f96-480d-98ac-ca12c1a1b286",
+      "versionId": "478646be-8600-5b12-a50b-48aed00f59d5",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 31481,
+      "id": "8779a490-4d0a-43c5-b9a0-447381c1ea23",
+      "versionId": "b3d68a73-b3fc-584f-a5d8-1ad29e63086f",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 31996,
+      "id": "9111a990-5478-43ce-87fd-a28850ebe0fd",
+      "versionId": "1b1e17a9-4826-5050-a750-dad05b52a130",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 31525,
+      "id": "98607aee-070f-4cec-8a66-f84c2f42821b",
+      "versionId": "59e52f76-6612-5257-a691-9be5e662a1bd",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 32049,
+      "id": "98a22d19-3f38-40b5-bded-ab0be895d672",
+      "versionId": "04969140-04cf-54ab-a82a-8f0355795724",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 31462,
+      "id": "a73a2a3a-6a66-4564-8407-64d89ba35d02",
+      "versionId": "ff9f1df3-286d-5a93-a046-ddb345c2371c",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 32000,
+      "id": "58d33bb5-3668-4406-8310-8d73d2735402",
+      "versionId": "790ea6d7-5a2f-5c03-aa83-118b1c18ff01",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 31999,
+      "id": "750e0a09-c338-4c6f-8c95-1b7e9954da40",
+      "versionId": "cbdf1c31-73f5-5f90-abbb-40699d7c41b6",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 32065,
+      "id": "7befab1c-850b-4cf2-9506-f24c7a34186b",
+      "versionId": "25ffb7d3-41e5-5e6d-a391-cd7d4d8b539a",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 31998,
+      "id": "998fada2-5328-4582-856c-1c6ed19defc0",
+      "versionId": "343d4b13-7422-5c8b-a00e-d8ba59762976",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 32001,
+      "id": "b37d2c5d-6d5d-4831-99ef-c72ee8cb0777",
+      "versionId": "91fefd40-1eb2-505f-a809-83b3faeb2286",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 31993,
+      "id": "d2d36703-f3b6-4811-9138-e116d4da670b",
+      "versionId": "aca990ea-534b-55e2-a669-8a89e5cb32ee",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 32066,
+      "id": "b226350c-17ab-4146-b501-4f309d180d57",
+      "versionId": "b18406d4-a0c1-5438-a364-d514781ca76e",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 32019,
+      "id": "74fa1b84-a54c-408a-8854-4eab2d457786",
+      "versionId": "949ea3ab-116e-5edf-acf9-26b42181b361",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 32069,
+      "id": "d4be0c37-12f8-4b27-abdd-b6f761432138",
+      "versionId": "2db51a2f-605d-5539-a248-7c7f6c3ae94c",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 32033,
+      "id": "af9fd455-4cc3-402a-963b-a98568e29d0a",
+      "versionId": "2c8d90e0-2b94-56c3-a5c2-661aebd5d774",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 32034,
+      "id": "d272c2c9-7c61-40de-bb18-429e16a7e446",
+      "versionId": "96d5b237-5c0f-5d69-ad66-85058e6c9c98",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 31427,
+      "id": "c6391c7e-2a76-477c-8a89-a0a7325f93e2",
+      "versionId": "d826709d-55b3-5e22-a9d3-73451af373df",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 31571,
+      "id": "c97f0881-2dc3-44eb-aa67-bb2ed2e337b4",
+      "versionId": "e3bfbd97-0719-5882-a06a-244be9f5805e",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 31539,
+      "id": "ceef2fa4-902a-4c48-acfa-7e416940e3a5",
+      "versionId": "a637dd2d-eac2-5d1e-aa71-006ca88b8bde",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 31403,
+      "id": "dcd2f702-2334-48f1-9b71-72be15a3cba6",
+      "versionId": "f39e980e-f00a-5463-a5cd-456de50e36d0",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 31504,
+      "id": "fad280dd-443c-441c-90c8-f2f7a9fdab6e",
+      "versionId": "7f61e645-97ed-5324-a7b7-4eda87892886",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 31442,
+      "id": "fdab0ed3-4761-413a-9fc2-429526e5545b",
+      "versionId": "da67da07-3e34-54e4-af1a-44f5b6d85fda",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 32014,
+      "id": "1478b2a0-5b6e-45a5-a09d-15f7da8c5e3a",
+      "versionId": "467ef149-11d8-5571-a17b-c01130d955ec",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 31801,
+      "id": "18dcb04c-ee0e-4989-b7d2-783a0952604c",
+      "versionId": "4e6f7fa2-0580-5f97-a34a-140a3e8ab410",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 31964,
+      "id": "2e16a6a1-2493-4abf-afec-b6aa9c648fba",
+      "versionId": "4dea5a8b-efd5-5368-a1ea-ef8a49815d0c",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 31533,
+      "id": "36cde097-daa6-4ec0-9c35-3fad0f557665",
+      "versionId": "5f22b7d7-03e7-568b-a1b7-0e49db1a1d93",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 31965,
+      "id": "60955a25-68cd-4cf2-ba68-403811f17505",
+      "versionId": "3063a60c-e906-5566-ac92-e9f66effdf1e",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 31853,
+      "id": "95e2532f-ec69-4e1c-9f13-071e1211de7f",
+      "versionId": "380cce50-6d05-503c-ac44-cac8ea5c7e2f",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 31413,
+      "id": "b5087b72-dd85-45e5-9a93-3921efdd6e80",
+      "versionId": "d9df300d-bbfd-58b8-a7d9-faf0561a2f3d",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    },
+    {
+      "hj": 32021,
+      "id": "d53dd321-331b-4fe9-8a19-c4bb6a0071ea",
+      "versionId": "851ae1c4-3eda-5e00-a76c-009d49a2796d",
+      "state": "verified",
+      "checks": {
+        "officialIdentity": true,
+        "officialBody": true,
+        "order": true,
+        "reasons": true,
+        "opinions": true
+      }
+    }
+  ]
+}

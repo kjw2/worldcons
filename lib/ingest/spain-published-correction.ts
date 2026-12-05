@@ -2,6 +2,8 @@ import sourceChecks from "../../docs/operations/worldcons-spain-five-source-rech
 import drafts from "../../docs/operations/worldcons-spain-five-corrected-summaries-20261204.json";
 import batch1SourceChecks from "../../docs/operations/worldcons-spain-p3-3-batch1-source-recheck-20261204.json";
 import batch1Drafts from "../../docs/operations/worldcons-spain-p3-3-batch1-corrected-summaries-20261204.json";
+import batch2SourceChecks from "../../docs/operations/worldcons-spain-p3-3-batch2-source-recheck-20261205.json";
+import batch2Drafts from "../../docs/operations/worldcons-spain-p3-3-batch2-corrected-summaries-20261205.json";
 import { SummarySchema } from "@/lib/ai/schema";
 import { auditLegalEvidence } from "@/lib/ai/legal-evidence-audit";
 import { sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
@@ -21,8 +23,8 @@ export function compactSpanish(s:string) {
 }
 export function spainCorrectionTarget(id:unknown) {
   const legacy=sourceChecks.records.find(x=>x.id===id);
-  const source=legacy?{...legacy,publicationRevision:2,structuredOrder:false,officialReasonsHash:null,officialOpinionsHash:null,officialCoverage:null}:batch1SourceChecks.records.find(x=>x.id===id);
-  const draft=source&&(legacy?drafts.items:batch1Drafts.items).find(x=>x.hj===source.hj);
+  const source=legacy?{...legacy,publicationRevision:2,structuredOrder:false,officialReasonsHash:null,officialOpinionsHash:null,officialCoverage:null}:[...batch1SourceChecks.records,...batch2SourceChecks.records].find(x=>x.id===id);
+  const draft=source&&(legacy?drafts.items:[...batch1Drafts.items,...batch2Drafts.items]).find(x=>x.hj===source.hj);
   return source&&draft?{source,draft}:null;
 }
 export function cleanSpainStructuredOrder(s:string) {
