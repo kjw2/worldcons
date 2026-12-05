@@ -1305,10 +1305,11 @@ export async function transitionArticlePublicationInD1(
     const code = message.includes("e2e_commit_snapshot_match") ? "stale_revision"
       : message.includes("e2e.invalid_replay") ? "invalid_input" : "unavailable";
     if(supplement?.onFailure){
-      const recognized=message.match(/\b(?:bverfg_neuris_[a-z0-9_]+|e2e_[a-z0-9_]+|e2e\.[a-z0-9_]+|neuris_supplement\.[a-z0-9_]+|core_d1\.[a-z0-9_]+)\b/u)?.[0]
-        ??message.match(/(?:CHECK|UNIQUE|NOT NULL|FOREIGN KEY) constraint failed(?:: [a-zA-Z0-9_., ]{1,180})?/u)?.[0]
-        ??message.match(/(?:Expression tree is too large|too many SQL variables|parser stack overflow|no such (?:table|column): [a-zA-Z0-9_.]+|SQLITE_[A-Z_]+|D1_ERROR|D1_EXEC_ERROR)/iu)?.[0]
-        ??"unclassified_internal_error";
+      const underlying=message.replace(/^(?:D1_ERROR|D1_EXEC_ERROR):\s*/u,"");
+      const recognized=underlying.match(/\b(?:bverfg_neuris_[a-z0-9_]+|e2e_[a-z0-9_]+|e2e\.[a-z0-9_]+|neuris_supplement\.[a-z0-9_]+|core_d1\.[a-z0-9_]+)\b/u)?.[0]
+        ??underlying.match(/(?:CHECK|UNIQUE|NOT NULL|FOREIGN KEY) constraint failed(?:: [a-zA-Z0-9_., ]{1,180})?/u)?.[0]
+        ??underlying.match(/(?:Expression tree is too large|too many SQL variables|parser stack overflow|no such (?:table|column): [a-zA-Z0-9_.]+)/iu)?.[0]
+        ??underlying.replace(/"[^"]*"|'[^']*'|[a-f0-9]{32,}/giu,"[redacted]").slice(0,180);
       supplement.onFailure(recognized.replace(/[^a-zA-Z0-9_.,: -]/gu,"_").slice(0,200));
     }
     return { ok: false, error: articlePublicationError(code) };
