@@ -92,11 +92,13 @@ export async function publishNeurisDissentSupplement(bindings:NeurisBindings,cra
   const artifactHash=await sha256Canonical(artifact);
   const context:E2EApprovalContext={hashSchema:APPROVAL_HASH_SCHEMA,mode:"automatic",policyVersion:POLICY,evidenceRef:"core:e2e-approval:"+identity.approvalKey,
     sourceEvidenceRef:"core:neuris-dissent-supplement:"+artifactHash,pipelineRunId:"neuris-dissent:"+workflowId,discoveryCandidateId:job.article_id};
+  let failureReason:string|undefined;
   const result=await transitionArticlePublicationInD1(db,{articleId:T.articleId,expectedVersionRevision:1,expectedPublicationRevision:1,
     expectedLegacyUpdatedAt:snap.data.legacyUpdatedAt,idempotencyKey:"neuris-dissent-supplement:"+identity.approvalKey,targetState:"published",
     captureLegacy:true,actorType:"system",actorId:ACTOR,provenanceActorType:"import",provenanceActorId:ACTOR,promptRef:POLICY,
     reason:"Supplement the original verified NeuRIS opinion with the exact official court dissent; preserve the first release.",e2eApproval:context},undefined,{
     reviewedArticle:reviewed,
+    onFailure(reason){failureReason=reason;},
     async approvalEvidence(version:Row){
       if(!await verifyNeurisDissentSupplementSnapshot(version,previous)||version.summary_json!==artifact.summaryJson||version.source_metadata!==artifact.versionMetadata||
         await sha256Canonical(await approvalIdentity(T.articleId,version,POLICY))!==await sha256Canonical(identity))throw Error("neuris_supplement.version_binding");
@@ -109,7 +111,7 @@ export async function publishNeurisDissentSupplement(bindings:NeurisBindings,cra
           artifactHash,context.discoveryCandidateId,context.pipelineRunId,canonicalJson(document),now);
     }
   });
-  if(!result.ok)throw Error("neuris_supplement.publication:"+result.error.code);
+  if(!result.ok)throw Error("neuris_supplement.publication:"+result.error.code+(failureReason?":"+failureReason:""));
   if(!result.data.generation)throw Error("neuris_supplement.generation_missing");
   return {articleId:T.articleId,versionId:result.data.versionId,generationId:result.data.generation.generationId,replay:false};
 }

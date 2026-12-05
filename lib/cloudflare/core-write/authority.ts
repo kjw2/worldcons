@@ -632,6 +632,8 @@ export interface NeurisPublicationCommit {
 export interface NeurisDissentSupplementCommit {
   reviewedArticle: Row;
   approvalEvidence: (version:Row)=>Promise<D1RuntimePreparedStatement>;
+  // Internal IAM workflow only. Never expose database error text via public API.
+  onFailure?: (reason:string)=>void;
 }
 
 export async function transitionArticlePublicationInD1(
@@ -1302,6 +1304,13 @@ export async function transitionArticlePublicationInD1(
     const message = error instanceof Error ? error.message : String(error);
     const code = message.includes("e2e_commit_snapshot_match") ? "stale_revision"
       : message.includes("e2e.invalid_replay") ? "invalid_input" : "unavailable";
+    if(supplement?.onFailure){
+      const recognized=message.match(/\b(?:bverfg_neuris_[a-z0-9_]+|e2e_[a-z0-9_]+|e2e\.[a-z0-9_]+|neuris_supplement\.[a-z0-9_]+|core_d1\.[a-z0-9_]+)\b/u)?.[0]
+        ??message.match(/(?:CHECK|UNIQUE|NOT NULL|FOREIGN KEY) constraint failed(?:: [a-zA-Z0-9_., ]{1,180})?/u)?.[0]
+        ??message.match(/(?:Expression tree is too large|too many SQL variables|parser stack overflow|no such (?:table|column): [a-zA-Z0-9_.]+|SQLITE_[A-Z_]+|D1_ERROR|D1_EXEC_ERROR)/iu)?.[0]
+        ??"unclassified_internal_error";
+      supplement.onFailure(recognized.replace(/[^a-zA-Z0-9_.,: -]/gu,"_").slice(0,200));
+    }
     return { ok: false, error: articlePublicationError(code) };
   }
 }
