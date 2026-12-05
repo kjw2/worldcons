@@ -70,6 +70,8 @@ import { parseFranceRecoveryCommand, seedFranceRecovery, advanceFranceRecovery, 
 import { parseFranceAuditRetryCommand, prepareFranceAuditRetry, applyFranceAuditRetry } from "./france-enfance-audit-retry";
 import { parseGermanyRecoveryCommand, recoverGermanLegacySummary } from "./germany-legacy-recovery";
 import { WEBSITE_DUPLICATE_JOB,verifyKnownWebsiteDuplicate } from "./neuris-known-website-recovery";
+import { NEURIS_DISSENT_TARGET } from "@/lib/ingest/neuris-dissent-supplement";
+import { publishNeurisDissentSupplement,verifyPublishedDissentSupplement } from "./neuris-dissent-supplement";
 import {NEUBAUER_RECOVERY_ARTICLE,recoverNeubauerCatalogEnrichment} from "./german-catalog-enrichment-recovery";
 import {repairPublishedSpainSummary} from "./spain-published-correction";
 import {spainCorrectionTarget} from "@/lib/ingest/spain-published-correction";
@@ -590,6 +592,32 @@ export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, Ope
       return {prepared,publication};
     }
     const website=event.payload as unknown as {mode?:unknown;jobId?:unknown};
+    if(website?.mode==="publish-neuris-dissent-supplement"||website?.mode==="finalize-neuris-dissent-supplement"){
+      if(Object.keys(website).sort().join(",")!=="jobId,mode"||website.jobId!==NEURIS_DISSENT_TARGET.websiteJobId||
+        this.env.WORLDCONS_BVERFG_NEURIS_MODE!=="primary")throw new NonRetryableError("neuris_supplement.invalid_command");
+      const bindings={coreDb:this.env.WORLDCONS_CORE,ingestDb:this.env.WORLDCONS_INGEST,bucket:this.env.WORLDCONS_RAW as unknown as NeurisBindings["bucket"]};
+      if(website.mode==="publish-neuris-dissent-supplement"){
+        const publication=await step.do("publish-official-dissent-supplement",{timeout:"3 minutes",retries:{limit:0,delay:"1 second"}},()=>publishNeurisDissentSupplement(bindings,stageCrawlerBindings(this.env),event.instanceId));
+        const app=this.env.WORLDCONS_APP_SERVICE as unknown as WorldconsOpsStageService;
+        const projection=await step.do("project-official-dissent-supplement",{timeout:"2 minutes",retries:{limit:1,delay:"10 seconds"}},()=>app.runProjectArticle({articleId:NEURIS_DISSENT_TARGET.articleId}));
+        return {publication,projection};
+      }
+      const verified=await step.do("verify-completed-dissent-supplement",{timeout:"1 minute"},async()=>{
+        const job=await getIngestStageJobById(bindings.ingestDb,NEURIS_DISSENT_TARGET.websiteJobId);
+        if(!job||job.status!=="dead_letter"||job.last_error_code!=="neuris.core_identity_conflict")throw new NonRetryableError("neuris_supplement.wrong_job");
+        return {fence:job.claimed_fencing_token,proof:await verifyPublishedDissentSupplement(bindings,job)};
+      });
+      const redrive=await step.do("redrive-dissent-supplement-job",{timeout:"1 minute",retries:{limit:0,delay:"1 second"}},()=>redriveIngestStageDeadLetter(bindings.ingestDb,{
+        jobId:NEURIS_DISSENT_TARGET.websiteJobId,stage:"normalize",expectedFencingToken:verified.fence,operatorId:"operator:cloudflare-iam-german-recovery",
+        reason:"Official court dissent supplement published and independently verified; original NeuRIS release preserved",now:new Date().toISOString()
+      }));
+      if(redrive.outcome!=="redriven")return {state:redrive.outcome};
+      const dispatch=await step.do("dispatch-dissent-supplement-job",{timeout:"1 minute"},()=>dispatchIngestStagePass({
+        ingestDb:bindings.ingestDb,queue:stageQueueSender(this.env,"normalize"),stage:"normalize",workerId:"german-recovery:"+event.instanceId,
+        limit:1,leaseSeconds:300,now:new Date().toISOString(),jobId:NEURIS_DISSENT_TARGET.websiteJobId
+      }));
+      return {state:"verified_supplement_redriven",proof:verified.proof,dispatch};
+    }
     if(website?.mode==="resolve-known-neuris-website-duplicate"){
       if(Object.keys(website).sort().join(",")!=="jobId,mode"||website.jobId!==WEBSITE_DUPLICATE_JOB||
         this.env.WORLDCONS_BVERFG_NEURIS_MODE!=="primary")throw new NonRetryableError("neuris.known_duplicate_invalid_command");

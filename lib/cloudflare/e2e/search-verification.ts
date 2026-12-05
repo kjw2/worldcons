@@ -1,6 +1,7 @@
 import { canonicalOfficialArticleUrl } from "@/lib/search/official-case-url";
 import { SCOTUS_AUTOMATIC_POLICY,scotusAutomaticSnapshot } from "@/lib/ingest/scotus-automatic-policy";
 import { SPAIN_PUBLISHED_CORRECTION_POLICY,verifySpainCorrectionSnapshot } from "@/lib/ingest/spain-published-correction";
+import { NEURIS_DISSENT_SUPPLEMENT_POLICY,NEURIS_DISSENT_TARGET,verifyNeurisDissentSupplementSnapshot } from "@/lib/ingest/neuris-dissent-supplement";
 import { franceConstitUrlId, franceLegifranceEvidenceMatches } from "@/lib/ingest/france-legifrance-identity";
 import { SummarySchema, applicableSummaryRiskFlags, hasInstitutionalConstitutionalScope, INSTITUTIONAL_CONSTITUTIONAL_SCOPE_POLICY } from "@/lib/ai/schema";
 import { allPredicates } from "./sql-predicates";
@@ -203,7 +204,20 @@ export async function verifySearchRepair(core:D1RuntimeDatabase,search:D1Runtime
       ["officialIdentity","officialDate","officialOrder","reasonAnchors","opinionAnchors","fullHashCoverage","summarySchema","noRiskFlags"].every(key=>checks[key]===true)&&
       await sha256Canonical(proof.sourceArtifact)===approval.source_artifact_hash&&
       await sha256Canonical(proof.sourceArtifact)===await sha256Canonical(await verifySpainCorrectionSnapshot(version));
-    if(!automatic&&!human&&!neurisOperator&&!removal&&!dateOnly&&!scotus&&!spainCorrection)throw new Error("e2e.approval_evidence_mismatch");
+    let neurisSupplement=false;
+    if(proof.schema==="worldcons.neuris-dissent-supplement-approval.v1"&&g.policy_version===NEURIS_DISSENT_SUPPLEMENT_POLICY&&
+      g.approval_mode==="automatic"&&g.expected_publication_state==="published"&&proof.humanApproval===false&&proof.legalAccuracyVerified===false&&
+      g.article_id===NEURIS_DISSENT_TARGET.articleId&&version.parent_version_id===NEURIS_DISSENT_TARGET.versionId&&
+      ["officialIdentity","officialOrder","archivedApiIntegrity","fullDissent","previousReleasePreserved","summarySchema","automatedLegalAuditPassed","directIdentifierScreenPassed"].every(key=>checks[key]===true)){
+      const [old]=await e2eRows(core,"SELECT v.* FROM article_content_versions_p3 v JOIN bverfg_neuris_releases_v1 r ON r.article_id=v.article_id AND r.version_id=v.id WHERE v.id=? AND v.article_id=?",NEURIS_DISSENT_TARGET.versionId,g.article_id);
+      const verified=old&&await verifyNeurisDissentSupplementSnapshot(version,old);
+      const artifact=record(proof.sourceArtifact);
+      neurisSupplement=Boolean(verified&&proof.versionId===version.id&&proof.versionHash===version.content_hash&&
+        await sha256Canonical(artifact)===approval.source_artifact_hash&&
+        await sha256Canonical(artifact.proof)===await sha256Canonical(verified.proof)&&artifact.appendix===verified.appendix&&
+        artifact.summaryJson===version.summary_json&&artifact.versionMetadata===version.source_metadata);
+    }
+    if(!automatic&&!human&&!neurisOperator&&!removal&&!dateOnly&&!scotus&&!spainCorrection&&!neurisSupplement)throw new Error("e2e.approval_evidence_mismatch");
     if((human||neurisOperator||removal||scotus)&&(await sha256Canonical(proof.sourceArtifact)!==approval.source_artifact_hash
       ||record(proof.sourceArtifact).cleanedText!==version.cleaned_text||record(proof.sourceArtifact).canonicalUrl!==version.canonical_url))throw new Error("e2e.approval_evidence_mismatch");
     const projection=await desiredSearchProjection(core,g),fingerprints=await projectionFingerprints(projection.document,projection.fts);

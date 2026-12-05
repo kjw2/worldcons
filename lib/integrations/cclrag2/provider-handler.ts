@@ -3,6 +3,7 @@ import { franceConstitUrlId } from "@/lib/ingest/france-legifrance-identity";
 import { normalizeEcliQuery } from "@/lib/search/ecli";
 import { assertPublicSearchFreshness, overlayPublicGenerationRows } from "@/lib/cloudflare/e2e/public-freshness";
 import { HUMAN_APPROVAL_POLICY, NEURIS_OPERATOR_APPROVAL_POLICY } from "@/lib/cloudflare/e2e/contracts";
+import { NEURIS_DISSENT_SUPPLEMENT_POLICY, NEURIS_DISSENT_TARGET } from "@/lib/ingest/neuris-dissent-supplement";
 import { e2eRows, hasE2ETable } from "@/lib/cloudflare/e2e/generation-state";
 import { normalizeEmbeddingVector } from "@/lib/ai/embedding-vector";
 import type { ArticleDetail } from "@/lib/db/types";
@@ -238,7 +239,38 @@ async function releasedNeurisUrls(binding: D1RuntimeDatabase | null | undefined,
     WHERE r.version_hash=json_extract(input.value,'$.hash') AND v.content_hash=r.version_hash
       AND v.canonical_url=json_extract(input.value,'$.url') AND v.original_url=v.canonical_url`,
     JSON.stringify(candidates.map(row => ({ id: row.id, url: row.canonical_url, hash: row.content_hash }))), HUMAN_APPROVAL_POLICY, NEURIS_OPERATOR_APPROVAL_POLICY);
-  return new Map(releases.map(row => [String(row.article_id), String(row.canonical_url)]));
+  const result=new Map(releases.map(row => [String(row.article_id), String(row.canonical_url)]));
+  const t=NEURIS_DISSENT_TARGET,candidate=candidates.find(row=>row.id===t.articleId&&row.canonical_url===t.apiUrl);
+  if(candidate&&!result.has(t.articleId)){
+    // The first NeuRIS release is immutable. A later official-source repair
+    // must prove its exact parent and receipt rather than pretending that the
+    // old release ledger authorizes the new version.
+    const [supplement]=await e2eRows(binding,`SELECT v.article_id,v.canonical_url
+      FROM bverfg_neuris_releases_v1 r
+      JOIN article_content_versions_p3 prev ON prev.id=r.version_id AND prev.article_id=r.article_id AND prev.content_hash=r.version_hash
+      JOIN article_publications_p3 p ON p.article_id=r.article_id AND p.state='published'
+      JOIN article_content_versions_p3 v ON v.id=p.version_id AND v.article_id=p.article_id AND v.parent_version_id=prev.id
+      JOIN e2e_generation_heads_v1 h ON h.article_id=p.article_id
+      JOIN e2e_generations_v1 g ON g.generation_id=h.generation_id AND g.article_id=p.article_id
+        AND g.expected_version_id=v.id AND g.expected_publication_id=p.id
+        AND g.expected_publication_state='published' AND g.expected_publication_revision=CAST(p.revision AS INTEGER)
+      JOIN e2e_approval_evidence_v1 e ON e.approval_key=g.approval_key AND e.article_id=g.article_id
+      WHERE r.article_id=? AND r.version_id=? AND prev.content_hash=?
+        AND g.policy_version=? AND g.approval_mode='automatic' AND e.policy_version=g.policy_version
+        AND e.approval_snapshot_hash=g.approval_snapshot_hash AND e.source_content_hash=g.source_content_hash
+        AND v.content_hash=? AND v.canonical_url=? AND v.original_url=v.canonical_url
+        AND json_extract(e.evidence_document,'$.schema')='worldcons.neuris-dissent-supplement-approval.v1'
+        AND json_extract(e.evidence_document,'$.versionId')=v.id AND json_extract(e.evidence_document,'$.versionHash')=v.content_hash
+        AND json_extract(e.evidence_document,'$.humanApproval')=0 AND json_extract(e.evidence_document,'$.checks.fullDissent')=1
+        AND json_extract(e.evidence_document,'$.sourceArtifact.proof.officialBodyHash')=?
+        AND json_extract(e.evidence_document,'$.sourceArtifact.proof.dissentHash')=?
+        AND v.source_metadata=json_extract(e.evidence_document,'$.sourceArtifact.versionMetadata')
+        AND v.summary_json=json_extract(e.evidence_document,'$.sourceArtifact.summaryJson')
+        AND v.cleaned_text=prev.cleaned_text||char(10)||char(10)||json_extract(e.evidence_document,'$.sourceArtifact.appendix')`,
+      t.articleId,t.versionId,t.versionHash,NEURIS_DISSENT_SUPPLEMENT_POLICY,candidate.content_hash,t.apiUrl,t.officialBodyHash,t.dissentHash);
+    if(supplement)result.set(String(supplement.article_id),String(supplement.canonical_url));
+  }
+  return result;
 }
 
 async function hydrateProviderSearchRows(binding: D1RuntimeDatabase, entries: readonly RankedSearchEntry[]): Promise<JsonRecord[]> {

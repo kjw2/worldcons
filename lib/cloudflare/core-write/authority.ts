@@ -2,6 +2,7 @@ import {protectedSourceRequired,recordRemovalAuthority} from "../e2e/manual-appr
 import {franceConstitUrlId,franceLegifranceEvidenceMatches} from "@/lib/ingest/france-legifrance-identity";
 import {SCOTUS_AUTOMATIC_POLICY,scotusAutomaticSnapshot} from "@/lib/ingest/scotus-automatic-policy";
 import {SPAIN_PUBLISHED_CORRECTION_POLICY,verifySpainCorrectionSnapshot} from "@/lib/ingest/spain-published-correction";
+import {NEURIS_DISSENT_SUPPLEMENT_POLICY,NEURIS_DISSENT_TARGET,verifyNeurisDissentSupplementSnapshot} from "@/lib/ingest/neuris-dissent-supplement";
 import {
   automaticPublicationCandidates,
 } from "../publication/automatic-eligibility";
@@ -204,6 +205,9 @@ export function approvalSourceMetadata(value: unknown, includeApprovalSafety = f
       .map(key => [key, legifrance[key]]),
   );
   return {
+    ...(jsonObject(source.neurisDissentSupplement).policy===NEURIS_DISSENT_SUPPLEMENT_POLICY?{
+      neurisDissentSupplement:jsonObject(source.neurisDissentSupplement)
+    }:{}),
     ...(jsonObject(source.spainSummaryCorrection).policy===SPAIN_PUBLISHED_CORRECTION_POLICY?{
       spainSummaryCorrection:jsonObject(source.spainSummaryCorrection),hjId:source.hjId
     }:{}),
@@ -624,10 +628,17 @@ export interface NeurisPublicationCommit {
   releaseStatements: (version: Row, now: string) => D1RuntimePreparedStatement[];
 }
 
+/** Internal source repair, preserving the sealed Core and original release. */
+export interface NeurisDissentSupplementCommit {
+  reviewedArticle: Row;
+  approvalEvidence: (version:Row)=>Promise<D1RuntimePreparedStatement>;
+}
+
 export async function transitionArticlePublicationInD1(
   binding: D1RuntimeDatabase,
   input: ArticlePublicationTransitionInput,
   neuris?: NeurisPublicationCommit,
+  supplement?: NeurisDissentSupplementCommit,
 ): Promise<ArticlePublicationResult<ArticlePublicationTransitionResult>> {
   try {
     const automatic = input.automaticLegacyPublication === true;
@@ -636,6 +647,12 @@ export async function transitionArticlePublicationInD1(
       return { ok: false, error: articlePublicationError("invalid_input") };
     }
     if(input.e2eApproval!==undefined&&!validE2EApproval(input.e2eApproval))return {ok:false,error:articlePublicationError("invalid_input")};
+    if(supplement&&(neuris||automatic||input.officialDateOnlyCorrection||input.articleId!==NEURIS_DISSENT_TARGET.articleId||
+      input.e2eApproval?.policyVersion!==NEURIS_DISSENT_SUPPLEMENT_POLICY||input.e2eApproval.mode!=="automatic"||
+      input.targetState!=="published"||input.actorType!=="system"||input.captureLegacy!==true))
+      return {ok:false,error:articlePublicationError("invalid_input")};
+    if(input.e2eApproval?.policyVersion===NEURIS_DISSENT_SUPPLEMENT_POLICY&&!supplement)
+      return {ok:false,error:articlePublicationError("ineligible")};
     if(input.e2eApproval?.policyVersion===NEURIS_OPERATOR_APPROVAL_POLICY&&(!neuris||input.actorType!=="system"||input.e2eApproval.mode!=="automatic"||input.targetState!=="published"))return {ok:false,error:articlePublicationError("ineligible")};
     if(input.officialDateOnlyCorrection&&input.e2eApproval?.policyVersion===OFFICIAL_DATE_ONLY_POLICY)return {ok:false,error:articlePublicationError("invalid_input")};
     if(input.e2eApproval?.policyVersion===OFFICIAL_DATE_ONLY_POLICY&&!input.officialDateOnlyCorrection)return {ok:false,error:articlePublicationError("invalid_input")};
@@ -648,7 +665,7 @@ export async function transitionArticlePublicationInD1(
     if(input.e2eApproval&&((input.e2eApproval.policyVersion===HUMAN_APPROVAL_POLICY&&input.e2eApproval.mode!=="human")
       ||([STAGED_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,SCOTUS_AUTOMATIC_POLICY,SPAIN_PUBLISHED_CORRECTION_POLICY].includes(input.e2eApproval.policyVersion)&&input.e2eApproval.mode!=="automatic")))return {ok:false,error:articlePublicationError("invalid_input")};
     if(input.e2eApproval?.policyVersion===REMOVAL_AUTHORITY_POLICY&&input.targetState==="published")return {ok:false,error:articlePublicationError("ineligible")};
-    if(Number(sourceRule?.required)===1&&input.e2eApproval&&![STAGED_APPROVAL_POLICY,HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,OFFICIAL_DATE_ONLY_POLICY,SCOTUS_AUTOMATIC_POLICY,SPAIN_PUBLISHED_CORRECTION_POLICY].includes(input.e2eApproval.policyVersion))return {ok:false,error:articlePublicationError("ineligible")};
+    if(Number(sourceRule?.required)===1&&input.e2eApproval&&![STAGED_APPROVAL_POLICY,HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,OFFICIAL_DATE_ONLY_POLICY,SCOTUS_AUTOMATIC_POLICY,SPAIN_PUBLISHED_CORRECTION_POLICY,NEURIS_DISSENT_SUPPLEMENT_POLICY].includes(input.e2eApproval.policyVersion))return {ok:false,error:articlePublicationError("ineligible")};
     let reusedApproval=false;
     if(!input.e2eApproval&&!input.officialDateOnlyCorrection&&protectedSource&&input.targetState==="published") {
       if(!managed||managed.expected_publication_state!=="published")return {ok:false,error:articlePublicationError("ineligible")};
@@ -688,7 +705,19 @@ export async function transitionArticlePublicationInD1(
       storedArticle.status !== "metadata_only" || !jsonObject(storedArticle.source_metadata).neurisPromotion)) {
       return { ok: false, error: articlePublicationError("ineligible") };
     }
-    const article = neuris?.reviewedArticle ?? storedArticle;
+    const article = supplement?.reviewedArticle ?? neuris?.reviewedArticle ?? storedArticle;
+    if(supplement){
+      const t=NEURIS_DISSENT_TARGET;
+      const old=await one<Row>(binding,"SELECT * FROM article_content_versions_p3 WHERE id=? AND article_id=?",[t.versionId,t.articleId]);
+      if(!old||storedArticle.id!==t.articleId||storedArticle.source_key!=="de-bverfg"||storedArticle.content_hash!==t.oldBodyHash||
+        storedArticle.cleaned_text!=null||storedArticle.summary_json!=null||storedArticle.status!=="summarized"||
+        storedArticle.review_state!=="approved"||storedArticle.lifecycle_review_state!=="approved"||storedArticle.lifecycle_attention_state!=="clear"||
+        managed?.generation_id!==t.generationId||managed.expected_version_id!==t.versionId||
+        article.updated_at!==storedArticle.updated_at||!await verifyNeurisDissentSupplementSnapshot(article,old))
+        return {ok:false,error:articlePublicationError("ineligible")};
+    }
+    if(reusedApproval&&input.e2eApproval?.policyVersion===NEURIS_DISSENT_SUPPLEMENT_POLICY&&input.captureLegacy===true)
+      return {ok:false,error:articlePublicationError("ineligible")};
     if(input.e2eApproval?.policyVersion===SPAIN_PUBLISHED_CORRECTION_POLICY&&
       (input.targetState!=="published"||input.e2eApproval.mode!=="automatic"||!await verifySpainCorrectionSnapshot(article)))return {ok:false,error:articlePublicationError("ineligible")};
     if(input.e2eApproval?.policyVersion===SCOTUS_AUTOMATIC_POLICY&&
@@ -708,7 +737,8 @@ export async function transitionArticlePublicationInD1(
       if (input.e2eApproval.mode === "automatic") {
         // M1 accepts recorded approval evidence only for the initial FR/ES
         // legacy cohort. Full content/provenance policy validation is M4.
-        const host = article.source_key === "de-bverfg" && input.e2eApproval.policyVersion===NEURIS_OPERATOR_APPROVAL_POLICY && (neuris || reusedApproval)
+        const host = article.source_key === "de-bverfg" && ((input.e2eApproval.policyVersion===NEURIS_OPERATOR_APPROVAL_POLICY && (neuris || reusedApproval))||
+          (input.e2eApproval.policyVersion===NEURIS_DISSENT_SUPPLEMENT_POLICY&&(supplement||reusedApproval)))
           ? "testphase.rechtsinformationen.bund.de"
           : article.source_key === "fr-conseil-constitutionnel" ? "www.conseil-constitutionnel.fr"
           : article.source_key === "es-tribunal-constitucional" ? "hj.tribunalconstitucional.es"
@@ -1036,6 +1066,10 @@ export async function transitionArticlePublicationInD1(
       versionRevision = asNumber(version.revision);
     }
     if (!version || !versionId) return { ok: false, error: articlePublicationError("internal") };
+    if(supplement&&(!versionCreated||versionRevision!==2||currentPublicationRevision!==1||
+      publication?.state!=="published"||publication.version_id!==NEURIS_DISSENT_TARGET.versionId||
+      p3Head?.current_version_id!==NEURIS_DISSENT_TARGET.versionId||v4Head?.current_version_id!==NEURIS_DISSENT_TARGET.versionId))
+      return {ok:false,error:articlePublicationError("ineligible")};
 
     const oldState = nullableText(publication?.state) as ArticlePublicationState | null;
     const oldVersionId = nullableText(publication?.version_id);
@@ -1103,6 +1137,7 @@ export async function transitionArticlePublicationInD1(
     // guard, so any rejected date-only publication leaves no evidence behind.
     if (dateOnlyEvidenceInsert) statements.push(dateOnlyEvidenceInsert);
     if (neuris) statements.push(neuris.approvalEvidence);
+    if (supplement) statements.push(await supplement.approvalEvidence(version));
     // CHECK failure aborts the ENTIRE D1 batch before any P3/outbox/audit write.
     // Checking UPDATE changes after batch() would leave other writes committed.
     if (generationCommit) {
