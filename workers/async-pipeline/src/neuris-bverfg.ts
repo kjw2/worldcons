@@ -1,5 +1,8 @@
 import type { D1RuntimeDatabase } from "../../../lib/cloudflare/d1/runtime-binding";
 import { e2eRows } from "../../../lib/cloudflare/e2e/generation-state";
+import { parseRobotsTxt, robotsDelayMs } from "../../../lib/crawler/robots";
+import { bverfgOfficialDecisionUrl } from "../../../lib/ingest/official-source-verify";
+import { NEURIS_OFFICIAL_HTML_MAX_BYTES } from "./neuris-source-integrity";
 
 export const NEURIS_POLICY = "bverfg-neuris-private-v1";
 export const NEURIS_ORIGIN = "https://testphase.rechtsinformationen.bund.de";
@@ -10,6 +13,8 @@ const PAGE_SIZE = 50;
 const PAGE_BUDGET = 4;
 const TIMEOUT_MS = 15_000;
 const SPACING_MS = 10_000;
+const COURT_SPACING_MS = 30_000;
+const USER_AGENT = "ConstitutionalCourtCurationBot/0.1 (+https://worldcons.cclib.workers.dev/)";
 const MILLIS_PER_DAY = 86_400_000;
 const DOCUMENT_ID = /^[A-Z]{4}[0-9]{9}$/;
 
@@ -185,11 +190,8 @@ function retryAfter(value: string | null, now: number): number | undefined {
   return Number.isFinite(date) && date <= 8.64e15 ? Math.max(now, date) : undefined;
 }
 
-async function readJson(response: Response, signal: AbortSignal) {
-  if (!/^application\/(?:[\w.+-]+\+)?json\s*(?:;|$)/i.test(response.headers.get("content-type") ?? "")) {
-    throw Error("neuris.expected_json");
-  }
-  if (Number(response.headers.get("content-length")) > NEURIS_MAX_BYTES) throw Error("neuris.response_too_large");
+async function readBoundedBytes(response: Response, signal: AbortSignal, limit: number) {
+  if (Number(response.headers.get("content-length")) > limit) throw Error("neuris.response_too_large");
   if (!response.body) throw Error("neuris.response_body_missing");
   const reader = response.body.getReader();
   const cancel = () => { void reader.cancel().catch(() => undefined); };
@@ -203,7 +205,7 @@ async function readJson(response: Response, signal: AbortSignal) {
       signal.throwIfAborted();
       if (done) break;
       size += value.byteLength;
-      if (size > NEURIS_MAX_BYTES) throw Error("neuris.response_too_large");
+      if (size > limit) throw Error("neuris.response_too_large");
       chunks.push(value);
     }
   } catch (error) {
@@ -219,10 +221,11 @@ async function readJson(response: Response, signal: AbortSignal) {
     bytes.set(chunk, offset);
     offset += chunk.byteLength;
   }
-  return { bytes, value: JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as unknown };
+  return bytes;
 }
 
-async function getJson(fetcher: typeof fetch, url: string, now: () => number) {
+async function getSourceBytes(fetcher: typeof fetch, url: string, now: () => number,
+  accept: string, mediaType: RegExp, limit: number, mediaTypeError: string, allowMissingRobots = false) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   let response: Response | undefined;
@@ -231,17 +234,19 @@ async function getJson(fetcher: typeof fetch, url: string, now: () => number) {
     // Manual mode sends exactly the approved request and never follows a redirect;
     // the response check below rejects every 3xx before parsing any body.
     response = await fetcher(url, { method: "GET", redirect: "manual", signal: controller.signal,
-      headers: { accept: "application/json", "user-agent": "ConstitutionalCourtCurationBot/0.1 (+https://worldcons.cclib.workers.dev/)" } });
+      headers: { accept, "user-agent": USER_AGENT } });
     if (response.redirected || (response.url && response.url !== url) || (response.status >= 300 && response.status < 400)) {
       throw Error("neuris.unexpected_response_url");
     }
+    if (response.status === 404 && allowMissingRobots) return new Uint8Array(0);
     if (response.status !== 200) {
       const at = now();
       const retryAt = retryAfter(response.headers.get("retry-after"), at);
       const transient = response.status === 429 || response.status >= 500;
       throw new NeurisRequestError("neuris.http_" + response.status, transient ? Math.max(at + 60_000, retryAt ?? 0) : retryAt);
     }
-    return await readJson(response, controller.signal);
+    if (!mediaType.test(response.headers.get("content-type") ?? "")) throw Error(mediaTypeError);
+    return await readBoundedBytes(response, controller.signal, limit);
   } catch (error) {
     if (controller.signal.aborted || !response) throw new NeurisRequestError("neuris.transport", now() + 60_000);
     throw error;
@@ -249,6 +254,12 @@ async function getJson(fetcher: typeof fetch, url: string, now: () => number) {
     clearTimeout(timer);
     if (response?.body && !response.body.locked) void response.body.cancel().catch(() => undefined);
   }
+}
+
+async function getJson(fetcher: typeof fetch, url: string, now: () => number) {
+  const bytes = await getSourceBytes(fetcher, url, now, "application/json",
+    /^application\/(?:[\w.+-]+\+)?json\s*(?:;|$)/i, NEURIS_MAX_BYTES, "neuris.expected_json");
+  return { bytes, value: JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as unknown };
 }
 
 export interface NeurisTransportOptions {
@@ -262,24 +273,32 @@ export function createNeurisBverfgClient(db: D1RuntimeDatabase, options: NeurisT
   const now = options.clock ?? Date.now;
   const sleep = options.sleep ?? (ms => new Promise(resolve => setTimeout(resolve, ms)));
   const iso = (ms: number) => new Date(ms).toISOString();
-  async function request(url: string) {
+  const fetcher = options.fetch ?? fetch;
+  async function governed<T>(source: string, holdMs: number, delayMs: number,
+    fetchSource: (setDelay: (ms: number) => void) => Promise<T>) {
+    const court = source === "de-bverfg";
     const started = async () => {
       const at = now();
       const stamp = iso(at);
-      const hold = iso(at + TIMEOUT_MS + SPACING_MS);
+      const hold = iso(at + holdMs);
       const rows = await e2eRows(db, `INSERT INTO source_request_governor_states
-        (source_key,last_request_started_at,next_request_not_before,updated_at) VALUES (?,?,?,?)
+        (source_key,last_request_started_at,next_request_not_before,updated_at)
+        SELECT ?,?,?,? WHERE ?=0 OR NOT EXISTS (
+          SELECT 1 FROM source_request_permits WHERE source_key=? AND released_at IS NULL AND lease_expires_at>?)
         ON CONFLICT(source_key) DO UPDATE SET last_request_started_at=excluded.last_request_started_at,
         next_request_not_before=excluded.next_request_not_before,updated_at=excluded.updated_at
         WHERE source_request_governor_states.next_request_not_before<=excluded.last_request_started_at
-        RETURNING source_key`, NEURIS_POLICY, stamp, hold, stamp);
+        RETURNING source_key`, source, stamp, hold, stamp, Number(court), source, stamp);
       return rows.length === 1 ? { stamp, hold } : null;
     };
     const availableAt = async () => {
-      const [row] = await e2eRows(db, "SELECT next_request_not_before FROM source_request_governor_states WHERE source_key=?", NEURIS_POLICY);
+      const [row] = await e2eRows(db, "SELECT next_request_not_before FROM source_request_governor_states WHERE source_key=?", source);
       const at = Date.parse(String(row?.next_request_not_before));
       if (!Number.isFinite(at)) throw Error("neuris.governor_unavailable");
-      return at;
+      if (!court) return at;
+      const [active] = await e2eRows(db, `SELECT MAX(lease_expires_at) AS until_at FROM source_request_permits
+        WHERE source_key=? AND released_at IS NULL AND lease_expires_at>?`, source, iso(now()));
+      return Math.max(at, Date.parse(String(active?.until_at)) || 0);
     };
     let permit = await started();
     if (!permit) {
@@ -288,19 +307,21 @@ export function createNeurisBverfgClient(db: D1RuntimeDatabase, options: NeurisT
       if (delay <= SPACING_MS) permit = await started();
       if (!permit) throw new NeurisRequestError("neuris.request_deferred", await availableAt());
     }
-    let next = now() + SPACING_MS;
+    let next = now() + delayMs;
     try {
-      return await getJson(options.fetch ?? fetch, url, now);
+      return await fetchSource(ms => { next = Math.max(next, now() + ms); });
     } catch (error) {
       if (error instanceof NeurisRequestError) next = Math.max(next, error.retryAt ?? 0);
       throw error;
     } finally {
       const rows = await e2eRows(db, `UPDATE source_request_governor_states SET next_request_not_before=?,updated_at=?
         WHERE source_key=? AND last_request_started_at=? AND next_request_not_before=? RETURNING source_key`,
-      iso(next), iso(now()), NEURIS_POLICY, permit.stamp, permit.hold);
+      iso(next), iso(now()), source, permit.stamp, permit.hold);
       if (rows.length !== 1) throw Error("neuris.governor_lease_lost");
     }
   }
+  const request = (url: string) => governed(NEURIS_POLICY, TIMEOUT_MS + SPACING_MS, SPACING_MS,
+    () => getJson(fetcher, url, now));
   return {
     async search(window: NeurisWindow, archive: (bytes: Uint8Array) => Promise<string>) {
       const rows: NeurisIdentity[] = [];
@@ -318,6 +339,28 @@ export function createNeurisBverfgClient(db: D1RuntimeDatabase, options: NeurisT
     async detail(expected: NeurisIdentity) {
       const { bytes, value } = await request(neurisDetailUrl(expected.documentNumber));
       return { bytes, document: parseNeurisDetail(value, expected) };
+    },
+    async official(expected: NeurisIdentity) {
+      const url = bverfgOfficialDecisionUrl(expected.ecli, expected.decisionDate);
+      if (!url) return { state: "unavailable", reason: "official_identity_unsupported" } as const;
+      return governed("de-bverfg", TIMEOUT_MS * 2 + COURT_SPACING_MS, COURT_SPACING_MS, async setDelay => {
+        try {
+          const robots = await getSourceBytes(fetcher, new URL("/robots.txt", url).href, now, "text/plain",
+            /^text\/plain\s*(?:;|$)/iu, 512_000, "neuris.expected_robots", true);
+          const policy = parseRobotsTxt(new TextDecoder("utf-8", { fatal: true }).decode(robots), url, USER_AGENT);
+          if (!policy.allowed) return { state: "unavailable", reason: "official_robots_disallowed" } as const;
+          const delay = robotsDelayMs(policy, COURT_SPACING_MS);
+          if (delay > MILLIS_PER_DAY) return { state: "unavailable", reason: "official_robots_disallowed" } as const;
+          setDelay(delay);
+          const bytes = await getSourceBytes(fetcher, url, now, "text/html,application/xhtml+xml",
+            /^(?:text\/html|application\/xhtml\+xml)\s*(?:;|$)/iu, NEURIS_OFFICIAL_HTML_MAX_BYTES, "neuris.expected_html");
+          if (!bytes.byteLength) throw Error("neuris.response_body_missing");
+          return { state: "fetched", url, bytes } as const;
+        } catch (error) {
+          if (error instanceof NeurisRequestError && error.retryAt !== undefined) throw error;
+          return { state: "unavailable", reason: "official_source_unavailable" } as const;
+        }
+      });
     },
   };
 }

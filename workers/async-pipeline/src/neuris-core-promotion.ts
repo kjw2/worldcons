@@ -105,7 +105,7 @@ function approvalFor(value: unknown, evidenceHash: string, completedAt: string |
 }
 
 export async function runNeurisCorePromotion(
-  bindings: NeurisBindings, jobId: string, now: string, options: { approval?: unknown; privateEnabled?: boolean; technicalAdmission?: TechnicalAdmission; includeVerifiedShortBody?: boolean } = {},
+  bindings: NeurisBindings, jobId: string, now: string, options: { approval?: unknown; privateEnabled?: boolean; technicalAdmission?: TechnicalAdmission; forDownstream?: boolean } = {},
 ) {
   const { coreDb, ingestDb, bucket } = bindings;
   const job = await getIngestStageJobById(ingestDb, jobId);
@@ -173,20 +173,38 @@ export async function runNeurisCorePromotion(
     throw Error("neuris.technical_admission_evidence_mismatch");
   }
   const epoch = await coreEpoch(coreDb);
+  const replayed = (articleId: string) => ({
+    state: "promoted_private" as const, articleId, evidenceHash, replay: true as const,
+    ...(options.forDownstream ? {
+      verifiedNormalizedRef: job.result_ref, officialSourceVerified: Boolean(lineage.officialSource),
+      ...(acceptedShort ? { verifiedShortBody: body } : {}),
+    } : {}),
+  });
+  const existingOwner = async (articleIds: string[]) => {
+    if (lineage.officialSource) {
+      const [published] = await e2eRows(coreDb, `SELECT v.cleaned_text FROM article_publications_p3 p
+        JOIN article_content_versions_p3 v ON v.id=p.version_id AND v.article_id=p.article_id
+        WHERE p.article_id=? AND p.state='published'`, articleIds[0]);
+      if (published?.cleaned_text !== body) {
+        return { state: "conflict" as const, articleIds, reviewReasons: ["existing_owner_source_mismatch"] };
+      }
+    }
+    return { state: "existing_owner" as const, articleIds };
+  };
   const ownership = compareNeurisCore(lineage.identity, await readBverfgCoreIdentities(coreDb));
   if (ownership.status === "review") return { state: "conflict" as const, articleIds: ownership.articleIds };
   if (ownership.status === "existing") {
     const [audit] = await e2eRows(coreDb, "SELECT article_id FROM bverfg_neuris_promotions_v1 WHERE normalize_job_id=? AND evidence_hash=?", job.id, evidenceHash);
     return audit?.article_id === ownership.articleIds[0]
-      ? { state: "promoted_private" as const, articleId: String(audit.article_id), evidenceHash, replay: true,
-          ...(acceptedShort && options.includeVerifiedShortBody ? { verifiedShortBody: body } : {}) }
-      : { state: "existing_owner" as const, articleIds: ownership.articleIds };
+      ? replayed(String(audit.article_id))
+      : existingOwner(ownership.articleIds);
   }
   if (expectedState !== "held_for_approval" && !acceptedShort) return { state: "conflict" as const, reviewReasons: ["archived_owner_missing"] };
   // A title-only dissent must not be treated as a complete new source.
   // Leave historical published receipts intact; recovery is a separate action.
-  if (suspectNeurisDissentHeadingOnly(record(rawDetail).abweichendeMeinung))
-    return { state: "conflict" as const, reviewReasons: ["dissent_heading_only"] };
+  if (!lineage.officialSource)
+    return { state: "conflict" as const, reviewReasons: [suspectNeurisDissentHeadingOnly(record(rawDetail).abweichendeMeinung)
+      ? "dissent_heading_only" : "official_proof_required"] };
   if (options.approval === undefined && !options.technicalAdmission) return { state: "held_for_approval" as const, evidence, evidenceHash };
   if (!options.technicalAdmission && !options.privateEnabled) throw Error("neuris.private_promotion_disabled");
   // Technical admission records only official identifiers and references.
@@ -236,14 +254,14 @@ export async function runNeurisCorePromotion(
     // Resolve a lost response, competing write, or trigger conflict using the
     // committed owner. Never retry against the stale ownership snapshot.
     const [prior] = await e2eRows(coreDb, "SELECT article_id FROM bverfg_neuris_promotions_v1 WHERE normalize_job_id=? AND evidence_hash=?", job.id, evidenceHash);
-    if (prior) return { state: "promoted_private" as const, articleId: String(prior.article_id), evidenceHash, replay: true };
+    if (prior) return replayed(String(prior.article_id));
     const current = compareNeurisCore(identity, await readBverfgCoreIdentities(coreDb));
-    if (current.status === "existing") return { state: "existing_owner" as const, articleIds: current.articleIds };
+    if (current.status === "existing") return existingOwner(current.articleIds);
     if (current.status === "review" || String(error).includes("bverfg_neuris_identity_conflict")) {
       return { state: "conflict" as const, articleIds: current.articleIds };
     }
     if (await coreEpoch(coreDb) !== epoch) throw Error("neuris.identity_changed_retry");
     throw Error("neuris.core_batch_failed");
   }
-  return { state: "promoted_private" as const, articleId, evidenceHash, replay: false };
+  return { state: "promoted_private" as const, articleId, evidenceHash, replay: false as const };
 }

@@ -744,7 +744,7 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
       const sample = eligible[Math.floor(Date.parse(day) / 86_400_000) % eligible.length];
       if (sample) {
         try {
-          shadowDetailRef = await acquireNeurisEvidence(client, deps.rawBucket, context.coreDb, sample.identity, sample.inventoryConflicts);
+          shadowDetailRef = await acquireNeurisEvidence(client, deps.rawBucket, context.coreDb, sample.identity, sample.inventoryConflicts, "shadow");
         } catch (error) {
           shadowDetailFailure = neurisFailure(error);
         }
@@ -889,7 +889,7 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
         return { status: "blocked", errorCode: "neuris.invalid_candidate" };
       }
       try {
-        const ref = await acquireNeurisEvidence(neurisClient(context), deps.rawBucket, context.coreDb, identity, conflicts);
+        const ref = await acquireNeurisEvidence(neurisClient(context), deps.rawBucket, context.coreDb, identity, conflicts, "primary");
         return { status: "succeeded", resultRef: ref, nextPayloadRef: ref,
           nextSourceVersion: NEURIS_PROCESSING_POLICY, nextContentHash: neurisReceiptHash(ref)! };
       } catch (error) {

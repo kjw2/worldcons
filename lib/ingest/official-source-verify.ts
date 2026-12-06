@@ -77,6 +77,16 @@ export function bverfgDecisionIdentity(url: string): BverfgDecisionIdentity | nu
   };
 }
 
+/** Construct the single court endpoint from the decision's exact ECLI and calendar date. */
+export function bverfgOfficialDecisionUrl(ecli: unknown, date: string): string | null {
+  const match = typeof ecli === "string" && /^ECLI:DE:BVerfG:(20\d{2}):([a-z]{2})(20\d{2})(\d{2})(\d{2})\.([a-z0-9]{1,32})$/i.exec(ecli);
+  if (!match || match[1] !== match[3] || date !== `${match[3]}-${match[4]}-${match[5]}`) return null;
+  const time = Date.parse(`${date}T00:00:00Z`);
+  if (!Number.isFinite(time) || new Date(time).toISOString().slice(0, 10) !== date) return null;
+  const stem = `${match[2]}${match[3]}${match[4]}${match[5]}_${match[6]}`.toLowerCase();
+  return `https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/${match[3]}/${match[4]}/${stem}.html?nn=68112`;
+}
+
 /**
  * Finds the first exact in-body German ECLI token. The body match is compared
  * against the URL-derived identity by the caller so a page that does not carry

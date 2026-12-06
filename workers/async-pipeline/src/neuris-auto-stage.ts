@@ -41,7 +41,9 @@ export async function runNeurisAutomaticStage(bindings: NeurisBindings, input: N
         }
         return { status: "succeeded", resultRef: "existing_owner:" + promoted.articleIds.join(","), registerNext: false };
       }
-      if (promoted.state === "conflict") return { status: "blocked", errorCode: "neuris.identity_or_source_review_required",
+      if (promoted.state === "conflict") return { status: "blocked",
+        errorCode: promoted.reviewReasons?.includes("existing_owner_source_mismatch")
+          ? "neuris.existing_owner_source_mismatch" : "neuris.identity_or_source_review_required",
         errorSummary: (promoted.reviewReasons ?? ["core_identity_conflict"]).join(",").slice(0, 500) };
       if (promoted.state !== "promoted_private") return retry("neuris.auto_admission_unconfirmed");
       articleId = promoted.articleId;
@@ -99,7 +101,7 @@ export async function runNeurisAutomaticStage(bindings: NeurisBindings, input: N
     const code = /^neuris\.[a-z0-9_]+$/u.test(message) ? message : "neuris.automatic_stage_unavailable";
     // Unknown request outcomes only recheck for a late receipt within the
     // existing finite retry budget. The journal never permits another send.
-    if (/^neuris\.(?:invalid_|auto_lineage_invalid|auto_predecessor_invalid|auto_core_owner_mismatch|downstream_lineage_changed|source_identifiers_require_review|source_policy_blocked|source_exceeds_summary_limit|summary_risk_review_required|legal_evidence_blocked|summary_provenance_missing|release_already_decided|ai_recovery_(?:response_rejected|legacy_unknown|permit_expired|request_changed))/u.test(code))
+    if (/^neuris\.(?:invalid_|auto_lineage_invalid|auto_predecessor_invalid|auto_core_owner_mismatch|downstream_lineage_changed|official_proof_required|source_incomplete_dissent|source_identifiers_require_review|source_policy_blocked|source_exceeds_summary_limit|summary_risk_review_required|legal_evidence_blocked|summary_provenance_missing|release_already_decided|ai_recovery_(?:response_rejected|legacy_unknown|permit_expired|request_changed))/u.test(code))
       return blocked(code);
     return retry(code);
   }

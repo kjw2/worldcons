@@ -12,7 +12,8 @@ import type { NormalizedArticle } from "@/lib/sources/types";
 import { neurisDetailUrl } from "./neuris-bverfg";
 import { readNeurisNormalized, sha256Bytes } from "./neuris-bverfg-stage";
 import { runNeurisCorePromotion, type NeurisBindings } from "./neuris-core-promotion";
-import { suspectNeurisDissentHeadingOnly } from "./neuris-source-integrity";
+import { screenNeurisPrivateAiSource, suspectNeurisDissentHeadingOnly } from "./neuris-source-integrity";
+export { screenNeurisPrivateAiSource } from "./neuris-source-integrity";
 import { NEURIS_AUTO_ACTOR, readNeurisAutoStage, type NeurisAutoRequest } from "./neuris-auto-contract";
 import { inspectNeurisAiRecovery, NEURIS_AI_RECOVERY_POLICY, runNeurisRecoverableAi } from "./neuris-ai-recovery";
 
@@ -60,17 +61,6 @@ const HASH = /^[a-f0-9]{64}$/u;
 
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
-}
-
-export function screenNeurisPrivateAiSource(body: string) {
-  const patterns = {
-    email: /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/giu,
-    iban: /\bDE(?:\s*\d){20}\b/gu,
-    phone: /\b(?:Telefon|Tel\.|Mobiltelefon|Fax|Handynummer|Rufnummer)\s*[:.]?\s*(?:\+49|0049|0)[\d\s/()-]{6,}/giu,
-    birthDate: /\b(?:geboren\s+am|Geburtsdatum)\s*:?\s*\d{1,2}\.\s*\d{1,2}\.\s*\d{4}/giu,
-    address: /\b(?:wohnhaft|Wohnanschrift|Privatanschrift)\s*(?:in|:)?\s*[^\n.;]{0,90}\d{1,4}\b/giu,
-  };
-  return Object.fromEntries(Object.entries(patterns).map(([name, pattern]) => [name, [...body.matchAll(pattern)].length]));
 }
 
 type Summary = ReturnType<typeof SummarySchema.parse>;
@@ -183,14 +173,16 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
     return stage;
   };
   const autoStage = automatic ? await assertAutomatic() : null;
-  const checked = await runNeurisCorePromotion(bindings, String(owner.normalize_job_id), now, { includeVerifiedShortBody: true });
-  if (checked.state !== "promoted_private" || checked.articleId !== input.articleId || checked.evidenceHash !== owner.evidence_hash) {
+  const checked = await runNeurisCorePromotion(bindings, String(owner.normalize_job_id), now, { forDownstream: true });
+  if (checked.state !== "promoted_private" || !checked.replay || !checked.verifiedNormalizedRef ||
+      checked.articleId !== input.articleId || checked.evidenceHash !== owner.evidence_hash) {
     throw Error("neuris.downstream_lineage_changed");
   }
   const [article] = await e2eRows(core, "SELECT * FROM articles WHERE id=?", input.articleId);
   const metadata = record(JSON.parse(String(article.source_metadata)));
   const promotion = record(metadata.neurisPromotion);
   const normalizedRef = String(promotion.normalizedRef);
+  if (normalizedRef !== checked.verifiedNormalizedRef) throw Error("neuris.downstream_lineage_changed");
   const normalized = record(await readNeurisNormalized(bucket, normalizedRef));
   const shortForm = promotion.sourceTextKind === "short" || promotion.sourceTextKind === "order_only";
   const verifiedShortBody = "verifiedShortBody" in checked ? checked.verifiedShortBody : undefined;
@@ -224,6 +216,8 @@ export async function runNeurisDownstream(bindings: NeurisBindings, input: Neuri
   const replay = input.approval === undefined ? null : await sha256Canonical(input.approval);
   if (!release && input.action !== "inspect" && suspectNeurisDissentHeadingOnly(body.split("\n\n").at(-1)))
     throw Error("neuris.source_incomplete_dissent");
+  if (!release && input.action !== "inspect" && !checked.officialSourceVerified)
+    throw Error("neuris.official_proof_required");
   let retryPrior: { approvalHash: string; expiresAt: number } | null = null;
   if (input.action === "ai" && automatic && result?.summary_hash) {
     if (!result.summary_json ||

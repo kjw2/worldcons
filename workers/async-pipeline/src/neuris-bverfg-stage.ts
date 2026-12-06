@@ -3,7 +3,7 @@ import { e2eRows } from "../../../lib/cloudflare/e2e/generation-state";
 import { sha256Canonical } from "../../../lib/cloudflare/e2e/contracts";
 import { registerIngestStageJob } from "../../../lib/cloudflare/ingest-stages/repository";
 import { caseNumberKey } from "../../../lib/search/case-number";
-import { bverfgDecisionIdentity, isOfficialHost } from "../../../lib/ingest/official-source-verify";
+import { bverfgDecisionIdentity, bverfgOfficialDecisionUrl, isOfficialHost } from "../../../lib/ingest/official-source-verify";
 import type { IngestStageHandlerContext, IngestStageHandlerOutcome } from "./ingest-stage-consumer";
 import type { IngestStageRawBucket } from "./ingest-stage-handlers";
 import { nativeStageCandidateId, parseNativeStageCandidate, type NativeStageCandidate } from "./native-crawler";
@@ -11,12 +11,19 @@ import {
   createNeurisBverfgClient, isNeurisOrigin, NEURIS_POLICY, NeurisRequestError, neurisDetailUrl,
   NEURIS_MAX_BYTES, neurisDocketKey, normalizeNeurisEcli, parseNeurisDetail, validNeurisDate, type NeurisIdentity,
 } from "./neuris-bverfg";
+import { compareNeurisOfficialSource, NEURIS_OFFICIAL_HTML_MAX_BYTES, NEURIS_OFFICIAL_POLICY } from "./neuris-source-integrity";
 
 export const BVERFG_SOURCE = "de-bverfg";
 export const SHADOW_DISCOVERY_PREFIX = "scheduled-neuris-shadow:de-bverfg:";
 export const NEURIS_PROCESSING_POLICY = "bverfg-neuris-normalize-private-v1";
 const RECEIPT_PREFIX = `stages/private-neuris/${NEURIS_POLICY}/receipt/`;
 const NORMALIZED_PREFIX = `stages/private-neuris/${NEURIS_PROCESSING_POLICY}/`;
+const OFFICIAL_PREFIX = "stages/private-neuris/" + NEURIS_OFFICIAL_POLICY + "/html/";
+const OFFICIAL_UNAVAILABLE_REASONS = ["official_identity_unsupported", "official_robots_disallowed", "official_source_unavailable",
+  "official_identity_conflict"] as const;
+type OfficialReceipt = { policy: typeof NEURIS_OFFICIAL_POLICY } & (
+  { state: "unavailable"; reason: typeof OFFICIAL_UNAVAILABLE_REASONS[number] } |
+  { state: "fetched"; url: string; rawRef: string; sha256: string });
 type Client = ReturnType<typeof createNeurisBverfgClient>;
 
 export async function sha256Bytes(bytes: ArrayBuffer) {
@@ -38,18 +45,54 @@ export function neurisReceiptHash(ref: string) {
   return ref.startsWith(RECEIPT_PREFIX) && /^[a-f0-9]{64}\.json$/.test(tail) ? tail.slice(0, -5) : null;
 }
 
-async function readNeurisJson(bucket: IngestStageRawBucket, ref: string, digest?: string) {
+async function readNeurisBytes(bucket: IngestStageRawBucket, ref: string, limit: number, digest?: string) {
   const object = await bucket.get(ref);
   if (!object) throw Error("neuris.archive_missing");
+  if ("size" in object && typeof object.size === "number" && object.size > limit) throw Error("neuris.invalid_archive_digest");
   const bytes = await object.arrayBuffer();
-  if (!bytes.byteLength || bytes.byteLength > NEURIS_MAX_BYTES || (digest && await sha256Bytes(bytes) !== digest)) {
+  if (!bytes.byteLength || bytes.byteLength > limit || (digest && await sha256Bytes(bytes) !== digest)) {
     throw Error("neuris.invalid_archive_digest");
   }
+  return bytes;
+}
+
+async function readNeurisJson(bucket: IngestStageRawBucket, ref: string, digest?: string) {
+  const bytes = await readNeurisBytes(bucket, ref, NEURIS_MAX_BYTES, digest);
   try {
     return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as unknown;
   } catch {
     throw Error("neuris.invalid_archive_json");
   }
+}
+
+async function verifyOfficialReceipt(bucket: IngestStageRawBucket, identity: NeurisIdentity, api: Record<string, unknown>, value: unknown) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("neuris.invalid_official_receipt");
+  const proof = value as OfficialReceipt;
+  if (proof.policy !== NEURIS_OFFICIAL_POLICY) throw Error("neuris.invalid_official_receipt");
+  if (proof.state === "unavailable" && OFFICIAL_UNAVAILABLE_REASONS.includes(proof.reason)) {
+    return { evidence: { ...proof, comparison: "unavailable" as const }, reviewReason: proof.reason, body: null };
+  }
+  if (proof.state !== "fetched" || typeof proof.url !== "string" || proof.url !== bverfgOfficialDecisionUrl(identity.ecli, identity.decisionDate) ||
+      typeof proof.sha256 !== "string" || !/^[a-f0-9]{64}$/u.test(proof.sha256) ||
+      proof.rawRef !== OFFICIAL_PREFIX + proof.sha256 + ".html") throw Error("neuris.invalid_official_receipt");
+  const bytes = await readNeurisBytes(bucket, proof.rawRef, NEURIS_OFFICIAL_HTML_MAX_BYTES, proof.sha256);
+  let html: string;
+  try {
+    html = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    return { evidence: { ...proof, comparison: "rejected" as const, reason: "official_encoding" }, reviewReason: "official_encoding", body: null };
+  }
+  const checked = compareNeurisOfficialSource(identity, api, { url: proof.url, html });
+  if (checked.state === "rejected") {
+    return { evidence: { ...proof, comparison: checked.state, reason: checked.reason }, reviewReason: checked.reason, body: null };
+  }
+  return {
+    evidence: {
+      ...proof, comparison: checked.state, dissentParagraphs: checked.dissentParagraphs,
+      ...(checked.appendix ? { appendixSha256: await sha256Bytes(new TextEncoder().encode(checked.appendix).buffer) } : {}),
+    },
+    reviewReason: null, body: [checked.body, checked.appendix].filter(Boolean).join("\n\n"),
+  };
 }
 
 // Historical receipts and the atomic crawl -> normalize transition use the same
@@ -124,6 +167,7 @@ export async function verifyArchivedNeuris(
   const receipt = await readNeurisJson(bucket, receiptRef, receiptHash) as Partial<{
     schema: string; identity: unknown; url: string; rawRef: string; approval: string;
     inventoryConflicts: unknown; identityVerified: boolean; content: string; bodyLength: number;
+    officialSource: unknown;
     core: { status?: unknown };
   }> | null;
   const detailPrefix = `stages/private-neuris/${NEURIS_POLICY}/detail/`;
@@ -141,6 +185,10 @@ export async function verifyArchivedNeuris(
     throw Error("neuris.invalid_receipt_content");
   }
   const normalized = parseNeurisDetail(raw, identity, true);
+  // The original v1 receipts are immutable and predate the separate court proof.
+  const official = Object.hasOwn(receipt, "officialSource")
+    ? await verifyOfficialReceipt(bucket, identity, raw as Record<string, unknown>, receipt.officialSource) : null;
+  const body = official?.body ?? normalized.body;
   const reviewReasons = [
     ...(!normalized.identityVerified ? ["missing_ecli"] : []),
     ...(identity.dockets.some(docket => !/^[12] Bv[A-Za-z]+ [1-9]\d{0,6}\/(?:\d{2}|\d{4})(?:\s*-\s*Vz [1-9]\d{0,6}\/\d{2})?$/iu.test(docket))
@@ -150,18 +198,20 @@ export async function verifyArchivedNeuris(
       "Beschwerdekammerbeschluss", "Nichtannahmebeschluss"].includes(identity.documentType) ? ["document_type"] : []),
     ...(normalized.content !== "body" ? [normalized.content] : []),
     ...(conflicts.length > 0 ? ["inventory_conflict"] : []),
+    ...(official?.reviewReason ? [official.reviewReason] : []),
   ];
   return {
     lineage: {
       schema: NEURIS_PROCESSING_POLICY, acquisitionPolicy: NEURIS_POLICY, sourceKey: BVERFG_SOURCE,
       canonicalUrl: candidate.url, originalPublishedAt: identity.decisionDate, identity,
       receiptRef, receiptHash, rawRef: receipt.rawRef, crawlJobId: String(crawl.id),
+      ...(official ? { officialSource: official.evidence } : {}),
     },
     receiptCoreStatus: receipt.core?.status, receiptCoreArticleIds: (receipt.core as { articleIds?: unknown } | undefined)?.articleIds,
-    rawDetail: raw, reviewReasons, body: normalized.body,
+    rawDetail: raw, reviewReasons, body,
     shortForm: normalized.hasOfficialTenor && (normalized.content === "short" || normalized.content === "order_only")
       ? normalized.content : null,
-    bodySha256: await sha256Bytes(new TextEncoder().encode(normalized.body).buffer),
+    bodySha256: await sha256Bytes(new TextEncoder().encode(body).buffer),
   };
 }
 
@@ -302,16 +352,32 @@ export function neurisFailure(error: unknown): IngestStageHandlerOutcome {
 }
 
 export async function acquireNeurisEvidence(client: Client, bucket: IngestStageRawBucket, db: D1RuntimeDatabase,
-  expected: NeurisIdentity, inventoryConflicts: string[]) {
+  expected: NeurisIdentity, inventoryConflicts: string[], mode: "primary" | "shadow") {
   const { bytes, document } = await client.detail(expected);
+  const rawRef = await archiveNeuris(bucket, "detail", bytes);
+  const acquiredOfficial = mode === "primary"
+    ? inventoryConflicts.length ? { state: "unavailable", reason: "official_identity_conflict" } as const
+      : await client.official(expected)
+    : null;
+  let officialSource: OfficialReceipt | undefined;
+  if (acquiredOfficial?.state === "fetched") {
+    const rawBytes = new Uint8Array(acquiredOfficial.bytes);
+    const sha256 = await sha256Bytes(rawBytes.buffer);
+    const officialRef = OFFICIAL_PREFIX + sha256 + ".html";
+    await bucket.put(officialRef, rawBytes, { httpMetadata: { contentType: "text/html" } });
+    officialSource = { policy: NEURIS_OFFICIAL_POLICY, state: "fetched", url: acquiredOfficial.url, rawRef: officialRef, sha256 };
+  } else if (acquiredOfficial) {
+    officialSource = { policy: NEURIS_OFFICIAL_POLICY, ...acquiredOfficial };
+  }
   // Recheck the live Core immediately before writing the private receipt.
   const core = compareNeurisCore(expected, await readBverfgCoreIdentities(db));
-  const rawRef = await archiveNeuris(bucket, "detail", bytes);
   const receipt = {
     schema: NEURIS_POLICY, identity: expected, url: neurisDetailUrl(expected.documentNumber), rawRef,
     core, inventoryConflicts, identityVerified: document.identityVerified, content: document.content,
     bodyLength: document.body.length, approval: "required",
-    reviewRequired: !document.identityVerified || core.status === "review" || inventoryConflicts.length > 0 || document.content !== "body",
+    ...(officialSource ? { officialSource } : {}),
+    reviewRequired: !document.identityVerified || core.status === "review" || inventoryConflicts.length > 0 ||
+      document.content !== "body" || officialSource?.state === "unavailable",
   };
   return archiveNeuris(bucket, "receipt", receipt);
 }

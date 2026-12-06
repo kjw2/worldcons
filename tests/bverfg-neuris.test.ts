@@ -26,10 +26,12 @@ import {
   neurisDailyWindow, neurisDetailUrl, neurisMode, parseNeurisDetail, parseNeurisSearchPage,
 } from "../workers/async-pipeline/src/neuris-bverfg";
 import {
-  archiveNeuris, compareNeurisCore, compareNeurisInventory, NEURIS_PROCESSING_POLICY, neurisStageCandidate,
+  archiveNeuris, compareNeurisCore, compareNeurisInventory, NEURIS_PROCESSING_POLICY, neurisStageCandidate, sha256Bytes,
   readBverfgCoreIdentities, registerArchivedNeurisNormalization,
 } from "../workers/async-pipeline/src/neuris-bverfg-stage";
 import { SqliteD1 } from "./helpers/e2e-core-fixture";
+import { neurisOfficialFixture } from "./helpers/neuris-official-fixture";
+import { bverfgOfficialDecisionUrl } from "../lib/ingest/official-source-verify";
 import { canonicalJson } from "@/lib/backfill/canonical-json";
 import { transitionArticlePublicationInD1 } from "@/lib/cloudflare/core-write/authority";
 import { HUMAN_APPROVAL_POLICY, NEURIS_OPERATOR_APPROVAL_POLICY, sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
@@ -137,9 +139,29 @@ function website(input: RequestInfo | URL) {
 }
 
 function registry(f: ReturnType<typeof fixture>, mode: string, fetcher: typeof fetch,
-  neurisAutomatic?: Parameters<typeof createIngestStageHandlers>[0]["neurisAutomatic"]) {
+  neurisAutomatic?: Parameters<typeof createIngestStageHandlers>[0]["neurisAutomatic"],
+  courtResponse?: (url: string, init?: RequestInit) => Response) {
+  let apiDetail: Record<string, unknown>;
+  const fetchWithCourtFixture: typeof fetch = async (input, init) => {
+    const url = String(input);
+    const accept = new Headers(init?.headers).get("accept");
+    if (!url.startsWith(NEURIS_ORIGIN) && init?.redirect === "manual" &&
+        (accept === "text/plain" || accept === "text/html,application/xhtml+xml")) {
+      if (courtResponse) return courtResponse(url, init);
+      if (accept === "text/plain") return new Response("User-agent: *\nAllow: /\nCrawl-delay: 30");
+      const html = neurisOfficialFixture({
+        ecli: String(apiDetail.ecli), dockets: apiDetail.aktenzeichenListe as string[],
+        tenor: String(apiDetail.tenor ?? ""), reasons: String(apiDetail.gruende ?? ""),
+        leitsatz: String(apiDetail.leitsatz ?? ""),
+      });
+      return new Response(html, { headers: { "content-type": "text/html" } });
+    }
+    const response = await fetcher(input, init);
+    if (url.startsWith(NEURIS_ORIGIN + "/v1/rechtsprechung/") && response.ok) apiDetail = await response.clone().json();
+    return response;
+  };
   return createIngestStageHandlers({ crawlerBindings: f.bindings, rawBucket: f.bucket, bverfgNeurisMode: mode,
-    fetch: fetcher, now: () => now, neurisTransport: f.transport, neurisAutomatic,
+    fetch: fetchWithCourtFixture, now: () => now, neurisTransport: f.transport, neurisAutomatic,
     translation: { async summarize() { throw Error("AI must stay closed"); } },
     publication: { async publish() { throw Error("publication must stay closed"); } } });
 }
@@ -461,8 +483,9 @@ test("archived and new receipts enter the same bounded private normalize lane wi
 
 const ownershipMigration = new URL("../d1/worldcons_core/0017_bverfg_neuris_private_ownership.sql", import.meta.url);
 
-async function promotionFixture(t: { after(callback: () => void): void }, form: "body" | "short" | "order_only" = "body",
-  neurisAutomatic?: Parameters<typeof registry>[3]) {
+async function acquisitionFixture(t: { after(callback: () => void): void }, form: "body" | "short" | "order_only",
+  neurisAutomatic?: Parameters<typeof registry>[3],
+  sourcePair?: { api: ReturnType<typeof detail>; court: NonNullable<Parameters<typeof registry>[4]> }) {
   const f = fixture(t);
   const migration = readFileSync(ownershipMigration, "utf8");
   f.core.db.exec(migration);
@@ -471,9 +494,9 @@ async function promotionFixture(t: { after(callback: () => void): void }, form: 
   const handlers = registry(f, "primary", async input => {
     const url = String(input);
     if (!url.startsWith(NEURIS_ORIGIN)) return new Response("User-agent: *\nDisallow: /");
-    return Response.json(url.includes("?") ? searchPage() : detail({ gruende: form === "body" ? reasons :
+    return Response.json(url.includes("?") ? searchPage() : sourcePair?.api ?? detail({ gruende: form === "body" ? reasons :
       form === "short" ? "Der Antrag ist nicht begründet." : null }));
-  }, neurisAutomatic);
+  }, neurisAutomatic, sourcePair?.court);
   await enqueueDailyStageDiscovery(f.ingest, f.bucket, { sources: [source], now, limit: 1, mode: "primary" });
   assert.equal((await runStage(f, "discovery", handlers)).completed, 1);
   await runDiscoveryCoverageScheduled({ ...online, WORLDCONS_BVERFG_NEURIS_MODE: "primary", WORLDCONS_INGEST: f.ingest,
@@ -483,15 +506,127 @@ async function promotionFixture(t: { after(callback: () => void): void }, form: 
   const jobId = String(f.ingest.rows("ingest_stage_jobs").find(job => job.stage === "normalize")!.id);
   const promotionBindings = { coreDb: f.core, ingestDb: f.ingest, bucket: f.bucket };
   const inspected = await runNeurisCorePromotion(promotionBindings, jobId, now);
+  return { ...f, jobId, promotionBindings, inspected };
+}
+
+async function promotionFixture(t: { after(callback: () => void): void }, form: "body" | "short" | "order_only" = "body",
+  neurisAutomatic?: Parameters<typeof registry>[3]) {
+  const f = await acquisitionFixture(t, form, neurisAutomatic);
+  const { inspected, promotionBindings, jobId } = f;
   assert.equal(inspected.state, "held_for_approval");
   assert.ok(inspected.evidenceHash);
   if (form !== "body") assert.equal(inspected.evidence?.sourceTextKind, form);
   const approval = { policy: NEURIS_CORE_POLICY, scope: "private_core", decision: "approve", operatorId: "fixture-reviewer",
     reviewRef: "fixture:review-123", reason: "Reviewed exact fixture source and body.", evidenceHash: inspected.evidenceHash,
     piiReviewed: true, dataSafetyReviewed: true, reviewedAt: now, expiresAt: "2026-12-02T00:00:00Z" };
-  return { ...f, jobId, promotionBindings, inspected, approval,
+  return { ...f, inspected, approval,
     promote: () => runNeurisCorePromotion(promotionBindings, jobId, now, { approval, privateEnabled: true }) };
 }
+
+test("primary crawl archives independent court evidence and revalidates dissent before promotion and downstream replay", async t => {
+  const order = "Der Antrag wird abgelehnt.";
+  const reasons = "Das Gericht hat den gesamten Vortrag der Beschwerdeführer umfassend geprüft. ".repeat(10).trim();
+  const dissent = { heading: "Abweichende Meinung der Richterin Beispiel", signer: "Beispiel",
+    paragraphs: ["Ich halte den Antrag für zulässig.", "Der Antrag ist auch begründet."] };
+  const api = detail({ tenor: order, gruende: reasons, abweichendeMeinung: dissent.heading });
+  const html = neurisOfficialFixture({ ecli: firstEcli, dockets, tenor: order, reasons, dissent });
+  const officialUrl = bverfgOfficialDecisionUrl(firstEcli, firstDate)!;
+  const requests: string[] = [];
+  const f = await acquisitionFixture(t, "body", undefined, { api, court(url, init) {
+    requests.push(url);
+    assert.equal(init?.redirect, "manual");
+    return url.endsWith("/robots.txt") ? new Response("User-agent: *\nCrawl-delay: 30") :
+      new Response(html, { headers: { "content-type": "text/html" } });
+  } });
+  assert.deepEqual(requests, ["https://www.bundesverfassungsgericht.de/robots.txt", officialUrl]);
+  assert.equal(f.inspected.state, "held_for_approval");
+  const { evidence, evidenceHash } = f.inspected;
+  const official = evidence?.officialSource;
+  assert.ok(official?.comparison === "supplemented_title_only_dissent" && official.appendixSha256);
+  assert.equal(official.dissentParagraphs, 2);
+  assert.deepEqual(f.values.get(evidence.rawRef), new TextEncoder().encode(JSON.stringify(api)));
+  assert.deepEqual(f.values.get(official.rawRef), new TextEncoder().encode(html));
+  assert.equal(official.sha256, await sha256Bytes(new TextEncoder().encode(html).buffer));
+  const normalized = f.getJson(evidence.normalizedRef);
+  assert.equal(normalized.body, [order, reasons, dissent.heading, ["1", dissent.paragraphs[0], "2", dissent.paragraphs[1], dissent.signer].join("\n")].join("\n\n"));
+
+  for (const name of ["0008_e2e_core_writer_guards.sql", "0018_bverfg_neuris_restricted_release.sql"]) {
+    f.core.db.exec(readFileSync(new URL("../d1/worldcons_core/" + name, import.meta.url), "utf8"));
+  }
+  const approval = { policy: NEURIS_CORE_POLICY, scope: "private_core", decision: "approve", operatorId: "fixture-reviewer",
+    reviewRef: "fixture:court-check", reason: "Reviewed recovered dissent.", evidenceHash,
+    piiReviewed: true, dataSafetyReviewed: true, reviewedAt: now, expiresAt: "2026-12-02T00:00:00Z" };
+  const promote = () => runNeurisCorePromotion(f.promotionBindings, f.jobId, now, { approval, privateEnabled: true });
+  const first = await promote();
+  assert.equal(first.state, "promoted_private");
+  const replayed = await promote();
+  assert.equal(replayed.state, "promoted_private");
+  assert.equal(replayed.replay, true);
+  const articleId = first.articleId!;
+  const inspect = () => runNeurisDownstream(f.promotionBindings, { action: "inspect", articleId }, {}, undefined, () => now);
+  assert.equal((await inspect()).bodySha256, evidence.bodySha256);
+
+  const original = f.values.get(official.rawRef)!;
+  f.values.set(official.rawRef, new TextEncoder().encode(html.replace("zulässig", "unzulässig")));
+  await assert.rejects(promote, /invalid_archive_digest/);
+  await assert.rejects(inspect, /invalid_archive_digest/);
+  await assert.rejects(runNeurisDownstream(f.promotionBindings, { action: "ai", articleId }, {}, undefined, () => now),
+    /invalid_archive_digest/);
+  f.values.delete(official.rawRef);
+  await assert.rejects(inspect, /archive_missing/);
+  f.values.set(official.rawRef, original);
+  assert.equal((await inspect()).bodySha256, evidence.bodySha256);
+  assert.equal(requests.length, 2, "replay must only use pinned bytes");
+  assert.equal(f.core.rows("bverfg_neuris_ai_claims_v1").length, 0);
+});
+
+test("missing, robots-blocked and identity-mismatched court sources reach private review before admission", async t => {
+  const api = detail({ gruende: "Das Gericht hat den Vortrag umfassend geprüft. ".repeat(20) });
+  const cases = [
+    { reason: "official_source_unavailable", status: 404, robots: "Allow: /", calls: 2 },
+    { reason: "official_robots_disallowed", status: 200, robots: "Disallow: /SharedDocs/", calls: 1 },
+    { reason: "official_identity", status: 200, robots: "Allow: /", calls: 2 },
+  ];
+  for (const item of cases) await t.test(item.reason, async sub => {
+    let calls = 0;
+    const f = await acquisitionFixture(sub, "body", undefined, { api, court(url) {
+      calls++;
+      if (url.endsWith("/robots.txt")) return new Response("User-agent: *\n" + item.robots);
+      return new Response(item.status === 200 ? neurisOfficialFixture({ ecli: firstEcli.replace("1803", "1804"),
+        dockets, tenor: api.tenor }) : null, { status: item.status, headers: { "content-type": "text/html" } });
+    } });
+    assert.equal(calls, item.calls);
+    assert.equal(f.inspected.state, "conflict");
+    assert.deepEqual(f.inspected.reviewReasons, [item.reason]);
+    assert.equal(f.core.rows("bverfg_neuris_promotions_v1").length, 0);
+  });
+});
+
+test("court acquisition shares cooldown across clients and refuses to follow redirects", async t => {
+  const f = fixture(t);
+  const calls: string[] = [];
+  let redirected = false;
+  const fetch: typeof globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    calls.push(url);
+    assert.equal(init?.redirect, "manual");
+    assert.equal(new URL(url).origin, "https://www.bundesverfassungsgericht.de");
+    if (url.endsWith("/robots.txt")) return new Response("User-agent: *\nCrawl-delay: 30");
+    if (redirected) return new Response(null, { status: 302, headers: { location: "https://other.invalid/" } });
+    return new Response(null, { status: 429, headers: { "retry-after": "90" } });
+  };
+  const client = () => createNeurisBverfgClient(f.ingest, { ...f.transport, fetch });
+  const deadline = f.transport.clock() + 90_000;
+  await assert.rejects(client().official(firstIdentity()), (error: unknown) =>
+    error instanceof NeurisRequestError && error.message === "neuris.http_429" && error.retryAt === deadline);
+  await assert.rejects(client().official(firstIdentity()), (error: unknown) =>
+    error instanceof NeurisRequestError && error.message === "neuris.request_deferred" && error.retryAt === deadline);
+  assert.equal(calls.length, 2);
+  await f.transport.sleep(90_000);
+  redirected = true;
+  assert.deepEqual(await client().official(firstIdentity()), { state: "unavailable", reason: "official_source_unavailable" });
+  assert.equal(calls.length, 4);
+});
 
 test("IAM private AI operation is exact-evidence scoped, durable, replay-safe and never a human publication approval", async t => {
   const f = await promotionFixture(t);
@@ -698,14 +833,27 @@ test("promotion rejects changed normalized, receipt, raw, manifest, and search-p
   assert.equal(f.core.rows("bverfg_neuris_promotions_v1").length, 0);
 });
 
-test("German website ownership wins first, including legacy URL-only ECLI, and preserves the row", async t => {
+test("an existing published German owner with different source text is preserved and held for review", async t => {
   const f = await promotionFixture(t);
   const website = await writeWebsite(f, 16);
   f.core.db.prepare("UPDATE articles SET source_metadata=? WHERE id=?").run(
     JSON.stringify({ collection: { sourceUrlVerified: true, publishable: true } }), website.articleId);
+  const versionId = crypto.randomUUID();
+  f.core.db.prepare(`INSERT INTO article_content_versions_p3
+    (id,article_id,revision,content_hash,provenance_actor_type,slug,source_key,jurisdiction,institution_name,
+      content_type,original_url,canonical_url,original_language,cleaned_text,created_at)
+    SELECT ?,id,'1',content_hash,'import',slug,source_key,jurisdiction,institution_name,content_type,
+      original_url,canonical_url,original_language,cleaned_text,? FROM articles WHERE id=?`).run(versionId, now, website.articleId);
+  f.core.db.prepare(`INSERT INTO article_publications_p3
+    (id,article_id,state,version_id,revision,decided_by_type,reason,published_at,created_at,updated_at)
+    VALUES (?,?,'published',?,'1','backfill','fixture historical version',?,?,?)`).run(crypto.randomUUID(), website.articleId, versionId, now, now, now);
   const before = f.core.rows("articles");
-  assert.deepEqual(await f.promote(), { state: "existing_owner", articleIds: [website.articleId] });
+  const releases = f.core.rows("article_publications_p3");
+  const versions = f.core.rows("article_content_versions_p3");
+  assert.deepEqual(await f.promote(), { state: "conflict", articleIds: [website.articleId], reviewReasons: ["existing_owner_source_mismatch"] });
   assert.deepEqual(f.core.rows("articles"), before);
+  assert.deepEqual(f.core.rows("article_publications_p3"), releases);
+  assert.deepEqual(f.core.rows("article_content_versions_p3"), versions);
   assert.equal(f.core.rows("bverfg_neuris_promotions_v1").length, 0);
 });
 
@@ -757,7 +905,7 @@ test("German ownership remains atomic across interleaved writes, concurrent repl
     racing.core.beforeBatch = undefined;
     await writeWebsite(racing, 16);
   };
-  assert.equal((await racing.promote()).state, "existing_owner");
+  assert.equal((await racing.promote()).state, "conflict");
   assert.equal(racing.core.rows("bverfg_neuris_promotions_v1").length, 0);
 });
 
