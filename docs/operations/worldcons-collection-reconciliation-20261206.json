@@ -1,0 +1,852 @@
+{
+  "schema": "worldcons.collection-reconciliation.v1",
+  "observedAt": "2026-12-06T10:25:40.377Z",
+  "counts": {
+    "nonpublic": {
+      "invalid_closed_private": 1,
+      "duplicate_private": 15,
+      "awaiting_official_body": 4
+    },
+    "deadLetters": {
+      "recovered_successor": 2,
+      "recovered_legacy": 4,
+      "recovered_verified": 34,
+      "duplicate_private": 15,
+      "awaiting_official_body": 2
+    }
+  },
+  "nonpublic": [
+    {
+      "id": "e513ba8c-8fe0-4ae9-8aba-d8ef87162274",
+      "hj": "0",
+      "title": "Resolución",
+      "date": null,
+      "status": "metadata_only",
+      "review_state": "closed_private",
+      "lifecycle_review_state": "closed_private",
+      "lifecycle_attention_state": "clear",
+      "collection_publishable": 0,
+      "source_text_status": "invalid_hj_placeholder",
+      "publication_state": null,
+      "version_id": null,
+      "e2e_state": null,
+      "outbox_state": null,
+      "docs": 0,
+      "fts": 0,
+      "result": "invalid_closed_private",
+      "owner": null
+    },
+    {
+      "id": "5f158de3-8033-4a79-b59a-d89452063bee",
+      "hj": "32085",
+      "title": "SENTENCIA 34/2026",
+      "date": "2026-04-27T00:00:00.000Z",
+      "status": "summarized",
+      "review_state": "summarized",
+      "lifecycle_review_state": "unreviewed",
+      "lifecycle_attention_state": "clear",
+      "collection_publishable": 1,
+      "source_text_status": "available",
+      "publication_state": "withdrawn",
+      "version_id": "31a4eeca-8c01-533e-aa5a-c9a84d5778a0",
+      "e2e_state": "blocked",
+      "outbox_state": "verified",
+      "docs": 0,
+      "fts": 0,
+      "result": "duplicate_private",
+      "owner": {
+        "id": "500129ec-521b-4747-a580-6e44c23016b8",
+        "hj": "32085",
+        "date": "2026-04-27T00:00:00.000Z",
+        "version_id": "9c1985a3-6ab9-55f4-a997-f8191aa33df7"
+      }
+    },
+    {
+      "id": "4db181a0-e676-4f5b-8605-cbcc4d9ca8a3",
+      "hj": "32086",
+      "title": "SENTENCIA 33/2026",
+      "date": "2026-04-27T00:00:00.000Z",
+      "status": "summarized",
+      "review_state": "summarized",
+      "lifecycle_review_state": "unreviewed",
+      "lifecycle_attention_state": "clear",
+      "collection_publishable": 1,
+      "source_text_status": "available",
+      "publication_state": null,
+      "version_id": null,
+      "e2e_state": null,
+      "outbox_state": null,
+      "docs": 0,
+      "fts": 0,
+      "result": "duplicate_private",
+      "owner": {
+        "id": "dfb6cee1-447b-498c-a5a6-1cc91d3aaddc",
+        "hj": "32086",
+        "date": "2026-04-27T00:00:00.000Z",
+        "version_id": "cb4a6156-07b2-5838-a08d-38f410963457"
+      }
+    },
+    {
+      "id": "911de19f-a80d-4702-a2e7-7dfb39b84875",
+      "hj": "32095",
+      "title": "SENTENCIA 42/2026",
+      "date": "2026-05-27T00:00:00.000Z",
+      "status": "summarized",
+      "review_state": "summarized",
+      "lifecycle_review_state": "unreviewed",
+      "lifecycle_attention_state": "clear",
+      "collection_publishable": 1,
+      "source_text_status": "available",
+      "publication_state": "withdrawn",
+      "version_id": "6f2fc2b5-c878-569e-adaa-c061b38c75a9",
+      "e2e_state": "blocked",
+      "outbox_state": "verified",
+      "docs": 0,
+      "fts": 0,
+      "result": "duplicate_private",
+      "owner": {
+        "id": "06afbff5-01e5-4e2e-b7f7-ed218810f46c",
+        "hj": "32095",
+        "date": "2026-05-27T00:00:00.000Z",
+        "version_id": "12b64f90-2ebb-5881-a384-2d4d296ae959"
+      }
+    },
+    {
+      "id": "8b828790-1c70-4038-b90b-ee3774147c1a",
+      "hj": "32097",
+      "title": "AUTO 28/2026",
+      "date": "2026-05-25T00:00:00.000Z",
+      "status": "summarized",
+      "review_state": "summarized",
+      "lifecycle_review_state": "unreviewed",
+      "lifecycle_attention_state": "clear",
+      "collection_publishable": 1,
+      "source_text_status": "available",
+      "publication_state": "withdrawn",
+      "version_id": "00852b7f-a88e-53c5-a0d9-99cb0e34f042",
+      "e2e_state": "blocked",
+      "outbox_state": "verified",
+      "docs": 0,
+      "fts": 0,
+      "result": "duplicate_private",
+      "owner": {
+        "id": "419cb3b5-ac3b-44b1-b8fd-ddfc3fed07ec",
+        "hj": "32097",
+        "date": "2026-05-25T00:00:00.000Z",
+        "version_id": "6c874aad-d71d-5561-a799-0655d02654f6"
+      }
+    },
+    {
+      "id": "4b139529-3431-4794-82e0-e552e91ee195",
+      "hj": "32102",
+      "title": "AUTO 31/2026",
+      "date": "2026-06-02T00:00:00.000Z",
+      "status": "summarized",
+      "review_state": "summarized",
+      "lifecycle_review_state": "unreviewed",
+      "lifecycle_attention_state": "clear",
+      "collection_publishable": 1,
+      "source_text_status": "available",
+      "publication_state": "withdrawn",
+      "version_id": "f9949304-b763-56f2-a893-a81af6ffe586",
+      "e2e_state": "blocked",
+      "outbox_state": "verified",
+      "docs": 0,
+      "fts": 0,
+      "result": "duplicate_private",
+      "owner": {
+        "id": "4c3cf80e-c3b5-4495-815b-5bee023664ba",
+        "hj": "32102",
+        "date": "2026-06-02T00:00:00.000Z",
+        "version_id": "0ee4e204-2919-576c-a1d1-b9123f2baaeb"
+      }
+    },
+    {
+      "id": "facb3a5f-21d9-4cf4-a936-f63b6c7a2e5c",
+      "hj": "32103",
+      "title": "SENTENCIA 47/2026",
+      "date": "2026-06-22T00:00:00.000Z",
+      "status": "summarized",
+      "review_state": "summarized",
+      "lifecycle_review_state": "unreviewed",
+      "lifecycle_attention_state": "clear",
+      "collection_publishable": 1,
+      "source_text_status": "available",
+      "publication_state": "withdrawn",
+      "version_id": "2daf69f6-8d02-5e4f-a9e1-fad6bea6f0b9",
+      "e2e_state": "blocked",
+      "outbox_state": "verified",
+      "docs": 0,
+      "fts": 0,
+      "result": "duplicate_private",
+      "owner": {
+        "id": "543a9ab4-0fd5-4ed7-ada9-a5b388383093",
+        "hj": "32103",
+        "date": "2026-06-22T00:00:00.000Z",
+        "version_id": "5e4a6b99-98a5-58c7-a518-e65a8dcf9c27"
+      }
+    },
+    {
+      "id": "bac3c408-6e60-4cdb-b489-c3ed06146b71",
+      "hj": "32106",
+      "title": "SENTENCIA 45/2026",
+      "date": "2026-06-22T00:00:00.000Z",
+      "status": "summarized",
+      "review_state": "summarized",
+      "lifecycle_review_state": "unreviewed",
+      "lifecycle_attention_state": "clear",
+      "collection_publishable": 1,
+      "source_text_status": "available",
+      "publication_state": "withdrawn",
+      "version_id": "3a546105-0621-5a3c-a981-0702d980f998",
+      "e2e_state": "blocked",
+      "outbox_state": "verified",
+      "docs": 0,
+      "fts": 0,
+      "result": "duplicate_private",
+      "owner": {
+        "id": "807d7d15-fe0d-4379-8773-7062ff0cfd56",
+        "hj": "32106",
+        "date": "2026-06-22T00:00:00.000Z",
+        "version_id": "6ad83546-9390-57b1-a639-eb1b09ea7372"
+      }
+    },
+    {
+      "id": "a314a607-112d-4c52-912f-b7ff51489c0e",
+      "hj": "32107",
+      "title": "SENTENCIA 50/2026",
+      "date": "2026-06-23T00:00:00.000Z",
+      "status": "summarized",
+      "review_state": "summarized",
+      "lifecycle_review_state": "unreviewed",
+      "lifecycle_attention_state": "clear",
+      "collection_publishable": 1,
+      "source_text_status": "available",
+      "publication_state": "withdrawn",
+      "version_id": "969c85b0-9881-5f83-aec0-4c06256faa12",
+      "e2e_state": "blocked",
+      "outbox_state": "verified",
+      "docs": 0,
+      "fts": 0,
+      "result": "duplicate_private",
+      "owner": {
+        "id": "a6a58e6a-1807-4018-9324-aa38f93ed301",
+        "hj": "32107",
+        "date": "2026-06-23T00:00:00.000Z",
+        "version_id": "573c2b41-a853-5f82-af22-033c165b1f3f"
+      }
+    },
+    {
+      "id": "1d16aaba-01d8-4be9-a6d1-638a1b974d49",
+      "hj": "32109",
+      "title": "AUTO 32/2026",
+      "date": "2026-06-09T00:00:00.000Z",
+      "status": "failed_summary",
+      "review_state": "needs_triage",
+      "lifecycle_review_state": "unreviewed",
+      "lifecycle_attention_state": "clear",
+      "collection_publishable": 0,
+      "source_text_status": "available",
+      "publication_state": null,
+      "version_id": null,
+      "e2e_state": null,
+      "outbox_state": null,
+      "docs": 0,
+      "fts": 0,
+      "result": "duplicate_private",
+      "owner": {
+        "id": "448fa96e-7514-4684-8c15-f1f40c135797",
+        "hj": "32109",
+        "date": "2026-06-09T00:00:00.000Z",
+        "version_id": "6d4b229a-5a59-5f36-a94f-36313f38d45a"
+      }
+    },
+    {
+      "id": "28084dcf-d39c-457b-a4ff-c0782539f2ef",
+      "hj": "32114",
+      "title": "AUTO 37/2026",
+      "date": "2026-06-22T00:00:00.000Z",
+      "status": "summarized",
+      "review_state": "summarized",
+      "lifecycle_review_state": "unreviewed",
+      "lifecycle_attention_state": "clear",
+      "collection_publishable": 1,
+      "source_text_status": "available",
+      "publication_state": null,
+      "version_id": null,
+      "e2e_state": null,
+      "outbox_state": null,
+      "docs": 0,
+      "fts": 0,
+      "result": "duplicate_private",
+      "owner": {
+        "id": "724d57d3-723d-4450-ad01-0a049688fc6a",
+        "hj": "32114",
+        "date": "2026-06-22T00:00:00.000Z",
+        "version_id": "d4221c60-28a1-5ee2-ad77-b855ec1e70d9"
+      }
+    },
+    {
+      "id": "23450418-153b-455b-8aa6-1d750db0da96",
+      "hj": "32115",
+      "title": "AUTO 38/2026",
+      "date": "2026-06-23T00:00:00.000Z",
+      "status": "summarized",
+      "review_state": "summarized",
+      "lifecycle_review_state": "unreviewed",
+      "lifecycle_attention_state": "clear",
+      "collection_publishable": 1,
+      "source_text_status": "available",
+      "publication_state": "withdrawn",
+      "version_id": "8216a1f2-46aa-51fb-acfe-cdbed620c670",
+      "e2e_state": "blocked",
+      "outbox_state": "verified",
+      "docs": 0,
+      "fts": 0,
+      "result": "duplicate_private",
+      "owner": {
+        "id": "c2842357-661c-404f-98e1-887d9eb0f74b",
+        "hj": "32115",
+        "date": "2026-06-23T00:00:00.000Z",
+        "version_id": "66c9c44f-9566-591d-a21b-11a4723dd150"
+      }
+    },
+    {
+      "id": "4989743b-b2df-41c8-a082-eb0212265d9e",
+      "hj": "32119",
+      "title": "SENTENCIA 51/2026",
+      "date": "2026-07-08T00:00:00.000Z",
+      "status": "summarized",
+      "review_state": "summarized",
+      "lifecycle_review_state": "unreviewed",
+      "lifecycle_attention_state": "clear",
+      "collection_publishable": 1,
+      "source_text_status": "available",
+      "publication_state": "withdrawn",
+      "version_id": "08d75c0c-321c-5ec7-a12b-8ac525cf8e41",
+      "e2e_state": "blocked",
+      "outbox_state": "verified",
+      "docs": 0,
+      "fts": 0,
+      "result": "duplicate_private",
+      "owner": {
+        "id": "906a356a-b2bb-4a15-8b9f-79b6ca30d3be",
+        "hj": "32119",
+        "date": "2026-07-08T00:00:00.000Z",
+        "version_id": "80be92ac-a14b-5c77-af1b-999316aa95fc"
+      }
+    },
+    {
+      "id": "43096f36-67dd-4339-8ffc-a30dadd3ad7d",
+      "hj": "32123",
+      "title": "AUTO 40/2026",
+      "date": "2026-07-01T00:00:00.000Z",
+      "status": "summarized",
+      "review_state": "summarized",
+      "lifecycle_review_state": "unreviewed",
+      "lifecycle_attention_state": "clear",
+      "collection_publishable": 1,
+      "source_text_status": "available",
+      "publication_state": null,
+      "version_id": null,
+      "e2e_state": null,
+      "outbox_state": null,
+      "docs": 0,
+      "fts": 0,
+      "result": "duplicate_private",
+      "owner": {
+        "id": "ae6d497c-ecc2-4bd0-b828-2b1702342a4f",
+        "hj": "32123",
+        "date": "2026-07-01T00:00:00.000Z",
+        "version_id": "30c2c6b5-7de9-53e4-add7-5148e1dc81e1"
+      }
+    },
+    {
+      "id": "fb1d6f9a-aedf-46fd-9f90-e69df37b19c1",
+      "hj": "32125",
+      "title": "AUTO 42/2026",
+      "date": "2026-07-06T00:00:00.000Z",
+      "status": "summarized",
+      "review_state": "summarized",
+      "lifecycle_review_state": "unreviewed",
+      "lifecycle_attention_state": "clear",
+      "collection_publishable": 1,
+      "source_text_status": "available",
+      "publication_state": "withdrawn",
+      "version_id": "8a92223d-b0fe-5c96-a30c-a63354f59292",
+      "e2e_state": "blocked",
+      "outbox_state": "verified",
+      "docs": 0,
+      "fts": 0,
+      "result": "duplicate_private",
+      "owner": {
+        "id": "2afd0d3a-da2e-4b08-8733-dfa16225589b",
+        "hj": "32125",
+        "date": "2026-07-06T00:00:00.000Z",
+        "version_id": "2e4a52af-fae5-56c5-a458-40a9e8d9f982"
+      }
+    },
+    {
+      "id": "2ffd5274-9469-4a89-9617-9dd9feed2c7e",
+      "hj": "32135",
+      "title": "AUTO 50/2026",
+      "date": "2026-07-21T00:00:00.000Z",
+      "status": "summarized",
+      "review_state": "summarized",
+      "lifecycle_review_state": "unreviewed",
+      "lifecycle_attention_state": "clear",
+      "collection_publishable": 1,
+      "source_text_status": "available",
+      "publication_state": "withdrawn",
+      "version_id": "21694fa6-4ec3-52ad-a570-8c9b7d41caf2",
+      "e2e_state": "blocked",
+      "outbox_state": "verified",
+      "docs": 0,
+      "fts": 0,
+      "result": "duplicate_private",
+      "owner": {
+        "id": "1bb21d1a-abb5-4585-a6ad-e2dd5dbbe20f",
+        "hj": "32135",
+        "date": "2026-07-21T00:00:00.000Z",
+        "version_id": "2602beb2-45df-501e-ad6d-5ee984094df8"
+      }
+    },
+    {
+      "id": "e5b35c5e-2027-4b01-aa49-9934d4660131",
+      "hj": "32171",
+      "title": "SENTENCIA 75/2026, 2026-11-16",
+      "date": "2026-11-16T00:00:00.000Z",
+      "status": "metadata_only",
+      "review_state": "needs_triage",
+      "lifecycle_review_state": "needs_review",
+      "lifecycle_attention_state": "active",
+      "collection_publishable": 0,
+      "source_text_status": "awaiting_hj_full_text",
+      "publication_state": null,
+      "version_id": null,
+      "e2e_state": null,
+      "outbox_state": null,
+      "docs": 0,
+      "fts": 0,
+      "result": "awaiting_official_body",
+      "owner": null
+    },
+    "--- TRUNCATED --- 3 more items"
+  ],
+  "deadLetters": [
+    {
+      "id": "18f50a68-371e-4fb7-bd0b-d35402d4eba6",
+      "article_id": "native:8bab0c183adb601a035e13cc2af7d746",
+      "source_key": "de-bverfg",
+      "stage": "crawl",
+      "last_error_code": "crawler.source_unavailable_404",
+      "completed_at": "2026-10-31T23:45:13.026Z",
+      "result": "recovered_successor",
+      "owner": "0fe891c5-2e9c-4a0e-b0c2-33ce9404f5a5",
+      "versionId": "88f5d165-d2fb-5965-a4e5-a07ad12cff67"
+    },
+    {
+      "id": "a67fcc39-07b8-4a68-b0a9-0bcd4fd5cae8",
+      "article_id": "83efc521-32cc-4880-9fd1-38272abe969d",
+      "source_key": "de-bverfg",
+      "stage": "publish",
+      "last_error_code": "ingest_stage.publish_ineligible",
+      "completed_at": "2026-11-14T00:30:13.475Z",
+      "result": "recovered_legacy",
+      "owner": "83efc521-32cc-4880-9fd1-38272abe969d",
+      "versionId": "6fc42574-0e35-5feb-af7a-de26df431a8b"
+    },
+    {
+      "id": "aea574aa-ca32-402b-9f51-21ba61a0e525",
+      "article_id": "native:8bab0c183adb601a035e13cc2af7d746",
+      "source_key": "de-bverfg",
+      "stage": "crawl",
+      "last_error_code": "crawler.source_unavailable_404",
+      "completed_at": "2026-11-01T23:45:14.238Z",
+      "result": "recovered_successor",
+      "owner": "0fe891c5-2e9c-4a0e-b0c2-33ce9404f5a5",
+      "versionId": "88f5d165-d2fb-5965-a4e5-a07ad12cff67"
+    },
+    {
+      "id": "fcec88f3-66cc-463a-86aa-11036f60915b",
+      "article_id": "1911f63c-734a-4a8a-88f6-f4c98a798903",
+      "source_key": "de-bverfg",
+      "stage": "publish",
+      "last_error_code": "ingest_stage.publish_ineligible",
+      "completed_at": "2026-11-19T03:45:14.288Z",
+      "result": "recovered_legacy",
+      "owner": "1911f63c-734a-4a8a-88f6-f4c98a798903",
+      "versionId": "6d65ebe0-0e17-5634-a3e3-c64d99808efd"
+    },
+    {
+      "id": "039ad37e-9032-4062-9362-7bc97afad370",
+      "article_id": "e5d20a1e-5d32-40b7-b5ef-d9fc2b1d706a",
+      "source_key": "es-tribunal-constitucional",
+      "stage": "public-judgment",
+      "last_error_code": "e2e.automatic_approval_review_required",
+      "completed_at": "2026-10-12T12:15:42.761Z",
+      "result": "recovered_verified",
+      "owner": "e5d20a1e-5d32-40b7-b5ef-d9fc2b1d706a",
+      "versionId": "ff48d56e-3e99-5d1f-a30d-4c1b5e6bb97b"
+    },
+    {
+      "id": "0ac4cadb-5a08-418d-8c6e-265354930df1",
+      "article_id": "dfb6cee1-447b-498c-a5a6-1cc91d3aaddc",
+      "source_key": "es-tribunal-constitucional",
+      "stage": "search",
+      "last_error_code": "e2e.staged_dead_letter",
+      "completed_at": "2026-10-12T11:00:49.950Z",
+      "result": "recovered_verified",
+      "owner": "dfb6cee1-447b-498c-a5a6-1cc91d3aaddc",
+      "versionId": "cb4a6156-07b2-5838-a08d-38f410963457"
+    },
+    {
+      "id": "0c845c25-5e11-4e0d-a890-41125111bddf",
+      "article_id": "8b828790-1c70-4038-b90b-ee3774147c1a",
+      "source_key": "es-tribunal-constitucional",
+      "stage": "public-judgment",
+      "last_error_code": "e2e.automatic_approval_review_required",
+      "completed_at": "2026-10-12T00:15:48.903Z",
+      "result": "duplicate_private",
+      "owner": "419cb3b5-ac3b-44b1-b8fd-ddfc3fed07ec",
+      "versionId": "6c874aad-d71d-5561-a799-0655d02654f6"
+    },
+    {
+      "id": "11a033f0-4d9e-4d2a-bf07-46398946c5a5",
+      "article_id": "53d766a7-40c4-4176-9d65-9dfc47b4a56d",
+      "source_key": "es-tribunal-constitucional",
+      "stage": "search",
+      "last_error_code": "e2e.staged_dead_letter",
+      "completed_at": "2026-10-12T11:30:47.691Z",
+      "result": "recovered_verified",
+      "owner": "53d766a7-40c4-4176-9d65-9dfc47b4a56d",
+      "versionId": "179f8e22-66a7-550d-a300-39a915535a9a"
+    },
+    {
+      "id": "1396c51b-26a1-4a27-b7cf-bde2ce9b1912",
+      "article_id": "724d57d3-723d-4450-ad01-0a049688fc6a",
+      "source_key": "es-tribunal-constitucional",
+      "stage": "search",
+      "last_error_code": "e2e.staged_dead_letter",
+      "completed_at": "2026-10-12T10:00:48.866Z",
+      "result": "recovered_verified",
+      "owner": "724d57d3-723d-4450-ad01-0a049688fc6a",
+      "versionId": "d4221c60-28a1-5ee2-ad77-b855ec1e70d9"
+    },
+    {
+      "id": "1e54229c-ff55-4b91-a5aa-c73b10112abe",
+      "article_id": "21fb794b-98cb-453e-9feb-03117c7826a4",
+      "source_key": "es-tribunal-constitucional",
+      "stage": "translate",
+      "last_error_code": "ingest_stage.translate_skipped",
+      "completed_at": "2026-12-01T22:15:17.702Z",
+      "result": "awaiting_official_body",
+      "owner": "21fb794b-98cb-453e-9feb-03117c7826a4",
+      "versionId": null
+    },
+    {
+      "id": "27e1318f-77eb-425c-900b-f48572ba57db",
+      "article_id": "23db1158-ec4f-4499-8000-cf4288f0a723",
+      "source_key": "es-tribunal-constitucional",
+      "stage": "translate",
+      "last_error_code": "ingest_stage.translate_skipped",
+      "completed_at": "2026-10-12T21:30:39.823Z",
+      "result": "recovered_legacy",
+      "owner": "23db1158-ec4f-4499-8000-cf4288f0a723",
+      "versionId": "d818bb79-da4b-562d-ad65-c77e433ad0bb"
+    },
+    {
+      "id": "2deda79b-aa8f-4165-9b5e-7d47982990e8",
+      "article_id": "eccd7fae-7606-42e0-808a-2ade103ca0c9",
+      "source_key": "es-tribunal-constitucional",
+      "stage": "public-judgment",
+      "last_error_code": "e2e.automatic_approval_review_required",
+      "completed_at": "2026-10-12T10:00:44.381Z",
+      "result": "recovered_verified",
+      "owner": "eccd7fae-7606-42e0-808a-2ade103ca0c9",
+      "versionId": "85c0f5f1-51c7-5179-a367-db6f3883c79b"
+    },
+    {
+      "id": "2e499a65-3878-4bab-bda3-760b13cf29e3",
+      "article_id": "bac3c408-6e60-4cdb-b489-c3ed06146b71",
+      "source_key": "es-tribunal-constitucional",
+      "stage": "public-judgment",
+      "last_error_code": "e2e.automatic_approval_review_required",
+      "completed_at": "2026-10-12T01:15:49.306Z",
+      "result": "duplicate_private",
+      "owner": "807d7d15-fe0d-4379-8773-7062ff0cfd56",
+      "versionId": "6ad83546-9390-57b1-a639-eb1b09ea7372"
+    },
+    {
+      "id": "2fb0022d-41ed-4aca-8300-26044f770b0f",
+      "article_id": "2ffd5274-9469-4a89-9617-9dd9feed2c7e",
+      "source_key": "es-tribunal-constitucional",
+      "stage": "public-judgment",
+      "last_error_code": "e2e.automatic_approval_review_required",
+      "completed_at": "2026-10-12T03:31:08.757Z",
+      "result": "duplicate_private",
+      "owner": "1bb21d1a-abb5-4585-a6ad-e2dd5dbbe20f",
+      "versionId": "2602beb2-45df-501e-ad6d-5ee984094df8"
+    },
+    {
+      "id": "302422dc-4622-4195-a4ef-626434e9a081",
+      "article_id": "4db181a0-e676-4f5b-8605-cbcc4d9ca8a3",
+      "source_key": "es-tribunal-constitucional",
+      "stage": "public-judgment",
+      "last_error_code": "e2e.duplicate_official_case",
+      "completed_at": "2026-10-12T07:16:02.874Z",
+      "result": "duplicate_private",
+      "owner": "dfb6cee1-447b-498c-a5a6-1cc91d3aaddc",
+      "versionId": "cb4a6156-07b2-5838-a08d-38f410963457"
+    },
+    {
+      "id": "3d9eaa46-b634-4045-9eaa-ed60cfcb2833",
+      "article_id": "9c59ffd5-ea4d-4cae-b334-4865cbbf2253",
+      "source_key": "es-tribunal-constitucional",
+      "stage": "public-judgment",
+      "last_error_code": "e2e.automatic_approval_review_required",
+      "completed_at": "2026-10-12T07:46:12.043Z",
+      "result": "recovered_verified",
+      "owner": "9c59ffd5-ea4d-4cae-b334-4865cbbf2253",
+      "versionId": "b1d5af5a-e3c0-53ea-a483-c0c62ccfbbbc"
+    },
+    {
+      "id": "432230b3-b989-45ec-a514-02031cb6b14b",
+      "article_id": "b6b43d8b-98cf-4fe1-9604-9ee5e09f2624",
+      "source_key": "es-tribunal-constitucional",
+      "stage": "public-judgment",
+      "last_error_code": "e2e.automatic_approval_review_required",
+      "completed_at": "2026-10-13T02:46:08.096Z",
+      "result": "recovered_verified",
+      "owner": "b6b43d8b-98cf-4fe1-9604-9ee5e09f2624",
+      "versionId": "275fe8f1-ec49-52fd-aa61-287054795e59"
+    },
+    {
+      "id": "4b98d33b-c99a-4522-aed9-e3ee97260618",
+      "article_id": "23450418-153b-455b-8aa6-1d750db0da96",
+      "source_key": "es-tribunal-constitucional",
+      "stage": "public-judgment",
+      "last_error_code": "e2e.automatic_approval_review_required",
+      "completed_at": "2026-10-12T03:01:08.038Z",
+      "result": "duplicate_private",
+      "owner": "c2842357-661c-404f-98e1-887d9eb0f74b",
+      "versionId": "66c9c44f-9566-591d-a21b-11a4723dd150"
+    },
+    {
+      "id": "5b1cb032-61d9-4def-88a4-9becd7a0fa09",
+      "article_id": "e33225f2-d2d5-4d58-b568-86831788e81b",
+      "source_key": "es-tribunal-constitucional",
+      "stage": "public-judgment",
+      "last_error_code": "e2e.automatic_approval_review_required",
+      "completed_at": "2026-11-10T09:15:13.547Z",
+      "result": "recovered_verified",
+      "owner": "e33225f2-d2d5-4d58-b568-86831788e81b",
+      "versionId": "e8ce6ae3-b53e-537e-ac7b-61d1b9db2e7c"
+    },
+    {
+      "id": "5d7a5a00-20ea-44ab-a993-6ec76ded4881",
+      "article_id": "7932d759-18bd-434b-b14a-87c2684a49f9",
+      "source_key": "es-tribunal-constitucional",
+      "stage": "publish",
+      "last_error_code": "e2e.staged_publication_failed",
+      "completed_at": "2026-10-13T03:15:38.381Z",
+      "result": "recovered_verified",
+      "owner": "7932d759-18bd-434b-b14a-87c2684a49f9",
+      "versionId": "ad272cbe-84ff-569f-a79c-140daa4a8a89"
+    },
+    {
+      "id": "60084464-d410-403b-8012-4c75d7d401b9",
+      "article_id": "733f744a-b363-4c0a-9965-60a87472fdc2",
+      "source_key": "es-tribunal-constitucional",
+      "stage": "translate",
+      "last_error_code": "ingest_stage.translate_skipped",
+      "completed_at": "2026-11-24T22:15:15.250Z",
+      "result": "awaiting_official_body",
+      "owner": "733f744a-b363-4c0a-9965-60a87472fdc2",
+      "versionId": null
+    },
+    {
+      "id": "61146009-0c2f-4955-b256-0d29939db77a",
+      "article_id": "f9aca50f-952f-446c-bb46-2a738443a4de",
+      "source_key": "es-tribunal-constitucional",
+      "stage": "translate",
+      "last_error_code": "ingest_stage.translate_skipped",
+      "completed_at": "2026-11-10T03:45:18.309Z",
+      "result": "recovered_verified",
+      "owner": "f9aca50f-952f-446c-bb46-2a738443a4de",
+      "versionId": "95864d23-f946-58c3-ae88-fe0218e8a3c0"
+    },
+    {
+      "id": "61923dac-e8f6-4852-8b22-7ce31e0495be",
+      "article_id": "4989743b-b2df-41c8-a082-eb0212265d9e",
+      "source_key": "es-tribunal-constitucional",
+      "stage": "public-judgment",
+      "last_error_code": "e2e.automatic_approval_review_required",
+      "completed_at": "2026-10-12T03:15:49.046Z",
+      "result": "duplicate_private",
+      "owner": "906a356a-b2bb-4a15-8b9f-79b6ca30d3be",
+      "versionId": "80be92ac-a14b-5c77-af1b-999316aa95fc"
+    },
+    {
+      "id": "6a21d91c-e2c6-4872-b293-b83394514d28",
+      "article_id": "c10d71c6-4ac8-4602-804a-721289ecaa03",
+      "source_key": "es-tribunal-constitucional",
+      "stage": "public-judgment",
+      "last_error_code": "e2e.automatic_approval_review_required",
+      "completed_at": "2026-11-12T02:45:13.411Z",
+      "result": "recovered_verified",
+      "owner": "c10d71c6-4ac8-4602-804a-721289ecaa03",
+      "versionId": "064b84f5-7043-583e-ad72-ea03c9958886"
+    },
+    {
+      "id": "6e7576bc-ab81-4505-93d9-d8541de4d45e",
+      "article_id": "500129ec-521b-4747-a580-6e44c23016b8",
+      "source_key": "es-tribunal-constitucional",
+      "stage": "public-judgment",
+      "last_error_code": "e2e.automatic_approval_review_required",
+      "completed_at": "2026-10-13T22:30:21.051Z",
+      "result": "recovered_verified",
+      "owner": "500129ec-521b-4747-a580-6e44c23016b8",
+      "versionId": "9c1985a3-6ab9-55f4-a997-f8191aa33df7"
+    },
+    {
+      "id": "74bbe944-378d-4587-9b5d-b90688530643",
+      "article_id": "f7ce44db-9d7c-48fc-8130-7098fe44b88a",
+      "source_key": "es-tribunal-constitucional",
+      "stage": "translate",
+      "last_error_code": "ingest_stage.translate_skipped",
+      "completed_at": "2026-11-10T03:30:17.231Z",
+      "result": "recovered_verified",
+      "owner": "f7ce44db-9d7c-48fc-8130-7098fe44b88a",
+      "versionId": "13ab5dd9-7b66-557d-ab62-9cd9422638f5"
+    },
+    "--- TRUNCATED --- 31 more items"
+  ],
+  "bodyRechecks": [
+    {
+      "articleId": "e5b35c5e-2027-4b01-aa49-9934d4660131",
+      "crawlJobId": "bdecd5fd-0f0f-4af3-a1c8-5530e915e6d2",
+      "crawlStatus": "succeeded",
+      "crawlCompletedAt": "2026-12-05T21:45:19.098Z",
+      "normalizeJobId": "4b7b6937-116e-4772-80a0-1ae10137c26e",
+      "normalizeStatus": "succeeded",
+      "normalizeOwner": "e5b35c5e-2027-4b01-aa49-9934d4660131",
+      "normalizeCompletedAt": "2026-11-16T22:00:15.665Z"
+    },
+    {
+      "articleId": "733f744a-b363-4c0a-9965-60a87472fdc2",
+      "crawlJobId": "97f1add9-0e3d-40c7-bccc-a6ddd8d1da5d",
+      "crawlStatus": "succeeded",
+      "crawlCompletedAt": "2026-12-05T22:00:16.694Z",
+      "normalizeJobId": "c710bc13-452e-4501-acf7-4256150b0777",
+      "normalizeStatus": "succeeded",
+      "normalizeOwner": "733f744a-b363-4c0a-9965-60a87472fdc2",
+      "normalizeCompletedAt": "2026-11-24T22:00:14.073Z"
+    },
+    {
+      "articleId": "c8e26e6e-4b7b-4954-ad6a-39c8c24dd5e5",
+      "crawlJobId": "78c17dfd-97f0-4396-91f6-bd1bf23f7817",
+      "crawlStatus": "succeeded",
+      "crawlCompletedAt": "2026-12-05T22:15:16.581Z",
+      "normalizeJobId": "ab7ad9ab-9ff3-4ea9-9f47-620def23464b",
+      "normalizeStatus": "succeeded",
+      "normalizeOwner": "c8e26e6e-4b7b-4954-ad6a-39c8c24dd5e5",
+      "normalizeCompletedAt": "2026-12-05T22:30:16.435Z"
+    },
+    {
+      "articleId": "21fb794b-98cb-453e-9feb-03117c7826a4",
+      "crawlJobId": "09d96ab8-5b27-4aec-8499-779ec6b83220",
+      "crawlStatus": "succeeded",
+      "crawlCompletedAt": "2026-12-05T22:30:16.569Z",
+      "normalizeJobId": "a9664192-37e8-4610-a2e1-89186e751aab",
+      "normalizeStatus": "succeeded",
+      "normalizeOwner": "21fb794b-98cb-453e-9feb-03117c7826a4",
+      "normalizeCompletedAt": "2026-12-01T22:00:15.036Z"
+    }
+  ],
+  "germanSuccessor": [
+    {
+      "id": "56ee29be-7cbe-57c2-aa0f-fddbb86c40a4",
+      "stage": "crawl",
+      "status": "succeeded",
+      "result_ref": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/09/rk20260917_2bvr170226.html",
+      "completed_at": "2026-12-01T03:45:11.700Z"
+    },
+    {
+      "id": "7e2b29fc-146d-4643-8123-9f12379d7dc6",
+      "stage": "normalize",
+      "status": "succeeded",
+      "result_ref": "0fe891c5-2e9c-4a0e-b0c2-33ce9404f5a5",
+      "completed_at": "2026-12-01T04:00:14.748Z"
+    }
+  ],
+  "invalidPlaceholderEvent": {
+    "id": "1796552630648061206",
+    "article_id": "e513ba8c-8fe0-4ae9-8aba-d8ef87162274",
+    "idempotency_key": "collection-reconcile:invalid-hj0:v1",
+    "from_revision": "1",
+    "to_revision": "2",
+    "actor_type": "system",
+    "actor_id": "worldcons-collection-reconcile",
+    "reason_code": "collection.invalid_hj_id",
+    "applied": 1,
+    "review_state": "closed_private",
+    "attention_state": "clear",
+    "occurred_at": "2026-12-06T10:23:50.648Z"
+  },
+  "stageStatus": [
+    {
+      "status": "dead_letter",
+      "n": 57
+    },
+    {
+      "status": "succeeded",
+      "n": 1668
+    }
+  ],
+  "publicCounts": [
+    {
+      "source_key": "de-bverfg",
+      "registered": 1464,
+      "published": 1464
+    },
+    {
+      "source_key": "es-tribunal-constitucional",
+      "registered": 478,
+      "published": 458
+    },
+    {
+      "source_key": "fr-conseil-constitutionnel",
+      "registered": 420,
+      "published": 420
+    },
+    {
+      "source_key": "us-scotus",
+      "registered": 138,
+      "published": 138
+    }
+  ],
+  "searchCounts": [
+    {
+      "documents": 2480,
+      "fts": 2480
+    }
+  ],
+  "priorCorrectionPolicies": [
+    {
+      "policy_version": "worldcons.spain-p3-3-remaining-review.v1",
+      "state": "completed_verified",
+      "n": 114
+    },
+    {
+      "policy_version": "worldcons.spain-p3-3-snapshot-correction.v1",
+      "state": "completed_verified",
+      "n": 6
+    },
+    {
+      "policy_version": "worldcons.spain-published-summary-correction.v1",
+      "state": "completed_verified",
+      "n": 52
+    }
+  ]
+}
