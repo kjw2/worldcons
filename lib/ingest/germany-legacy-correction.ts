@@ -1,0 +1,214 @@
+import { SummarySchema } from "@/lib/ai/schema";
+import { sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
+import { caseNumberKey } from "@/lib/search/case-number";
+import { bverfgDecisionIdentity, isOfficialHost } from "./official-source-verify";
+import { adoptionDissent, peppSummary } from "./germany-legacy-correction-drafts";
+import manifest from "./germany-legacy-correction-targets.json";
+
+export const GERMANY_LEGACY_SOURCE = "de-bverfg";
+export const GERMANY_LEGACY_POLICY = "worldcons.bverfg-legacy-source-correction.v1";
+export const GERMANY_LEGACY_APPROVAL = "worldcons.bverfg-legacy-source-correction-approval.v1";
+export type GermanRow = Record<string, unknown>;
+export type GermanSnapshot = Record<string, GermanRow[]>;
+export const germanSnapshotTables = {
+  article: ["articles", "id"],
+  publication: ["article_publications_p3", "article_id"],
+  version: ["article_content_versions_p3", "article_id"],
+  p3: ["article_version_heads_p3", "article_id"],
+  v4: ["article_revision_heads_v4", "article_id"],
+  catalog: ["case_catalog_publications_v1", "article_id"],
+  generation: ["e2e_generations_v1", "article_id"],
+  generationHead: ["e2e_generation_heads_v1", "article_id"],
+  neuris: ["bverfg_neuris_promotions_v1", "article_id"],
+  release: ["bverfg_neuris_releases_v1", "article_id"],
+  identifiers: ["case_identifiers_v1", "article_id"],
+  caseMetadata: ["case_metadata_v1", "article_id"],
+  tags: ["article_tags", "article_id"],
+  sourcePolicy: ["e2e_source_policies_v1", "source_key"],
+} as const;
+
+export interface GermanArchive {
+  ref: string;
+  sha256: string;
+  size: number;
+  textSha256: string;
+  role: "public" | "core" | "staged";
+}
+
+export interface GermanTarget {
+  id: string;
+  kind: "date" | "pepp" | "docket" | "dissent";
+  versionId: string;
+  publicationId: string;
+  versionRevision: number;
+  publicationRevision: number;
+  previousDate: string;
+  date: string;
+  url: string;
+  ecli: string;
+  title: string;
+  dockets: string[];
+  slug: string;
+  coreHash: string | null;
+  coreRawHash: string;
+  coreBodyHash: string;
+  previousBodyHash: string;
+  previousSummaryHash: string;
+  revisedSummaryHash: string;
+  history: Record<string, string>;
+  snapshots: Record<string, string>;
+  archives: GermanArchive[];
+  stage?: { id: string; rowHash: string; canonicalHash: string };
+  evidence: GermanRow;
+}
+
+export const germanManifest = manifest as unknown as {
+  auditSha256: string; auditHead: string; targets: GermanTarget[];
+};
+
+export function germanLegacyTarget(id: unknown) {
+  return germanManifest.targets.find(target => target.id === id);
+}
+
+export function germanObject(value: unknown): GermanRow {
+  const parsed: unknown = typeof value === "string" ? JSON.parse(value) : value;
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw Error("german_legacy.invalid_object");
+  return parsed as GermanRow;
+}
+
+export async function germanSha(value: string | ArrayBuffer) {
+  const bytes = typeof value === "string" ? new TextEncoder().encode(value) : value;
+  return [...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))].map(n => n.toString(16).padStart(2, "0")).join("");
+}
+
+export async function germanRowsHash(rows: GermanRow[]) {
+  return sha256Canonical((await Promise.all(rows.map(row => sha256Canonical(row)))).sort());
+}
+
+export function germanRequestKey(target: GermanTarget) {
+  return `${GERMANY_LEGACY_POLICY}:${target.id}:${target.versionId}`;
+}
+
+export function germanSummary(kind: GermanTarget["kind"], previous: string) {
+  const original = SummarySchema.parse(JSON.parse(previous));
+  if (kind === "pepp") return JSON.stringify(SummarySchema.parse(peppSummary));
+  if (kind === "dissent") {
+    delete original.aiMetadata;
+    original.summary.coreSummary.push(adoptionDissent);
+    original.riskFlags = original.riskFlags.filter(flag => flag !== "source_text_incomplete");
+    return JSON.stringify(original);
+  }
+  return previous;
+}
+
+export function germanCaseMetadata(target: GermanTarget, metadata: unknown) {
+  const revised = germanObject(metadata);
+  if (target.kind === "docket") return { ...revised, caseNumber: target.dockets[0], ecli: target.ecli };
+  if (target.kind === "pepp") return { ...revised, caseNumber: target.dockets[0], docketNumber: target.dockets[1], ecli: target.ecli };
+  return revised;
+}
+
+export const germanCaseKey = (target: GermanTarget, previous: unknown) =>
+  target.kind === "docket" ? caseNumberKey(GERMANY_LEGACY_SOURCE, target.dockets[0]) : previous;
+
+export const germanRawFields = [
+  "raw_text", "raw_text_storage_ref", "raw_text_blob_hash", "raw_text_blob_size",
+  "raw_text_externalized_at", "raw_text_blob_contract_version",
+] as const;
+
+export function germanRawSnapshot(row: GermanRow) {
+  return Object.fromEntries(germanRawFields.map(key => [key, row[key]]));
+}
+
+export async function germanProof(target: GermanTarget) {
+  return {
+    policy: GERMANY_LEGACY_POLICY,
+    auditHead: germanManifest.auditHead,
+    auditSha256: germanManifest.auditSha256,
+    articleId: target.id,
+    previousVersionId: target.versionId,
+    targetHash: await sha256Canonical(target),
+    evidence: target.evidence,
+    archives: target.archives,
+    humanApproval: false,
+    legalAccuracyVerified: false,
+  };
+}
+
+export async function germanVersionFields(target: GermanTarget, previous: GermanRow, coreRaw: GermanRow): Promise<GermanRow> {
+  const summary = germanSummary(target.kind, String(previous.summary_json));
+  const changedSummary = summary !== previous.summary_json;
+  const body = target.kind === "pepp" ? coreRaw.cleaned_text : previous.cleaned_text;
+  const raw = target.kind === "pepp" ? germanRawSnapshot(coreRaw) : {};
+  return {
+    ...previous, ...raw,
+    original_published_at: target.date + "T00:00:00.000Z",
+    case_key: germanCaseKey(target, previous.case_key),
+    ...(target.kind === "docket" ? { case_identifiers_snapshot: JSON.stringify([
+      { identifier_type: "docket", identifier_scope: "decision", raw_value: target.dockets[0],
+        normalized_value: caseNumberKey(GERMANY_LEGACY_SOURCE, target.dockets[0]), is_primary: true },
+    ]) } : {}),
+    cleaned_text: body,
+    summary_json: summary,
+    korean_title: changedSummary ? SummarySchema.parse(JSON.parse(summary)).koreanTitle : previous.korean_title,
+    source_metadata: JSON.stringify({
+      ...germanCaseMetadata(target, previous.source_metadata), germanLegacyCorrection: await germanProof(target),
+    }),
+  };
+}
+
+const editionFields = ["id", "parent_version_id", "revision", "content_hash", "provenance_actor_type", "provenance_actor_id",
+  "model_ref", "prompt_ref", "created_at"];
+
+export async function germanEditionHash(version: GermanRow, parentId: string, revision: number) {
+  return sha256Canonical({ policy: GERMANY_LEGACY_POLICY, parentId, revision,
+    content: Object.fromEntries(Object.entries(version).filter(([key]) => !editionFields.includes(key))) });
+}
+
+export async function verifyGermanVersion(target: GermanTarget, version: GermanRow, previous: GermanRow) {
+  if (await sha256Canonical(previous) !== target.history[target.versionId] ||
+      version.parent_version_id !== target.versionId || version.revision !== String(target.versionRevision + 1) ||
+      version.provenance_actor_type !== "import" || version.provenance_actor_id !== GERMANY_LEGACY_POLICY ||
+      version.prompt_ref !== GERMANY_LEGACY_POLICY || version.model_ref !== null ||
+      version.content_hash !== await germanEditionHash(version, target.versionId, target.versionRevision + 1) ||
+      await germanSha(String(version.cleaned_text)) !== target.coreBodyHash ||
+      await germanSha(String(version.summary_json)) !== target.revisedSummaryHash) return false;
+  const raw = target.archives.find(artifact => artifact.role === (target.kind === "pepp" ? "core" : "public"));
+  if (raw && (version.raw_text_storage_ref !== raw.ref || version.raw_text_blob_hash !== raw.sha256 ||
+      Number(version.raw_text_blob_size) !== raw.size)) return false;
+  if (target.kind === "pepp" && await sha256Canonical(germanRawSnapshot(version)) !== target.coreRawHash) return false;
+  const expected = await germanVersionFields(target, previous, version);
+  for (const key of editionFields) delete expected[key];
+  return Object.entries(expected).every(([key, value]) => version[key] === value);
+}
+
+export async function verifyGermanArchives(
+  target: GermanTarget, read: (ref: string) => Promise<ArrayBuffer | null>, article: GermanRow, previous: GermanRow,
+) {
+  const identity = bverfgDecisionIdentity(target.url);
+  if (!identity || !isOfficialHost(GERMANY_LEGACY_SOURCE, target.url) ||
+      identity.ecli.toLowerCase() !== target.ecli.toLowerCase() || identity.publishedAt.slice(0, 10) !== target.date) {
+    throw Error("german_legacy.url_identity");
+  }
+  for (const archive of target.archives) {
+    const bytes = await read(archive.ref);
+    if (!bytes || bytes.byteLength !== archive.size || await germanSha(bytes) !== archive.sha256) throw Error("german_legacy.archive_integrity");
+    const parsed: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    const payload = archive.role === "staged" ? germanObject(parsed) : null;
+    const raw = payload ? payload.text : parsed;
+    if (typeof raw !== "string" || await germanSha(raw) !== archive.textSha256) throw Error("german_legacy.archive_text");
+    if (payload) {
+      if (await sha256Canonical(payload) !== target.stage?.canonicalHash ||
+          germanObject(payload.candidate).sourceKey !== GERMANY_LEGACY_SOURCE ||
+          bverfgDecisionIdentity(String(payload.canonicalUrl))?.ecli !== identity.ecli) throw Error("german_legacy.staged_identity");
+    } else {
+      const row = archive.role === "core" ? article : previous;
+      if (row.raw_text_storage_ref !== archive.ref || row.raw_text_blob_hash !== archive.sha256 ||
+          Number(row.raw_text_blob_size) !== archive.size ||
+          (row.raw_text !== null && row.raw_text !== raw) ||
+          (target.kind === "date" && (raw !== row.cleaned_text || raw !== article.cleaned_text))) {
+        throw Error("german_legacy.raw_linkage");
+      }
+    }
+  }
+}

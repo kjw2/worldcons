@@ -1,0 +1,914 @@
+{
+  "auditHead": "12e622e956fd0e951dd5ed10f75a59f349e02075",
+  "auditSha256": "6c554c3197b572c48504684c5acc395fd39657e31701e8a7dc8718e0aef22dc2",
+  "targets": [
+    {
+      "id": "08c8abf4-cdeb-4249-9b81-b8cce2279987",
+      "kind": "date",
+      "versionId": "1e5c96c0-c600-52e7-ab84-c7cfcc3cc105",
+      "publicationId": "0c95599c-fce8-4ec3-9c72-31b8ef5db760",
+      "versionRevision": 3,
+      "publicationRevision": 3,
+      "previousDate": "2025-08-14",
+      "date": "2025-11-26",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2025/11/rk20251126_1bvr212425.html",
+      "ecli": "ECLI:DE:BVerfG:2025:rk20251126.1bvr212425",
+      "title": "Beschluss vom 26. November 2025",
+      "dockets": [
+        "1 BvR 2124/25"
+      ],
+      "slug": "germany-de-bverfg-2025-08-14-beschluss-vom-26-november-2025-baa232",
+      "coreHash": "58202310df7c96fc204a874c0a34ba3d",
+      "coreBodyHash": "7e7cb52730a498a140f3407c316634c455174a43b6a8370d54ff28ef3e35d0f2",
+      "coreRawHash": "4bcd39bc6f1b34693f7abc03ff224b09e7948910c7172d89d911bd86dd750dd8",
+      "previousBodyHash": "7e7cb52730a498a140f3407c316634c455174a43b6a8370d54ff28ef3e35d0f2",
+      "previousSummaryHash": "21a66adc3aa33c213845a7a38b32d46de087ce43b1689b2a17b30b944d0f3f65",
+      "revisedSummaryHash": "21a66adc3aa33c213845a7a38b32d46de087ce43b1689b2a17b30b944d0f3f65",
+      "history": {
+        "f8d40cc8-ce03-5e5d-a4c5-0d569e3269b3": "2584963751ceaa85486ce5357ee9e256159068eadd5f8fe7a493d17cb9d59d4a",
+        "7ef8a3c4-a6cb-5ebe-afc0-12ddc88e15aa": "3c293f23353c36a4b469a10808795abb8869653a18281d0378dcaeb3a0a5dc13",
+        "1e5c96c0-c600-52e7-ab84-c7cfcc3cc105": "9d4b23eb609a799a24d731634e446575221d80f9c4065a17a6d727d7ac1910a3"
+      },
+      "snapshots": {
+        "article": "9915ed3c639d9796a8f150db80398b0d39140b33c0a301b33650815600bd61c1",
+        "publication": "1b36eb374811e00b335ebe9053fce4a5f00abf2cf948c9aaac1a447223460124",
+        "version": "8487beb5908f5c748b9776def51e4196c2a68cdb50302d35d1cd954780b475d0",
+        "p3": "69b9847c896a21ae0e86859e68746c8fe33c2567a817fb03bebd638770cd0ba8",
+        "v4": "cb77258c9418fe9932479fa0b11cf785fcce985db96da54c49b5dbd64bb02be2",
+        "catalog": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "caseMetadata": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "tags": "f72a6cf5e789c5216059511d737111ee048b2a60a3bf9e88e01ac4243f42389e",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "archives": [
+        {
+          "role": "public",
+          "ref": "artifacts/article_raw/de-bverfg/220149b4821a768e64769dd924fa48b536d9a0ba9f17371172454868d34c1ea2.json",
+          "sha256": "220149b4821a768e64769dd924fa48b536d9a0ba9f17371172454868d34c1ea2",
+          "size": 7745,
+          "textSha256": "7e7cb52730a498a140f3407c316634c455174a43b6a8370d54ff28ef3e35d0f2"
+        }
+      ],
+      "evidence": {
+        "archivedDecision": {
+          "decisionHash": "0a6daf7a266282bb4cdf8066ff762ad78012210cdca50648320ffbec3fc35f25",
+          "tailHash": "3c2615ef6d494df1fbb4303075e9d699b2aa8a71caf04686ce2115ddce40c03c",
+          "ecli": null,
+          "unlabeledEcli": null,
+          "headerDockets": [
+            "1bvr2124/25"
+          ],
+          "citationDockets": [],
+          "dates": [],
+          "announcedDate": "2025-11-26",
+          "orderAt": 790,
+          "orderHash": "2b648241a75993cb451946a1c4d0538c41fc5733628a74e85af141a509b857a3",
+          "reasonsAt": 873,
+          "dissentAt": [],
+          "dissentMention": false,
+          "footer": false,
+          "citedLastParagraph": null,
+          "sequentialParagraphs": 12
+        },
+        "review": "All Korean summary fields checked. No incorrect decision date stated."
+      }
+    },
+    {
+      "id": "6834d643-32f5-4d61-8be2-30a36133b870",
+      "kind": "date",
+      "versionId": "57e8959a-7b2c-5679-a4ef-5275ffc27e51",
+      "publicationId": "2db30a4b-3e1d-4ec7-8e4a-414f6f9c9320",
+      "versionRevision": 3,
+      "publicationRevision": 3,
+      "previousDate": "2025-10-09",
+      "date": "2025-11-25",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2025/11/rk20251125_1bvr231725.html",
+      "ecli": "ECLI:DE:BVerfG:2025:rk20251125.1bvr231725",
+      "title": "Beschluss vom 25. November 2025",
+      "dockets": [
+        "1 BvR 2317/25"
+      ],
+      "slug": "germany-de-bverfg-2025-10-09-beschluss-vom-25-november-2025-4e2581",
+      "coreHash": "00c842b28f5b8e26495911b7e7a17018",
+      "coreBodyHash": "751dd51bcba8761a7c367cf61f8791054ed354953b73da5b863cc5010cdb821d",
+      "coreRawHash": "b2d871f6fdd026db2c82db9e4c5cc7eb4f62683e32789c237146247a7fd61f89",
+      "previousBodyHash": "751dd51bcba8761a7c367cf61f8791054ed354953b73da5b863cc5010cdb821d",
+      "previousSummaryHash": "b60dca9940574fa1cbf8d8dc8fe396e1855fb592390543c032dcc1de39cb8fa3",
+      "revisedSummaryHash": "b60dca9940574fa1cbf8d8dc8fe396e1855fb592390543c032dcc1de39cb8fa3",
+      "history": {
+        "34114ff3-fcc2-57cf-a5d6-029762cf41be": "67ecce040db6488c93ae1249e665fc744569af625066c5603dd8534ee6a86ba6",
+        "e71f0188-b5fc-54f2-a5a3-8e78146e2e92": "db1b01ecccb7a500df79d72add106274f19d9732db3ccab60e5bf6869f3a596f",
+        "57e8959a-7b2c-5679-a4ef-5275ffc27e51": "accf7ab16f372941b4fcd802ff320fe91dfe870c15a10d75fe3b058c1b1cfebe"
+      },
+      "snapshots": {
+        "article": "cb7dd749c235d7065b256da24543dfae687066b51bfe96728031d3f31687ae5a",
+        "publication": "86e7ef7aec9fc8b44e6b4168607d4123187f57ffc89a5cf0b31f60729c27df35",
+        "version": "f147bf96879e02e6d6a92d040722cdbfbb5a69a1396f779d535bd8889df34dd5",
+        "p3": "2a87b707ee5478e0ee94ba6f043c9e48a9dfa8e71de8b8e350c02cd137f8b263",
+        "v4": "50781191c76e0ea9986c66e8479a88494f1d6dae69523cc2fe2cbf8f012804e5",
+        "catalog": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "caseMetadata": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "tags": "0d8787ce906709294b6168e2174253afb98930bcc513331a10a34f2789a54361",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "archives": [
+        {
+          "role": "public",
+          "ref": "artifacts/article_raw/de-bverfg/37246b9129854ae7cf915525b95bba88119bf8c2a02dea2e8a80fb056c2d4b39.json",
+          "sha256": "37246b9129854ae7cf915525b95bba88119bf8c2a02dea2e8a80fb056c2d4b39",
+          "size": 14358,
+          "textSha256": "751dd51bcba8761a7c367cf61f8791054ed354953b73da5b863cc5010cdb821d"
+        }
+      ],
+      "evidence": {
+        "archivedDecision": {
+          "decisionHash": "00c842b28f5b8e26495911b7e7a17018180eb2927facadffc029ea99d74ec051",
+          "tailHash": "14122abf88223493ae3ec0ce20eba2c6f741270dfa6957a531e4bb5ead429ea1",
+          "ecli": null,
+          "unlabeledEcli": null,
+          "headerDockets": [
+            "1bvr2317/25"
+          ],
+          "citationDockets": [],
+          "dates": [],
+          "announcedDate": "2025-11-25",
+          "orderAt": 1137,
+          "orderHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "reasonsAt": 1151,
+          "dissentAt": [],
+          "dissentMention": false,
+          "footer": false,
+          "citedLastParagraph": null,
+          "sequentialParagraphs": 20
+        },
+        "review": "All Korean summary fields checked. No incorrect decision date stated."
+      }
+    },
+    {
+      "id": "81f88e04-79ef-4e7b-984c-c35e84114c05",
+      "kind": "date",
+      "versionId": "45369b5a-ba3f-5227-a75a-a3be6f92c428",
+      "publicationId": "2387a17a-e1a5-4bf7-975c-d33402f4d276",
+      "versionRevision": 3,
+      "publicationRevision": 3,
+      "previousDate": "2025-02-18",
+      "date": "2025-11-14",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2025/11/rk20251114_2bvr033425.html",
+      "ecli": "ECLI:DE:BVerfG:2025:rk20251114.2bvr033425",
+      "title": "Beschluss vom 14. November 2025",
+      "dockets": [
+        "2 BvR 334/25"
+      ],
+      "slug": "germany-de-bverfg-2025-02-18-beschluss-vom-14-november-2025-10c986",
+      "coreHash": "3bd0ddc2b19ed1d383a703e049279c4a",
+      "coreBodyHash": "5af9f0e8555528eec8fac768bdb1d8f2e3ba9c5d24fec801c4bb37107ebe68d1",
+      "coreRawHash": "774bf2816601f7f617adf3eb4dc17208200df639b267554932f8714d44e4868e",
+      "previousBodyHash": "5af9f0e8555528eec8fac768bdb1d8f2e3ba9c5d24fec801c4bb37107ebe68d1",
+      "previousSummaryHash": "8e317c2afe1ce0bbacb280328496f3cdc058f84c86e58c0d297704ed2f00c8d0",
+      "revisedSummaryHash": "8e317c2afe1ce0bbacb280328496f3cdc058f84c86e58c0d297704ed2f00c8d0",
+      "history": {
+        "69ef9973-b8b5-5267-a7cd-4dd0231bc792": "c0801de70a02b2823d40826fb670185053db8088766f520fc2630e906727e28b",
+        "e4410d36-e087-5c8c-a669-878ecca863a1": "666205d90b95aa5646bb35d62f71294855f6595909e3aed9ebcb948c157b2c30",
+        "45369b5a-ba3f-5227-a75a-a3be6f92c428": "6a25d44661e0dbf8cfec22232866f23a14c051df637c14fe8ddb517ed46584f5"
+      },
+      "snapshots": {
+        "article": "da3a2a6959bb55b7b3e7359c92d0d2f14c7a2a4aa6228febf8dfdbbc9dc52b26",
+        "publication": "7cb185382278c0a24b214515097bb506e109bfa3942a54197eea380c40cd7aae",
+        "version": "b408f064640ab320394c263d15d2836bf029605e8a938370f919aa5da1818bf4",
+        "p3": "5113df22a364c2b5307c646f4311343f1e17c78af2bca68cb7fc01ce79ff26be",
+        "v4": "e5bd7168034bf81d940e4e6bf6d715e6d9c611c4ff2faa37b121f11dd07ee026",
+        "catalog": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "caseMetadata": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "tags": "fd6f5bfb785d01c3fc3b1ce6526f53ad6dab17e516f1909278f368495da6cf9b",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "archives": [
+        {
+          "role": "public",
+          "ref": "artifacts/article_raw/de-bverfg/af50f981881d064e5afd5038d53c12ff9d27f11b058aea034b431acba9e0af5c.json",
+          "sha256": "af50f981881d064e5afd5038d53c12ff9d27f11b058aea034b431acba9e0af5c",
+          "size": 7766,
+          "textSha256": "5af9f0e8555528eec8fac768bdb1d8f2e3ba9c5d24fec801c4bb37107ebe68d1"
+        }
+      ],
+      "evidence": {
+        "archivedDecision": {
+          "decisionHash": "121ee4f16459253ff0d47cf613a2f1544db10241b46bd40623a68a33f7363683",
+          "tailHash": "5d4836678f5c7f65267a2b03674591b59b4902dc12128dfa15c6d572bbe20972",
+          "ecli": null,
+          "unlabeledEcli": null,
+          "headerDockets": [
+            "2bvr334/25"
+          ],
+          "citationDockets": [],
+          "dates": [],
+          "announcedDate": "2025-11-14",
+          "orderAt": 1114,
+          "orderHash": "2b648241a75993cb451946a1c4d0538c41fc5733628a74e85af141a509b857a3",
+          "reasonsAt": 1197,
+          "dissentAt": [],
+          "dissentMention": false,
+          "footer": false,
+          "citedLastParagraph": null,
+          "sequentialParagraphs": 10
+        },
+        "review": "All Korean summary fields checked. No incorrect decision date stated."
+      }
+    },
+    {
+      "id": "83efc521-32cc-4880-9fd1-38272abe969d",
+      "kind": "pepp",
+      "versionId": "6fc42574-0e35-5feb-af7a-de26df431a8b",
+      "publicationId": "501f9190-a62a-4e03-b1d6-005395382f69",
+      "versionRevision": 1,
+      "publicationRevision": 1,
+      "previousDate": "2026-10-14",
+      "date": "2026-10-14",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/10/es20261014_2bve000720.html?nn=68112",
+      "ecli": "ECLI:DE:BVerfG:2026:es20261014.2bve000720",
+      "title": "Beschluss vom 14. Oktober 2026",
+      "dockets": [
+        "2 BvE 7/20",
+        "2 BvR 420/21"
+      ],
+      "slug": "germany-de-bverfg-2026-10-14-beschluss-vom-14-oktober-2026-48c42b",
+      "coreHash": "fb1347b4fbe934c78c84c778531ee02dfa63942db01345256d0458a791dd9ced",
+      "coreBodyHash": "6c25efcf3c6d916ba770f61091c84097b4aafca96b780ca83469b01db5efedd4",
+      "coreRawHash": "249b6223d25ecad8448325573f03209c7f0f37f58bf838603b762106bdbbbb16",
+      "previousBodyHash": "02ad392a059fdc7b17df26f05f284c15a626a41b2230653a80ef5eaade592c9c",
+      "previousSummaryHash": "232c8368e6a342f06e1d66ee50bb90cc4ebe9be55d9d1600957dab76a74514cb",
+      "revisedSummaryHash": "48ff66e9591ea9e9ae94b029025f0a8de74747e405e5f358184d7c996ba06717",
+      "history": {
+        "6fc42574-0e35-5feb-af7a-de26df431a8b": "20e84cda121c7b27578eb87213c8566fbda8848b1a4b217d0107cc391abd26f9"
+      },
+      "snapshots": {
+        "article": "22945ed524d29c0f52be9fa69d27b7e98b2f115c091af24c972bdd325920c6e6",
+        "publication": "511db3ae15c7b9f0eaf3b3db1d98c438f418bbd2d12ec590ebccc7bd71087d2b",
+        "version": "bb5e9969cd4f093c5a5335d9a87fe6c4fddbab74f74853f186d1687b6b42d885",
+        "p3": "bc228ead2dd98ee33b2d32bf38b253556b797947da313a4b5e287ff06fc7e29d",
+        "v4": "bc228ead2dd98ee33b2d32bf38b253556b797947da313a4b5e287ff06fc7e29d",
+        "catalog": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "caseMetadata": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "tags": "fdcd5acccf7847548786571ac4071fc58bf9784491ddcde001b5100bbd10e4b1",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "archives": [
+        {
+          "role": "public",
+          "ref": "artifacts/article_raw/de-bverfg/7bf5c2d5fdfb945b5a8870738990b140e5a5e00d7b541c1f0367e990838a3b8b.json",
+          "sha256": "7bf5c2d5fdfb945b5a8870738990b140e5a5e00d7b541c1f0367e990838a3b8b",
+          "size": 116535,
+          "textSha256": "f706ef78b77386f9197058c9c60ba2cb44ebde7a5fb7487a1db3809eb58cccaf"
+        },
+        {
+          "role": "core",
+          "ref": "artifacts/article_raw/de-bverfg/cc6d6bd5ee99273de2d7ac98dad1c99d90e89834120648f753f474dcf79ae02e.json",
+          "sha256": "cc6d6bd5ee99273de2d7ac98dad1c99d90e89834120648f753f474dcf79ae02e",
+          "size": 116536,
+          "textSha256": "8570fdda7901499eacec68ce952481cc6b9b481fe9e35b81de3e41ad392fc628"
+        }
+      ],
+      "evidence": {
+        "archivedDecision": {
+          "decisionHash": "92d62297ff4dd88260679175402bb0c67b4628101b596d5c796b9974be47f001",
+          "tailHash": "c03c15deac282bc320be62c618fcd9ddc78c2e465e701b65e831dfd4f0a0a36c",
+          "ecli": "ecli:de:bverfg:2026:es20261014.2bve000720",
+          "unlabeledEcli": null,
+          "headerDockets": [
+            "2bve7/20",
+            "2bvr420/21"
+          ],
+          "citationDockets": [
+            "2bve5/26",
+            "2bvr420/21"
+          ],
+          "dates": [
+            "2026-10-14",
+            "2026-11-12"
+          ],
+          "announcedDate": "2026-10-14",
+          "orderAt": 4543,
+          "orderHash": "d664c05420c275ebc8601d016463283365d017a93fab54d7ebf286dce55e6e41",
+          "reasonsAt": 4858,
+          "dissentAt": [],
+          "dissentMention": false,
+          "footer": true,
+          "citedLastParagraph": 157,
+          "sequentialParagraphs": 157
+        },
+        "coreArchiveDecision": {
+          "decisionHash": "c5a9567b76d7350adbf9218e521141381e910f0f63dd1b38f684fa1033934249",
+          "tailHash": "bc47f6bf68d87a4bfef4ca89d77f374cbbb7dc18fbbc45ed5a291a509076f906",
+          "ecli": "ecli:de:bverfg:2026:es20261014.2bve000720",
+          "unlabeledEcli": null,
+          "headerDockets": [
+            "2bve7/20",
+            "2bvr420/21"
+          ],
+          "citationDockets": [
+            "2bve5/26",
+            "2bvr420/21"
+          ],
+          "dates": [
+            "2026-10-14",
+            "2026-11-12"
+          ],
+          "orderAt": 4717,
+          "orderHash": "d664c05420c275ebc8601d016463283365d017a93fab54d7ebf286dce55e6e41",
+          "reasonsAt": 5032,
+          "dissentAt": [],
+          "dissentMention": false,
+          "footer": true,
+          "citedLastParagraph": 157,
+          "sequentialParagraphs": 157
+        },
+        "renderComparison": {
+          "labelSubstitutions": 9,
+          "coreToPriorPublicLabels": {
+            "(α)": "(a)",
+            "(β)": "(b)",
+            "(γ)": "(g)"
+          }
+        },
+        "archivedCitationTypo": "2 BvE 5/26",
+        "independentOfficial": {
+          "status": "fetched_identity_verified",
+          "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/10/es20261014_2bve000720.html?nn=68112",
+          "bytes": 227389,
+          "sha256": "46878bb4905b02fbc59935c7951cfe5e1ee97e72b9d1d14b38611c02b5413aa7",
+          "robotsSha256": "d938cabbb917aeb36d31ce73f683806a6f4487e9724d9bbb6cc6bb9762c6ba92",
+          "spacingMs": 30000,
+          "textSha256": "50af9843f44a1369cb358593c10dbe36c8ae1173d933ef9bc4033f271a7ca84f",
+          "cleanedExact": false,
+          "normalizedExact": false,
+          "sectionExact": false,
+          "markers": {
+            "decisionHash": "2e2c45a09d068ddfe90ac2756eb10c1f5270803437c7b8d81d6be4c8d6bb08ec",
+            "tailHash": "07ef8b0822364303acfc398e91c674c78e7fab62af8170b9e3a3f78d28c1d430",
+            "ecli": "ecli:de:bverfg:2026:es20261014.2bve000720",
+            "unlabeledEcli": null,
+            "headerDockets": [
+              "2bve7/20",
+              "2bvr420/21"
+            ],
+            "citationDockets": [
+              "2bve7/20"
+            ],
+            "dates": [
+              "2026-10-14",
+              "2026-11-12"
+            ],
+            "orderAt": 5539,
+            "reasonsAt": 5933,
+            "dissentAt": [],
+            "dissentMention": false,
+            "footer": true,
+            "citedLastParagraph": 157,
+            "sequentialParagraphs": 157
+          },
+          "coreSectionExact": false
+        }
+      }
+    },
+    {
+      "id": "c57f69c4-5206-4241-a99d-36ed1c2b7b8e",
+      "kind": "date",
+      "versionId": "d2905f1a-11a9-5d9e-a699-fb9b1f7c81a0",
+      "publicationId": "d7da3350-e331-4381-9d1b-e1242fe312f3",
+      "versionRevision": 3,
+      "publicationRevision": 3,
+      "previousDate": "2025-09-01",
+      "date": "2025-10-01",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2025/10/rk20251001_1bvr123625.html",
+      "ecli": "ECLI:DE:BVerfG:2025:rk20251001.1bvr123625",
+      "title": "Beschluss vom 1. Oktober 2025",
+      "dockets": [
+        "1 BvR 1236/25"
+      ],
+      "slug": "germany-de-bverfg-2025-09-01-beschluss-vom-1-oktober-2025-cce94d",
+      "coreHash": "1bdfc04da4ca33a43f05550dbed1030e",
+      "coreBodyHash": "e58038307264995f9e490943f61a1bcbc508ca5485de9d7400ab2a72bdfa5f8e",
+      "coreRawHash": "6f172b1a5a88ccb0862240c16abd1bd5f6ac2ca4a469167e5ce58cc009047987",
+      "previousBodyHash": "e58038307264995f9e490943f61a1bcbc508ca5485de9d7400ab2a72bdfa5f8e",
+      "previousSummaryHash": "84f3da912773e1490e9c8becff71bf66126cb22ac5e9677806633a7d6ea915b8",
+      "revisedSummaryHash": "84f3da912773e1490e9c8becff71bf66126cb22ac5e9677806633a7d6ea915b8",
+      "history": {
+        "82b73662-0664-53ad-a0c0-00fa22fd64b4": "6b3a79ffa9ca1efb341ee5b03ff3b01bbc6229826c351308b34c7e8a39bb6afa",
+        "a1e2e98d-3f24-5930-aa4c-4d70212d7664": "656b26c1b665748dab7d572ac9ff8c5e6686368fbc94b8bf26c77659826125cb",
+        "d2905f1a-11a9-5d9e-a699-fb9b1f7c81a0": "ae5e96f30f180de07c5d4e4a8d54f7466682f039e77de7406dea138835c38386"
+      },
+      "snapshots": {
+        "article": "797e607abdfa576ebd3f94a691311fc1f58fa1c15f6c7950ce259f681f6450c6",
+        "publication": "49203c2f9279a1cb3a44e1531552d59c9013791e3faa7258f065ea1098614f33",
+        "version": "892ca6703f09967e611b1fe50c86936a9e630b764e7a7d1af653b63dae3b85b5",
+        "p3": "e158888b0e2ab37cdbf563d626ca5e2c8d4dab681a7eb91abc33d7fadea09c7c",
+        "v4": "1027c27cce3bbdcf4745f330e3786cc43cb1dbd2382b7d9f59467946f726da47",
+        "catalog": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "caseMetadata": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "tags": "28edfbfbb23fd900e2f58527c36920fdcd571c0590eeca40bbbaab43902774d7",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "archives": [
+        {
+          "role": "public",
+          "ref": "artifacts/article_raw/de-bverfg/a1e064b6841004168bf11f57ff3baf6248f14f3f42accaab45c132b094a3291f.json",
+          "sha256": "a1e064b6841004168bf11f57ff3baf6248f14f3f42accaab45c132b094a3291f",
+          "size": 4519,
+          "textSha256": "e58038307264995f9e490943f61a1bcbc508ca5485de9d7400ab2a72bdfa5f8e"
+        }
+      ],
+      "evidence": {
+        "archivedDecision": {
+          "decisionHash": "3f081b4c1671958acb92e9d5686e4acc87ea026e9308b937e504b1b50939ef94",
+          "tailHash": "59b93fb73ff9651eea0c00e3220f1083bb70028f84c0c967b6a161468b2d6ddd",
+          "ecli": null,
+          "unlabeledEcli": null,
+          "headerDockets": [
+            "1bvr1236/25"
+          ],
+          "citationDockets": [],
+          "dates": [],
+          "announcedDate": "2025-10-01",
+          "orderAt": 609,
+          "orderHash": "2b648241a75993cb451946a1c4d0538c41fc5733628a74e85af141a509b857a3",
+          "reasonsAt": 692,
+          "dissentAt": [],
+          "dissentMention": false,
+          "footer": false,
+          "citedLastParagraph": null,
+          "sequentialParagraphs": 6
+        },
+        "review": "All Korean summary fields checked. No incorrect decision date stated."
+      }
+    },
+    {
+      "id": "c5ad4bb4-ffee-4cfb-b2e4-19fba7acaaa4",
+      "kind": "dissent",
+      "versionId": "baa8b839-113d-5564-aab4-a357050a3533",
+      "publicationId": "7fda7d0f-57a2-4348-b9d6-fac9f5b63eea",
+      "versionRevision": 2,
+      "publicationRevision": 1,
+      "previousDate": "2024-10-24",
+      "date": "2024-10-24",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/10/ls20241024_1bvl001020.html",
+      "ecli": "ECLI:DE:BVerfG:2024:ls20241024.1bvl001020",
+      "title": "Beschluss vom 24. Oktober 2024",
+      "dockets": [
+        "1 BvL 10/20"
+      ],
+      "slug": "de-bverfg-dejure-2024-10-24-1bvl1020",
+      "coreHash": null,
+      "coreBodyHash": "151f9d89d086912cb593737711bb9e0593f18645c259c9dcdfaa5157e19976c5",
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "previousBodyHash": "151f9d89d086912cb593737711bb9e0593f18645c259c9dcdfaa5157e19976c5",
+      "previousSummaryHash": "ac5f1e7ee10820896dcdacbdec546e3c0733aa68a96105d2221f7d272b40237b",
+      "revisedSummaryHash": "d22fbfe2a7aa0b21670751a35867d70cd196cf5bee2da30c87e3434837c53fa6",
+      "history": {
+        "67e4c8f3-5521-5460-afd8-97e2765ca2dd": "9e714e968fa7bad618996f18887ae35bc6025ce4ddf3917888016d007f852ebb",
+        "baa8b839-113d-5564-aab4-a357050a3533": "b95e065c2f517c2a10b50a2611ad9f33086373efe528714f5b3d7b32a87ed6fd"
+      },
+      "snapshots": {
+        "article": "6e2f8c3fb8a0de42920bf7cb97dbd856e00fab2149b4ae3bc651894e49399666",
+        "publication": "7b769640fdb77fca418dffd7dfff9cd1784abaea15c9afa56022450e45c0e516",
+        "version": "53b95c6e3fccfadeaba09183dec056ef321e86664424c25fcbf89f7f86e8bf04",
+        "p3": "ec66233372f89b911823e1722e0bcfd7d069559b90f32db09ff590db16102adc",
+        "v4": "ec66233372f89b911823e1722e0bcfd7d069559b90f32db09ff590db16102adc",
+        "catalog": "791f17bf01f3f1bef8a0aa524dbf818247d983260fc8f6ce7699f510dc2b19fe",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "eba6e08eb0acb6456fe9ad2b14aa6baf595147fb73881b28c8c54a56b1847256",
+        "caseMetadata": "81494157fde93738399a0a1e963bf0c65184ecd0ce9f7b8ba38417c00a116701",
+        "tags": "53b8ff3177be8dc083379ee399fd410222ac1797df655dbea1c434462faa0a77",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "archives": [],
+      "evidence": {
+        "archivedDecision": {
+          "decisionHash": "6abe17b8f293cd2cf72c3887a3b71b92f879536981c176283526df216368fbda",
+          "tailHash": "7aaca2d9a24f8725e5458c6490e15749b8c6e38981a6c228d0c6ac8804f73c37",
+          "ecli": "ecli:de:bverfg:2024:ls20241024.1bvl001020",
+          "unlabeledEcli": null,
+          "headerDockets": [
+            "1bvl10/20"
+          ],
+          "citationDockets": [
+            "1bvl10/20"
+          ],
+          "dates": [
+            "2024-10-24",
+            "2025-01-21"
+          ],
+          "announcedDate": "2024-10-24",
+          "orderAt": 2284,
+          "orderHash": "631e08598bc9b6aadadfeb39c84b3d4dd91912fe80a3343826893ce422a1b034",
+          "reasonsAt": 2541,
+          "dissentAt": [
+            130841
+          ],
+          "dissentMention": true,
+          "footer": true,
+          "citedLastParagraph": 103,
+          "sequentialParagraphs": 103
+        },
+        "independentOfficial": {
+          "status": "fetched_identity_verified",
+          "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/10/ls20241024_1bvl001020.html?nn=68112",
+          "bytes": 262103,
+          "sha256": "43a7110bab709e12bdc476c5226aa6928953c96d34302220a05215fefba4384a",
+          "robotsSha256": "d938cabbb917aeb36d31ce73f683806a6f4487e9724d9bbb6cc6bb9762c6ba92",
+          "spacingMs": 30000,
+          "fetchedAt": "2026-12-06T22:06:22.060Z",
+          "textSha256": "9494b79d9113ff1bb0a0f003013ce33fa052291d349f11bfac8be2b664323add",
+          "cleanedExact": false,
+          "normalizedExact": false,
+          "sectionExact": true,
+          "markers": {
+            "decisionHash": "6abe17b8f293cd2cf72c3887a3b71b92f879536981c176283526df216368fbda",
+            "tailHash": "0ea0926cde1cef4fe3178faac2a1459679c5eec8a061926ed67e321ce25d7f11",
+            "ecli": "ecli:de:bverfg:2024:ls20241024.1bvl001020",
+            "unlabeledEcli": null,
+            "headerDockets": [
+              "1bvl10/20"
+            ],
+            "citationDockets": [
+              "1bvl10/20"
+            ],
+            "dates": [
+              "2024-10-24",
+              "2025-01-21"
+            ],
+            "announcedDate": "2024-10-24",
+            "orderAt": 2722,
+            "orderHash": "631e08598bc9b6aadadfeb39c84b3d4dd91912fe80a3343826893ce422a1b034",
+            "reasonsAt": 3048,
+            "dissentAt": [
+              131981
+            ],
+            "dissentMention": true,
+            "footer": true,
+            "citedLastParagraph": 103,
+            "sequentialParagraphs": 103
+          },
+          "sections": {
+            "orderHash": "631e08598bc9b6aadadfeb39c84b3d4dd91912fe80a3343826893ce422a1b034",
+            "ordersProceduralDismissal": false,
+            "opinionCount": 1,
+            "reasonAnchors": 103,
+            "opinionAnchors": [
+              21
+            ]
+          },
+          "orderExact": true,
+          "coreSectionExact": true
+        }
+      }
+    },
+    {
+      "id": "d308396a-035f-4ab9-8aae-ed83fd4626ef",
+      "kind": "date",
+      "versionId": "17d97620-b189-5bf6-ac1a-bc254a0eeb61",
+      "publicationId": "421039e5-a0fa-4728-93a8-9f513909c8a5",
+      "versionRevision": 3,
+      "publicationRevision": 3,
+      "previousDate": "2025-09-29",
+      "date": "2025-11-14",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2025/11/rk20251114_1bvr218225.html",
+      "ecli": "ECLI:DE:BVerfG:2025:rk20251114.1bvr218225",
+      "title": "Beschluss vom 14. November 2025",
+      "dockets": [
+        "1 BvR 2182/25"
+      ],
+      "slug": "germany-de-bverfg-2025-09-29-beschluss-vom-14-november-2025-a853ea",
+      "coreHash": "7f8af69de78b16cbf55efc73eee7f25c",
+      "coreBodyHash": "0b69effc5dd038dfb32951040f5a3faeda7f3ceff9169a4046e73bbdd9230240",
+      "coreRawHash": "ae91ccf72431d3952e181643d8912913697c118d0ea201ec75ddb115279b68b5",
+      "previousBodyHash": "0b69effc5dd038dfb32951040f5a3faeda7f3ceff9169a4046e73bbdd9230240",
+      "previousSummaryHash": "a49538ca1c8af4c8140b51f562701b8833ca827ac021416afc3c7c3d4d7e5ed9",
+      "revisedSummaryHash": "a49538ca1c8af4c8140b51f562701b8833ca827ac021416afc3c7c3d4d7e5ed9",
+      "history": {
+        "2d67743b-f3c4-53ef-ae2b-9474941ce729": "7c4889b7e5b90bc5d0aa95d74c7c2f3957ebe84407fe755fa4bfc08931f33c6a",
+        "9fa0db49-9027-5b25-af32-02d53b98b917": "121755a003c825c8ad8c25c7ae3a65fd09dd8359b7e653a0cd6a1e87405f11f1",
+        "17d97620-b189-5bf6-ac1a-bc254a0eeb61": "9c06f124f0ba70d852e608d077eff0f9ba34a9579539184850246b4e949900a7"
+      },
+      "snapshots": {
+        "article": "dfcf8e2582b1d8a9c83fa5814738b9844ff955e8684612b057b33fb32b38b864",
+        "publication": "6f0c2117ffe36563a4b5577a8da56a45a07682f342168f71ceea010a50a3e7e7",
+        "version": "1e8e871b8efe12116dc47573775cd6940867207b634c395aa0128cf7bdf26496",
+        "p3": "5cc4775a73a1ec1e0b7124df247bf4a0e2a3d32da1e59f566499d4b02abf1d54",
+        "v4": "6a60565ad30bbbc599dff63b5df89824371ee4de870f9fac713fca58ab9631c0",
+        "catalog": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "caseMetadata": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "tags": "d308be3a21121cfb0bf2f52597acdef36ff2f3ad8941cfe86ee33d7a7a598aec",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "archives": [
+        {
+          "role": "public",
+          "ref": "artifacts/article_raw/de-bverfg/fe16090cf1d70f7f38814d27c4d7c0596b66cac4680a6973d2e9260241072431.json",
+          "sha256": "fe16090cf1d70f7f38814d27c4d7c0596b66cac4680a6973d2e9260241072431",
+          "size": 9308,
+          "textSha256": "0b69effc5dd038dfb32951040f5a3faeda7f3ceff9169a4046e73bbdd9230240"
+        }
+      ],
+      "evidence": {
+        "archivedDecision": {
+          "decisionHash": "95281c21b8dc7d0a411ce0595ebc01216977e126664e390f72bee0119cf1631d",
+          "tailHash": "2b538158b8b8d0f930fa2537f70f8677dfac3a480d1b58fc70ec7eaa7f1ad364",
+          "ecli": null,
+          "unlabeledEcli": null,
+          "headerDockets": [
+            "1bvr2182/25"
+          ],
+          "citationDockets": [],
+          "dates": [],
+          "announcedDate": "2025-11-14",
+          "orderAt": 679,
+          "orderHash": "057f1753bc24dc69e55c08bcff471ddc707609ed077f8ff730fdcf3877a86841",
+          "reasonsAt": 909,
+          "dissentAt": [],
+          "dissentMention": false,
+          "footer": false,
+          "citedLastParagraph": null,
+          "sequentialParagraphs": 12
+        },
+        "review": "All Korean summary fields checked. No incorrect decision date stated."
+      }
+    },
+    {
+      "id": "e546789e-61ec-4cf7-8932-dd14bf6724be",
+      "kind": "date",
+      "versionId": "9c63e940-0a62-5285-a483-1602ca769e0b",
+      "publicationId": "becab9e6-68ec-4f89-aa73-c83a5db22d2f",
+      "versionRevision": 3,
+      "publicationRevision": 3,
+      "previousDate": "2025-03-13",
+      "date": "2025-11-20",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2025/11/rk20251120_1bvr144025.html",
+      "ecli": "ECLI:DE:BVerfG:2025:rk20251120.1bvr144025",
+      "title": "Beschluss vom 20. November 2025",
+      "dockets": [
+        "1 BvR 1440/25",
+        "1 BvR 1441/25"
+      ],
+      "slug": "germany-de-bverfg-2025-03-13-beschluss-vom-20-november-2025-d936b7",
+      "coreHash": "0d054bc43a19c400551bf3798691dfdf",
+      "coreBodyHash": "fe639075da5c2e61cbb07dab6c1be26c4c93b249698f263bcb53758b2bd5962d",
+      "coreRawHash": "0f26078160c5e2c970602f31d0093aad31bbe712ea0ed51fefbb523ab14c7aa9",
+      "previousBodyHash": "fe639075da5c2e61cbb07dab6c1be26c4c93b249698f263bcb53758b2bd5962d",
+      "previousSummaryHash": "3bb70441253874c2c5608f7b6447411c09c85263a9df64ff44f5bd4fb6c14a52",
+      "revisedSummaryHash": "3bb70441253874c2c5608f7b6447411c09c85263a9df64ff44f5bd4fb6c14a52",
+      "history": {
+        "531e8cf3-d8eb-5bd3-ada2-a301f29aeb58": "f094633e14e982519d1062b77bbabdbc0fe903a7fce5bb1c68d9db26c0814054",
+        "1b868125-5f33-55b9-ac1c-763a25d02357": "7ca04f8ff67269f0ca59d2d06efd3ebcdbb5d74feb574b68b76f032a76f25770",
+        "9c63e940-0a62-5285-a483-1602ca769e0b": "2fda5bc4d20c5eccd2b8286a6433cdbff21af22958767adf24b847bb44239f5b"
+      },
+      "snapshots": {
+        "article": "3ca40d8025b1f47c6dac70f0a0e69d37ff85f76135e0a6622c92e7bbf2ff635c",
+        "publication": "732ca0bdc7483aa77116fe3d7be41230337ac5ad1711fe11158ace33fe71341b",
+        "version": "a9d4f204f53b224bf515a0b458e579643d2958ae122b9770bba0dc591d833aa2",
+        "p3": "1439cb1de436fa6595a30c05a539f80a1b192256bbb76e608b79e6f3a5178352",
+        "v4": "4deabd93b14c4cd899fc86e39d24a3e7104adeb9b98a3d8dccb7da4383567050",
+        "catalog": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "caseMetadata": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "tags": "04870b9fef7dc3722e20c2c76ec70444a912fae93a949f116e48651443ab09c3",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "archives": [
+        {
+          "role": "public",
+          "ref": "artifacts/article_raw/de-bverfg/e2a97f7a2cdf92d81b03f21ed081f2dff9745cb881f443cc209373f941e84089.json",
+          "sha256": "e2a97f7a2cdf92d81b03f21ed081f2dff9745cb881f443cc209373f941e84089",
+          "size": 10398,
+          "textSha256": "fe639075da5c2e61cbb07dab6c1be26c4c93b249698f263bcb53758b2bd5962d"
+        }
+      ],
+      "evidence": {
+        "archivedDecision": {
+          "decisionHash": "1f89b9398b0f2f070e7d4a78e0b716530e04f56ddd58cc143a641199546c070a",
+          "tailHash": "7ba7cf1d32123718ee645d4848ec5c55f7c5cfe9b0cb2f85859a80722394aacf",
+          "ecli": null,
+          "unlabeledEcli": null,
+          "headerDockets": [
+            "1bvr1440/25",
+            "1bvr1441/25"
+          ],
+          "citationDockets": [],
+          "dates": [],
+          "announcedDate": "2025-11-20",
+          "orderAt": 1012,
+          "orderHash": "46fccaea3942a2991324f23c4f87c157bf7e330696d0c4c6953576e3e1a045f7",
+          "reasonsAt": 1098,
+          "dissentAt": [],
+          "dissentMention": false,
+          "footer": false,
+          "citedLastParagraph": null,
+          "sequentialParagraphs": 15
+        },
+        "review": "All Korean summary fields checked. No incorrect decision date stated."
+      }
+    },
+    {
+      "id": "e57b654b-b46b-4b5a-90db-18453e428d68",
+      "kind": "docket",
+      "versionId": "09d95fcf-76f3-5b5f-a5de-715deb090d6f",
+      "publicationId": "f5ef4531-f370-467d-9354-bb0b60de0c5a",
+      "versionRevision": 1,
+      "publicationRevision": 1,
+      "previousDate": "2026-09-09",
+      "date": "2026-09-09",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/09/rk20260909_1bvr209826.html?nn=68112",
+      "ecli": "ECLI:DE:BVerfG:2026:rk20260909.1bvr209826",
+      "title": "Beschluss vom 9. September 2026",
+      "dockets": [
+        "1 BvR 2098/26"
+      ],
+      "slug": "germany-de-bverfg-2026-09-09-beschluss-vom-9-september-2026-88cc97",
+      "coreHash": "9d3bdb9d979ecbb11afdfb011902df6b21f10fb32180dff8680f0ba95ec2b12b",
+      "coreBodyHash": "4f38f36e647020660e9ee95d99061d8576bee7884f98b1e327d8f68bbc10ef87",
+      "coreRawHash": "3b6f00d659ddb4fec6be74c80747c37020136d5c2088c830ade7adecc2a778e8",
+      "previousBodyHash": "4f38f36e647020660e9ee95d99061d8576bee7884f98b1e327d8f68bbc10ef87",
+      "previousSummaryHash": "e641aa88b11e56a4f9c15d9d1f8ab7a42432466e2335be6d4510e74b722f77f7",
+      "revisedSummaryHash": "e641aa88b11e56a4f9c15d9d1f8ab7a42432466e2335be6d4510e74b722f77f7",
+      "history": {
+        "09d95fcf-76f3-5b5f-a5de-715deb090d6f": "8914df9f938444fe6d3a0e7dd9cc1866a659d6d56f04d04111e67ffb845c98c4"
+      },
+      "snapshots": {
+        "article": "04d923decc6700fb5e091ced2235b6cae6dca997a8a2cb823d39c56120043f82",
+        "publication": "60cee3f2bb4ecab76d43d554a6ce7d0eece6eabb436ad3d98a9e16ca660f8ce0",
+        "version": "1029dbe2818636e4260ecd2bf15df76067ecc5c67c7d0e353a3f0b0d4c2e1b94",
+        "p3": "daec9b4d182b4b98ba3ecc645e45f7a36d0a830aabf235377d47eb8c4a7d03e5",
+        "v4": "daec9b4d182b4b98ba3ecc645e45f7a36d0a830aabf235377d47eb8c4a7d03e5",
+        "catalog": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "caseMetadata": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "tags": "f5b2e9d198bba6742702e35fd2e365a839fdf3d68a9992e87975839f06d106eb",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "archives": [
+        {
+          "role": "public",
+          "ref": "artifacts/article_raw/de-bverfg/3e491ac303d027065c17abef69f3d7e16d4df6a1be3ac32c384155f420cfd932.json",
+          "sha256": "3e491ac303d027065c17abef69f3d7e16d4df6a1be3ac32c384155f420cfd932",
+          "size": 3707,
+          "textSha256": "9a73217d65a493525f9e8c9e572179cfe54e46042482521f35f2dc5d545e4647"
+        },
+        {
+          "role": "staged",
+          "ref": "stages/ingest-crawl/de-bverfg/412c3bfb8e5bcae0950150dedcf464478e74f7f9b5ba40fe111a2e6cbd98a92a.json",
+          "sha256": "607fd2cc1a6b8466ae0ed0e5b0b71fe62231e3403fa97a4e9fc7f3ec3c4885a7",
+          "size": 4473,
+          "textSha256": "9a73217d65a493525f9e8c9e572179cfe54e46042482521f35f2dc5d545e4647"
+        }
+      ],
+      "stage": {
+        "id": "c9197b66-22bb-4bfb-a3c8-8804599c76ea",
+        "canonicalHash": "412c3bfb8e5bcae0950150dedcf464478e74f7f9b5ba40fe111a2e6cbd98a92a",
+        "rowHash": "bc815532f447758bb16647865bf75b5042237c89b2b717dca85de446c2b19bd6"
+      },
+      "evidence": {
+        "archivedDecision": {
+          "decisionHash": "0ecfdc1829c1f07dbc47a592ec6ccf9d1b1717ed7666b23978edf06f88ad2745",
+          "tailHash": "766276064038503964ba188b7e0cbef6210aaeb2dedb50bb1271ef9fb0c6c7c2",
+          "ecli": "ecli:de:bverfg:2026:rk20260909.1bvr209826",
+          "unlabeledEcli": null,
+          "headerDockets": [
+            "1bvr2098/26"
+          ],
+          "citationDockets": [
+            "1bvr2098/26"
+          ],
+          "dates": [
+            "2026-09-09"
+          ],
+          "announcedDate": "2026-09-09",
+          "orderAt": 1092,
+          "orderHash": "2510b72d54caa1d6805a7a4562956a65c471fa857c8eb8658b62b6559f36805f",
+          "reasonsAt": 1379,
+          "dissentAt": [],
+          "dissentMention": false,
+          "footer": true,
+          "citedLastParagraph": 6,
+          "sequentialParagraphs": 6
+        },
+        "erroneousDocket": "1 BvR 1090/24"
+      }
+    },
+    {
+      "id": "f091e598-1acf-4621-94e7-85a022344c43",
+      "kind": "date",
+      "versionId": "27a0a4ab-68e4-5c02-a561-597b9119e76c",
+      "publicationId": "d02b313a-c6da-49ae-9cd3-34a819b4afbf",
+      "versionRevision": 3,
+      "publicationRevision": 3,
+      "previousDate": "2025-10-01",
+      "date": "2025-11-26",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2025/11/rk20251126_2bvr174325.html",
+      "ecli": "ECLI:DE:BVerfG:2025:rk20251126.2bvr174325",
+      "title": "Beschluss vom 26. November 2025",
+      "dockets": [
+        "2 BvR 1743/25"
+      ],
+      "slug": "germany-de-bverfg-2025-10-01-beschluss-vom-26-november-2025-937ad8",
+      "coreHash": "eeea6cf431f6cda703e9c0babb341ad6",
+      "coreBodyHash": "44adee891860bfeaff69a9c8d982a1d20ecf70f7915d3c08747923203f8fc8b9",
+      "coreRawHash": "ee19276d903551ab6b76637f9975f7f0133cd0568a2e81d71e98ffed27dd8a4e",
+      "previousBodyHash": "44adee891860bfeaff69a9c8d982a1d20ecf70f7915d3c08747923203f8fc8b9",
+      "previousSummaryHash": "2f4cf1929b920928782d98f50212db3cd113e481a1b6e56c6f6d2d02bf292f3b",
+      "revisedSummaryHash": "2f4cf1929b920928782d98f50212db3cd113e481a1b6e56c6f6d2d02bf292f3b",
+      "history": {
+        "f8d3164e-8fef-5144-a153-d11304514ac8": "7cec275abce391155daf3888df7b211872b196b732b24f44a411cc896a7c92ce",
+        "3b63eb6a-aae0-55fa-a5ed-382637e45bd8": "e544ada90db0a4922f3b42020854142e4997fff57b1ea2e2a917b3cefb77bf13",
+        "27a0a4ab-68e4-5c02-a561-597b9119e76c": "37705d9cf1a5d5db055e98dd2ed7f1beece088167d1314c69bd154b1b3ccc1d6"
+      },
+      "snapshots": {
+        "article": "6131a3d51d8ca6be37d95ecbae036c06443f7133414eb2d6ed172f84469027aa",
+        "publication": "b98980554e30ca0f8ff0ae3905e90cc1e0c620e85771d924a0883a860c24bbab",
+        "version": "38fc1f47bea68beece983b338826be3709e427a4c20874793626e67bb99bd360",
+        "p3": "fbc8e797a520b7d6fedd955b7771be6d6ae02a7a6cd6c1d4454e1733d0ca0c2d",
+        "v4": "b3999badb52759251007050bd67e630f52c2093affe266f37f44215e9ec2a18d",
+        "catalog": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "caseMetadata": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "tags": "811727f452923b8b0d95a6b3ee2ca06b52ea0cb7e1b507296be53cf2951685e9",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "archives": [
+        {
+          "role": "public",
+          "ref": "artifacts/article_raw/de-bverfg/c0b1a1129a151c63306ec433ea2d37a49991866c7370b754654607e52926613e.json",
+          "sha256": "c0b1a1129a151c63306ec433ea2d37a49991866c7370b754654607e52926613e",
+          "size": 5360,
+          "textSha256": "44adee891860bfeaff69a9c8d982a1d20ecf70f7915d3c08747923203f8fc8b9"
+        }
+      ],
+      "evidence": {
+        "archivedDecision": {
+          "decisionHash": "51ffda101f253f75fab1b510b0bc1b27f5b803673d93b9e3fd4bc45181503176",
+          "tailHash": "538ae336480f57602814068d920a3d938e66ae4ee6e7d6ed961e3b75c2bd2357",
+          "ecli": null,
+          "unlabeledEcli": null,
+          "headerDockets": [
+            "2bvr1743/25"
+          ],
+          "citationDockets": [],
+          "dates": [],
+          "announcedDate": "2025-11-26",
+          "orderAt": 612,
+          "orderHash": "a534658cdb8dd3d269cf0dfffd1627257f22ab9ae30e226ff2769a7e78d3188b",
+          "reasonsAt": 930,
+          "dissentAt": [],
+          "dissentMention": false,
+          "footer": false,
+          "citedLastParagraph": null,
+          "sequentialParagraphs": 9
+        },
+        "review": "All Korean summary fields checked. No incorrect decision date stated."
+      }
+    }
+  ]
+}

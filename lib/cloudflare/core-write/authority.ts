@@ -7,6 +7,8 @@ import { prepareSpainPriorityCorrection, readSpainPriorityReplay, spainPriorityR
 import { SPAIN_REMAINING_POLICY } from "@/lib/ingest/spain-remaining-review";
 import { spainRemainingTarget } from "@/lib/ingest/spain-remaining-manifest";
 import { prepareSpainRemainingCorrection, readSpainRemainingReplay, spainRemainingRequestKey } from "./spain-remaining-correction";
+import { prepareGermanCorrection, readGermanReplay, type GermanCorrectionEvidence } from "./germany-legacy-correction";
+import { GERMANY_LEGACY_POLICY, GERMANY_LEGACY_SOURCE, germanEditionHash, germanLegacyTarget, germanRequestKey } from "@/lib/ingest/germany-legacy-correction";
 import {NEURIS_DISSENT_SUPPLEMENT_POLICY,NEURIS_DISSENT_TARGET,verifyNeurisDissentSupplementSnapshot} from "@/lib/ingest/neuris-dissent-supplement";
 import {
   automaticPublicationCandidates,
@@ -715,12 +717,52 @@ export function transitionArticlePublicationInD1(
   return transitionArticlePublication(binding, input, neuris, supplement);
 }
 
+/** Fixed-cohort German website correction. Evidence and writes share the P3 transaction. */
+export async function publishGermanLegacyCorrectionInD1(binding: D1RuntimeDatabase, evidence: GermanCorrectionEvidence, articleId: string) {
+  const target = germanLegacyTarget(articleId);
+  if (!target) throw Error("german_legacy.target_not_allowed");
+  const replay = await readGermanReplay(binding, evidence, target);
+  if (replay) return replay;
+  let plan;
+  try {
+    plan = await prepareGermanCorrection(binding, evidence, target);
+  } catch (error) {
+    const raced = await readGermanReplay(binding, evidence, target);
+    if (raced) return raced;
+    throw error;
+  }
+  const result = await transitionArticlePublication(binding, {
+    articleId, expectedVersionRevision: target.versionRevision, expectedPublicationRevision: target.publicationRevision,
+    expectedLegacyUpdatedAt: String(plan.article.updated_at), idempotencyKey: germanRequestKey(target),
+    targetState: "published", captureLegacy: true, actorType: "compatibility", actorId: GERMANY_LEGACY_POLICY,
+    provenanceActorType: "import", provenanceActorId: GERMANY_LEGACY_POLICY, promptRef: GERMANY_LEGACY_POLICY,
+    reason: "Apply the source-bound German legacy correction while preserving immutable publication history.",
+    safeMetadata: { previousVersionId: target.versionId, sourceArtifactHash: plan.sourceArtifactHash, humanApproval: false },
+    e2eApproval: plan.e2eApproval,
+  }, undefined, undefined, undefined, plan);
+  if (!result.ok) {
+    const raced = await readGermanReplay(binding, evidence, target);
+    if (raced) return raced;
+    throw Error("german_legacy.publication:" + result.error.code);
+  }
+  if (result.data.idempotent) {
+    const committed = await readGermanReplay(binding, evidence, target);
+    if (!committed) throw Error("german_legacy.replay_changed");
+    return committed;
+  }
+  const { versionId, publicationRevision, generation } = result.data;
+  if (!generation?.searchRepairOutboxId) throw Error("german_legacy.outbox_missing");
+  return { articleId, versionId, publicationRevision, generationId: generation.generationId,
+    outboxId: generation.searchRepairOutboxId, replay: false };
+}
+
 async function transitionArticlePublication(
   binding: D1RuntimeDatabase,
   input: ArticlePublicationTransitionInput,
   neuris?: NeurisPublicationCommit,
   supplement?: NeurisDissentSupplementCommit,
   spainExact?: SpainPriorityCorrectionPlan | Awaited<ReturnType<typeof prepareSpainRemainingCorrection>>,
+  germanExact?: Awaited<ReturnType<typeof prepareGermanCorrection>>,
 ): Promise<ArticlePublicationResult<ArticlePublicationTransitionResult>> {
   try {
     const automatic = input.automaticLegacyPublication === true;
@@ -729,6 +771,11 @@ async function transitionArticlePublication(
       return { ok: false, error: articlePublicationError("invalid_input") };
     }
     if(input.e2eApproval!==undefined&&!validE2EApproval(input.e2eApproval))return {ok:false,error:articlePublicationError("invalid_input")};
+    if (input.e2eApproval?.policyVersion === GERMANY_LEGACY_POLICY &&
+      (!germanExact || input.e2eApproval.mode !== "automatic" || input.targetState !== "published" ||
+        input.actorType !== "compatibility" || input.captureLegacy !== true || input.officialDateOnlyCorrection)) {
+      return { ok: false, error: articlePublicationError("ineligible") };
+    }
     if ([SPAIN_PRIORITY_CORRECTION_POLICY, SPAIN_REMAINING_POLICY].includes(input.e2eApproval?.policyVersion ?? "")
       && (!spainExact || spainExact.e2eApproval.policyVersion !== input.e2eApproval?.policyVersion)) {
       return { ok: false, error: articlePublicationError("ineligible") };
@@ -791,7 +838,8 @@ async function transitionArticlePublication(
       storedArticle.status !== "metadata_only" || !jsonObject(storedArticle.source_metadata).neurisPromotion)) {
       return { ok: false, error: articlePublicationError("ineligible") };
     }
-    const article: Row = spainExact?.revised ?? supplement?.reviewedArticle ?? neuris?.reviewedArticle ?? storedArticle;
+    const article: Row = germanExact ? { ...germanExact.revised, updated_at: germanExact.article.updated_at }
+      : spainExact?.revised ?? supplement?.reviewedArticle ?? neuris?.reviewedArticle ?? storedArticle;
     if(supplement){
       const t=NEURIS_DISSENT_TARGET;
       const old=await one<Row>(binding,"SELECT * FROM article_content_versions_p3 WHERE id=? AND article_id=?",[t.versionId,t.articleId]);
@@ -812,7 +860,9 @@ async function transitionArticlePublication(
       return { ok: false, error: articlePublicationError("stale_revision") };
     }
     if (input.e2eApproval && input.targetState === "published") {
-      const metadata = jsonObject(article.source_metadata);
+      // The German plan independently pins Core safety and the withdrawn
+      // catalog record. Public safety is taken from the exact P3 successor.
+      const metadata = jsonObject(germanExact?.candidate.source_metadata ?? article.source_metadata);
       const safety = jsonObject(metadata.collectionSafety);
       const catalog = jsonObject(metadata.catalog);
       if (safety.publishable === false || metadata.sourceTextStatus === "not_available"
@@ -823,7 +873,8 @@ async function transitionArticlePublication(
       if (input.e2eApproval.mode === "automatic") {
         // M1 accepts recorded approval evidence only for the initial FR/ES
         // legacy cohort. Full content/provenance policy validation is M4.
-        const host = article.source_key === "de-bverfg" && ((input.e2eApproval.policyVersion===NEURIS_OPERATOR_APPROVAL_POLICY && (neuris || reusedApproval))||
+        const host = germanExact && article.source_key === GERMANY_LEGACY_SOURCE ? "www.bundesverfassungsgericht.de"
+          : article.source_key === "de-bverfg" && ((input.e2eApproval.policyVersion===NEURIS_OPERATOR_APPROVAL_POLICY && (neuris || reusedApproval))||
           (input.e2eApproval.policyVersion===NEURIS_DISSENT_SUPPLEMENT_POLICY&&(supplement||reusedApproval)))
           ? "testphase.rechtsinformationen.bund.de"
           : article.source_key === "fr-conseil-constitutionnel" ? "www.conseil-constitutionnel.fr"
@@ -872,9 +923,33 @@ async function transitionArticlePublication(
     let dateOnlyFreshnessInsert: D1RuntimePreparedStatement | null = null;
     let dateOnlyApproval: SpainDateOnlyApprovalEvidence | null = null;
     let dateOnlyPrevious: Row | null = null;
-    const now = neuris?.clock() ?? new Date().toISOString();
+    const now = germanExact?.now ?? neuris?.clock() ?? new Date().toISOString();
     const dateOnly = input.officialDateOnlyCorrection;
-    if (dateOnly) {
+    if (germanExact) {
+      if (managed || protectedSource || !p3Head || !v4Head ||
+          head?.current_version_id !== germanExact.previous.id || publication?.version_id !== germanExact.previous.id) {
+        return { ok: false, error: articlePublicationError("stale_revision") };
+      }
+      const candidate = germanExact.candidate;
+      const revision = currentVersionRevision + 1;
+      const contentHash = await germanEditionHash(candidate, String(candidate.id), revision);
+      versionId = await deterministicVersionId(input.articleId, contentHash);
+      versionRevision = revision;
+      versionCreated = true;
+      version = { ...candidate, id: versionId, revision: String(revision), parent_version_id: candidate.id, content_hash: contentHash,
+        provenance_actor_type: "import", provenance_actor_id: GERMANY_LEGACY_POLICY, prompt_ref: GERMANY_LEGACY_POLICY,
+        model_ref: null, created_at: now };
+      const columns = Object.keys(version);
+      if (columns.length >= 100 || columns.some(column => !/^[a-z_][a-z0-9_]*$/u.test(column))) {
+        return { ok: false, error: articlePublicationError("unavailable") };
+      }
+      versionInsert = binding.prepare(`INSERT INTO article_content_versions_p3 (${columns.join(",")}) VALUES (${columns.map(() => "?").join(",")})`)
+        .bind(...columns.map(column => version![column]));
+      headUpsert = binding.prepare("UPDATE article_version_heads_p3 SET current_version_id=?,current_revision=?,updated_at=? WHERE article_id=? AND current_version_id=? AND current_revision=?")
+        .bind(versionId, version.revision, now, input.articleId, p3Head.current_version_id, p3Head.current_revision);
+      globalHeadUpsert = binding.prepare("UPDATE article_revision_heads_v4 SET current_version_id=?,current_revision=?,updated_at=? WHERE article_id=? AND current_version_id=? AND current_revision=?")
+        .bind(versionId, version.revision, now, input.articleId, v4Head.current_version_id, v4Head.current_revision);
+    } else if (dateOnly) {
       if (input.targetState !== "published") return { ok: false, error: articlePublicationError("ineligible") };
       if (!/^\d{4}-\d{2}-\d{2}T00:00:00\.000Z$/u.test(dateOnly.correctedOriginalPublishedAt)
         || !/^[a-f0-9]{64}$/u.test(dateOnly.evidenceSha256)) {
@@ -1196,6 +1271,9 @@ async function transitionArticlePublication(
       return { ok: false, error: articlePublicationError("stale_revision") };
     }
     const spainStatements = spainExact && await spainExact.statements({ ...version, parent_version_id: head?.current_version_id });
+    if (germanExact && (!versionCreated || !publicationApplied || !generationCommit?.result.created ||
+      oldVersionId !== germanExact.previous.id)) return { ok: false, error: articlePublicationError("stale_revision") };
+    const germanStatements = germanExact && await germanExact.statements(version);
     const statements: D1RuntimePreparedStatement[] = [];
     const automaticGuardToken = automaticCandidates ? crypto.randomUUID() : null;
     if (automaticGuardToken) {
@@ -1232,6 +1310,7 @@ async function transitionArticlePublication(
     if (neuris) statements.push(neuris.approvalEvidence);
     if (supplement) statements.push(await supplement.approvalEvidence(version));
     if (spainStatements) statements.push(...spainStatements.guards, spainStatements.approval);
+    if (germanStatements) statements.push(...germanStatements.guards, germanStatements.approval);
     // CHECK failure aborts the ENTIRE D1 batch before any P3/outbox/audit write.
     // Checking UPDATE changes after batch() would leave other writes committed.
     if (generationCommit) {
@@ -1241,6 +1320,7 @@ async function transitionArticlePublication(
     if (neuris) statements.push(...neuris.releaseStatements(version, now));
     if (dateOnlyArticleDateUpdate) statements.push(dateOnlyArticleDateUpdate);
     if (spainStatements) statements.push(spainStatements.update);
+    if (germanStatements) statements.push(...germanStatements.updates);
     if (versionInsert) statements.push(versionInsert);
     if (dateOnlyFreshnessInsert) statements.push(dateOnlyFreshnessInsert);
     // A newly captured, published legacy snapshot is the authoritative current
@@ -1378,6 +1458,7 @@ async function transitionArticlePublication(
     }
     if (automaticGuardToken) statements.push(binding.prepare("DELETE FROM e2e_commit_guards_v1 WHERE token=?").bind(automaticGuardToken));
     if (spainStatements) statements.push(spainStatements.cleanup);
+    if (germanStatements) statements.push(germanStatements.cleanup);
     await batch(binding, statements);
     return {
       ok: true,

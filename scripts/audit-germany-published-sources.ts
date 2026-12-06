@@ -2,6 +2,7 @@
 import { execFile } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { promisify } from "node:util";
+import { pathToFileURL } from "node:url";
 import { decodeArticleRawText } from "../lib/article-raw/codec";
 import { bverfgDecisionIdentity, bverfgOfficialDecisionUrl, isOfficialHost } from "../lib/ingest/official-source-verify";
 import { sha256Canonical } from "../lib/cloudflare/e2e/contracts";
@@ -34,7 +35,7 @@ type CourtText = ReturnType<typeof inspectCourtText>;
 type Evidence = { status: string; ref?: string; sha256?: string; textSha256?: string; cleanedExact?: boolean;
   normalizedExact?: boolean; sectionExact?: boolean; markers?: CourtText; code?: string };
 
-async function select<T>(sql: string, db: "worldcons_core" | "worldcons_ingest" = "worldcons_core"): Promise<T[]> {
+export async function select<T>(sql: string, db: "worldcons_core" | "worldcons_ingest" | "worldcons_search" = "worldcons_core"): Promise<T[]> {
   if (!/^SELECT\s/u.test(sql) || sql.includes(";") || sql.includes("--")) throw Error("d1_select_only");
   const { stdout } = await run(process.execPath, [cli, "d1", "execute", db, "--remote", "--json",
     "--config", config, "--command", sql], { ...options, encoding: "utf8" });
@@ -72,7 +73,8 @@ function json(value: unknown): Row {
   return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Row : {};
 }
 
-async function getObject(ref: string) {
+export async function getObject(ref: string) {
+  if (!rawRef.test(ref) && !crawlRef.test(ref) && !neurisRef.test(ref)) throw Error("invalid_archive_reference");
   const { stdout } = await run(process.execPath, [cli, "r2", "object", "get", `worldcons-artifacts/${ref}`, "--remote", "--pipe",
     "--config", config], { ...options, encoding: "buffer" });
   if (!stdout.length || stdout.length > 8 * 1024 * 1024) throw Error("archive_size_mismatch");
@@ -442,4 +444,6 @@ async function main() {
   console.log(`Wrote ${result.length} records to ${output}`);
 }
 
-main().catch(cause => { console.error(failure(cause)); process.exitCode = 1; });
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  main().catch(cause => { console.error(failure(cause)); process.exitCode = 1; });
+}
