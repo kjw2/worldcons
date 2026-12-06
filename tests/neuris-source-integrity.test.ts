@@ -64,6 +64,8 @@ test("rejects ambiguous or incomplete court renders and changed substantive text
     ["second docket", "official_dockets", html.replace(identity.dockets[1], "1 BvR 351/25")],
     ["docket set", "official_dockets", html.replace("- 1 BvR 350/25 -", "- 1 BvR 350/25 - und 1 BvR 11/2026")],
     ["conflicting API docket", "official_dockets", html, { aktenzeichen: "1 BvR 351/25" }],
+    ["partial API docket set", "official_dockets", html, { aktenzeichenListe: [identity.dockets[0]] }],
+    ["conflicting API date", "official_identity", html, { datum: "2026-11-02" }],
     ["ambiguous alternate API ECLI", "official_identity", html, { abweichendeEclis: [identity.ecli + "2"] }],
     ["changed order", "order_mismatch", html.replace("verworfen", "zugelassen")],
     ["partial order", "order_mismatch", html.replace("Die Gerichtsgebühr beträgt 1.000 Euro.", "")],
@@ -74,6 +76,8 @@ test("rejects ambiguous or incomplete court renders and changed substantive text
     ["dissent date", "dissent_mismatch", html.replace(dissent.heading, dissent.heading + " zum Urteil vom 2. November 2026")],
     ["different dissent text", "dissent_mismatch", html, { abweichendeMeinung: dissent.heading + "\nIch stimme zu." }],
     ["truncated API dissent", "dissent_truncated", html, { abweichendeMeinung: dissent.heading + "\n" + dissent.paragraphs[0] }],
+    ["cut within numbered paragraph", "dissent_mismatch", html, { abweichendeMeinung: [dissent.heading, "1", "Ich halte den ersten"].join("\n") }],
+    ["numbered prefix with premature signature", "dissent_mismatch", html, { abweichendeMeinung: [dissent.heading, "1", dissent.paragraphs[0], dissent.signer].join("\n") }],
     ["truncated court dissent", "dissent_truncated", html.replace('id="2">2', 'id="3">3')],
     ["title-only court dissent", "dissent_truncated", neurisOfficialFixture({ ...identity, tenor,
       reasons: gruende.replace("<C>", "&lt;C&gt;"), dissent: { ...dissent, paragraphs: [] } })],
@@ -86,4 +90,53 @@ test("rejects ambiguous or incomplete court renders and changed substantive text
   });
   assert.deepEqual(compareNeurisOfficialSource(identity, api, { url: url.replace("www.", ""), html }),
     { state: "rejected", reason: "official_identity" });
+});
+
+const secondOpinion = {
+  heading: "Abweichende Meinung des Richters Beispiel",
+  paragraphs: ["Der Antrag ist zulässig.", "Die Zuständigkeit ist gegeben."], signer: "Beispiel",
+};
+const fullOpinion = (opinion: typeof dissent) => [opinion.heading,
+  ...opinion.paragraphs.flatMap((line, index) => [String(index + 1), line]), opinion.signer].join("\n");
+const prefix = [dissent.heading, "1", dissent.paragraphs[0]].join("\n");
+const multiple = neurisOfficialFixture({ ...identity, tenor, reasons: gruende.replace("<C>", "&lt;C&gt;"), dissent: [dissent, secondOpinion] });
+
+test("recovers an exact numbered prefix from the signed court opinion without duplication", () => {
+  const result = compareNeurisOfficialSource(identity, { ...api, abweichendeMeinung: prefix }, { url, html });
+  assert.deepEqual(result, { state: "supplemented_partial_dissent", body: [tenor, gruende].join("\n\n"),
+    appendix: fullOpinion(dissent), dissentParagraphs: 2 });
+});
+
+test("matches multiple signed opinions and recovers absent, heading-only and partial opinions in court order", async t => {
+  const appendix = [fullOpinion(dissent), fullOpinion(secondOpinion)].join("\n\n");
+  for (const [name, source, state] of [
+    ["no opinions", "", "supplemented_missing_dissent"],
+    ["headings only", [dissent.heading, secondOpinion.heading].join("\n"), "supplemented_multiple_dissent"],
+    ["missing first opinion", fullOpinion(secondOpinion), "supplemented_multiple_dissent"],
+    ["partial first, complete second", [prefix, fullOpinion(secondOpinion)].join("\n\n"), "supplemented_multiple_dissent"],
+    ["both complete", appendix, "equal"],
+  ]) await t.test(name, () => {
+    assert.deepEqual(compareNeurisOfficialSource(identity, { ...api, abweichendeMeinung: source }, { url, html: multiple }), {
+      state, body: [tenor, gruende, ...(state === "equal" ? [appendix.replace(/\n\n/gu, "\n")] : [])].join("\n\n"),
+      appendix: state === "equal" ? "" : appendix, dissentParagraphs: 4,
+    });
+  });
+});
+
+test("rejects reordered, unlabelled, conflicting and ambiguous multiple opinions", async t => {
+  for (const [name, source, page] of [
+    ["reordered API", [fullOpinion(secondOpinion), fullOpinion(dissent)].join("\n"), multiple],
+    ["unlabelled API", dissent.paragraphs.join("\n"), multiple],
+    ["conflicting second", [fullOpinion(dissent), secondOpinion.heading, "Die Zuständigkeit fehlt."].join("\n"), multiple],
+    ["relocated paragraph marker", [fullOpinion(dissent), secondOpinion.heading, "1", "Der Antrag",
+      "2", "ist zulässig.", secondOpinion.paragraphs[1]].join("\n"), multiple],
+    ["duplicate API heading", [dissent.heading, dissent.heading].join("\n"), multiple],
+    ["duplicate court heading", "", multiple.replace(secondOpinion.heading, dissent.heading)],
+    ["missing court signature", "", multiple.replace(/<li class=c-decision__judge>Beispiel<\/li><\/ul>\n<\/li>/u, "</ul>\n</li>")],
+  ]) await t.test(name, () => {
+    assert.deepEqual(compareNeurisOfficialSource(identity, { ...api, abweichendeMeinung: source }, { url, html: page }),
+      { state: "rejected", reason: "dissent_mismatch" });
+  });
+  assert.deepEqual(compareNeurisOfficialSource(identity, api, { url, html: multiple.replace("<ul class=c-decision__sondervota>",
+    "<ul class=c-decision__sondervota>Separate undisclosed content") }), { state: "rejected", reason: "official_structure" });
 });

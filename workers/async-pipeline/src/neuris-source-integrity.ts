@@ -136,16 +136,51 @@ type IntegrityMismatch = "official_identity" | "official_structure" | "official_
   "order_mismatch" | "reasons_mismatch" | "lead_note_mismatch" | "dissent_mismatch" |
   "dissent_truncated" | "source_identifiers_require_review";
 
+type CourtOpinion = { heading: string[]; lines: string[]; names: string[]; section: SourceSection };
+
+function headingEnd(lines: string[], start: number, title: string, maxLines: number) {
+  for (let end = start + 1; end <= Math.min(lines.length, start + maxLines); end++) {
+    if (lexicalText(lines.slice(start, end).join(" ")) === title) return end;
+  }
+  return -1;
+}
+
+function matchesNumberedPrefix(lines: string[], official: CourtOpinion) {
+  const partial = section(lines, false);
+  if (!partial?.paragraphs || partial.paragraphs >= official.section.paragraphs) return false;
+  // Bound the prefix at the next independently verified official anchor. An
+  // unnumbered fragment, mid-paragraph cut or premature signature is ambiguous.
+  const next = official.lines.indexOf(String(partial.paragraphs + 1));
+  return next > 0 && lexicalText(lines.join(" ")) === lexicalText(official.lines.slice(0, next).join(" "));
+}
+
+function opinionMatches(lines: string[], official: CourtOpinion) {
+  const { names } = official;
+  const withoutSignature = words(lines.slice(-names.length).join(" ")) === words(names.join(" "))
+    ? lines.slice(0, -names.length) : lines;
+  const content = section(withoutSignature, false);
+  if (!content) return false;
+  if (content.paragraphs) return lexicalText(withoutSignature.join(" ")) === lexicalText(official.lines.join(" "));
+  const text = lexicalText(lines.join(" "));
+  return sameSection(content, official.section) ||
+    text === lexicalText(official.section.text + " " + names.join(" "));
+}
+
+function renderOpinion(opinion: CourtOpinion) {
+  return [...opinion.heading, ...opinion.lines, ...opinion.names].join("\n");
+}
+
 /**
- * Compare independently acquired API fields and court HTML. The only repair is
- * an appendix from an explicitly delimited, numbered and signed court opinion.
+ * Compare independently acquired API fields and court HTML. Repairs use only
+ * explicitly delimited, numbered and signed court opinions in court order.
  */
 export function compareNeurisOfficialSource(
   identity: { ecli: string | null; decisionDate: string; dockets: string[] },
   api: Record<string, unknown>,
   official: { url: string; html: string },
 ): { state: "rejected"; reason: IntegrityMismatch } |
-  { state: "equal" | "supplemented_missing_dissent" | "supplemented_title_only_dissent"; body: string; appendix: string; dissentParagraphs: number } {
+  { state: "equal" | "supplemented_missing_dissent" | "supplemented_title_only_dissent" |
+    "supplemented_partial_dissent" | "supplemented_multiple_dissent"; body: string; appendix: string; dissentParagraphs: number } {
   const reject = (reason: IntegrityMismatch) => ({ state: "rejected", reason } as const);
   const url = bverfgOfficialDecisionUrl(identity.ecli, identity.decisionDate);
   if (!url || !identity.ecli || url !== official.url) return reject("official_identity");
@@ -171,7 +206,8 @@ export function compareNeurisOfficialSource(
       main.find(".c-decision__tenor,.c-decision__reasons,.c-decision__rubrum,.c-decision__principles").length !==
         2 + reasons.length + principles.length ||
       main.find(".c-decision__sondervota,.c-decision__sondervotum").length !== dissentList.length + dissent.length ||
-      dissentList.length !== dissent.length || dissentList.children().length !== dissent.length ||
+      (dissentList.length > 0 && !dissent.length) || dissentList.children().length !== dissent.length ||
+      dissentList.contents().toArray().some(node => node.type === "text" && node.data.trim()) ||
       decision.find(UNSUPPORTED_MARKUP).length ||
       decision.children().not(".c-related,.c-decision__principles,.c-decision__rubrum,.c-decision__tenor,.c-decision__reasons,.c-decision__judges,.c-decision__sondervota").length)
     return reject("official_structure");
@@ -196,6 +232,18 @@ export function compareNeurisOfficialSource(
       officialDockets.sort().join("|") !== expectedDockets.sort().join("|")) return reject("official_dockets");
   if ([api.abweichendeEclis, api.abweichendeAktenzeichen].some(value =>
     value != null && value !== "" && !(Array.isArray(value) && value.length === 0))) return reject("official_identity");
+  if ((api.ecli != null && String(api.ecli).toLowerCase() !== identity.ecli.toLowerCase()) ||
+      (api.datum != null && api.datum !== identity.decisionDate)) return reject("official_identity");
+  if (api.aktenzeichenListe != null) {
+    if (!Array.isArray(api.aktenzeichenListe)) return reject("official_dockets");
+    const apiDockets = api.aktenzeichenListe.map(docket => {
+      if (typeof docket !== "string") return null;
+      const trimmed = words(docket);
+      const [match] = trimmed.matchAll(DOCKET);
+      return match?.[0] === trimmed ? docketIdentity(match, decisionYear) : null;
+    });
+    if (apiDockets.includes(null) || apiDockets.sort().join("|") !== expectedDockets.join("|")) return reject("official_dockets");
+  }
   if (api.aktenzeichen != null && api.aktenzeichen !== "") {
     const primary = typeof api.aktenzeichen === "string" ? words(api.aktenzeichen) : "";
     const [match] = primary.matchAll(DOCKET);
@@ -258,36 +306,73 @@ export function compareNeurisOfficialSource(
   const bodyParts = fields.map(field => parts[field].join("\n"));
   const renderBody = (texts: string[]) => [...new Set(texts.filter(Boolean))].join("\n\n");
   const body = renderBody(bodyParts);
-  const apiDissent = lexicalText(parts.abweichendeMeinung.join(" "));
-  if (!dissent.length) return apiDissent ? reject("dissent_mismatch") : { state: "equal", body, appendix: "", dissentParagraphs: 0 };
-  const heading = dissent.children("h2");
-  const signature = dissent.children(".c-decision__judges");
-  const names = fragmentLines(signature.html() ?? "");
-  const headingLines = fragmentLines(heading.html() ?? "");
-  const title = words(headingLines.join(" "));
-  const titleTokens = lexicalText(title);
-  const date = /\bvom\s+(\d{1,2})\.\s*(\p{L}+)\s+(20\d{2})\b/u.exec(title);
-  const titleDate = date && [date[3], String(GERMAN_MONTHS.indexOf(date[2]) + 1).padStart(2, "0"), date[1].padStart(2, "0")].join("-");
-  if (heading.length !== 1 || !DISSENT_TITLE.test(title) || signature.length !== 1 ||
-      !heading.is(dissent.children().first()) || !signature.is(dissent.children().last()) ||
-      !signedNames(names) || names.some(name => !judges.includes(name)) ||
-      (/\bder Richter(?:in|innen)?\b|\bdes Richters\b/u.test(title) && names.some(name => !title.includes(name))) ||
-      (/\bvom\b/u.test(title) && titleDate !== identity.decisionDate) ||
-      [...title.matchAll(DOCKET)].some(match => !expectedDockets.includes(docketIdentity(match, decisionYear)))) return reject("dissent_mismatch");
-  heading.remove();
-  signature.remove();
-  const opinionLines = fragmentLines(dissent.html() ?? "");
-  const opinion = officialSection(dissent.html() ?? "", opinionLines, false);
-  if (!majority.text || !opinion?.paragraphs || !/[.!?]["”’)]?$/u.test(opinion.text) ||
-      opinionLines.some(line => DISSENT_TITLE.test(line) || /^(?:\[\s*)?(?:…|\.{3}|Auszug|gekürzt)(?:\s*\])?$/iu.test(line)))
-    return reject("dissent_truncated");
-  const appendix = [...opinionLines, ...names].join("\n");
-  if (!apiDissent) return { state: "supplemented_missing_dissent", body, appendix: headingLines.join("\n") + "\n" + appendix, dissentParagraphs: opinion.paragraphs };
-  if (apiDissent === titleTokens) return { state: "supplemented_title_only_dissent", body, appendix, dissentParagraphs: opinion.paragraphs };
-  // Compare complete opinion text, allowing presentation-only paragraph markers.
   const dissentLines = parts.abweichendeMeinung;
-  const contentAt = dissentLines.slice(0, headingLines.length + 2)
-    .findIndex((_, index) => lexicalText(dissentLines.slice(0, index).join(" ")) === titleTokens);
+  const apiDissent = lexicalText(dissentLines.join(" "));
+  if (!dissent.length) return apiDissent ? reject("dissent_mismatch") : { state: "equal", body, appendix: "", dissentParagraphs: 0 };
+  const opinions = new Map<string, CourtOpinion>();
+  for (const element of dissent.toArray()) {
+    const block = $(element);
+    const heading = block.children("h2");
+    const signature = block.children(".c-decision__judges");
+    const names = fragmentLines(signature.html() ?? "");
+    const headingLines = fragmentLines(heading.html() ?? "");
+    const title = words(headingLines.join(" "));
+    const titleTokens = lexicalText(title);
+    const date = /\bvom\s+(\d{1,2})\.\s*(\p{L}+)\s+(20\d{2})\b/u.exec(title);
+    const titleDate = date && [date[3], String(GERMAN_MONTHS.indexOf(date[2]) + 1).padStart(2, "0"), date[1].padStart(2, "0")].join("-");
+    if (opinions.has(titleTokens) || heading.length !== 1 || !DISSENT_TITLE.test(title) || signature.length !== 1 ||
+        !heading.is(block.children().first()) || !signature.is(block.children().last()) ||
+        !signedNames(names) || names.some(name => !judges.includes(name)) ||
+        (/\bder Richter(?:in|innen)?\b|\bdes Richters\b/u.test(title) && names.some(name => !title.includes(name))) ||
+        (/\bvom\b/u.test(title) && titleDate !== identity.decisionDate) ||
+        [...title.matchAll(DOCKET)].some(match => !expectedDockets.includes(docketIdentity(match, decisionYear)))) return reject("dissent_mismatch");
+    heading.remove();
+    signature.remove();
+    const opinionHtml = block.html() ?? "";
+    const lines = fragmentLines(opinionHtml);
+    const opinion = officialSection(opinionHtml, lines, false);
+    if (!majority.text || !opinion?.paragraphs || !/[.!?]["”’)]?$/u.test(opinion.text) ||
+        lines.some(line => DISSENT_TITLE.test(line) || /^(?:\[\s*)?(?:…|\.{3}|Auszug|gekürzt)(?:\s*\])?$/iu.test(line)))
+      return reject("dissent_truncated");
+    opinions.set(titleTokens, { heading: headingLines, lines, names, section: opinion });
+  }
+
+  const entries = [...opinions];
+  const dissentParagraphs = entries.reduce((total, [, opinion]) => total + opinion.section.paragraphs, 0);
+  const officialAppendix = entries.map(([, opinion]) => renderOpinion(opinion)).join("\n\n");
+  const bodyWithoutOpinion = renderBody(bodyParts.slice(0, -1));
+  if (!apiDissent) return { state: "supplemented_missing_dissent", body, appendix: officialAppendix, dissentParagraphs };
+  if (entries.length > 1) {
+    // Every supplied opinion must have a unique exact heading in court order.
+    const starts = dissentLines.flatMap((line, index) => DISSENT_TITLE.test(line) ? [index] : []);
+    if (starts[0] !== 0) return reject("dissent_mismatch");
+    let previous = -1;
+    let recovered = starts.length !== entries.length;
+    for (const [index, start] of starts.entries()) {
+      const limit = starts[index + 1] ?? dissentLines.length;
+      const segment = dissentLines.slice(start, limit);
+      const matches = entries.flatMap(([title, opinion], position) => {
+        const end = headingEnd(segment, 0, title, opinion.heading.length + 1);
+        return end > 0 ? [{ position, opinion, end }] : [];
+      });
+      const match = matches[0];
+      if (matches.length !== 1 || match.position <= previous) return reject("dissent_mismatch");
+      previous = match.position;
+      const lines = segment.slice(match.end);
+      if (lines.length && opinionMatches(lines, match.opinion)) continue;
+      if (lines.length && !matchesNumberedPrefix(lines, match.opinion)) return reject("dissent_mismatch");
+      recovered = true;
+    }
+    return recovered ? { state: "supplemented_multiple_dissent", body: bodyWithoutOpinion, appendix: officialAppendix, dissentParagraphs }
+      : { state: "equal", body, appendix: "", dissentParagraphs };
+  }
+
+  const [[titleTokens, officialOpinion]] = entries;
+  const { heading: headingLines, names, section: opinion } = officialOpinion;
+  const appendix = [...officialOpinion.lines, ...names].join("\n");
+  if (apiDissent === titleTokens) return { state: "supplemented_title_only_dissent", body, appendix, dissentParagraphs };
+  // Compare complete opinion text, allowing presentation-only paragraph markers.
+  const contentAt = headingEnd(dissentLines, 0, titleTokens, headingLines.length + 1);
   const explicitHeading = contentAt >= 0;
   const apiContent = explicitHeading ? dissentLines.slice(contentAt) : dissentLines;
   const withoutSignature = words(apiContent.slice(-names.length).join(" ")) === words(names.join(" "))
@@ -297,11 +382,13 @@ export function compareNeurisOfficialSource(
   const flatOpinion = apiDissent.startsWith(titleTokens + " ") ? apiDissent.slice(titleTokens.length + 1) : "";
   if ((explicitHeading && sameSection(apiOpinion, opinion)) || flatOpinion === opinionTokens ||
       flatOpinion === opinionTokens + " " + lexicalText(names.join(" ")))
-    return { state: "equal", body, appendix: "", dissentParagraphs: opinion.paragraphs };
+    return { state: "equal", body, appendix: "", dissentParagraphs };
   if (!explicitHeading && !flatOpinion && sameSection(apiOpinion, opinion)) {
     const labeled = renderBody([...bodyParts.slice(0, -1), [...headingLines, ...dissentLines].join("\n")]);
-    return { state: "equal", body: labeled, appendix: "", dissentParagraphs: opinion.paragraphs };
+    return { state: "equal", body: labeled, appendix: "", dissentParagraphs };
   }
+  if (explicitHeading && matchesNumberedPrefix(apiContent, officialOpinion))
+    return { state: "supplemented_partial_dissent", body: bodyWithoutOpinion, appendix: officialAppendix, dissentParagraphs };
   const prefix = apiOpinion && !flatOpinion ? lexicalText(apiOpinion.text) : flatOpinion;
   if (prefix && opinionTokens.startsWith(prefix + " ")) return reject("dissent_truncated");
   return reject("dissent_mismatch");
