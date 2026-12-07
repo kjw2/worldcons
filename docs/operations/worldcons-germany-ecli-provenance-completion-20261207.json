@@ -1,0 +1,463 @@
+{
+  "observedAt": "2026-12-07T01:49:23.090Z",
+  "coreCount": 6,
+  "historyCount": 12,
+  "catalogCount": 6,
+  "coreOk": 6,
+  "searchOk": 6,
+  "e2e": 6,
+  "rows": [
+    {
+      "id": "35bd5456-1428-4aa6-a42d-f761c6299aab",
+      "dockets": [
+        "2 BvR 79/21",
+        "2 BvR 1766/21"
+      ],
+      "ecli": "ECLI:DE:BVerfG:2024:rk20240723.2bvr007921",
+      "candidate": "ECLI:DE:BVerfG:2024:rk20240723.2bvr007921",
+      "printed": "ECLI:DE:BVerfG:2024:rk20240723.2bvr0079",
+      "previousVersionId": "fc20712b-7f34-55ea-a790-f7df36e24efb",
+      "versionId": "092f08a5-5b2f-50ba-a667-43909814a04a",
+      "publicationRevision": "2",
+      "versionRevision": "3",
+      "generationId": "ad40f7b10f8c5ae2d9587dab10689cd4c81dccdda0e61ca486ca0921564589ea",
+      "outboxId": "935a52457399581547065971dbcc2d45c02070e116c0b31c8d1b925cfa8d2f7d",
+      "verificationEvidenceId": "9ac2cea9a04c260bc188668e067cff0f783ff2b9f92f760626002c8e9088e108",
+      "verifiedAt": "2026-12-07T01:44:30.487Z",
+      "state": "completed_verified",
+      "outbox": "verified",
+      "lastError": null,
+      "failedChecks": [],
+      "coreOk": true,
+      "searchOk": true,
+      "e2e": true,
+      "documentFingerprint": "b2b23ee72b98dbfb2ee0096f6e0f0476b3573c0517ee860ed0e42e873a9b62d7",
+      "ftsFingerprint": "4d049c0fb2aa7a0411290e36f3743574e1374e53ba251b21b6aae7cab3a2b90b",
+      "htmlSha256": "962331024a3417f4d8ddaeca1316ebc86146298d99a24b71cc5e1953b5e43d88",
+      "pdfSha256": "fd9c94e9ede525bcb9f9adb174728ead16bc83ee5b96c4ed6a30c24fe2b8dfc2",
+      "bodySha256": "5cb3c4a159673b27d63ec0dd2e514306ca2c1d20c0bbb251f4d67c7c6a5fdeaa",
+      "summarySha256": "129a2efbcf1e62fdac032b9c0a6b750c1859f78991cb469bb148a81bf2fa12bc"
+    },
+    {
+      "id": "7e389ed4-651d-4c22-af28-69384ad3cb1e",
+      "dockets": [
+        "2 BvR 823/24"
+      ],
+      "ecli": null,
+      "candidate": "ECLI:DE:BVerfG:2024:rk20240918.2bvr082324",
+      "printed": "ECLI:DE:BVerfG:2024:rk20240918.2bvl082324",
+      "previousVersionId": "5f5e3572-764a-5eea-a680-156b99652a4e",
+      "versionId": "1561b680-7926-5b07-a6fa-c507968df274",
+      "publicationRevision": "2",
+      "versionRevision": "3",
+      "generationId": "ebb74021cfb64a5f6b08314b11a8f522457fd725105e322bd75e31b7ed408b2e",
+      "outboxId": "865a6f0a38c31451617675607fef5e84eca30002b6d307581af3905d5f930687",
+      "verificationEvidenceId": "40d00aaa079f489547632dd9cd753bd9b79f0c76f02a7621433bd557523509c5",
+      "verifiedAt": "2026-12-07T01:45:29.103Z",
+      "state": "completed_verified",
+      "outbox": "verified",
+      "lastError": null,
+      "failedChecks": [],
+      "coreOk": true,
+      "searchOk": true,
+      "e2e": true,
+      "documentFingerprint": "29bfd70c6a3b104fcc482a26e0a5e1cb8a24749e87101366e3994ca13e7a6bf3",
+      "ftsFingerprint": "c9daec1028d933a48026bf96aea943c46fe590281d61a86c23e3be518f000061",
+      "htmlSha256": "34af7085fed17df7afe98429446a415d3ebb6b84c6ffdb963900001d3d0cddc9",
+      "pdfSha256": "cda4b877c961a0e7003594094e845c9cdb729168c28403939510c5164e04ef11",
+      "bodySha256": "46c699e24746bc9d1b727b98fd61441abaa7f8d997c8991e3db9ae86fde066b7",
+      "summarySha256": "6372a4d70f1ddb1f6a0d471e92aeedd1c564c50031602882685907140b513a11"
+    },
+    {
+      "id": "a79ed654-6204-41da-b709-ac8252ea78f7",
+      "dockets": [
+        "2 BvL 19/23"
+      ],
+      "ecli": null,
+      "candidate": "ECLI:DE:BVerfG:2024:ls20240927.2bvl001923",
+      "printed": "ECLI:DE:BVerfG:2024:ls20240927.2bvl001924",
+      "previousVersionId": "93485e5b-83d3-5534-ae4c-8fdfb251a7ce",
+      "versionId": "03dd474b-8c9c-5145-a5a7-1a70ec1ac739",
+      "publicationRevision": "2",
+      "versionRevision": "3",
+      "generationId": "1ae3c7c32fdb3d2c0ea8b6eb07ae52ace70c325d0fe4e4de7de35b12cb51d2dd",
+      "outboxId": "ceb511116a37002cfa3b7a4575239bd08a5008a598129dc5d929aada85022fec",
+      "verificationEvidenceId": "60cc683dada066e6e9258f972891085d6e0a741d3aafd2573c3e53d7e9a2ff17",
+      "verifiedAt": "2026-12-07T01:45:40.168Z",
+      "state": "completed_verified",
+      "outbox": "verified",
+      "lastError": null,
+      "failedChecks": [],
+      "coreOk": true,
+      "searchOk": true,
+      "e2e": true,
+      "documentFingerprint": "11046aab8d26e125e92ed2c40500fe6712f05f6bd5a20604ae6942386a00f193",
+      "ftsFingerprint": "50be9f04a11de9e869b0b64be493701dddeb80de6eece99b871c09756a9f66ed",
+      "htmlSha256": "1f1042690a22290667bcbab47fc451338ce8ffda98d336501128bd22912ec1c2",
+      "pdfSha256": "624c2470ca7d17049d9f3e84e0c4d285f1797af9db71635687b69db99cd03cf9",
+      "bodySha256": "8226ffe26f7dd0f7ce98779e4014d8b326e98ebebd0be1bd902fa2d46eec8b6d",
+      "summarySha256": "9384033a656beb104623f0ea598cc3ca81360eb9da652f8ddef4272241646fab"
+    },
+    {
+      "id": "c7a66080-da18-446b-b0db-eb6618e01914",
+      "dockets": [
+        "2 BvC 48/23"
+      ],
+      "ecli": null,
+      "candidate": "ECLI:DE:BVerfG:2024:cs20241113.2bvc004823",
+      "printed": "ECLI:DE:BVerfG:2024:cs20240927.2bvc004323",
+      "previousVersionId": "c17bf12d-0dd7-582a-afd9-647262fd2e16",
+      "versionId": "9749b754-2706-5346-a498-05234fa4184f",
+      "publicationRevision": "2",
+      "versionRevision": "3",
+      "generationId": "cdcbac25cba275891fcb62df8a9a3630fca4c7411aef925ad8b7bb929c9b3ca4",
+      "outboxId": "50f91c80ddf3af1d3f8e3108d98842100e824599b5459f45104907a852c79871",
+      "verificationEvidenceId": "4221793ca74c22b735280b694a2e0bfb02e683f4be782b687770f69f35746ded",
+      "verifiedAt": "2026-12-07T01:45:51.124Z",
+      "state": "completed_verified",
+      "outbox": "verified",
+      "lastError": null,
+      "failedChecks": [],
+      "coreOk": true,
+      "searchOk": true,
+      "e2e": true,
+      "documentFingerprint": "86ef2afe85d7f87023e58179393e83c2fa5572a53e78b63789dac1b64c4ff570",
+      "ftsFingerprint": "de20122fbe5eada3c3cc84dcde815d2f92b839373817f6071475ed045f77372d",
+      "htmlSha256": "2c89c9d50e3c333e7b09e0365a072609f2f3f1826db7d51cfc26f70fbe17261c",
+      "pdfSha256": "7090834a79324e60f5bf5c8478848614bb60df9af9d26f0bc4a2e3e075f6c0ea",
+      "bodySha256": "e219bab44abf7e8a48ba5bc587e512a82308487361e21edfc0d68be4c42cdb0b",
+      "summarySha256": "e7cc326c95d80455eb40d4608e49b216e637700bebae2e71b5232ffa9fee0141"
+    },
+    {
+      "id": "dd2fe5b3-5fb7-4960-b08c-5debf5d7b19b",
+      "dockets": [
+        "1 BvR 1710/24"
+      ],
+      "ecli": null,
+      "candidate": "ECLI:DE:BVerfG:2024:rk20241015.1bvr171024",
+      "printed": "ECLI:DE:BVerfG:2024:rk20241015.2bvr171024",
+      "previousVersionId": "23d78075-e20a-5c7f-a322-53b11bf88845",
+      "versionId": "2bb63313-85ce-5041-acec-4486e81d0314",
+      "publicationRevision": "2",
+      "versionRevision": "3",
+      "generationId": "4670acaf65d75f74b2af969244110ceda1ddfd573f1e33f6419e7c5b8f027ef6",
+      "outboxId": "9afd1cf583218850b81b30fb463ef3a76903ce8a568423522272fd879a6a1ed5",
+      "verificationEvidenceId": "e04bbe7c7b17227305b953f7f92dc62426db4be5b09baafa4d8d50d0537b4bdc",
+      "verifiedAt": "2026-12-07T01:46:30.664Z",
+      "state": "completed_verified",
+      "outbox": "verified",
+      "lastError": null,
+      "failedChecks": [],
+      "coreOk": true,
+      "searchOk": true,
+      "e2e": true,
+      "documentFingerprint": "8abdd67e1d43bf30da1b2098d70ad08634f465460bc8858eafe1b77847c63bdd",
+      "ftsFingerprint": "cdb963d3501c64e10cd0644a3a63268f6b858535bef9cb9787004cb11a81b93b",
+      "htmlSha256": "3798e7769b01c48e0fff70123097b8e4e290b22232eae6f4d38a15184257aeb2",
+      "pdfSha256": "e47151026eb55ef006791563a5f0df1b6b884dbcecdd0517192ec39fa2457bec",
+      "bodySha256": "9bd8e5b55fcca128c1d13b85db5f66b7ca714c0cf5f9f674659c913d3a07762d",
+      "summarySha256": "a11f8491a697cf1468e81f6a6741421bcc958ac5f2e32b9271d0503dcc073617"
+    },
+    {
+      "id": "de7240c8-335d-4726-95ad-2601f3c62309",
+      "dockets": [
+        "2 BvL 13/23"
+      ],
+      "ecli": null,
+      "candidate": "ECLI:DE:BVerfG:2024:ls20240927.2bvl001323",
+      "printed": "ECLI:DE:BVerfG:2024:ls20240927.2bvl0001323",
+      "previousVersionId": "c996a0a1-6098-5f0b-a7a7-2fc0c10b7c1b",
+      "versionId": "09e89d2c-dfae-5b3c-a5b6-d14a38a2c150",
+      "publicationRevision": "2",
+      "versionRevision": "3",
+      "generationId": "25f33fe18185cb6aff1667f66836978a230e673f04546a8af87ff922ad593158",
+      "outboxId": "fdbf98c13778668805384dc3e5dfea19811a53a8a1373891cd262a7e02b47441",
+      "verificationEvidenceId": "e919dc90122c0ccef99e659db537b638955cfc84afffe0f45c3c9d7b7066ca5f",
+      "verifiedAt": "2026-12-07T01:46:41.730Z",
+      "state": "completed_verified",
+      "outbox": "verified",
+      "lastError": null,
+      "failedChecks": [],
+      "coreOk": true,
+      "searchOk": true,
+      "e2e": true,
+      "documentFingerprint": "42cc821397a40dfddde63f9dae314ad5a1733b8dc1ff4f7bf4a66c09b1901768",
+      "ftsFingerprint": "3791780ef3f791b488c6821d83730908b7691281aaa2a20528444a4ec29e8bc2",
+      "htmlSha256": "43f8cc7c3e23dc0e5eeb4a1f8fa5acfbc8581ceab6db0cdbc79b882d2a1dbec1",
+      "pdfSha256": "b883f9a3ae22139a81fcddc9911c81e642d9f702a8f8d0ee79e1eab00773097a",
+      "bodySha256": "75758d935eec70c289b192f3fa3937343bf96089f1ca12849d5b2c79f94db0d5",
+      "summarySha256": "7e4f4e6fcf2a02e7bc6a3e6b653545707d82c5c02d3e4740eba69b179cec0a89"
+    }
+  ],
+  "baseline": [
+    {
+      "policy_version": "worldcons.bverfg-complete-source-correction.v1",
+      "state": "completed_verified",
+      "n": 3
+    },
+    {
+      "policy_version": "worldcons.bverfg-legacy-source-correction.v1",
+      "state": "completed_verified",
+      "n": 10
+    },
+    {
+      "policy_version": "worldcons.spain-p3-3-remaining-review.v1",
+      "state": "completed_verified",
+      "n": 114
+    },
+    {
+      "policy_version": "worldcons.spain-p3-3-snapshot-correction.v1",
+      "state": "completed_verified",
+      "n": 6
+    },
+    {
+      "policy_version": "worldcons.spain-published-summary-correction.v1",
+      "state": "completed_verified",
+      "n": 52
+    }
+  ],
+  "neuris": [
+    {
+      "n": 15,
+      "verified": 15
+    }
+  ],
+  "counts": [
+    {
+      "source_key": "de-bverfg",
+      "registered": 1464,
+      "published": 1464
+    },
+    {
+      "source_key": "es-tribunal-constitucional",
+      "registered": 478,
+      "published": 458
+    },
+    {
+      "source_key": "fr-conseil-constitutionnel",
+      "registered": 420,
+      "published": 420
+    },
+    {
+      "source_key": "us-scotus",
+      "registered": 138,
+      "published": 138
+    }
+  ],
+  "search": [
+    {
+      "docs": 2480,
+      "fts": 2480
+    }
+  ],
+  "implementationCommit": "b4aea2631b69ec240a91b3d742f2614058d32840",
+  "verifierCommit": "054c868f5b25340065309b773b42c12438611058",
+  "deployment": {
+    "rootVersion": 172,
+    "root": "cfb242ad-b3ab-4cfb-ab6d-ca2e17ae6ae4",
+    "ingestVersion": 188,
+    "ingest": "49dc7fca-7089-4336-9e02-9270fcee27ce"
+  },
+  "tests": {
+    "focusedPassed": 136,
+    "focusedFailed": 0,
+    "independentControllerPassed": 50
+  },
+  "publicExactLookup": [
+    {
+      "articleId": "35bd5456-1428-4aa6-a42d-f761c6299aab",
+      "q": "2 BvR 79/21",
+      "expect": true,
+      "kind": "docket",
+      "status": 200,
+      "found": true,
+      "total": 1,
+      "ok": true
+    },
+    {
+      "articleId": "35bd5456-1428-4aa6-a42d-f761c6299aab",
+      "q": "2 BvR 1766/21",
+      "expect": true,
+      "kind": "docket",
+      "status": 200,
+      "found": true,
+      "total": 1,
+      "ok": true
+    },
+    {
+      "articleId": "35bd5456-1428-4aa6-a42d-f761c6299aab",
+      "q": "ECLI:DE:BVerfG:2024:rk20240723.2bvr007921",
+      "expect": true,
+      "kind": "candidate",
+      "status": 200,
+      "found": true,
+      "total": 1,
+      "ok": true
+    },
+    {
+      "articleId": "35bd5456-1428-4aa6-a42d-f761c6299aab",
+      "q": "ECLI:DE:BVerfG:2024:rk20240723.2bvr0079",
+      "expect": false,
+      "kind": "printed",
+      "status": 200,
+      "found": false,
+      "total": 0,
+      "ok": true
+    },
+    {
+      "articleId": "7e389ed4-651d-4c22-af28-69384ad3cb1e",
+      "q": "2 BvR 823/24",
+      "expect": true,
+      "kind": "docket",
+      "status": 200,
+      "found": true,
+      "total": 1,
+      "ok": true
+    },
+    {
+      "articleId": "7e389ed4-651d-4c22-af28-69384ad3cb1e",
+      "q": "ECLI:DE:BVerfG:2024:rk20240918.2bvr082324",
+      "expect": false,
+      "kind": "candidate",
+      "status": 200,
+      "found": false,
+      "total": 0,
+      "ok": true
+    },
+    {
+      "articleId": "7e389ed4-651d-4c22-af28-69384ad3cb1e",
+      "q": "ECLI:DE:BVerfG:2024:rk20240918.2bvl082324",
+      "expect": false,
+      "kind": "printed",
+      "status": 200,
+      "found": false,
+      "total": 0,
+      "ok": true
+    },
+    {
+      "articleId": "a79ed654-6204-41da-b709-ac8252ea78f7",
+      "q": "2 BvL 19/23",
+      "expect": true,
+      "kind": "docket",
+      "status": 200,
+      "found": true,
+      "total": 1,
+      "ok": true
+    },
+    {
+      "articleId": "a79ed654-6204-41da-b709-ac8252ea78f7",
+      "q": "ECLI:DE:BVerfG:2024:ls20240927.2bvl001923",
+      "expect": false,
+      "kind": "candidate",
+      "status": 200,
+      "found": false,
+      "total": 0,
+      "ok": true
+    },
+    {
+      "articleId": "a79ed654-6204-41da-b709-ac8252ea78f7",
+      "q": "ECLI:DE:BVerfG:2024:ls20240927.2bvl001924",
+      "expect": false,
+      "kind": "printed",
+      "status": 200,
+      "found": false,
+      "total": 0,
+      "ok": true
+    },
+    {
+      "articleId": "c7a66080-da18-446b-b0db-eb6618e01914",
+      "q": "2 BvC 48/23",
+      "expect": true,
+      "kind": "docket",
+      "status": 200,
+      "found": true,
+      "total": 1,
+      "ok": true
+    },
+    {
+      "articleId": "c7a66080-da18-446b-b0db-eb6618e01914",
+      "q": "ECLI:DE:BVerfG:2024:cs20241113.2bvc004823",
+      "expect": false,
+      "kind": "candidate",
+      "status": 200,
+      "found": false,
+      "total": 0,
+      "ok": true
+    },
+    {
+      "articleId": "c7a66080-da18-446b-b0db-eb6618e01914",
+      "q": "ECLI:DE:BVerfG:2024:cs20240927.2bvc004323",
+      "expect": false,
+      "kind": "printed",
+      "status": 200,
+      "found": false,
+      "total": 0,
+      "ok": true
+    },
+    {
+      "articleId": "dd2fe5b3-5fb7-4960-b08c-5debf5d7b19b",
+      "q": "1 BvR 1710/24",
+      "expect": true,
+      "kind": "docket",
+      "status": 200,
+      "found": true,
+      "total": 1,
+      "ok": true
+    },
+    {
+      "articleId": "dd2fe5b3-5fb7-4960-b08c-5debf5d7b19b",
+      "q": "ECLI:DE:BVerfG:2024:rk20241015.1bvr171024",
+      "expect": false,
+      "kind": "candidate",
+      "status": 200,
+      "found": false,
+      "total": 0,
+      "ok": true
+    },
+    {
+      "articleId": "dd2fe5b3-5fb7-4960-b08c-5debf5d7b19b",
+      "q": "ECLI:DE:BVerfG:2024:rk20241015.2bvr171024",
+      "expect": false,
+      "kind": "printed",
+      "status": 200,
+      "found": false,
+      "total": 0,
+      "ok": true
+    },
+    {
+      "articleId": "de7240c8-335d-4726-95ad-2601f3c62309",
+      "q": "2 BvL 13/23",
+      "expect": true,
+      "kind": "docket",
+      "status": 200,
+      "found": true,
+      "total": 1,
+      "ok": true
+    },
+    {
+      "articleId": "de7240c8-335d-4726-95ad-2601f3c62309",
+      "q": "ECLI:DE:BVerfG:2024:ls20240927.2bvl001323",
+      "expect": false,
+      "kind": "candidate",
+      "status": 200,
+      "found": false,
+      "total": 0,
+      "ok": true
+    },
+    {
+      "articleId": "de7240c8-335d-4726-95ad-2601f3c62309",
+      "q": "ECLI:DE:BVerfG:2024:ls20240927.2bvl0001323",
+      "expect": false,
+      "kind": "printed",
+      "status": 200,
+      "found": false,
+      "total": 0,
+      "ok": true
+    }
+  ],
+  "verifiedR2Objects": 12,
+  "humanApproval": false,
+  "legalAccuracyVerified": false,
+  "authoritativeEcliConfirmed": 1,
+  "unconfirmedCandidates": 5
+}
