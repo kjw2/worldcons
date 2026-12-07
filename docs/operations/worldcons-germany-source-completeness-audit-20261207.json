@@ -4,13 +4,14 @@
   "captureReads": 340,
   "scope": 38,
   "counts": {
-    "official_fetch_retry": 1,
+    "neuris_text_difference_needs_court_review": 10,
     "completed_verified_dissent_summary": 4,
     "completed_verified": 4,
-    "complete_format_flag_needs_official_comparison": 16,
-    "short_form_official_review": 3,
+    "completed_verified_source_flag_summary": 6,
+    "verified_official_short_form": 3,
     "reference_only_not_own_dissent": 8,
-    "previously_resolved": 2
+    "previously_resolved": 2,
+    "neuris_no_exact_identity_needs_court_review": 1
   },
   "rootDeployment": "10decc65-7253-4888-b50e-24b7fb8f4a94",
   "ingestDeployment": "51d49bb5-b6b9-4f15-bca5-6bcddfaebbe5",
@@ -59,7 +60,12 @@
         "sequentialParagraphs": 70
       },
       "summaryMentionsDissent": false,
-      "disposition": "official_fetch_retry"
+      "disposition": "neuris_text_difference_needs_court_review",
+      "neurisComparison": {
+        "apiDocument": "KVRE465722601",
+        "apiSha256": "689d697431c4530058747dad0662996393fe63406b95e9dba8e02c405c6974a6",
+        "reviewNote": "header/footer absent; article-reference differences"
+      }
     },
     {
       "id": "12f76f0a-2008-4a05-ae58-7109596dff0d",
@@ -225,7 +231,17 @@
         "sequentialParagraphs": 98
       },
       "summaryMentionsDissent": false,
-      "disposition": "complete_format_flag_needs_official_comparison"
+      "disposition": "completed_verified_source_flag_summary",
+      "neurisComparison": {
+        "apiDocument": "KVRE443072101",
+        "apiSha256": "4b0a7d982d5163f68c899adac128891834df8af25e51b55d8bb22746ba04ca68",
+        "productionProof": {
+          "version": "e2889395-eb83-558a-addd-e4c325ae2e89",
+          "generation": "684d78a50d8c0c215d8524b01863c55672dd73d39ff6794a47eb414dfa31e587",
+          "state": "completed_verified",
+          "bodyHashUnchanged": true
+        }
+      }
     },
     {
       "id": "2cce580d-5c01-4d4a-bbfe-467fe33b6fe7",
@@ -340,7 +356,11 @@
         "sequentialParagraphs": 0
       },
       "summaryMentionsDissent": false,
-      "disposition": "short_form_official_review"
+      "disposition": "verified_official_short_form",
+      "neurisComparison": {
+        "apiDocument": "KVRE451012301",
+        "apiSha256": "7930e854c4953641e572583262180d16cc2e8ac6b68026bb122605f46ee8c152"
+      }
     },
     {
       "id": "4496093c-68d4-435f-a8e8-85dfaa28ef1b",
@@ -380,7 +400,12 @@
         "sequentialParagraphs": 98
       },
       "summaryMentionsDissent": false,
-      "disposition": "complete_format_flag_needs_official_comparison"
+      "disposition": "neuris_text_difference_needs_court_review",
+      "neurisComparison": {
+        "apiDocument": "KVRE451742301",
+        "apiSha256": "ff8478f3d1610673bafe521109abc46f8cbbe0eba3474cc0efbee40edab7ea3d",
+        "reviewNote": "punctuation difference"
+      }
     },
     {
       "id": "46177739-bc0c-4ca0-9d08-cdf51fedb216",
@@ -421,7 +446,17 @@
         "sequentialParagraphs": 87
       },
       "summaryMentionsDissent": false,
-      "disposition": "complete_format_flag_needs_official_comparison"
+      "disposition": "completed_verified_source_flag_summary",
+      "neurisComparison": {
+        "apiDocument": "KVRE445912101",
+        "apiSha256": "a0b29ce8b3f92faf6ab4f6d5b4c8132427c23742458878b5b1a6ee38afbc06ef",
+        "productionProof": {
+          "version": "231f7f3e-5fbc-5305-a83a-4b399709440a",
+          "generation": "f83524691d2b07d8c75f8eba23d1f6fbfcaec7a4c7c58f4b1b1a8229a21f8a3d",
+          "state": "completed_verified",
+          "bodyHashUnchanged": true
+        }
+      }
     },
     {
       "id": "4c651ba2-9092-439d-ba0a-58413c9a711c",
@@ -463,7 +498,17 @@
         "sequentialParagraphs": 125
       },
       "summaryMentionsDissent": false,
-      "disposition": "complete_format_flag_needs_official_comparison"
+      "disposition": "completed_verified_source_flag_summary",
+      "neurisComparison": {
+        "apiDocument": "KVRE467482601",
+        "apiSha256": "58189d3a46afa68b2abde660f151b29c9b3ad60a394a8004679185dd70cbfa10",
+        "productionProof": {
+          "version": "92e4160f-86fe-5515-a08c-546354e656c0",
+          "generation": "1830239f2309bc9c58a8149834d58e3014dff72e49c26f62115e2abc280078e0",
+          "state": "completed_verified",
+          "bodyHashUnchanged": true
+        }
+      }
     },
     {
       "id": "511d48dc-c858-4d27-a4ca-f9ed19a4ff14",
@@ -595,7 +640,17 @@
         "sequentialParagraphs": 71
       },
       "summaryMentionsDissent": false,
-      "disposition": "complete_format_flag_needs_official_comparison"
+      "disposition": "completed_verified_source_flag_summary",
+      "neurisComparison": {
+        "apiDocument": "KVRE443052101",
+        "apiSha256": "797ab2f7a66c3affa23e3dc117df4bbc4e804974783553da83e529eb1519670a",
+        "productionProof": {
+          "version": "7a8a0ea1-00df-519f-aefc-5daee203c723",
+          "generation": "afec02716d18c8ce52d41e136b4a3b96c87c95fa1ce420780bb00a847afbf279",
+          "state": "completed_verified",
+          "bodyHashUnchanged": true
+        }
+      }
     },
     {
       "id": "670d6407-02cf-4aa4-b5d3-2fd39dffc544",
@@ -636,7 +691,12 @@
         "sequentialParagraphs": 131
       },
       "summaryMentionsDissent": false,
-      "disposition": "complete_format_flag_needs_official_comparison"
+      "disposition": "neuris_text_difference_needs_court_review",
+      "neurisComparison": {
+        "apiDocument": "KVRE446332101",
+        "apiSha256": "fe4aa11cc517558a4073d3932ac687e3fdc518c4b653f9207ac57985f43218b4",
+        "reviewNote": "word fragment difference"
+      }
     },
     {
       "id": "6f8562c3-6dd8-4286-91d8-90e82f90f42b",
@@ -672,7 +732,11 @@
         "sequentialParagraphs": 1
       },
       "summaryMentionsDissent": false,
-      "disposition": "short_form_official_review"
+      "disposition": "verified_official_short_form",
+      "neurisComparison": {
+        "apiDocument": "KVRE465852601",
+        "apiSha256": "21f46dadc4cf342808dc09fb9438de59bd7cf77e45683abe7199cac965f5e9aa"
+      }
     },
     {
       "id": "83daa0e4-f5f1-4ca8-842d-64afb5c966c7",
@@ -763,7 +827,12 @@
         "sequentialParagraphs": 70
       },
       "summaryMentionsDissent": false,
-      "disposition": "complete_format_flag_needs_official_comparison"
+      "disposition": "neuris_text_difference_needs_court_review",
+      "neurisComparison": {
+        "apiDocument": "KVRE458702401",
+        "apiSha256": "14b9eaf0461c158c1081e487018f54fb3ec3e957f403d398a09a2cbb7d13b01b",
+        "reviewNote": "citation abbreviation difference"
+      }
     },
     {
       "id": "87408db4-bbe6-4552-8d57-143f9742ce33",
@@ -803,7 +872,11 @@
         "sequentialParagraphs": 1
       },
       "summaryMentionsDissent": false,
-      "disposition": "short_form_official_review"
+      "disposition": "verified_official_short_form",
+      "neurisComparison": {
+        "apiDocument": "KVRE442602101",
+        "apiSha256": "2c21dae33aebdc345a8cf4e6606043b216d9418a354b80ef41d2d6a965b5dd29"
+      }
     },
     {
       "id": "8b488f21-6aa6-4ca6-9cff-d51885724112",
@@ -998,7 +1071,12 @@
         "sequentialParagraphs": 116
       },
       "summaryMentionsDissent": false,
-      "disposition": "complete_format_flag_needs_official_comparison"
+      "disposition": "neuris_text_difference_needs_court_review",
+      "neurisComparison": {
+        "apiDocument": "KVRE449072201",
+        "apiSha256": "1ef926387d0b259bfbb9130e1a0e572f54b07855cc9c3959d0eca049845024e0",
+        "reviewNote": "hyphenation differences"
+      }
     },
     {
       "id": "a7becca7-8d9f-468d-bce6-b3c0f7a6f62f",
@@ -1078,7 +1156,12 @@
         "sequentialParagraphs": 245
       },
       "summaryMentionsDissent": false,
-      "disposition": "complete_format_flag_needs_official_comparison"
+      "disposition": "neuris_text_difference_needs_court_review",
+      "neurisComparison": {
+        "apiDocument": "KVRE460092401",
+        "apiSha256": "73bf9e85c9c4302bd7c8402390d5f7883ae36507e1a64364a8c99fb98f197deb",
+        "reviewNote": "negation and section-symbol differences"
+      }
     },
     {
       "id": "c4006cb7-9317-4b6c-98ec-a18adf8e3a2c",
@@ -1119,7 +1202,12 @@
         "sequentialParagraphs": 77
       },
       "summaryMentionsDissent": false,
-      "disposition": "complete_format_flag_needs_official_comparison"
+      "disposition": "neuris_text_difference_needs_court_review",
+      "neurisComparison": {
+        "apiDocument": "KVRE460502401",
+        "apiSha256": "bc56852aab6262e874f16bb2bb06f88716176179f39e759f45b6dd8c6227cedb",
+        "reviewNote": "ellipsis, currency and article reference differences"
+      }
     },
     {
       "id": "c5ad4bb4-ffee-4cfb-b2e4-19fba7acaaa4",
@@ -1200,7 +1288,8 @@
         "sequentialParagraphs": 58
       },
       "summaryMentionsDissent": false,
-      "disposition": "complete_format_flag_needs_official_comparison"
+      "disposition": "neuris_no_exact_identity_needs_court_review",
+      "neurisComparison": {}
     },
     {
       "id": "c8816dfc-b30e-4e40-9238-986c55bae068",
@@ -1319,7 +1408,17 @@
         "sequentialParagraphs": 55
       },
       "summaryMentionsDissent": false,
-      "disposition": "complete_format_flag_needs_official_comparison"
+      "disposition": "completed_verified_source_flag_summary",
+      "neurisComparison": {
+        "apiDocument": "KVRE460452401",
+        "apiSha256": "804a76d3691e74eff9a9b6a290586f61f53a131544b8d36fccddc449b5f35539",
+        "productionProof": {
+          "version": "2d14ca6c-a702-545d-aee8-60e6b32b8591",
+          "generation": "2c0fc10b4c31e4b4fbc5ef44abcc5d0389050a78d94317d18af00533f5fd9b71",
+          "state": "completed_verified",
+          "bodyHashUnchanged": true
+        }
+      }
     },
     {
       "id": "d89e6bea-4f83-4540-bee4-b0516bbc6d55",
@@ -1360,7 +1459,12 @@
         "sequentialParagraphs": 125
       },
       "summaryMentionsDissent": false,
-      "disposition": "complete_format_flag_needs_official_comparison"
+      "disposition": "neuris_text_difference_needs_court_review",
+      "neurisComparison": {
+        "apiDocument": "KVRE460382401",
+        "apiSha256": "81443452983b88e83f94f89b8ccd4dddf7f249224d93c8e864f72f2472f984f8",
+        "reviewNote": "legal reference and other text differences"
+      }
     },
     {
       "id": "df55ba31-ce5b-4fb2-8822-19cae23e27d1",
@@ -1562,7 +1666,12 @@
         "sequentialParagraphs": 93
       },
       "summaryMentionsDissent": false,
-      "disposition": "complete_format_flag_needs_official_comparison"
+      "disposition": "neuris_text_difference_needs_court_review",
+      "neurisComparison": {
+        "apiDocument": "KVRE000822442",
+        "apiSha256": "5696725eeca99e26d999e91de666b660ace68e3a906cf62b0afec40166a4c88d",
+        "reviewNote": "legal reference and further text differences"
+      }
     },
     {
       "id": "ec7e8ddc-1ac6-4f2d-beb0-a2e8cc8e2e6e",
@@ -1603,7 +1712,12 @@
         "sequentialParagraphs": 112
       },
       "summaryMentionsDissent": false,
-      "disposition": "complete_format_flag_needs_official_comparison"
+      "disposition": "neuris_text_difference_needs_court_review",
+      "neurisComparison": {
+        "apiDocument": "KVRE001492442",
+        "apiSha256": "38bfa29059c34b32034d9bcd8e9f4be484b00a406360181982cb1d53486254c2",
+        "reviewNote": "references and list labels differ"
+      }
     },
     {
       "id": "efc69a14-641f-4475-8a64-89eb16ea16d4",
@@ -1682,7 +1796,17 @@
         "sequentialParagraphs": 197
       },
       "summaryMentionsDissent": false,
-      "disposition": "complete_format_flag_needs_official_comparison"
+      "disposition": "completed_verified_source_flag_summary",
+      "neurisComparison": {
+        "apiDocument": "KVRE447372201",
+        "apiSha256": "cbb39821a06e9617fb04d05e579285d82c41ab9858ca1621e255229b06d20e9c",
+        "productionProof": {
+          "version": "0873470f-5703-532b-aa44-4d6592226009",
+          "generation": "9bee3655947e02ed42d7a6d570868a2fb82c98d3ab906ddc19563e18e6d116da",
+          "state": "completed_verified",
+          "bodyHashUnchanged": true
+        }
+      }
     },
     {
       "id": "f69efd05-f504-4331-a8a3-5bd7ca54f455",
@@ -1729,6 +1853,7 @@
       "disposition": "reference_only_not_own_dissent"
     }
   ],
-  "followupAt": "2026-12-07T11:24:30.497Z",
-  "followupEvidence": "docs/operations/worldcons-germany-dissent-summary-completion-20261207.json"
+  "followupAt": "2026-12-07T12:08:09.011Z",
+  "followupEvidence": "docs/operations/worldcons-germany-dissent-summary-completion-20261207.json",
+  "neurisFollowupEvidence": "docs/operations/worldcons-germany-neuris-comparison-20261207.json"
 }

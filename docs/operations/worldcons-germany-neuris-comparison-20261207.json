@@ -1,0 +1,906 @@
+{
+  "comparedAt": "2026-12-07T11:51:24.316Z",
+  "verifiedAt": "2026-12-07T12:08:09.010Z",
+  "scope": 20,
+  "counts": {
+    "neuris_text_difference_needs_court_review": 10,
+    "completed_verified_source_flag_summary": 6,
+    "verified_official_short_form": 3,
+    "neuris_no_exact_identity_needs_court_review": 1
+  },
+  "source": "official federal NeuRIS API; court site direct access unavailable; source differences not adjudicated",
+  "reads": 60,
+  "tests": {
+    "passed": 210,
+    "failed": 0
+  },
+  "rootDeployment": "4f75c012-0fa7-4784-b1fe-08d172f5339b",
+  "ingestDeployment": "43e8486a-c61a-4bd3-8477-8be567f639e6",
+  "implementationCommit": "aa0cf03e4550ca50bc57553f2dfdc8719b97250d",
+  "records": [
+    {
+      "id": "07dfc3d3-f8ec-41ec-bd32-e522f09ccbbb",
+      "version": "d65ead1e-6189-5c0c-ab32-772b25f1d2fc",
+      "sourceSha256": "f8687b7c12a038c8e4456f9512ccaeb1f261835cd71a94674e4bd0a12ede80df",
+      "summarySha256": "a7d2b19be0649b5a146e001ebe986d98894c0cd75896d4ac92432d28a2184b4b",
+      "apiDocument": "KVRE465722601",
+      "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE465722601",
+      "apiSha256": "689d697431c4530058747dad0662996393fe63406b95e9dba8e02c405c6974a6",
+      "apiFetchedAt": "2026-12-07T11:40:47.483Z",
+      "ecli": "ecli:de:bverfg:2026:rk20260507.2bvr209716",
+      "apiDockets": [
+        "2 BvR 2097/16"
+      ],
+      "storedDockets": [],
+      "paragraphs": 70,
+      "orderMatch": true,
+      "orderMethod": "exact",
+      "reasonEqual": false,
+      "reasonEditCount": 7,
+      "orderEditCount": 0,
+      "docketExact": false,
+      "fullSequence": false,
+      "headnotePresent": false,
+      "normalizedOrderSha256": "1eec7a1af9f731b513e39922741eed124e06e2f912aae718e010fe208eb6f7c5",
+      "normalizedReasonsSha256": "cd71639729e8f0a2b637bedd0573330beff63fc38459015d70407b783af7ba53",
+      "storedReasonsSha256": "ddaf0915f9c2dee405d57af0f996849651eaa5d85554fd63c42791a40478cfb3",
+      "classification": "neuris_text_difference_needs_court_review",
+      "reviewNote": "header/footer absent; article-reference differences"
+    },
+    {
+      "id": "1e1a1b42-51da-419c-a960-6eed6bd54956",
+      "version": "196f5ded-e2fb-5d3a-a21a-d9fc6d814139",
+      "sourceSha256": "c46a4820cfe68382e367cb97ef8f1dc68269214d7fe8d016064d82b0627460c3",
+      "summarySha256": "36ce4cbc57c57eaf1c803982aae89167bc243c1eeb8bcce3733ab2af95fc07ed",
+      "apiDocument": "KVRE443072101",
+      "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE443072101",
+      "apiSha256": "4b0a7d982d5163f68c899adac128891834df8af25e51b55d8bb22746ba04ca68",
+      "apiFetchedAt": "2026-12-07T11:41:07.719Z",
+      "ecli": "ecli:de:bverfg:2021:ls20210325.2bvl000111",
+      "apiDockets": [
+        "2 BvL 1/11"
+      ],
+      "storedDockets": [
+        "2bvl1/11"
+      ],
+      "paragraphs": 98,
+      "orderMatch": true,
+      "orderMethod": "exact",
+      "reasonEqual": true,
+      "reasonEditCount": 0,
+      "orderEditCount": 0,
+      "docketExact": true,
+      "fullSequence": true,
+      "headnotePresent": true,
+      "normalizedOrderSha256": "eb39bd5e5a9d5eec48797521ee8ab4e054640cc8ac1db51b1a15fd854cd25737",
+      "normalizedReasonsSha256": "384051971d7e0d189f5754f5e18890404578a387aa997a3134bbdf166319becd",
+      "storedReasonsSha256": "384051971d7e0d189f5754f5e18890404578a387aa997a3134bbdf166319becd",
+      "classification": "completed_verified_source_flag_summary",
+      "productionProof": {
+        "id": "1e1a1b42-51da-419c-a960-6eed6bd54956",
+        "dockets": [
+          "2 BvL 1/11"
+        ],
+        "paragraphs": 98,
+        "bodyHashUnchanged": true,
+        "summaryHashVerified": true,
+        "bodySha256": "c46a4820cfe68382e367cb97ef8f1dc68269214d7fe8d016064d82b0627460c3",
+        "summarySha256": "9e3881b515d1109a6bc0ae983ea15f80a9260b5a35deb6a9416b61cceefee5fe",
+        "version": "e2889395-eb83-558a-addd-e4c325ae2e89",
+        "revision": "2",
+        "generation": "684d78a50d8c0c215d8524b01863c55672dd73d39ff6794a47eb414dfa31e587",
+        "state": "completed_verified",
+        "outboxStatus": "verified",
+        "api": {
+          "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/4b0a7d982d5163f68c899adac128891834df8af25e51b55d8bb22746ba04ca68.json",
+          "sha256": "4b0a7d982d5163f68c899adac128891834df8af25e51b55d8bb22746ba04ca68",
+          "size": 101801
+        },
+        "receipt": {
+          "id": "1e1a1b42-51da-419c-a960-6eed6bd54956",
+          "workflow": "german-source-flag-summary-1e1a1b42-20261207",
+          "output": {
+            "result": {
+              "articleId": "1e1a1b42-51da-419c-a960-6eed6bd54956",
+              "versionId": "e2889395-eb83-558a-addd-e4c325ae2e89",
+              "publicationRevision": 2,
+              "generationId": "684d78a50d8c0c215d8524b01863c55672dd73d39ff6794a47eb414dfa31e587",
+              "outboxId": "c3216084bc94e616ab957289e56eb37a4fcf77ffbf21b68e4e701c907b6aec2f",
+              "replay": false
+            },
+            "projection": {
+              "status": "awaiting_verification"
+            },
+            "verification": {
+              "status": "completed_verified",
+              "evidenceId": "7f87d28e5f8fdb4ac8cc271ad63f77cbe9730267498d5d755187beae62e025e0"
+            }
+          },
+          "detail": 200,
+          "search": 200,
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "31d7f26d-e24f-4423-8479-eea0091e53dd",
+      "version": "15f34218-2ced-5f9c-adcc-5040de41de19",
+      "sourceSha256": "2214573de4269278597d663efff99dd819e5b746eec76da72daacb9518e1523d",
+      "summarySha256": "6924d7a9e3d191acbbb6b98f1b48edd425f2c5146c2b4799cea321c1a468a15c",
+      "apiDocument": "KVRE451012301",
+      "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE451012301",
+      "apiSha256": "7930e854c4953641e572583262180d16cc2e8ac6b68026bb122605f46ee8c152",
+      "apiFetchedAt": "2026-12-07T11:41:27.107Z",
+      "ecli": "ecli:de:bverfg:2023:rs20230125.2bvr218922",
+      "apiDockets": [
+        "2 BvR 2189/22"
+      ],
+      "storedDockets": [
+        "2bvr2189/22"
+      ],
+      "paragraphs": 0,
+      "orderMatch": true,
+      "orderMethod": "separate_signatures",
+      "reasonEqual": true,
+      "reasonEditCount": 0,
+      "orderEditCount": 0,
+      "docketExact": true,
+      "fullSequence": false,
+      "headnotePresent": false,
+      "normalizedOrderSha256": "06eb25747d1fbb0ca0bdbaf41ecdf0ea161092e1e4aa8b1e61e306ac1ccf6cd8",
+      "normalizedReasonsSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "storedReasonsSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "classification": "verified_official_short_form"
+    },
+    {
+      "id": "4496093c-68d4-435f-a8e8-85dfaa28ef1b",
+      "version": "e678c2e7-46bd-591d-a651-8fc710312a0f",
+      "sourceSha256": "44a1f4d1fd854a55600c57d7c4cdb1836183aa6c76422bb1f570e8f399bae652",
+      "summarySha256": "98ebb1aeaa372da72c751550e984ff933ebafec82c5b457607e1e94e3da115b8",
+      "apiDocument": "KVRE451742301",
+      "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE451742301",
+      "apiSha256": "ff8478f3d1610673bafe521109abc46f8cbbe0eba3474cc0efbee40edab7ea3d",
+      "apiFetchedAt": "2026-12-07T11:41:47.665Z",
+      "ecli": "ecli:de:bverfg:2023:rk20230313.2bvr082921",
+      "apiDockets": [
+        "2 BvR 829/21"
+      ],
+      "storedDockets": [
+        "2bvr829/21"
+      ],
+      "paragraphs": 98,
+      "orderMatch": true,
+      "orderMethod": "exact",
+      "reasonEqual": false,
+      "reasonEditCount": 1,
+      "orderEditCount": 0,
+      "docketExact": true,
+      "fullSequence": true,
+      "headnotePresent": false,
+      "normalizedOrderSha256": "618578c9ca52c68861f6adb9cd9bc2013156481e55b07b45bdf5d1d362b71093",
+      "normalizedReasonsSha256": "69f5de19b25788c010a51b4cf4116754f34b309101f8963307f7bea49bc1d552",
+      "storedReasonsSha256": "494e656e0f4247bf6622fe169e2a820b63384463944639f89600489ee205c976",
+      "classification": "neuris_text_difference_needs_court_review",
+      "reviewNote": "punctuation difference"
+    },
+    {
+      "id": "46177739-bc0c-4ca0-9d08-cdf51fedb216",
+      "version": "88399aec-0207-5032-a525-37d210234c9a",
+      "sourceSha256": "3c44fab490546b46bb8b990fc671675c602a12ea5839199b86d6d172ff6f8fdb",
+      "summarySha256": "727fa070149e5f8c87e55bde371b366eb295133164728f115037b3bceaa75c34",
+      "apiDocument": "KVRE445912101",
+      "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE445912101",
+      "apiSha256": "a0b29ce8b3f92faf6ab4f6d5b4c8132427c23742458878b5b1a6ee38afbc06ef",
+      "apiFetchedAt": "2026-12-07T11:42:07.701Z",
+      "ecli": "ecli:de:bverfg:2021:ls20211027.2bvl001211",
+      "apiDockets": [
+        "2 BvL 12/11"
+      ],
+      "storedDockets": [
+        "2bvl12/11"
+      ],
+      "paragraphs": 87,
+      "orderMatch": true,
+      "orderMethod": "exact",
+      "reasonEqual": true,
+      "reasonEditCount": 0,
+      "orderEditCount": 0,
+      "docketExact": true,
+      "fullSequence": true,
+      "headnotePresent": false,
+      "normalizedOrderSha256": "98506e488e006ab2139ac9963ea094d6259da4e7591c899438783a383c2003ca",
+      "normalizedReasonsSha256": "59f7c4763c05092d836ff93fb6b248d5afec690caeba145a6792d47e78c52337",
+      "storedReasonsSha256": "59f7c4763c05092d836ff93fb6b248d5afec690caeba145a6792d47e78c52337",
+      "classification": "completed_verified_source_flag_summary",
+      "productionProof": {
+        "id": "46177739-bc0c-4ca0-9d08-cdf51fedb216",
+        "dockets": [
+          "2 BvL 12/11"
+        ],
+        "paragraphs": 87,
+        "bodyHashUnchanged": true,
+        "summaryHashVerified": true,
+        "bodySha256": "3c44fab490546b46bb8b990fc671675c602a12ea5839199b86d6d172ff6f8fdb",
+        "summarySha256": "94c2117c8d2ec4c208b2b1c7c17c32ef6632df36b18101060854e3e8966b283a",
+        "version": "231f7f3e-5fbc-5305-a83a-4b399709440a",
+        "revision": "2",
+        "generation": "f83524691d2b07d8c75f8eba23d1f6fbfcaec7a4c7c58f4b1b1a8229a21f8a3d",
+        "state": "completed_verified",
+        "outboxStatus": "verified",
+        "api": {
+          "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/a0b29ce8b3f92faf6ab4f6d5b4c8132427c23742458878b5b1a6ee38afbc06ef.json",
+          "sha256": "a0b29ce8b3f92faf6ab4f6d5b4c8132427c23742458878b5b1a6ee38afbc06ef",
+          "size": 76993
+        },
+        "receipt": {
+          "id": "46177739-bc0c-4ca0-9d08-cdf51fedb216",
+          "workflow": "german-source-flag-summary-46177739-20261207",
+          "output": {
+            "result": {
+              "articleId": "46177739-bc0c-4ca0-9d08-cdf51fedb216",
+              "versionId": "231f7f3e-5fbc-5305-a83a-4b399709440a",
+              "publicationRevision": 2,
+              "generationId": "f83524691d2b07d8c75f8eba23d1f6fbfcaec7a4c7c58f4b1b1a8229a21f8a3d",
+              "outboxId": "cc56ed1f07bea306ab32277843a383bd4094a7271567e3b6b2ae9340987be70a",
+              "replay": false
+            },
+            "projection": {
+              "status": "awaiting_verification"
+            },
+            "verification": {
+              "status": "completed_verified",
+              "evidenceId": "59846f5c852b320bd1867e6c9df919358a5436b2d4996cd9fedc5f5b087c61d0"
+            }
+          },
+          "detail": 200,
+          "search": 200,
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "4c651ba2-9092-439d-ba0a-58413c9a711c",
+      "version": "13c169f1-75d1-5edd-a4c4-281ad1e1f7d5",
+      "sourceSha256": "21591dca83dde2a3e2106c50d8815482a746f50e3a604e383e6627e2e9521548",
+      "summarySha256": "a788d344bbbb8f8d2f69c4218edef4c46de78a7394fa4a9bc4ed9e130cf46c1a",
+      "apiDocument": "KVRE467482601",
+      "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE467482601",
+      "apiSha256": "58189d3a46afa68b2abde660f151b29c9b3ad60a394a8004679185dd70cbfa10",
+      "apiFetchedAt": "2026-12-07T11:42:27.976Z",
+      "ecli": "ecli:de:bverfg:2026:rs20261116.1bvr180322",
+      "apiDockets": [
+        "1 BvR 2234/22",
+        "1 BvR 2058/22",
+        "1 BvR 1803/22"
+      ],
+      "storedDockets": [
+        "1bvr1803/22",
+        "1bvr2058/22",
+        "1bvr2234/22"
+      ],
+      "paragraphs": 125,
+      "orderMatch": true,
+      "orderMethod": "separate_table_of_contents",
+      "reasonEqual": true,
+      "reasonEditCount": 0,
+      "orderEditCount": 0,
+      "docketExact": true,
+      "fullSequence": true,
+      "headnotePresent": true,
+      "normalizedOrderSha256": "2304115acb96fe1e50907ef8e7ad47e9bafd14837465878bc2b17183ace45613",
+      "normalizedReasonsSha256": "d7effa9d1652bee11b31f3fef160f88ffb6546fd98624d21b02ea62c8c8d5eba",
+      "storedReasonsSha256": "d7effa9d1652bee11b31f3fef160f88ffb6546fd98624d21b02ea62c8c8d5eba",
+      "classification": "completed_verified_source_flag_summary",
+      "productionProof": {
+        "id": "4c651ba2-9092-439d-ba0a-58413c9a711c",
+        "dockets": [
+          "1 BvR 1803/22",
+          "1 BvR 2058/22",
+          "1 BvR 2234/22"
+        ],
+        "paragraphs": 125,
+        "bodyHashUnchanged": true,
+        "summaryHashVerified": true,
+        "bodySha256": "21591dca83dde2a3e2106c50d8815482a746f50e3a604e383e6627e2e9521548",
+        "summarySha256": "080a6a30a9fd70bdd7944587472210484fbcdc27b33a33ca36a96c6a9ab5f0d2",
+        "version": "92e4160f-86fe-5515-a08c-546354e656c0",
+        "revision": "3",
+        "generation": "1830239f2309bc9c58a8149834d58e3014dff72e49c26f62115e2abc280078e0",
+        "state": "completed_verified",
+        "outboxStatus": "verified",
+        "api": {
+          "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/58189d3a46afa68b2abde660f151b29c9b3ad60a394a8004679185dd70cbfa10.json",
+          "sha256": "58189d3a46afa68b2abde660f151b29c9b3ad60a394a8004679185dd70cbfa10",
+          "size": 112996
+        },
+        "receipt": {
+          "id": "4c651ba2-9092-439d-ba0a-58413c9a711c",
+          "workflow": "german-source-flag-summary-4c651ba2-20261207",
+          "output": {
+            "result": {
+              "articleId": "4c651ba2-9092-439d-ba0a-58413c9a711c",
+              "versionId": "92e4160f-86fe-5515-a08c-546354e656c0",
+              "publicationRevision": 3,
+              "generationId": "1830239f2309bc9c58a8149834d58e3014dff72e49c26f62115e2abc280078e0",
+              "outboxId": "3335227f6d90cbc9ea0e99a0bba525909e9f5b5a5dc111ba60dfd8d6f60bbff5",
+              "replay": false
+            },
+            "projection": {
+              "status": "awaiting_verification"
+            },
+            "verification": {
+              "status": "completed_verified",
+              "evidenceId": "d88f52826daf418192ac62db3cd48aa9a0586f9c21053820e39d2fab30cacaf1"
+            }
+          },
+          "detail": 200,
+          "search": 200,
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "5f4a8bdc-eac5-4e15-853d-b3426800fdc5",
+      "version": "56d2a51d-511f-5b81-ac3b-920fd8544f61",
+      "sourceSha256": "64cd1460e020fdae3ffc5a2a8e7695ac21c101c56a6a8810472144235ee109ce",
+      "summarySha256": "f70479944c42870cc70e521e1c9f5817bd5c8c824af6592a0b74a52e16b3d2eb",
+      "apiDocument": "KVRE443052101",
+      "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE443052101",
+      "apiSha256": "797ab2f7a66c3affa23e3dc117df4bbc4e804974783553da83e529eb1519670a",
+      "apiFetchedAt": "2026-12-07T11:42:47.729Z",
+      "ecli": "ecli:de:bverfg:2021:es20210413.2bve000121",
+      "apiDockets": [
+        "2 BvE 1/21",
+        "2 BvE 3/21"
+      ],
+      "storedDockets": [
+        "2bve1/21",
+        "2bve3/21"
+      ],
+      "paragraphs": 71,
+      "orderMatch": true,
+      "orderMethod": "numbered_list_rendering",
+      "reasonEqual": true,
+      "reasonEditCount": 0,
+      "orderEditCount": 0,
+      "docketExact": true,
+      "fullSequence": true,
+      "headnotePresent": false,
+      "normalizedOrderSha256": "fdd34557044a6c772bffda7de2efd5fa6377f85a7299f79f42788ee47273c371",
+      "normalizedReasonsSha256": "a6d975ee0de8082c89da2f781b9382316a95167f839b61f413279ef82c8bacac",
+      "storedReasonsSha256": "a6d975ee0de8082c89da2f781b9382316a95167f839b61f413279ef82c8bacac",
+      "classification": "completed_verified_source_flag_summary",
+      "productionProof": {
+        "id": "5f4a8bdc-eac5-4e15-853d-b3426800fdc5",
+        "dockets": [
+          "2 BvE 1/21",
+          "2 BvE 3/21"
+        ],
+        "paragraphs": 71,
+        "bodyHashUnchanged": true,
+        "summaryHashVerified": true,
+        "bodySha256": "64cd1460e020fdae3ffc5a2a8e7695ac21c101c56a6a8810472144235ee109ce",
+        "summarySha256": "9f5eb7b7e0a4d93c8c41a331130b16a384ce4a87826a0a954b654f85793f9c62",
+        "version": "7a8a0ea1-00df-519f-aefc-5daee203c723",
+        "revision": "3",
+        "generation": "afec02716d18c8ce52d41e136b4a3b96c87c95fa1ce420780bb00a847afbf279",
+        "state": "completed_verified",
+        "outboxStatus": "verified",
+        "api": {
+          "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/797ab2f7a66c3affa23e3dc117df4bbc4e804974783553da83e529eb1519670a.json",
+          "sha256": "797ab2f7a66c3affa23e3dc117df4bbc4e804974783553da83e529eb1519670a",
+          "size": 70268
+        },
+        "receipt": {
+          "id": "5f4a8bdc-eac5-4e15-853d-b3426800fdc5",
+          "workflow": "german-source-flag-summary-5f4a8bdc-20261207",
+          "output": {
+            "result": {
+              "articleId": "5f4a8bdc-eac5-4e15-853d-b3426800fdc5",
+              "versionId": "7a8a0ea1-00df-519f-aefc-5daee203c723",
+              "publicationRevision": 3,
+              "generationId": "afec02716d18c8ce52d41e136b4a3b96c87c95fa1ce420780bb00a847afbf279",
+              "outboxId": "3df11aa49a04169f747dfac9f315def8204b8547f42b066983e1aa5a09fe3ee1",
+              "replay": false
+            },
+            "projection": {
+              "status": "awaiting_verification"
+            },
+            "verification": {
+              "status": "completed_verified",
+              "evidenceId": "7127519f557d8d4da9c3264b0ca764ef53bb4b493be97328154e80c25813ea60"
+            }
+          },
+          "detail": 200,
+          "search": 200,
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "670d6407-02cf-4aa4-b5d3-2fd39dffc544",
+      "version": "9767d3e3-38c2-5737-a804-b41ec514b11a",
+      "sourceSha256": "d8830a700f7d534d0fe891d70086b3c2b1f07bec7cf53a624b22507059394b6b",
+      "summarySha256": "aa7539820c63eed7ce60d0988e62328d654fff039a4fcc368cd297cb5ec91a48",
+      "apiDocument": "KVRE446332101",
+      "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE446332101",
+      "apiSha256": "fe4aa11cc517558a4073d3932ac687e3fdc518c4b653f9207ac57985f43218b4",
+      "apiFetchedAt": "2026-12-07T11:43:07.957Z",
+      "ecli": "ecli:de:bverfg:2021:rs20211216.1bvr154120",
+      "apiDockets": [
+        "1 BvR 1541/20"
+      ],
+      "storedDockets": [
+        "1bvr1541/20"
+      ],
+      "paragraphs": 131,
+      "orderMatch": true,
+      "orderMethod": "numbered_list_rendering",
+      "reasonEqual": false,
+      "reasonEditCount": 1,
+      "orderEditCount": 0,
+      "docketExact": true,
+      "fullSequence": true,
+      "headnotePresent": true,
+      "normalizedOrderSha256": "5340222cec807000f63f5a0908bcd3c7eec23e91b116568413186197c9716536",
+      "normalizedReasonsSha256": "016e8f0dee679855c011a091eb8b97f28536f9b6e6ab90148c7f06e7265b344e",
+      "storedReasonsSha256": "91f770c817bde2740f7d55c42ff4e076cecfc13a74c17bcce3add5b7588c2f0a",
+      "classification": "neuris_text_difference_needs_court_review",
+      "reviewNote": "word fragment difference"
+    },
+    {
+      "id": "6f8562c3-6dd8-4286-91d8-90e82f90f42b",
+      "version": "683b87ab-dc56-5011-a12a-11a21a00073f",
+      "sourceSha256": "f3b10ad0c7fcd68b0533ea175d4be6eb6c3fb17d0027b0f9c1b0ac189d39297c",
+      "summarySha256": "480db235a053b2f970efcabb1ab1f492be6f1f8256aa9c92327843000ec06fbe",
+      "apiDocument": "KVRE465852601",
+      "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE465852601",
+      "apiSha256": "21f46dadc4cf342808dc09fb9438de59bd7cf77e45683abe7199cac965f5e9aa",
+      "apiFetchedAt": "2026-12-07T11:43:27.261Z",
+      "ecli": "ecli:de:bverfg:2026:cs20260608.2bvc001725",
+      "apiDockets": [
+        "2 BvC 17/25"
+      ],
+      "storedDockets": [
+        "2bvc17/25"
+      ],
+      "paragraphs": 1,
+      "orderMatch": true,
+      "orderMethod": "exact",
+      "reasonEqual": true,
+      "reasonEditCount": 0,
+      "orderEditCount": 0,
+      "docketExact": true,
+      "fullSequence": false,
+      "headnotePresent": false,
+      "normalizedOrderSha256": "c4bc9146647367e21b6d99c26b774d7bfa902cbe7b8f4fbd1061c074adf3ba9b",
+      "normalizedReasonsSha256": "798b665d4e2281505bc5fb408aaf11175942cc16a0020abf91bd82d684da5805",
+      "storedReasonsSha256": "798b665d4e2281505bc5fb408aaf11175942cc16a0020abf91bd82d684da5805",
+      "classification": "verified_official_short_form"
+    },
+    {
+      "id": "8552cb50-aa6f-4a8f-899a-7a92ae03a161",
+      "version": "0142d5a2-7ee5-5bdd-a61f-ecee1005cbf6",
+      "sourceSha256": "bdc8d65bfa39f036b565482f797e8fb598f7f48576f70e6ce5ac38a3610be7c1",
+      "summarySha256": "0e9a3bb46c78ea41480b5a94dfb6c1fc9b3881ba183eb56606a9dc4b2c2d99f0",
+      "apiDocument": "KVRE458702401",
+      "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE458702401",
+      "apiSha256": "14b9eaf0461c158c1081e487018f54fb3ec3e957f403d398a09a2cbb7d13b01b",
+      "apiFetchedAt": "2026-12-07T11:43:47.767Z",
+      "ecli": "ecli:de:bverfg:2023:rk20231108.2bvr029422",
+      "apiDockets": [
+        "2 BvR 294/22"
+      ],
+      "storedDockets": [
+        "2bvr294/22"
+      ],
+      "paragraphs": 70,
+      "orderMatch": true,
+      "orderMethod": "exact",
+      "reasonEqual": false,
+      "reasonEditCount": 1,
+      "orderEditCount": 0,
+      "docketExact": true,
+      "fullSequence": true,
+      "headnotePresent": false,
+      "normalizedOrderSha256": "daa1484ee83ebc402930da63db4e760227e3ec3b254999ac3c83288e8c2d37d9",
+      "normalizedReasonsSha256": "52761e1143a0a2a54a4cb09f24576854bed3b5d66c4507830be92578578d2b0a",
+      "storedReasonsSha256": "823c0ca3e7b1117476e6f77e58e27818866fda22b3a9c7e8a331aa97d296d01e",
+      "classification": "neuris_text_difference_needs_court_review",
+      "reviewNote": "citation abbreviation difference"
+    },
+    {
+      "id": "87408db4-bbe6-4552-8d57-143f9742ce33",
+      "version": "369bb521-8fdd-5a0a-a304-796fe633d499",
+      "sourceSha256": "69ad2cee7ae7aa8832e33eb29fd9035ebb2643817e6e81ebc83b83fe72e6ac4e",
+      "summarySha256": "ceb64bdf3ce0b8bdc4bdcf8c322f04d1a6c7f950485de66d89755cee1a8a80c8",
+      "apiDocument": "KVRE442602101",
+      "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE442602101",
+      "apiSha256": "2c21dae33aebdc345a8cf4e6606043b216d9418a354b80ef41d2d6a965b5dd29",
+      "apiFetchedAt": "2026-12-07T11:44:07.635Z",
+      "ecli": "ecli:de:bverfg:2021:rs20210326.2bvr054721",
+      "apiDockets": [
+        "2 BvR 547/21"
+      ],
+      "storedDockets": [
+        "2bvr547/21"
+      ],
+      "paragraphs": 1,
+      "orderMatch": true,
+      "orderMethod": "terminal_period",
+      "reasonEqual": true,
+      "reasonEditCount": 0,
+      "orderEditCount": 0,
+      "docketExact": true,
+      "fullSequence": true,
+      "headnotePresent": false,
+      "normalizedOrderSha256": "d898516954c77de94edc2177e232d08a961d3b9236051a4aff74390cc8cab44c",
+      "normalizedReasonsSha256": "589330d1499fd0c99a11170b0a8c5a40e1c06666fa29d030db0b7aaad490fa3e",
+      "storedReasonsSha256": "589330d1499fd0c99a11170b0a8c5a40e1c06666fa29d030db0b7aaad490fa3e",
+      "classification": "verified_official_short_form"
+    },
+    {
+      "id": "a1d65eb1-960d-4289-9b5b-efe8467f191d",
+      "version": "429865e7-be54-50de-acaf-ceaa3fdbc37b",
+      "sourceSha256": "6e396720ece1c43dd5b387d2eb312e77c43f1197e95508a11ead925942b7ad45",
+      "summarySha256": "e511145bacfb5d02532ab397e0b0544ee57eb66b2bd875f5e89fbedf4e96f6f1",
+      "apiDocument": "KVRE449072201",
+      "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE449072201",
+      "apiSha256": "1ef926387d0b259bfbb9130e1a0e572f54b07855cc9c3959d0eca049845024e0",
+      "apiFetchedAt": "2026-12-07T11:44:28.081Z",
+      "ecli": "ecli:de:bverfg:2022:ls20220628.2bvl000914",
+      "apiDockets": [
+        "2 BvL 13/14",
+        "2 BvL 14/14",
+        "2 BvL 9/14",
+        "2 BvL 10/14"
+      ],
+      "storedDockets": [
+        "2bvl10/14",
+        "2bvl13/14",
+        "2bvl14/14",
+        "2bvl9/14"
+      ],
+      "paragraphs": 116,
+      "orderMatch": true,
+      "orderMethod": "numbered_list_rendering",
+      "reasonEqual": false,
+      "reasonEditCount": 2,
+      "orderEditCount": 0,
+      "docketExact": true,
+      "fullSequence": true,
+      "headnotePresent": false,
+      "normalizedOrderSha256": "bafc33c38db4a087563c509289343c8cfa6ae003a1d0d8c86c07d9b8fd1c1a66",
+      "normalizedReasonsSha256": "e4f82b6d716e9d2119ec9ae834b958ba1037019cac9554b36b669a03f615cb1d",
+      "storedReasonsSha256": "19bb5bde2e47b93628f51c35bfac5b879129bfc0493a159222b45759e5b00b4e",
+      "classification": "neuris_text_difference_needs_court_review",
+      "reviewNote": "hyphenation differences"
+    },
+    {
+      "id": "bd30fb13-7825-4335-9181-a0fdcf976653",
+      "version": "e1cdccdd-dcc6-569e-ad5e-6525b9cb3d6c",
+      "sourceSha256": "8f0cb4617857e868223536c15f11fe791adcd4352a2c05dc6c106ef016ced5b9",
+      "summarySha256": "19664221e6ce6c620894df436afd45ce4a2ccacf4fcb5208e1a9be1c366f480e",
+      "apiDocument": "KVRE460092401",
+      "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE460092401",
+      "apiSha256": "73bf9e85c9c4302bd7c8402390d5f7883ae36507e1a64364a8c99fb98f197deb",
+      "apiFetchedAt": "2026-12-07T11:44:48.240Z",
+      "ecli": "ecli:de:bverfg:2024:rs20240717.1bvr213322",
+      "apiDockets": [
+        "1 BvR 2133/22"
+      ],
+      "storedDockets": [
+        "1bvr2133/22"
+      ],
+      "paragraphs": 245,
+      "orderMatch": true,
+      "orderMethod": "exact",
+      "reasonEqual": false,
+      "reasonEditCount": 6,
+      "orderEditCount": 0,
+      "docketExact": true,
+      "fullSequence": true,
+      "headnotePresent": true,
+      "normalizedOrderSha256": "d074ddc208734a13741d4e8443d4429c1815d5b5a1b2748c1f2d0a7219bd829b",
+      "normalizedReasonsSha256": "0ce4c5e732f21d58a1baebe7599b26f71395e906b4ef18e149d10eaad527f93c",
+      "storedReasonsSha256": "819616b7b9163c7a23047d2603c0c85acadf24bfdbeeadec4b3f6ab511c8fdd2",
+      "classification": "neuris_text_difference_needs_court_review",
+      "reviewNote": "negation and section-symbol differences"
+    },
+    {
+      "id": "c4006cb7-9317-4b6c-98ec-a18adf8e3a2c",
+      "version": "103841f6-f9a6-5ede-a739-e47379969808",
+      "sourceSha256": "e4a6a55c94dc8a1e804a52eef1944531b9eaccd829c748cc3d35a571d99a5b7f",
+      "summarySha256": "aa150d0f54c515fe3483db8542c826c3480cc29ad4754f0c0c2ebaba8cf83be0",
+      "apiDocument": "KVRE460502401",
+      "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE460502401",
+      "apiSha256": "bc56852aab6262e874f16bb2bb06f88716176179f39e759f45b6dd8c6227cedb",
+      "apiFetchedAt": "2026-12-07T11:45:07.839Z",
+      "ecli": "ecli:de:bverfg:2024:rs20241127.1bvr172623",
+      "apiDockets": [
+        "1 BvR 1726/23"
+      ],
+      "storedDockets": [
+        "1bvr1726/23"
+      ],
+      "paragraphs": 77,
+      "orderMatch": true,
+      "orderMethod": "exact",
+      "reasonEqual": false,
+      "reasonEditCount": 6,
+      "orderEditCount": 0,
+      "docketExact": true,
+      "fullSequence": true,
+      "headnotePresent": true,
+      "normalizedOrderSha256": "99475d6da8b65f6f51726f30d5ee6180dcffb720cbab8e35231e97c9f4816bb3",
+      "normalizedReasonsSha256": "26df8f43581bca85500c51ce494023eb12c44a1886fdcff06cdab757f8fb6198",
+      "storedReasonsSha256": "fa230cb8aeb3a67971dbc678e4ed3a377d35bfd2b401165f55d5188a36281aef",
+      "classification": "neuris_text_difference_needs_court_review",
+      "reviewNote": "ellipsis, currency and article reference differences"
+    },
+    {
+      "id": "c7b91f03-e835-489e-b2f9-1a646214d227",
+      "version": "2b347c02-26ef-598e-af3e-eec75d295c37",
+      "sourceSha256": "0f0da7140a39e285af01705fd41a76982010fb27886a08dbc9678568d2dfbd18",
+      "ecli": "ecli:de:bverfg:2024:rk20240723.2bvr161423",
+      "classification": "neuris_no_exact_identity_needs_court_review"
+    },
+    {
+      "id": "d83de82c-9263-47c7-ad8d-51f4e826e06b",
+      "version": "380f8219-9414-5e7a-a12b-96ebb10e56b0",
+      "sourceSha256": "333475e6da55bd929b62dbaad92f2c82026d56867a83df94c831e01f5ca54fe7",
+      "summarySha256": "7b304551edfbbd75edcf6e24f0a087fc093cab5dc10ad3aa9c8d808c5859d398",
+      "apiDocument": "KVRE460452401",
+      "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE460452401",
+      "apiSha256": "804a76d3691e74eff9a9b6a290586f61f53a131544b8d36fccddc449b5f35539",
+      "apiFetchedAt": "2026-12-07T11:45:37.866Z",
+      "ecli": "ecli:de:bverfg:2024:rk20241120.1bvr140424",
+      "apiDockets": [
+        "1 BvR 1404/24"
+      ],
+      "storedDockets": [
+        "1bvr1404/24"
+      ],
+      "paragraphs": 55,
+      "orderMatch": true,
+      "orderMethod": "exact",
+      "reasonEqual": true,
+      "reasonEditCount": 0,
+      "orderEditCount": 0,
+      "docketExact": true,
+      "fullSequence": true,
+      "headnotePresent": false,
+      "normalizedOrderSha256": "1e779054975bde718d38a56f7ca46c0418252f3a3a99c145956b3360e41a083e",
+      "normalizedReasonsSha256": "637c2afd9f8e0b71be0244d4dee8995832b94b5c833462ad90c38f438c63cc41",
+      "storedReasonsSha256": "637c2afd9f8e0b71be0244d4dee8995832b94b5c833462ad90c38f438c63cc41",
+      "classification": "completed_verified_source_flag_summary",
+      "productionProof": {
+        "id": "d83de82c-9263-47c7-ad8d-51f4e826e06b",
+        "dockets": [
+          "1 BvR 1404/24"
+        ],
+        "paragraphs": 55,
+        "bodyHashUnchanged": true,
+        "summaryHashVerified": true,
+        "bodySha256": "333475e6da55bd929b62dbaad92f2c82026d56867a83df94c831e01f5ca54fe7",
+        "summarySha256": "275982e5024b406e7b0e3c4b23aad3060f1f3f2c580fa266fe183a8269f77435",
+        "version": "2d14ca6c-a702-545d-aee8-60e6b32b8591",
+        "revision": "2",
+        "generation": "2c0fc10b4c31e4b4fbc5ef44abcc5d0389050a78d94317d18af00533f5fd9b71",
+        "state": "completed_verified",
+        "outboxStatus": "verified",
+        "api": {
+          "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/804a76d3691e74eff9a9b6a290586f61f53a131544b8d36fccddc449b5f35539.json",
+          "sha256": "804a76d3691e74eff9a9b6a290586f61f53a131544b8d36fccddc449b5f35539",
+          "size": 50429
+        },
+        "receipt": {
+          "id": "d83de82c-9263-47c7-ad8d-51f4e826e06b",
+          "workflow": "german-source-flag-summary-d83de82c-20261207",
+          "output": {
+            "result": {
+              "articleId": "d83de82c-9263-47c7-ad8d-51f4e826e06b",
+              "versionId": "2d14ca6c-a702-545d-aee8-60e6b32b8591",
+              "publicationRevision": 2,
+              "generationId": "2c0fc10b4c31e4b4fbc5ef44abcc5d0389050a78d94317d18af00533f5fd9b71",
+              "outboxId": "c6fd44c8bdd648b530d1594378a262675ca89c81cb1d284b130c86a7f21b7ccd",
+              "replay": false
+            },
+            "projection": {
+              "status": "awaiting_verification"
+            },
+            "verification": {
+              "status": "completed_verified",
+              "evidenceId": "2073b96743c014fe2735722300d2025b9dcc5e67a4050c2abdbbef7060feaf36"
+            }
+          },
+          "detail": 200,
+          "search": 200,
+          "exact": true
+        }
+      }
+    },
+    {
+      "id": "d89e6bea-4f83-4540-bee4-b0516bbc6d55",
+      "version": "3fed808b-2b03-5836-a854-ae2a56f2fc3f",
+      "sourceSha256": "b63721c9f4a7deecc390d6403d4044f460266f17731929c058a81227f481e358",
+      "summarySha256": "180fd3bcb40fb8afa9a4fd08f6879d1cead2e7de4f5c9a9ef67b9821e857940a",
+      "apiDocument": "KVRE460382401",
+      "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE460382401",
+      "apiSha256": "81443452983b88e83f94f89b8ccd4dddf7f249224d93c8e864f72f2472f984f8",
+      "apiFetchedAt": "2026-12-07T11:45:58.147Z",
+      "ecli": "ecli:de:bverfg:2024:rs20241128.1bvr046023",
+      "apiDockets": [
+        "1 BvR 460/23",
+        "1 BvR 611/23"
+      ],
+      "storedDockets": [
+        "1bvr460/23",
+        "1bvr611/23"
+      ],
+      "paragraphs": 125,
+      "orderMatch": true,
+      "orderMethod": "exact",
+      "reasonEqual": false,
+      "reasonEditCount": 4,
+      "orderEditCount": 0,
+      "docketExact": true,
+      "fullSequence": true,
+      "headnotePresent": true,
+      "normalizedOrderSha256": "2304115acb96fe1e50907ef8e7ad47e9bafd14837465878bc2b17183ace45613",
+      "normalizedReasonsSha256": "da8cfc570ae343d387864e874a52177e6e462bcc75109402d8a75c66434d5ac7",
+      "storedReasonsSha256": "1c97c7d5f99d122334bd9978fa77059c5c20f1fdd7517c570a93255ccfe28ff8",
+      "classification": "neuris_text_difference_needs_court_review",
+      "reviewNote": "legal reference and other text differences"
+    },
+    {
+      "id": "eb7b55a8-09ac-43a9-a624-dd11e8a0bf08",
+      "version": "69949075-f49c-59cb-a1a9-3b9ed7c4a3bb",
+      "sourceSha256": "498126e881a533fb265b8ed47df5c47c15eaffa3741046adb8a6a0bafcc35763",
+      "summarySha256": "8ad7d5c37fb0aabbbb10188b3a1ed4e4d12cacab14e4ff8eb5c22563ae3788ea",
+      "apiDocument": "KVRE000822442",
+      "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE000822442",
+      "apiSha256": "5696725eeca99e26d999e91de666b660ace68e3a906cf62b0afec40166a4c88d",
+      "apiFetchedAt": "2026-12-07T11:46:18.031Z",
+      "ecli": "ecli:de:bverfg:2024:rk20240723.2bvr055719",
+      "apiDockets": [
+        "2 BvR 557/19"
+      ],
+      "storedDockets": [
+        "2bvr557/19"
+      ],
+      "paragraphs": 93,
+      "orderMatch": true,
+      "orderMethod": "exact",
+      "reasonEqual": false,
+      "reasonEditCount": 19,
+      "orderEditCount": 0,
+      "docketExact": true,
+      "fullSequence": true,
+      "headnotePresent": false,
+      "normalizedOrderSha256": "1eec7a1af9f731b513e39922741eed124e06e2f912aae718e010fe208eb6f7c5",
+      "normalizedReasonsSha256": "e66d44018b95615e63231e1d1ad99372be2e6f87a2858567304d3e2461435024",
+      "storedReasonsSha256": "b857835a62c4683a608457c67c30ab8400226cb97a722c6b5ffcab47d0cfd160",
+      "classification": "neuris_text_difference_needs_court_review",
+      "reviewNote": "legal reference and further text differences"
+    },
+    {
+      "id": "ec7e8ddc-1ac6-4f2d-beb0-a2e8cc8e2e6e",
+      "version": "5cff75b9-61e2-5e1b-a50a-6872ff56ec20",
+      "sourceSha256": "d98cad96ee863d17cd6490e5e3dfdbb19b553af96c8765fc706b016e07b01c5e",
+      "summarySha256": "97969708d0dfa0c2eccab808325777760384f7347bd01d744ee8cb16bdda2daa",
+      "apiDocument": "KVRE001492442",
+      "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE001492442",
+      "apiSha256": "38bfa29059c34b32034d9bcd8e9f4be484b00a406360181982cb1d53486254c2",
+      "apiFetchedAt": "2026-12-07T11:46:37.979Z",
+      "ecli": "ecli:de:bverfg:2024:ls20241114.1bvl000322",
+      "apiDockets": [
+        "1 BvL 3/22"
+      ],
+      "storedDockets": [
+        "1bvl3/22"
+      ],
+      "paragraphs": 112,
+      "orderMatch": true,
+      "orderMethod": "exact",
+      "reasonEqual": false,
+      "reasonEditCount": 16,
+      "orderEditCount": 0,
+      "docketExact": true,
+      "fullSequence": true,
+      "headnotePresent": true,
+      "normalizedOrderSha256": "c2d54211b9896e9ff19dee97dcd81a0b627215fca04adc6a4adb981ebad0cb85",
+      "normalizedReasonsSha256": "3c2f9c0a927afdf873f7aa3664ba6ea4f0d00b4b6e55c3d35ada7436352f09e4",
+      "storedReasonsSha256": "67c28457568e1b2be93fbf47f29e4317b0da99ff0e4708256a9e53ad132f704c",
+      "classification": "neuris_text_difference_needs_court_review",
+      "reviewNote": "references and list labels differ"
+    },
+    {
+      "id": "f1a7d30e-f7ec-463e-b748-d56f63e58da5",
+      "version": "ee1e9c17-4893-5d20-a9cb-1af997890b3a",
+      "sourceSha256": "7149fc056f6d7e9ab4e6f810a6758d887ef888c79d1637628d4d54c7a478b3a6",
+      "summarySha256": "882df3c76c3251245d1d4aefe184ae114021dc26657d29adf9602ad14ada2522",
+      "apiDocument": "KVRE447372201",
+      "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE447372201",
+      "apiSha256": "cbb39821a06e9617fb04d05e579285d82c41ab9858ca1621e255229b06d20e9c",
+      "apiFetchedAt": "2026-12-07T11:46:58.118Z",
+      "ecli": "ecli:de:bverfg:2022:rs20220209.2bvr136816",
+      "apiDockets": [
+        "2 BvR 1823/16",
+        "2 BvR 1368/16",
+        "2 BvR 1444/16",
+        "2 BvR 1482/16",
+        "2 BvE 3/16"
+      ],
+      "storedDockets": [
+        "2bve3/16",
+        "2bvr1368/16",
+        "2bvr1444/16",
+        "2bvr1482/16",
+        "2bvr1823/16"
+      ],
+      "paragraphs": 197,
+      "orderMatch": true,
+      "orderMethod": "numbered_list_rendering",
+      "reasonEqual": true,
+      "reasonEditCount": 0,
+      "orderEditCount": 0,
+      "docketExact": true,
+      "fullSequence": true,
+      "headnotePresent": false,
+      "normalizedOrderSha256": "040049900c9adcc7972db2bced5accd311640c0b1b24a70db31365c235f94107",
+      "normalizedReasonsSha256": "38f54cc610840c89afe22cc247c716f588f7309bf590756d4a59556981970255",
+      "storedReasonsSha256": "38f54cc610840c89afe22cc247c716f588f7309bf590756d4a59556981970255",
+      "classification": "completed_verified_source_flag_summary",
+      "productionProof": {
+        "id": "f1a7d30e-f7ec-463e-b748-d56f63e58da5",
+        "dockets": [
+          "2 BvR 1368/16",
+          "2 BvR 1444/16",
+          "2 BvR 1482/16",
+          "2 BvR 1823/16",
+          "2 BvE 3/16"
+        ],
+        "paragraphs": 197,
+        "bodyHashUnchanged": true,
+        "summaryHashVerified": true,
+        "bodySha256": "7149fc056f6d7e9ab4e6f810a6758d887ef888c79d1637628d4d54c7a478b3a6",
+        "summarySha256": "9bf0692aaa3fe77050a63644c9c4125636d9338992fc30df01361c0af1dfeace",
+        "version": "0873470f-5703-532b-aa44-4d6592226009",
+        "revision": "3",
+        "generation": "9bee3655947e02ed42d7a6d570868a2fb82c98d3ab906ddc19563e18e6d116da",
+        "state": "completed_verified",
+        "outboxStatus": "verified",
+        "api": {
+          "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/cbb39821a06e9617fb04d05e579285d82c41ab9858ca1621e255229b06d20e9c.json",
+          "sha256": "cbb39821a06e9617fb04d05e579285d82c41ab9858ca1621e255229b06d20e9c",
+          "size": 163094
+        },
+        "receipt": {
+          "id": "f1a7d30e-f7ec-463e-b748-d56f63e58da5",
+          "workflow": "german-source-flag-summary-f1a7d30e-20261207",
+          "output": {
+            "result": {
+              "articleId": "f1a7d30e-f7ec-463e-b748-d56f63e58da5",
+              "versionId": "0873470f-5703-532b-aa44-4d6592226009",
+              "publicationRevision": 3,
+              "generationId": "9bee3655947e02ed42d7a6d570868a2fb82c98d3ab906ddc19563e18e6d116da",
+              "outboxId": "9587d00ebbefec015d1a365cee93577d6d4296dcd88abccb0aff836132da8c15",
+              "replay": false
+            },
+            "projection": {
+              "status": "awaiting_verification"
+            },
+            "verification": {
+              "status": "completed_verified",
+              "evidenceId": "51dc4c97e8d95965b34f83e53ac3c560beabff2c556579cbe805d77b2c8baefa"
+            }
+          },
+          "detail": 200,
+          "search": 200,
+          "exact": true
+        }
+      }
+    }
+  ]
+}
