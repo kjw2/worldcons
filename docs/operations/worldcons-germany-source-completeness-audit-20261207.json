@@ -1,0 +1,1695 @@
+{
+  "capturedAt": "2026-12-07T10:00:50.775Z",
+  "completedAt": "2026-12-07T10:21:35.936Z",
+  "captureReads": 340,
+  "scope": 38,
+  "counts": {
+    "official_fetch_retry": 1,
+    "own_dissent_summary_review": 4,
+    "completed_verified": 4,
+    "complete_format_flag_needs_official_comparison": 16,
+    "short_form_official_review": 3,
+    "reference_only_not_own_dissent": 8,
+    "previously_resolved": 2
+  },
+  "rootDeployment": "10decc65-7253-4888-b50e-24b7fb8f4a94",
+  "ingestDeployment": "51d49bb5-b6b9-4f15-bca5-6bcddfaebbe5",
+  "implementationCommit": "857040c95565f61831e2790e22d631e58cc5a6e4",
+  "tests": {
+    "passed": 187,
+    "failed": 0
+  },
+  "notes": [
+    "Official comparison complete for four new repairs; one initial fetch reset.",
+    "Reference-only classifications concern dissent mentions, not independent verification of complete source text.",
+    "Pending cases are not deemed corrected.",
+    "Core analytics showed 3356/min idle baseline and a periodic 87525-row minute at 19:15 KST; 31843 reads and 191 writes at 19:20 during repair. No sustained return to former idle baseline established by latest available samples."
+  ],
+  "records": [
+    {
+      "id": "07dfc3d3-f8ec-41ec-bd32-e522f09ccbbb",
+      "slug": "germany-de-bverfg-2026-05-07-beschluss-vom-7-mai-2026-9d1b5f",
+      "date": "2026-05-07T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/05/rk20260507_2bvr209716.html",
+      "priorVersion": "d65ead1e-6189-5c0c-ab32-772b25f1d2fc",
+      "priorRevision": "2",
+      "priorBodyHash": "f8687b7c12a038c8e4456f9512ccaeb1f261835cd71a94674e4bd0a12ede80df",
+      "priorSummaryHash": "a7d2b19be0649b5a146e001ebe986d98894c0cd75896d4ac92432d28a2184b4b",
+      "priorChars": 58447,
+      "flags": [
+        "source_text_incomplete"
+      ],
+      "markers": {
+        "decisionHash": null,
+        "tailHash": "deb8ce254640c3e6d9ee5bf1ecaba3cef205bbe596afbfe35b2f4ac0c0419179",
+        "ecli": null,
+        "unlabeledEcli": null,
+        "headerDockets": [],
+        "citationDockets": [],
+        "dates": [],
+        "announcedDate": null,
+        "orderAt": -1,
+        "orderHash": null,
+        "reasonsAt": 66,
+        "dissentAt": [],
+        "dissentMention": false,
+        "footer": false,
+        "citedLastParagraph": null,
+        "sequentialParagraphs": 70
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "official_fetch_retry"
+    },
+    {
+      "id": "12f76f0a-2008-4a05-ae58-7109596dff0d",
+      "slug": "de-bverfg-dejure-2022-12-06-2bvr54721",
+      "date": "2022-12-06T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2022/12/rs20221206_2bvr054721.html",
+      "priorVersion": "c543a344-3f15-50d9-abb0-e007bc4a65f6",
+      "priorRevision": "2",
+      "priorBodyHash": "681650cd25da96e709353f795a94145f2df8b09c83e0701addb265ed039a8f02",
+      "priorSummaryHash": "9efaf5f0a57eda5f10a99a98f4ef87df0c0a3d1f9a04121a47c0399fa389959b",
+      "priorChars": 355495,
+      "flags": [],
+      "markers": {
+        "decisionHash": "a7b6d18819e8b7c07972a16eee100e479da1e02ca753f7deb2fadae362ed9fab",
+        "tailHash": "8672c7b153d8565823d41eb1adb7e4a579d4b09940707906ab464db6e5121265",
+        "ecli": "ecli:de:bverfg:2022:rs20221206.2bvr054721",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "2bvr547/21",
+          "2bvr798/21"
+        ],
+        "citationDockets": [
+          "2bvr547/21"
+        ],
+        "dates": [
+          "2022-12-06"
+        ],
+        "announcedDate": null,
+        "orderAt": 4024,
+        "orderHash": "e7a08039943efae01cb41dc6ea5f10d451704457bc35d4712b608d8bf68b4ec9",
+        "reasonsAt": 4213,
+        "dissentAt": [
+          316144
+        ],
+        "dissentMention": true,
+        "footer": true,
+        "citedLastParagraph": 238,
+        "sequentialParagraphs": 238
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "own_dissent_summary_review"
+    },
+    {
+      "id": "14f2992d-2b99-46b8-9067-9acb165fe56d",
+      "slug": "germany-de-bverfg-2026-05-21-beschluss-vom-21-mai-2026-bc0e1f",
+      "date": "2026-05-21T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/05/rs20260521_2bvr109622.html",
+      "priorVersion": "eee9f06d-eba0-5278-a428-6fc4455379a3",
+      "priorRevision": "1",
+      "priorBodyHash": "7e6a347a5488cce22d5cdf1d27a0803bf762b2592048cc63fad96c23a1c9756b",
+      "priorSummaryHash": "c80eaf68817ecf69e3d12310cd1f788dcb4b9288eff8f07c482236262ba33abd",
+      "priorChars": 134268,
+      "flags": [
+        "source_text_incomplete"
+      ],
+      "markers": {
+        "decisionHash": null,
+        "tailHash": "f210bf6b8a749541298563d908542c30907c119b448ea66504ee226cf681890b",
+        "ecli": null,
+        "unlabeledEcli": null,
+        "headerDockets": [],
+        "citationDockets": [],
+        "dates": [],
+        "announcedDate": null,
+        "orderAt": -1,
+        "orderHash": null,
+        "reasonsAt": 0,
+        "dissentAt": [],
+        "dissentMention": false,
+        "footer": false,
+        "citedLastParagraph": null,
+        "sequentialParagraphs": 160
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "completed_verified",
+      "replacement": {
+        "raw": {
+          "ref": "artifacts/article_raw/de-bverfg/3a867e8e98acffad0ff6c203a2814756d56d81c885abe9d42c43db42b7d38aa9.json",
+          "sha256": "3a867e8e98acffad0ff6c203a2814756d56d81c885abe9d42c43db42b7d38aa9",
+          "size": 167882,
+          "textSha256": "971aa593b7f6c243bea710e21c5878b2345c2b15ea9e13699e67a49aa7b6aa00"
+        },
+        "html": {
+          "ref": "stages/bverfg-complete-source-v1/html/cbb7ca3e5025c66409427617da25c3ad523b31304c7fdb5e0bfe88ba52b0f076.html",
+          "sha256": "cbb7ca3e5025c66409427617da25c3ad523b31304c7fdb5e0bfe88ba52b0f076",
+          "size": 281837
+        },
+        "contentHash": "6cff491c6e3d32bda7b88487cb0d98f2"
+      },
+      "dockets": [
+        "2 BvR 1096/22",
+        "2 BvR 1097/22"
+      ],
+      "receipt": {
+        "id": "14f2992d-2b99-46b8-9067-9acb165fe56d",
+        "workflow": "german-complete-source-14f2992d-20261207",
+        "output": {
+          "result": {
+            "articleId": "14f2992d-2b99-46b8-9067-9acb165fe56d",
+            "versionId": "10986bc0-50c8-5227-a651-661be256673b",
+            "publicationRevision": 2,
+            "generationId": "69372697cb23d16500cc9d523e78e625065c1f97fec5e44bffb77b49d8ee6eca",
+            "outboxId": "44184e55e02e17716e8071e440dfe62efe9add0811c41fd5b00ab20831b50cdd",
+            "replay": false
+          },
+          "projection": {
+            "status": "awaiting_verification"
+          },
+          "verification": {
+            "status": "completed_verified",
+            "evidenceId": "602c3a94074592defeaeb5e890af3cbf13b553c838b7988d371994561b6cc426"
+          }
+        },
+        "detail": 200,
+        "search": 200
+      }
+    },
+    {
+      "id": "1e1a1b42-51da-419c-a960-6eed6bd54956",
+      "slug": "de-bverfg-dejure-2021-03-25-2bvl111",
+      "date": "2021-03-25T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2021/03/ls20210325_2bvl000111.html",
+      "priorVersion": "196f5ded-e2fb-5d3a-a21a-d9fc6d814139",
+      "priorRevision": "1",
+      "priorBodyHash": "c46a4820cfe68382e367cb97ef8f1dc68269214d7fe8d016064d82b0627460c3",
+      "priorSummaryHash": "36ce4cbc57c57eaf1c803982aae89167bc243c1eeb8bcce3733ab2af95fc07ed",
+      "priorChars": 102656,
+      "flags": [
+        "source_text_incomplete"
+      ],
+      "markers": {
+        "decisionHash": "67922d1f92b7c4d19bf203cb11fbf449667110cf8b9d0d53229e45d2e27dfa91",
+        "tailHash": "796ce1ef33da11ad0357f643782e292957907a84a905dbf38147ea1e2112fa28",
+        "ecli": "ecli:de:bverfg:2021:ls20210325.2bvl000111",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "2bvl1/11"
+        ],
+        "citationDockets": [
+          "2bvl1/11"
+        ],
+        "dates": [
+          "2021-03-25",
+          "2021-05-11"
+        ],
+        "announcedDate": "2021-03-25",
+        "orderAt": 2612,
+        "orderHash": "7020722f2c62a06a196d1222efc5cbcd4cbdd37b8dd24abd2e39d02e5c2546d8",
+        "reasonsAt": 3784,
+        "dissentAt": [],
+        "dissentMention": false,
+        "footer": true,
+        "citedLastParagraph": 98,
+        "sequentialParagraphs": 98
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "complete_format_flag_needs_official_comparison"
+    },
+    {
+      "id": "2cce580d-5c01-4d4a-bbfe-467fe33b6fe7",
+      "slug": "germany-de-bverfg-2026-06-09-beschluss-vom-9-juni-2026-55f84e",
+      "date": "2026-06-09T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/06/es20260609_2bve000122.html",
+      "priorVersion": "f909a5cb-3a06-51f1-a3d8-e6c2d1d60a92",
+      "priorRevision": "1",
+      "priorBodyHash": "908ae46bef14b491a75459d2848c54700af8466343767efb749702d0e67dbbb6",
+      "priorSummaryHash": "156b5e72b11921aa1490ffccf1d8685c1cb8970a19aab5435cbb201c16ed6c34",
+      "priorChars": 77869,
+      "flags": [
+        "source_text_incomplete"
+      ],
+      "markers": {
+        "decisionHash": null,
+        "tailHash": "3a3a32da340a93f257f7ba5e22f0a30cf432737910f4d4e41d091877e984208f",
+        "ecli": null,
+        "unlabeledEcli": null,
+        "headerDockets": [],
+        "citationDockets": [],
+        "dates": [],
+        "announcedDate": null,
+        "orderAt": -1,
+        "orderHash": null,
+        "reasonsAt": 0,
+        "dissentAt": [],
+        "dissentMention": false,
+        "footer": false,
+        "citedLastParagraph": null,
+        "sequentialParagraphs": 120
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "completed_verified",
+      "replacement": {
+        "raw": {
+          "ref": "artifacts/article_raw/de-bverfg/fea028215d3c10bd892572b41c0deddbb18f87bc09582ec1edb53ade0dc9b826.json",
+          "sha256": "fea028215d3c10bd892572b41c0deddbb18f87bc09582ec1edb53ade0dc9b826",
+          "size": 82848,
+          "textSha256": "57851d6d2a2bfb6c9ae8016b1503d4f89df8ef6bf5666304d4a9e945c32bec4e"
+        },
+        "html": {
+          "ref": "stages/bverfg-complete-source-v1/html/b67600bf549bc8236b6911396bf4ce1cc3aa3572f7218ef8ed1c677bc83a8ce6.html",
+          "sha256": "b67600bf549bc8236b6911396bf4ce1cc3aa3572f7218ef8ed1c677bc83a8ce6",
+          "size": 191358
+        },
+        "contentHash": "ab210148ca948128f30282755783e123"
+      },
+      "dockets": [
+        "2 BvE 1/22"
+      ],
+      "receipt": {
+        "id": "2cce580d-5c01-4d4a-bbfe-467fe33b6fe7",
+        "workflow": "german-complete-source-2cce580d-20261207",
+        "output": {
+          "result": {
+            "articleId": "2cce580d-5c01-4d4a-bbfe-467fe33b6fe7",
+            "versionId": "328fbb20-5a4d-507a-aa4d-5eb95bc3fd9f",
+            "publicationRevision": 2,
+            "generationId": "b3557dd71b6191f58f70bdf80408dad1205e8a5b4030a215a3bfa93907ce4afa",
+            "outboxId": "1ab78ae3e1703c3368014a7d575440db6652c47e4f7deedcb234783378570399",
+            "replay": false
+          },
+          "projection": {
+            "status": "awaiting_verification"
+          },
+          "verification": {
+            "status": "completed_verified",
+            "evidenceId": "ab6b4b06738b83328c44cadbadce426609c8cf8530c9f66b845a86114e5574ef"
+          }
+        },
+        "detail": 200,
+        "search": 200
+      }
+    },
+    {
+      "id": "31d7f26d-e24f-4423-8479-eea0091e53dd",
+      "slug": "de-bverfg-dejure-2023-01-25-2bvr218922",
+      "date": "2023-01-25T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2023/01/rs20230125_2bvr218922.html",
+      "priorVersion": "15f34218-2ced-5f9c-adcc-5040de41de19",
+      "priorRevision": "1",
+      "priorBodyHash": "2214573de4269278597d663efff99dd819e5b746eec76da72daacb9518e1523d",
+      "priorSummaryHash": "6924d7a9e3d191acbbb6b98f1b48edd425f2c5146c2b4799cea321c1a468a15c",
+      "priorChars": 1459,
+      "flags": [
+        "source_text_incomplete"
+      ],
+      "markers": {
+        "decisionHash": "c7cafbf26d35252b36613a82ed18aac148ff93a4c8a520a6b72202b2afeaff07",
+        "tailHash": "809ff741c4f6d7897d5fb247b91c2fc7e011fe6d88fbe6f68f1850ba31c78907",
+        "ecli": "ecli:de:bverfg:2023:rs20230125.2bvr218922",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "2bvr2189/22"
+        ],
+        "citationDockets": [
+          "2bvr2189/22"
+        ],
+        "dates": [
+          "2023-01-25",
+          "2023-01-31"
+        ],
+        "announcedDate": "2023-01-25",
+        "orderAt": 903,
+        "orderHash": null,
+        "reasonsAt": -1,
+        "dissentAt": [],
+        "dissentMention": false,
+        "footer": true,
+        "citedLastParagraph": null,
+        "sequentialParagraphs": 0
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "short_form_official_review"
+    },
+    {
+      "id": "4496093c-68d4-435f-a8e8-85dfaa28ef1b",
+      "slug": "de-bverfg-dejure-2023-03-13-2bvr82921",
+      "date": "2023-03-13T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2023/03/rk20230313_2bvr082921.html",
+      "priorVersion": "e678c2e7-46bd-591d-a651-8fc710312a0f",
+      "priorRevision": "1",
+      "priorBodyHash": "44a1f4d1fd854a55600c57d7c4cdb1836183aa6c76422bb1f570e8f399bae652",
+      "priorSummaryHash": "98ebb1aeaa372da72c751550e984ff933ebafec82c5b457607e1e94e3da115b8",
+      "priorChars": 63887,
+      "flags": [
+        "source_text_incomplete"
+      ],
+      "markers": {
+        "decisionHash": "34b594c93500e934cd90b7581c647057ffa306a1e67f8ad32a59c072ab11b932",
+        "tailHash": "f9761ffcb88c3a2c9aa55d76ecc02932dd0ba0b145119d01dbb73c5a0cac7dec",
+        "ecli": "ecli:de:bverfg:2023:rk20230313.2bvr082921",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "2bvr829/21"
+        ],
+        "citationDockets": [
+          "2bvr829/21"
+        ],
+        "dates": [
+          "2023-03-13"
+        ],
+        "announcedDate": "2023-03-13",
+        "orderAt": 1141,
+        "orderHash": "1a1b448cdcd04b42f70dfd7a8701f5588e037ccaad09b929ced8a321f7580b04",
+        "reasonsAt": 2314,
+        "dissentAt": [],
+        "dissentMention": false,
+        "footer": true,
+        "citedLastParagraph": 98,
+        "sequentialParagraphs": 98
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "complete_format_flag_needs_official_comparison"
+    },
+    {
+      "id": "46177739-bc0c-4ca0-9d08-cdf51fedb216",
+      "slug": "de-bverfg-dejure-2021-10-27-2bvl1211",
+      "date": "2021-10-27T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2021/10/ls20211027_2bvl001211.html",
+      "priorVersion": "88399aec-0207-5032-a525-37d210234c9a",
+      "priorRevision": "1",
+      "priorBodyHash": "3c44fab490546b46bb8b990fc671675c602a12ea5839199b86d6d172ff6f8fdb",
+      "priorSummaryHash": "727fa070149e5f8c87e55bde371b366eb295133164728f115037b3bceaa75c34",
+      "priorChars": 77653,
+      "flags": [
+        "source_text_incomplete"
+      ],
+      "markers": {
+        "decisionHash": "6f5a8be24f87979b68b0eae58d68680933103f56eb3e3bd581e1fa5add2feae1",
+        "tailHash": "a9c36f838775d2febc58db39357b7ebb2f639feed15107df83dfa4a091aeaa36",
+        "ecli": "ecli:de:bverfg:2021:ls20211027.2bvl001211",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "2bvl12/11"
+        ],
+        "citationDockets": [
+          "2bvl12/11"
+        ],
+        "dates": [
+          "2021-10-27",
+          "2021-11-26"
+        ],
+        "announcedDate": "2021-10-27",
+        "orderAt": 1662,
+        "orderHash": "7b2acce6a79bbc68aae3ee24f54f4dea1f2c0c7b5a24015ae9875f5b0e58c9a7",
+        "reasonsAt": 1737,
+        "dissentAt": [],
+        "dissentMention": false,
+        "footer": true,
+        "citedLastParagraph": 87,
+        "sequentialParagraphs": 87
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "complete_format_flag_needs_official_comparison"
+    },
+    {
+      "id": "4c651ba2-9092-439d-ba0a-58413c9a711c",
+      "slug": "germany-de-bverfg-2026-11-16-urteil-vom-16-november-2026-50b828",
+      "date": "2026-11-16T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/11/rs20261116_1bvr180322.html?nn=68112",
+      "priorVersion": "13c169f1-75d1-5edd-a4c4-281ad1e1f7d5",
+      "priorRevision": "2",
+      "priorBodyHash": "21591dca83dde2a3e2106c50d8815482a746f50e3a604e383e6627e2e9521548",
+      "priorSummaryHash": "a788d344bbbb8f8d2f69c4218edef4c46de78a7394fa4a9bc4ed9e130cf46c1a",
+      "priorChars": 109874,
+      "flags": [
+        "source_text_incomplete"
+      ],
+      "markers": {
+        "decisionHash": "28847837b2fb322d6d3928c3538900daa50b5fdcb0db4054a491902a763a8cdc",
+        "tailHash": "02df3740a56d43b44a56ac1e6dedb45b9b1de0c92e1d101908a9599ffb39b64c",
+        "ecli": "ecli:de:bverfg:2026:rs20261116.1bvr180322",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "1bvr1803/22",
+          "1bvr2058/22",
+          "1bvr2234/22"
+        ],
+        "citationDockets": [
+          "1bvr1803/22"
+        ],
+        "dates": [
+          "2026-11-16"
+        ],
+        "announcedDate": null,
+        "orderAt": 2857,
+        "orderHash": "bebb58b486a6024aab5d719a6c17e8ee642482cc5390a75e697ce0c2e8d93b4c",
+        "reasonsAt": 3598,
+        "dissentAt": [],
+        "dissentMention": false,
+        "footer": true,
+        "citedLastParagraph": 125,
+        "sequentialParagraphs": 125
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "complete_format_flag_needs_official_comparison"
+    },
+    {
+      "id": "511d48dc-c858-4d27-a4ca-f9ed19a4ff14",
+      "slug": "de-bverfg-dejure-2024-12-11-1bvr110921",
+      "date": "2024-12-11T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/12/rs20241211_1bvr110921.html",
+      "priorVersion": "2d8cdfde-4f38-59bf-acd1-2b1542359521",
+      "priorRevision": "2",
+      "priorBodyHash": "18654ca87de4fb51337668a6b053d4a184fc88a09a706b994e33c3435764d1ab",
+      "priorSummaryHash": "af3dda1a9857fcf93b623e191be1b9c97256c1ee5ef0675fde386a910fc5e300",
+      "priorChars": 228280,
+      "flags": [],
+      "markers": {
+        "decisionHash": "355eda9a1ea12c8b167e38ab5b42db837ac24bc195079f75f24764a96ce871db",
+        "tailHash": "0bfbb7994eaf7b5c22e2a416785a00080a8a57bbd0bf199a98c97031b5f868e2",
+        "ecli": "ecli:de:bverfg:2024:rs20241211.1bvr110921",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "1bvr1109/21",
+          "1bvr1422/23"
+        ],
+        "citationDockets": [
+          "1bvr1109/21"
+        ],
+        "dates": [
+          "2024-12-11",
+          "2025-02-19"
+        ],
+        "announcedDate": "2024-12-11",
+        "orderAt": 3894,
+        "orderHash": "20ba65038184d31ed71ce63f556ce36fb5dc111d703896007be7abb455248650",
+        "reasonsAt": 5539,
+        "dissentAt": [
+          214430
+        ],
+        "dissentMention": true,
+        "footer": true,
+        "citedLastParagraph": 234,
+        "sequentialParagraphs": 234
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "own_dissent_summary_review"
+    },
+    {
+      "id": "5158cf8a-1653-4ab0-b4fa-2013ff56676f",
+      "slug": "de-bverfg-dejure-2021-12-07-2bvl215",
+      "date": "2021-12-07T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2021/12/ls20211207_2bvl000215.html",
+      "priorVersion": "a1d25bba-cb30-5a91-a0f6-524e43d09cc1",
+      "priorRevision": "1",
+      "priorBodyHash": "cc505bf6dfce9fc1633f6a6451900cc01217d134e001366aad9723cf398ae3e0",
+      "priorSummaryHash": "170b6395b8c0a45fc26d651f5e6b5e776f04928a89ce7223b015af59998dbc59",
+      "priorChars": 91074,
+      "flags": [],
+      "markers": {
+        "decisionHash": "58a3bbadf27e2f78b135991d3eae1b64222c255d47f49d9fe208bacc283ea193",
+        "tailHash": "3c29dae5b1b68e74699efe50a6bf5a2630b3eafb265e2be7b9773ffc5a72d65a",
+        "ecli": "ecli:de:bverfg:2021:ls20211207.2bvl000215",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "2bvl2/15"
+        ],
+        "citationDockets": [
+          "2bvl2/15"
+        ],
+        "dates": [
+          "2021-12-07",
+          "2022-01-11"
+        ],
+        "announcedDate": "2021-12-07",
+        "orderAt": 1188,
+        "orderHash": "c179dd23fc5717090a264cb4d1797f4b7730618ea87c1f38fe7ab0e3b65449ae",
+        "reasonsAt": 1561,
+        "dissentAt": [],
+        "dissentMention": true,
+        "footer": true,
+        "citedLastParagraph": 111,
+        "sequentialParagraphs": 111
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "reference_only_not_own_dissent"
+    },
+    {
+      "id": "5f4a8bdc-eac5-4e15-853d-b3426800fdc5",
+      "slug": "de-bverfg-dejure-2021-04-13-2bve121",
+      "date": "2021-04-13T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2021/04/es20210413_2bve000121.html",
+      "priorVersion": "56d2a51d-511f-5b81-ac3b-920fd8544f61",
+      "priorRevision": "2",
+      "priorBodyHash": "64cd1460e020fdae3ffc5a2a8e7695ac21c101c56a6a8810472144235ee109ce",
+      "priorSummaryHash": "f70479944c42870cc70e521e1c9f5817bd5c8c824af6592a0b74a52e16b3d2eb",
+      "priorChars": 72205,
+      "flags": [
+        "source_text_incomplete"
+      ],
+      "markers": {
+        "decisionHash": "dd28e43defc60e09e5dc6e9e4c231a6b40f4c59936ad4203f0d59035689fc96c",
+        "tailHash": "66a216608ceef14605756c32438570df27c56afe76eceb99e34bdf23adfa6210",
+        "ecli": "ecli:de:bverfg:2021:es20210413.2bve000121",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "2bve1/21",
+          "2bve3/21"
+        ],
+        "citationDockets": [
+          "2bve1/21"
+        ],
+        "dates": [
+          "2021-04-13",
+          "2021-04-27"
+        ],
+        "announcedDate": "2021-04-13",
+        "orderAt": 2872,
+        "orderHash": "408d2f6ceea20e72dcd3c7a5ce988cb05b68e48d0faa2cabdc8a27b593dd3ac8",
+        "reasonsAt": 3296,
+        "dissentAt": [],
+        "dissentMention": false,
+        "footer": true,
+        "citedLastParagraph": 71,
+        "sequentialParagraphs": 71
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "complete_format_flag_needs_official_comparison"
+    },
+    {
+      "id": "670d6407-02cf-4aa4-b5d3-2fd39dffc544",
+      "slug": "de-bverfg-dejure-2021-12-16-1bvr154120",
+      "date": "2021-12-16T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2021/12/rs20211216_1bvr154120.html",
+      "priorVersion": "9767d3e3-38c2-5737-a804-b41ec514b11a",
+      "priorRevision": "1",
+      "priorBodyHash": "d8830a700f7d534d0fe891d70086b3c2b1f07bec7cf53a624b22507059394b6b",
+      "priorSummaryHash": "aa7539820c63eed7ce60d0988e62328d654fff039a4fcc368cd297cb5ec91a48",
+      "priorChars": 112125,
+      "flags": [
+        "source_text_incomplete"
+      ],
+      "markers": {
+        "decisionHash": "cbc3d66ac23ef5f2af87ca74ceab5c283505a9e1dbb3bb9c73b4b57b939d0a13",
+        "tailHash": "e63d43cd4030316e87603bdfd13ae00d86e938f14bb02803a4a02009d951f2e6",
+        "ecli": "ecli:de:bverfg:2021:rs20211216.1bvr154120",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "1bvr1541/20"
+        ],
+        "citationDockets": [
+          "1bvr1541/20"
+        ],
+        "dates": [
+          "2021-12-16",
+          "2021-12-28"
+        ],
+        "announcedDate": "2021-12-16",
+        "orderAt": 2832,
+        "orderHash": "29f1dcb3c1fb8930b7234e8e9e354e8a4aa976fc85d54825a311abee6e4d7712",
+        "reasonsAt": 3480,
+        "dissentAt": [],
+        "dissentMention": false,
+        "footer": true,
+        "citedLastParagraph": 131,
+        "sequentialParagraphs": 131
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "complete_format_flag_needs_official_comparison"
+    },
+    {
+      "id": "6f8562c3-6dd8-4286-91d8-90e82f90f42b",
+      "slug": "germany-de-bverfg-2026-06-08-beschluss-vom-8-juni-2026-574588",
+      "date": "2026-06-08T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/06/cs20260608_2bvc001725.html",
+      "priorVersion": "683b87ab-dc56-5011-a12a-11a21a00073f",
+      "priorRevision": "1",
+      "priorBodyHash": "f3b10ad0c7fcd68b0533ea175d4be6eb6c3fb17d0027b0f9c1b0ac189d39297c",
+      "priorSummaryHash": "480db235a053b2f970efcabb1ab1f492be6f1f8256aa9c92327843000ec06fbe",
+      "priorChars": 1008,
+      "flags": [
+        "source_text_incomplete"
+      ],
+      "markers": {
+        "decisionHash": "d6eefe76935f0f76cdba54d4694f01ebd8c05fbf9acbf7aa9f06a161ff4537f5",
+        "tailHash": "89353dbf7545ec4e2004e2e2387ca72c79c8a596861b481bfdcfc77bc84edc7d",
+        "ecli": null,
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "2bvc17/25"
+        ],
+        "citationDockets": [],
+        "dates": [],
+        "announcedDate": "2026-06-08",
+        "orderAt": 491,
+        "orderHash": "c3ac6f2c96a6de005b0df637358079d1db35cda9fe40073886bcb844a1d094d2",
+        "reasonsAt": 551,
+        "dissentAt": [],
+        "dissentMention": false,
+        "footer": false,
+        "citedLastParagraph": null,
+        "sequentialParagraphs": 1
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "short_form_official_review"
+    },
+    {
+      "id": "83daa0e4-f5f1-4ca8-842d-64afb5c966c7",
+      "slug": "de-bverfg-dejure-2022-06-15-2bve420",
+      "date": "2022-06-15T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2022/06/es20220615_2bve000420.html",
+      "priorVersion": "316d6066-841e-53c6-adcc-b66aabb9fd79",
+      "priorRevision": "2",
+      "priorBodyHash": "18ab0abb74ad6a1e59bd3b9c1a1bbd55eca8f2821499acb972b9c88e472ee8bf",
+      "priorSummaryHash": "0cb1002f81d809af0407bd0a04068837e61152b7c404d3d6e8e0c849f6b28ab3",
+      "priorChars": 158813,
+      "flags": [],
+      "markers": {
+        "decisionHash": "00a63bc6a995623a56cb7ddfdfd15e7ca77258ca53b8261b5eba961659386f3a",
+        "tailHash": "139be33290af8d7e091c9a6279f8639d439e2e3213629ce5e98290dd0a03ac5a",
+        "ecli": "ecli:de:bverfg:2022:es20220615.2bve000420",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "2bve4/20",
+          "2bve5/20"
+        ],
+        "citationDockets": [
+          "2bve4/20"
+        ],
+        "dates": [
+          "2022-06-15"
+        ],
+        "announcedDate": null,
+        "orderAt": 7492,
+        "orderHash": "42855ddafba4665215bac53c2f9e14e5e2450e18842aa29f402f89f39a30db1c",
+        "reasonsAt": 9209,
+        "dissentAt": [
+          145210
+        ],
+        "dissentMention": true,
+        "footer": true,
+        "citedLastParagraph": 190,
+        "sequentialParagraphs": 190
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "own_dissent_summary_review"
+    },
+    {
+      "id": "8552cb50-aa6f-4a8f-899a-7a92ae03a161",
+      "slug": "de-bverfg-dejure-2023-11-08-2bvr29422",
+      "date": "2023-11-08T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2023/11/rk20231108_2bvr029422.html",
+      "priorVersion": "0142d5a2-7ee5-5bdd-a61f-ecee1005cbf6",
+      "priorRevision": "1",
+      "priorBodyHash": "bdc8d65bfa39f036b565482f797e8fb598f7f48576f70e6ce5ac38a3610be7c1",
+      "priorSummaryHash": "0e9a3bb46c78ea41480b5a94dfb6c1fc9b3881ba183eb56606a9dc4b2c2d99f0",
+      "priorChars": 49504,
+      "flags": [
+        "source_text_incomplete"
+      ],
+      "markers": {
+        "decisionHash": "40809eeca5fab716a1b73742d9e632b2b00cf220ff9f70e23b132695b136fab5",
+        "tailHash": "c1f501d8bbfa2eea16f81c639a2857d9487e667607d262c626662716340888dd",
+        "ecli": "ecli:de:bverfg:2023:rk20231108.2bvr029422",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "2bvr294/22"
+        ],
+        "citationDockets": [
+          "2bvr294/22"
+        ],
+        "dates": [
+          "2023-11-08",
+          "2024-02-07"
+        ],
+        "announcedDate": "2023-11-08",
+        "orderAt": 635,
+        "orderHash": "1552709ca168ed5b2fa3c0da2892adf1d7563667ba55d919496541f9b653dbf5",
+        "reasonsAt": 1123,
+        "dissentAt": [],
+        "dissentMention": false,
+        "footer": true,
+        "citedLastParagraph": 70,
+        "sequentialParagraphs": 70
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "complete_format_flag_needs_official_comparison"
+    },
+    {
+      "id": "87408db4-bbe6-4552-8d57-143f9742ce33",
+      "slug": "de-bverfg-dejure-2021-03-26-2bvr54721",
+      "date": "2021-03-26T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2021/03/rs20210326_2bvr054721.html",
+      "priorVersion": "369bb521-8fdd-5a0a-a304-796fe633d499",
+      "priorRevision": "1",
+      "priorBodyHash": "69ad2cee7ae7aa8832e33eb29fd9035ebb2643817e6e81ebc83b83fe72e6ac4e",
+      "priorSummaryHash": "ceb64bdf3ce0b8bdc4bdcf8c322f04d1a6c7f950485de66d89755cee1a8a80c8",
+      "priorChars": 2307,
+      "flags": [
+        "source_text_incomplete"
+      ],
+      "markers": {
+        "decisionHash": "489aaa4cdce37f651d196239b1dff9a43ad28f3ced30569ce5f042c61cd6d95c",
+        "tailHash": "a49358928269afdb0ddc101f9bdeb3bb396813bcab4bea45966e3a400fd84f5d",
+        "ecli": "ecli:de:bverfg:2021:rs20210326.2bvr054721",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "2bvr547/21"
+        ],
+        "citationDockets": [
+          "2bvr547/21"
+        ],
+        "dates": [
+          "2021-03-26"
+        ],
+        "announcedDate": "2021-03-26",
+        "orderAt": 1363,
+        "orderHash": "af135993db9f58a9bf6e502f5df52253dc35da52e96e437cb9b5cbafcea13af2",
+        "reasonsAt": 1843,
+        "dissentAt": [],
+        "dissentMention": false,
+        "footer": true,
+        "citedLastParagraph": 1,
+        "sequentialParagraphs": 1
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "short_form_official_review"
+    },
+    {
+      "id": "8b488f21-6aa6-4ca6-9cff-d51885724112",
+      "slug": "de-bverfg-dejure-2023-11-15-2bvf122",
+      "date": "2023-11-15T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2023/11/fs20231115_2bvf000122.html",
+      "priorVersion": "9cd568cc-a88d-5c92-a69a-ec3004d880f8",
+      "priorRevision": "1",
+      "priorBodyHash": "2813b9b17612dec89535666068a4cfbe8ba98592699f37cc5104ef27fab62a8d",
+      "priorSummaryHash": "7d2fc883accfc3ae8007758bdade6767950e8d1c3f840df449280ad83e2fa745",
+      "priorChars": 176987,
+      "flags": [],
+      "markers": {
+        "decisionHash": "940b8d0e81053eaf8cbd5a808cd6b82a93fdcd1216d24cb519379048c2afa128",
+        "tailHash": "fbce22346472143fc759347fde04222eaa4665627fe1ae351be40564cf8d4919",
+        "ecli": "ecli:de:bverfg:2023:fs20231115.2bvf000122",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "2bvf1/22"
+        ],
+        "citationDockets": [
+          "2bvf1/22"
+        ],
+        "dates": [
+          "2023-11-15"
+        ],
+        "announcedDate": null,
+        "orderAt": 10915,
+        "orderHash": "68fe5bde6f4ea5bf48b510a6cc24e941150e99c668eeba5dce30d6447e61125a",
+        "reasonsAt": 11323,
+        "dissentAt": [],
+        "dissentMention": true,
+        "footer": true,
+        "citedLastParagraph": 231,
+        "sequentialParagraphs": 231
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "reference_only_not_own_dissent"
+    },
+    {
+      "id": "903324e0-8a31-419b-addc-1fc3c3281a4c",
+      "slug": "de-bverfg-dejure-2023-09-14-2bvr10721",
+      "date": "2023-09-14T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2023/09/rk20230914_2bvr010721.html",
+      "priorVersion": "43a27420-ace6-5b9a-a038-b7f85ef2d994",
+      "priorRevision": "1",
+      "priorBodyHash": "c304c31bd2118b34220080407d929136c73cd1f9117f30db51d9f31ab28be0d1",
+      "priorSummaryHash": "a4d2ee5535f4f7c95cabca0942b0598e17bd03990a27de4d4887cf6ea5558b59",
+      "priorChars": 24364,
+      "flags": [],
+      "markers": {
+        "decisionHash": "746cbe86e108c087a29bff06d5282fb2b699b4c287d45bf97d48e60d922c5438",
+        "tailHash": "f48e9411c73a4edd2b42cd5e7d4082153b5ea9ac3d408f73bb051ec7ed8881b8",
+        "ecli": "ecli:de:bverfg:2023:rk20230914.2bvr010721",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "2bvr107/21"
+        ],
+        "citationDockets": [
+          "2bvr107/21"
+        ],
+        "dates": [
+          "2023-09-14",
+          "2023-10-06"
+        ],
+        "announcedDate": "2023-09-14",
+        "orderAt": 1081,
+        "orderHash": "2b648241a75993cb451946a1c4d0538c41fc5733628a74e85af141a509b857a3",
+        "reasonsAt": 1194,
+        "dissentAt": [],
+        "dissentMention": true,
+        "footer": true,
+        "citedLastParagraph": 45,
+        "sequentialParagraphs": 45
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "reference_only_not_own_dissent"
+    },
+    {
+      "id": "982fd010-1d1a-4327-aef9-8dbe3015ef02",
+      "slug": "germany-de-bverfg-2026-07-23-urteil-vom-23-juli-2026-66c81d",
+      "date": "2026-07-23T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/07/es20260723_2bve000423.html",
+      "priorVersion": "16f5c5fd-d4a1-59a9-a501-e5161d94dccb",
+      "priorRevision": "1",
+      "priorBodyHash": "fc9b438557de81072ef671f3fb44ada01a19e8408f8b021abff42e5d804bfaee",
+      "priorSummaryHash": "47fefc14ad6e669ffbb853e1f6a88ef0d41d01481d2b70d148378bf043ea3d8d",
+      "priorChars": 113517,
+      "flags": [
+        "source_text_incomplete"
+      ],
+      "markers": {
+        "decisionHash": null,
+        "tailHash": "560723e37210a7266d55bee841c41912c1a505833d3119bf098d9349bbe06999",
+        "ecli": null,
+        "unlabeledEcli": null,
+        "headerDockets": [],
+        "citationDockets": [],
+        "dates": [],
+        "announcedDate": null,
+        "orderAt": -1,
+        "orderHash": null,
+        "reasonsAt": 30,
+        "dissentAt": [],
+        "dissentMention": false,
+        "footer": false,
+        "citedLastParagraph": null,
+        "sequentialParagraphs": 156
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "completed_verified",
+      "replacement": {
+        "raw": {
+          "ref": "artifacts/article_raw/de-bverfg/368ebfcf9f8befa6fa813fe1bc428228d2c1732b0e1d41d54c01cd4cc124c49d.json",
+          "sha256": "368ebfcf9f8befa6fa813fe1bc428228d2c1732b0e1d41d54c01cd4cc124c49d",
+          "size": 122346,
+          "textSha256": "bc92aeef6d44fd518c036d7c09167ac5be3aa323dc7b654de0922803565b2a38"
+        },
+        "html": {
+          "ref": "stages/bverfg-complete-source-v1/html/376af1639cfb12cc3e96d37cf2b959cd35e4056f22c7c11ee6d047b3d2e0ffec.html",
+          "sha256": "376af1639cfb12cc3e96d37cf2b959cd35e4056f22c7c11ee6d047b3d2e0ffec",
+          "size": 232781
+        },
+        "contentHash": "0ebf3ada261f46116cd52858b21f6fcf"
+      },
+      "dockets": [
+        "2 BvE 4/23"
+      ],
+      "receipt": {
+        "id": "982fd010-1d1a-4327-aef9-8dbe3015ef02",
+        "workflow": "german-complete-source-982fd010-20261207",
+        "output": {
+          "result": {
+            "articleId": "982fd010-1d1a-4327-aef9-8dbe3015ef02",
+            "versionId": "8ae9c7c1-aad3-536a-a16e-9009a6523708",
+            "publicationRevision": 2,
+            "generationId": "7a91632f1ca0d0ed6be71ce314afcc52f0110f5ade4188320bd04ef7750cb442",
+            "outboxId": "671d9d64efce685a4972a3342403783d1a8262d94ba9572ee6e1f091b42c16f4",
+            "replay": false
+          },
+          "projection": {
+            "status": "awaiting_verification"
+          },
+          "verification": {
+            "status": "completed_verified",
+            "evidenceId": "24f29c029da39d3e9062f1f0a0a41b68391fa17071ba08ecc44f83d2dc8bd010"
+          }
+        },
+        "detail": 200,
+        "search": 200
+      }
+    },
+    {
+      "id": "a1d65eb1-960d-4289-9b5b-efe8467f191d",
+      "slug": "de-bverfg-dejure-2022-06-28-2bvl914",
+      "date": "2022-06-28T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2022/06/ls20220628_2bvl000914.html",
+      "priorVersion": "429865e7-be54-50de-acaf-ceaa3fdbc37b",
+      "priorRevision": "2",
+      "priorBodyHash": "6e396720ece1c43dd5b387d2eb312e77c43f1197e95508a11ead925942b7ad45",
+      "priorSummaryHash": "e511145bacfb5d02532ab397e0b0544ee57eb66b2bd875f5e89fbedf4e96f6f1",
+      "priorChars": 108585,
+      "flags": [
+        "source_text_incomplete"
+      ],
+      "markers": {
+        "decisionHash": "0cddde11c26cc6bbcd16031a4ca188f9dcffe4734ba2c9a47eb87cd5d2bd6236",
+        "tailHash": "061c032f578828ee47c8f536af0bb419b1741b8ee14746f7a21c524de5cece4b",
+        "ecli": "ecli:de:bverfg:2022:ls20220628.2bvl000914",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "2bvl10/14",
+          "2bvl13/14",
+          "2bvl14/14",
+          "2bvl9/14"
+        ],
+        "citationDockets": [
+          "2bvl9/14"
+        ],
+        "dates": [
+          "2022-06-28",
+          "2022-08-03"
+        ],
+        "announcedDate": "2022-06-28",
+        "orderAt": 1651,
+        "orderHash": "48f610c9cb5bdb33372ba80fa35153ac9ce121efe79f01bf57b9287cd28395fa",
+        "reasonsAt": 2163,
+        "dissentAt": [],
+        "dissentMention": false,
+        "footer": true,
+        "citedLastParagraph": 116,
+        "sequentialParagraphs": 116
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "complete_format_flag_needs_official_comparison"
+    },
+    {
+      "id": "a7becca7-8d9f-468d-bce6-b3c0f7a6f62f",
+      "slug": "de-bverfg-dejure-2023-10-31-2bve421",
+      "date": "2023-10-31T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2023/10/es20231031_2bve000421.html",
+      "priorVersion": "0f49894a-a01c-5e80-a2cf-d0c2f59d4f21",
+      "priorRevision": "1",
+      "priorBodyHash": "ea9c403808d2c2a52819589a8563f1b6626c9b34f3d4713104a22bb70ae42a0b",
+      "priorSummaryHash": "0c6a6c38c3c84d98c417f58b57c86bc068f2ce8552283c51f0da20627c8dd0a6",
+      "priorChars": 28675,
+      "flags": [],
+      "markers": {
+        "decisionHash": "2e2c45dda225b6c1700791b125de0b31ef0de9f04ba81656cc913c120e917706",
+        "tailHash": "069aea54ee5486d5b47e8031e3caec97898565b2f6928c728d324acf62a8c4ef",
+        "ecli": "ecli:de:bverfg:2023:es20231031.2bve000421",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "2bve4/21"
+        ],
+        "citationDockets": [
+          "2bve4/21"
+        ],
+        "dates": [
+          "2023-10-31",
+          "2023-11-17"
+        ],
+        "announcedDate": "2023-10-31",
+        "orderAt": 6000,
+        "orderHash": "6f1939d64e7556356b8154c6fec8bf948ebc09b26a4c98758a0e52b77f0c2a1f",
+        "reasonsAt": 6178,
+        "dissentAt": [],
+        "dissentMention": true,
+        "footer": true,
+        "citedLastParagraph": 27,
+        "sequentialParagraphs": 27
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "reference_only_not_own_dissent"
+    },
+    {
+      "id": "bd30fb13-7825-4335-9181-a0fdcf976653",
+      "slug": "de-bverfg-dejure-2024-07-17-1bvr213322",
+      "date": "2024-07-17T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/07/rs20240717_1bvr213322.html",
+      "priorVersion": "e1cdccdd-dcc6-569e-ad5e-6525b9cb3d6c",
+      "priorRevision": "1",
+      "priorBodyHash": "8f0cb4617857e868223536c15f11fe791adcd4352a2c05dc6c106ef016ced5b9",
+      "priorSummaryHash": "19664221e6ce6c620894df436afd45ce4a2ccacf4fcb5208e1a9be1c366f480e",
+      "priorChars": 229950,
+      "flags": [
+        "source_text_incomplete"
+      ],
+      "markers": {
+        "decisionHash": "182d3d8a3c282bbd547a2db8146be579d3755bbd9a3ed6100176a29bc3c3d9bb",
+        "tailHash": "2c34250a280a8c029f536eb1a8a1182b80e0b63a750dcea01e150f25929a9bc8",
+        "ecli": "ecli:de:bverfg:2024:rs20240717.1bvr213322",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "1bvr2133/22"
+        ],
+        "citationDockets": [
+          "1bvr2133/22"
+        ],
+        "dates": [
+          "2024-07-17",
+          "2024-09-17"
+        ],
+        "announcedDate": "2024-07-17",
+        "orderAt": 3323,
+        "orderHash": "91add5c250445db2ab18ade67b4957e1f2b3b1dfb630223479b4845ef5c89b9a",
+        "reasonsAt": 6185,
+        "dissentAt": [],
+        "dissentMention": false,
+        "footer": true,
+        "citedLastParagraph": 245,
+        "sequentialParagraphs": 245
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "complete_format_flag_needs_official_comparison"
+    },
+    {
+      "id": "c4006cb7-9317-4b6c-98ec-a18adf8e3a2c",
+      "slug": "de-bverfg-dejure-2024-11-27-1bvr172623",
+      "date": "2024-11-27T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/11/rs20241127_1bvr172623.html",
+      "priorVersion": "103841f6-f9a6-5ede-a739-e47379969808",
+      "priorRevision": "1",
+      "priorBodyHash": "e4a6a55c94dc8a1e804a52eef1944531b9eaccd829c748cc3d35a571d99a5b7f",
+      "priorSummaryHash": "aa150d0f54c515fe3483db8542c826c3480cc29ad4754f0c0c2ebaba8cf83be0",
+      "priorChars": 65028,
+      "flags": [
+        "source_text_incomplete"
+      ],
+      "markers": {
+        "decisionHash": "9d4d1cdfa2407f4a8d5aca3fa9d838dc8b45795a770358a12b0470f0a9f723e6",
+        "tailHash": "86fdfe798018e7c2eb0d67a67be85136022f0a45995c7c9165da677f9927101c",
+        "ecli": "ecli:de:bverfg:2024:rs20241127.1bvr172623",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "1bvr1726/23"
+        ],
+        "citationDockets": [
+          "1bvr1726/23"
+        ],
+        "dates": [
+          "2024-11-27",
+          "2025-01-22"
+        ],
+        "announcedDate": "2024-11-27",
+        "orderAt": 2784,
+        "orderHash": "fd08c9a531e92ac1c7abe3d93019dd3c36246bbfc2b8b3306495cbce0e4ccfe2",
+        "reasonsAt": 2851,
+        "dissentAt": [],
+        "dissentMention": false,
+        "footer": true,
+        "citedLastParagraph": 77,
+        "sequentialParagraphs": 77
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "complete_format_flag_needs_official_comparison"
+    },
+    {
+      "id": "c5ad4bb4-ffee-4cfb-b2e4-19fba7acaaa4",
+      "slug": "de-bverfg-dejure-2024-10-24-1bvl1020",
+      "date": "2024-10-24T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/10/ls20241024_1bvl001020.html",
+      "priorVersion": "eab62946-b779-5578-a792-3bb33af87a0b",
+      "priorRevision": "2",
+      "priorBodyHash": "151f9d89d086912cb593737711bb9e0593f18645c259c9dcdfaa5157e19976c5",
+      "priorSummaryHash": "d22fbfe2a7aa0b21670751a35867d70cd196cf5bee2da30c87e3434837c53fa6",
+      "priorChars": 148966,
+      "flags": [],
+      "markers": {
+        "decisionHash": "6abe17b8f293cd2cf72c3887a3b71b92f879536981c176283526df216368fbda",
+        "tailHash": "7aaca2d9a24f8725e5458c6490e15749b8c6e38981a6c228d0c6ac8804f73c37",
+        "ecli": "ecli:de:bverfg:2024:ls20241024.1bvl001020",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "1bvl10/20"
+        ],
+        "citationDockets": [
+          "1bvl10/20"
+        ],
+        "dates": [
+          "2024-10-24",
+          "2025-01-21"
+        ],
+        "announcedDate": "2024-10-24",
+        "orderAt": 2284,
+        "orderHash": "631e08598bc9b6aadadfeb39c84b3d4dd91912fe80a3343826893ce422a1b034",
+        "reasonsAt": 2541,
+        "dissentAt": [
+          130841
+        ],
+        "dissentMention": true,
+        "footer": true,
+        "citedLastParagraph": 103,
+        "sequentialParagraphs": 103
+      },
+      "summaryMentionsDissent": true,
+      "disposition": "previously_resolved"
+    },
+    {
+      "id": "c7b91f03-e835-489e-b2f9-1a646214d227",
+      "slug": "de-bverfg-dejure-2024-07-23-2bvr161423",
+      "date": "2024-07-23T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/07/rk20240723_2bvr161423.html",
+      "priorVersion": "2b347c02-26ef-598e-af3e-eec75d295c37",
+      "priorRevision": "1",
+      "priorBodyHash": "0f0da7140a39e285af01705fd41a76982010fb27886a08dbc9678568d2dfbd18",
+      "priorSummaryHash": "03fa2b168cb21f0098de6c9669455406bc227e473c3aaa8c68deb555658281ba",
+      "priorChars": 42895,
+      "flags": [
+        "source_text_incomplete"
+      ],
+      "markers": {
+        "decisionHash": "bd464b223890f196898404beb43ae8b3100f5ef66edc836815c1ee7359f16418",
+        "tailHash": "7c2f00f66c71c1518bb42f03393c13d2a7bd5e14d35c0b374aca9f5ca6839f42",
+        "ecli": "ecli:de:bverfg:2024:rk20240723.2bvr161423",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "2bvr1614/23"
+        ],
+        "citationDockets": [
+          "2bvr1614/23"
+        ],
+        "dates": [
+          "2024-07-23"
+        ],
+        "announcedDate": "2024-07-23",
+        "orderAt": 585,
+        "orderHash": "9996244b9a11bf9f3d380455d4e5cd4ca9a0b64c31c4405be28d88aaf789182c",
+        "reasonsAt": 1394,
+        "dissentAt": [],
+        "dissentMention": false,
+        "footer": true,
+        "citedLastParagraph": 58,
+        "sequentialParagraphs": 58
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "complete_format_flag_needs_official_comparison"
+    },
+    {
+      "id": "c8816dfc-b30e-4e40-9238-986c55bae068",
+      "slug": "de-bverfg-dejure-2024-02-06-2bve623",
+      "date": "2024-02-06T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/02/es20240206_2bve000623.html",
+      "priorVersion": "f6cc5aa4-bf74-5e75-a8ec-b56d64735d0d",
+      "priorRevision": "2",
+      "priorBodyHash": "4687891d7cd3d7529651c6430dd1f687e306ceefe19be0bb300094dcfc22d329",
+      "priorSummaryHash": "9156be3476fcad958baf893116022e7c6700fcefd8af7be370279bbc60309aad",
+      "priorChars": 128261,
+      "flags": [],
+      "markers": {
+        "decisionHash": "c4835f3f12608cef3bf60c7262868723844a8815cb224d1f17d465579c66222d",
+        "tailHash": "a8023075567ffdf3ae3c491aee48a74c6f440b1085210e2d3df9f938cd857683",
+        "ecli": "ecli:de:bverfg:2024:es20240206.2bve000623",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "2bve6/23",
+          "2bvr994/23"
+        ],
+        "citationDockets": [
+          "2bve6/23"
+        ],
+        "dates": [
+          "2024-02-06",
+          "2024-02-29"
+        ],
+        "announcedDate": "2024-02-06",
+        "orderAt": 3187,
+        "orderHash": "b8120a21799ef4116681e5b1ae28c16e7f7ee047c27cf99a94c56f46f659baf6",
+        "reasonsAt": 3591,
+        "dissentAt": [],
+        "dissentMention": true,
+        "footer": true,
+        "citedLastParagraph": 129,
+        "sequentialParagraphs": 129
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "reference_only_not_own_dissent"
+    },
+    {
+      "id": "c9c977d5-a992-472b-b76c-4854b5754f42",
+      "slug": "de-bverfg-dejure-2021-12-21-2bvr184420",
+      "date": "2021-12-21T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2021/12/rk20211221_2bvr184420.html",
+      "priorVersion": "02a1c77b-d549-555c-a15c-30ee032e0d6b",
+      "priorRevision": "1",
+      "priorBodyHash": "ffbf8d18233d5fe4f22685a5be295dd7fca2ac485a674a544dd58832d70cc279",
+      "priorSummaryHash": "7b731d6d514bdf2966fbd99d353940f6005a9624b39a8598db06144790320bf2",
+      "priorChars": 38627,
+      "flags": [],
+      "markers": {
+        "decisionHash": "83d2d869ac82af4928777f75b349721cec849679130b80211377bad416925810",
+        "tailHash": "adf558855a6f9c1758fb20e82309e9a20d10b58e01eca35b1ae8b21a9d4b5daf",
+        "ecli": "ecli:de:bverfg:2021:rk20211221.2bvr184420",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "2bvr1844/20"
+        ],
+        "citationDockets": [
+          "2bvr1844/20"
+        ],
+        "dates": [
+          "2021-12-21"
+        ],
+        "announcedDate": "2021-12-21",
+        "orderAt": 849,
+        "orderHash": "2b648241a75993cb451946a1c4d0538c41fc5733628a74e85af141a509b857a3",
+        "reasonsAt": 962,
+        "dissentAt": [],
+        "dissentMention": true,
+        "footer": true,
+        "citedLastParagraph": 62,
+        "sequentialParagraphs": 62
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "reference_only_not_own_dissent"
+    },
+    {
+      "id": "d83de82c-9263-47c7-ad8d-51f4e826e06b",
+      "slug": "de-bverfg-dejure-2024-11-20-1bvr140424",
+      "date": "2024-11-20T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/11/rk20241120_1bvr140424.html",
+      "priorVersion": "380f8219-9414-5e7a-a12b-96ebb10e56b0",
+      "priorRevision": "1",
+      "priorBodyHash": "333475e6da55bd929b62dbaad92f2c82026d56867a83df94c831e01f5ca54fe7",
+      "priorSummaryHash": "7b304551edfbbd75edcf6e24f0a087fc093cab5dc10ad3aa9c8d808c5859d398",
+      "priorChars": 46833,
+      "flags": [
+        "source_text_incomplete"
+      ],
+      "markers": {
+        "decisionHash": "3efe99b77ba4f1549ba25486f7ee74eb911cb0ac52356cbfcff1e84ee6a42d9c",
+        "tailHash": "7c4ca1978dda495a1f811b857aa931b3500715d054b8ff8de147bd5b5f8205bf",
+        "ecli": "ecli:de:bverfg:2024:rk20241120.1bvr140424",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "1bvr1404/24"
+        ],
+        "citationDockets": [
+          "1bvr1404/24"
+        ],
+        "dates": [
+          "2024-11-20",
+          "2024-12-13"
+        ],
+        "announcedDate": "2024-11-20",
+        "orderAt": 711,
+        "orderHash": "057f1753bc24dc69e55c08bcff471ddc707609ed077f8ff730fdcf3877a86841",
+        "reasonsAt": 941,
+        "dissentAt": [],
+        "dissentMention": false,
+        "footer": true,
+        "citedLastParagraph": 55,
+        "sequentialParagraphs": 55
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "complete_format_flag_needs_official_comparison"
+    },
+    {
+      "id": "d89e6bea-4f83-4540-bee4-b0516bbc6d55",
+      "slug": "de-bverfg-dejure-2024-11-28-1bvr46023",
+      "date": "2024-11-28T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/11/rs20241128_1bvr046023.html",
+      "priorVersion": "3fed808b-2b03-5836-a854-ae2a56f2fc3f",
+      "priorRevision": "2",
+      "priorBodyHash": "b63721c9f4a7deecc390d6403d4044f460266f17731929c058a81227f481e358",
+      "priorSummaryHash": "180fd3bcb40fb8afa9a4fd08f6879d1cead2e7de4f5c9a9ef67b9821e857940a",
+      "priorChars": 119794,
+      "flags": [
+        "source_text_incomplete"
+      ],
+      "markers": {
+        "decisionHash": "a495ffd22cf400b0a46a58754c416410979c4fe559b09727f03f9421d7241caa",
+        "tailHash": "3f4e426fe8bbc80ac75a26493c12126a5e7bf3e956b9f07295ab18b1f6586a72",
+        "ecli": "ecli:de:bverfg:2024:rs20241128.1bvr046023",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "1bvr460/23",
+          "1bvr611/23"
+        ],
+        "citationDockets": [
+          "1bvr460/23"
+        ],
+        "dates": [
+          "2024-11-28"
+        ],
+        "announcedDate": null,
+        "orderAt": 4881,
+        "orderHash": "1f3a981753768fa0da71f61f773c4bb7ddbc5b935b425dbf96a7c12d2bb94c50",
+        "reasonsAt": 4957,
+        "dissentAt": [],
+        "dissentMention": false,
+        "footer": true,
+        "citedLastParagraph": 125,
+        "sequentialParagraphs": 125
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "complete_format_flag_needs_official_comparison"
+    },
+    {
+      "id": "df55ba31-ce5b-4fb2-8822-19cae23e27d1",
+      "slug": "germany-de-bverfg-2026-07-02-beschluss-vom-2-juli-2026-5243b5",
+      "date": "2026-07-02T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/07/rk20260702_2bvr088621.html",
+      "priorVersion": "4cae2bbf-7e6a-5ca5-a911-9a618c70da61",
+      "priorRevision": "2",
+      "priorBodyHash": "6a395cdf2a237a70710ef19ce85194dc0a27dfc5ff2a6da46b3a6f0d875c71fe",
+      "priorSummaryHash": "ebaf6ac538bb32e1d9ce681e815882cfbe5fe6151f72552a69f31bc439c8e8df",
+      "priorChars": 85373,
+      "flags": [
+        "source_text_incomplete"
+      ],
+      "markers": {
+        "decisionHash": null,
+        "tailHash": "01edf82565601eb9368ef44695008d0da286b7aa12112e3ed2e58d6ce40ced3d",
+        "ecli": null,
+        "unlabeledEcli": null,
+        "headerDockets": [],
+        "citationDockets": [],
+        "dates": [],
+        "announcedDate": null,
+        "orderAt": -1,
+        "orderHash": null,
+        "reasonsAt": 66,
+        "dissentAt": [],
+        "dissentMention": false,
+        "footer": false,
+        "citedLastParagraph": null,
+        "sequentialParagraphs": 123
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "completed_verified",
+      "replacement": {
+        "raw": {
+          "ref": "artifacts/article_raw/de-bverfg/029621e20adcefcd0a9c81f3c390e4164378720075b5ce9ea061c9b280f4db1b.json",
+          "sha256": "029621e20adcefcd0a9c81f3c390e4164378720075b5ce9ea061c9b280f4db1b",
+          "size": 89709,
+          "textSha256": "d5e0b0d591526867815f54d81aa9766531860ebbb422d7f1cadb8dd3f5461c24"
+        },
+        "html": {
+          "ref": "stages/bverfg-complete-source-v1/html/2fa8d6040ccf46713c0b53c36ed56432576d064254d9708794d7566e3afb55ad.html",
+          "sha256": "2fa8d6040ccf46713c0b53c36ed56432576d064254d9708794d7566e3afb55ad",
+          "size": 197052
+        },
+        "contentHash": "a8079044b76dee4de43b2ba2de8767cf"
+      },
+      "dockets": [
+        "2 BvR 886/21"
+      ],
+      "receipt": {
+        "id": "df55ba31-ce5b-4fb2-8822-19cae23e27d1",
+        "workflow": "german-complete-source-df55ba31-20261207",
+        "output": {
+          "result": {
+            "articleId": "df55ba31-ce5b-4fb2-8822-19cae23e27d1",
+            "versionId": "edb3c628-5fd6-56f1-a502-08ebe2c7da6f",
+            "publicationRevision": 3,
+            "generationId": "c2d2b22fe1382c0138b7ae7c9ea85c1b8c6d0e5e7b0e4f3d435ec2ddd5c64a4b",
+            "outboxId": "1edeb258fdecb17d6447dcfa8a1c0bb3907f47e2c294dc09c33af3395a9060e3",
+            "replay": false
+          },
+          "projection": {
+            "status": "awaiting_verification"
+          },
+          "verification": {
+            "status": "completed_verified",
+            "evidenceId": "4c412e367bc3b02c480165e4a70586bb14068e2cd41e35e0011a23405d132438"
+          }
+        },
+        "detail": 200,
+        "search": 200
+      }
+    },
+    {
+      "id": "e63940b4-decb-4976-89c7-70833ebd8153",
+      "slug": "de-bverfg-dejure-2021-05-20-2bvr259516",
+      "date": "2021-05-20T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2021/05/rk20210520_2bvr259516.html",
+      "priorVersion": "f3b942e7-a940-5858-ac40-0f2cf29cbe2f",
+      "priorRevision": "1",
+      "priorBodyHash": "5e618476cc050045ae6eb0058bbb2879ec2153844236468fa45db57b2f47a34d",
+      "priorSummaryHash": "5362d01fbf0d5b9d3d660654e5dc9b8817d9e386da12f9d9acbdf80201eac9cb",
+      "priorChars": 25862,
+      "flags": [],
+      "markers": {
+        "decisionHash": "084ea313153b413053a793ee403819093461579f21d54956b48eb65a0b3c16e8",
+        "tailHash": "38d01dec252cc4a317452addb144d4f4c9cf5f9c0afc7065a32dca68157af53f",
+        "ecli": "ecli:de:bverfg:2021:rk20210520.2bvr259516",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "2bvr2595/16"
+        ],
+        "citationDockets": [
+          "2bvr2595/16"
+        ],
+        "dates": [
+          "2021-05-20"
+        ],
+        "announcedDate": "2021-05-20",
+        "orderAt": 839,
+        "orderHash": "2b648241a75993cb451946a1c4d0538c41fc5733628a74e85af141a509b857a3",
+        "reasonsAt": 952,
+        "dissentAt": [],
+        "dissentMention": true,
+        "footer": true,
+        "citedLastParagraph": 25,
+        "sequentialParagraphs": 25
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "reference_only_not_own_dissent"
+    },
+    {
+      "id": "eab107bc-235b-4df9-852c-91d7b6b7c4de",
+      "slug": "de-bverfg-dejure-2023-10-31-2bvr90022",
+      "date": "2023-10-31T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2023/10/rs20231031_2bvr090022.html",
+      "priorVersion": "445814a6-584b-5b5f-a8ec-9712d5a3248d",
+      "priorRevision": "1",
+      "priorBodyHash": "eabed02b311187a478117a9e41ca8135537565085926674104034af8e97cfbd3",
+      "priorSummaryHash": "63c2feb5f39e91d4d9b81eabc2b39ec6a06920fc8709e01de395d61231ee97af",
+      "priorChars": 183366,
+      "flags": [],
+      "markers": {
+        "decisionHash": "29c42847b270842dbabf372fdccafced493fc563af4d74a3bf7cc144619ed83e",
+        "tailHash": "8552506dac3c8e9260210d805698137c72f16cdb4c5b26b6f86cd5650bc19502",
+        "ecli": "ecli:de:bverfg:2023:rs20231031.2bvr090022",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "2bvr900/22"
+        ],
+        "citationDockets": [
+          "2bvr900/22"
+        ],
+        "dates": [
+          "2023-10-31"
+        ],
+        "announcedDate": null,
+        "orderAt": 2959,
+        "orderHash": "9d3a79b761810b83dca087cd483f7a39cb641c260c7563c855d1ff0a3e0e3575",
+        "reasonsAt": 4446,
+        "dissentAt": [
+          130332
+        ],
+        "dissentMention": true,
+        "footer": true,
+        "citedLastParagraph": 38,
+        "sequentialParagraphs": 164
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "own_dissent_summary_review"
+    },
+    {
+      "id": "eb7b55a8-09ac-43a9-a624-dd11e8a0bf08",
+      "slug": "de-bverfg-dejure-2024-07-23-2bvr55719",
+      "date": "2024-07-23T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/07/rk20240723_2bvr055719.html",
+      "priorVersion": "69949075-f49c-59cb-a1a9-3b9ed7c4a3bb",
+      "priorRevision": "1",
+      "priorBodyHash": "498126e881a533fb265b8ed47df5c47c15eaffa3741046adb8a6a0bafcc35763",
+      "priorSummaryHash": "8ad7d5c37fb0aabbbb10188b3a1ed4e4d12cacab14e4ff8eb5c22563ae3788ea",
+      "priorChars": 118197,
+      "flags": [
+        "source_text_incomplete"
+      ],
+      "markers": {
+        "decisionHash": "b9668dc7b70f846f468c1324a97e53f89e1ce925b5de5e09bd6f3688c5b289a0",
+        "tailHash": "3926694e82c7f6cc2bf881bca21d76e09d9105c5c6b56fb71ef0773c226fc717",
+        "ecli": "ecli:de:bverfg:2024:rk20240723.2bvr055719",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "2bvr557/19"
+        ],
+        "citationDockets": [
+          "2bvr557/19"
+        ],
+        "dates": [
+          "2024-07-23",
+          "2024-09-13"
+        ],
+        "announcedDate": "2024-07-23",
+        "orderAt": 745,
+        "orderHash": "2b648241a75993cb451946a1c4d0538c41fc5733628a74e85af141a509b857a3",
+        "reasonsAt": 831,
+        "dissentAt": [],
+        "dissentMention": false,
+        "footer": true,
+        "citedLastParagraph": 93,
+        "sequentialParagraphs": 93
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "complete_format_flag_needs_official_comparison"
+    },
+    {
+      "id": "ec7e8ddc-1ac6-4f2d-beb0-a2e8cc8e2e6e",
+      "slug": "de-bverfg-dejure-2024-11-14-1bvl322",
+      "date": "2024-11-14T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/11/ls20241114_1bvl000322.html",
+      "priorVersion": "5cff75b9-61e2-5e1b-a50a-6872ff56ec20",
+      "priorRevision": "1",
+      "priorBodyHash": "d98cad96ee863d17cd6490e5e3dfdbb19b553af96c8765fc706b016e07b01c5e",
+      "priorSummaryHash": "97969708d0dfa0c2eccab808325777760384f7347bd01d744ee8cb16bdda2daa",
+      "priorChars": 90303,
+      "flags": [
+        "source_text_incomplete"
+      ],
+      "markers": {
+        "decisionHash": "b397076c87876be4dd717bf2e28c3dcfaa09b3dae41afc5da7f02a845e74aa67",
+        "tailHash": "d1e28c8ccc8531d9a6243140c7b89efbc75d4aff9703c8e4a6c990661c8397fb",
+        "ecli": "ecli:de:bverfg:2024:ls20241114.1bvl000322",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "1bvl3/22"
+        ],
+        "citationDockets": [
+          "1bvl3/22"
+        ],
+        "dates": [
+          "2024-11-14",
+          "2025-01-03"
+        ],
+        "announcedDate": "2024-11-14",
+        "orderAt": 2636,
+        "orderHash": "df3efd2f3d8885cc952e52c1ca38e125869cf9831beaec15871b57245cf43a9d",
+        "reasonsAt": 3551,
+        "dissentAt": [],
+        "dissentMention": false,
+        "footer": true,
+        "citedLastParagraph": 112,
+        "sequentialParagraphs": 112
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "complete_format_flag_needs_official_comparison"
+    },
+    {
+      "id": "efc69a14-641f-4475-8a64-89eb16ea16d4",
+      "slug": "germany-neuris-kvre467392601",
+      "date": "2026-12-02T00:00:00.000Z",
+      "url": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE467392601",
+      "priorVersion": "ae417004-f5b6-5111-a0f9-af1328a84022",
+      "priorRevision": "2",
+      "priorBodyHash": "aaf379129cfa8211f7211e70f1d275eb2c2f36a27076e2330080513743fd7d22",
+      "priorSummaryHash": "a7ffb98c31d179e35248d5e04e3ba98b9d3dea084075f254ab7a6b74926cb74b",
+      "priorChars": 62279,
+      "flags": [],
+      "markers": {
+        "decisionHash": null,
+        "tailHash": "3cb7ad19e4f70e49ccb8a351ef887e16369f1d45111905cc4faa4f706201b21e",
+        "ecli": null,
+        "unlabeledEcli": null,
+        "headerDockets": [],
+        "citationDockets": [],
+        "dates": [],
+        "announcedDate": null,
+        "orderAt": -1,
+        "orderHash": null,
+        "reasonsAt": -1,
+        "dissentAt": [
+          48971
+        ],
+        "dissentMention": true,
+        "footer": false,
+        "citedLastParagraph": null,
+        "sequentialParagraphs": 0
+      },
+      "summaryMentionsDissent": true,
+      "disposition": "previously_resolved"
+    },
+    {
+      "id": "f1a7d30e-f7ec-463e-b748-d56f63e58da5",
+      "slug": "de-bverfg-dejure-2022-02-09-2bvr136816",
+      "date": "2022-02-09T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2022/02/rs20220209_2bvr136816.html",
+      "priorVersion": "ee1e9c17-4893-5d20-a9cb-1af997890b3a",
+      "priorRevision": "2",
+      "priorBodyHash": "7149fc056f6d7e9ab4e6f810a6758d887ef888c79d1637628d4d54c7a478b3a6",
+      "priorSummaryHash": "882df3c76c3251245d1d4aefe184ae114021dc26657d29adf9602ad14ada2522",
+      "priorChars": 173534,
+      "flags": [
+        "source_text_incomplete"
+      ],
+      "markers": {
+        "decisionHash": "1695a3a46f07ff1b0880a24f062e5c66d1f771986cf089f878d427b24f6df8f7",
+        "tailHash": "038c8aef85955ac0b9d13a9805460fdffb20c1fcbbd1c5d3863fe80f1867792f",
+        "ecli": "ecli:de:bverfg:2022:rs20220209.2bvr136816",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "2bve3/16",
+          "2bvr1368/16",
+          "2bvr1444/16",
+          "2bvr1482/16",
+          "2bvr1823/16"
+        ],
+        "citationDockets": [
+          "2bvr1368/16"
+        ],
+        "dates": [
+          "2022-02-09",
+          "2022-03-15"
+        ],
+        "announcedDate": "2022-02-09",
+        "orderAt": 5585,
+        "orderHash": "97743addbe391229a0ac4e8dda3798a198bb11f09271332755b99ee35d044f6d",
+        "reasonsAt": 6629,
+        "dissentAt": [],
+        "dissentMention": false,
+        "footer": true,
+        "citedLastParagraph": 197,
+        "sequentialParagraphs": 197
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "complete_format_flag_needs_official_comparison"
+    },
+    {
+      "id": "f69efd05-f504-4331-a8a3-5bd7ca54f455",
+      "slug": "de-bverfg-dejure-2024-07-30-2bvf123",
+      "date": "2024-07-30T00:00:00.000Z",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/07/fs20240730_2bvf000123.html",
+      "priorVersion": "a951b9f5-29f7-5742-a500-f012bfccc599",
+      "priorRevision": "2",
+      "priorBodyHash": "98f6da84467a05882b7d00c366f8c18e9d919a1ef1f42d6aa19d341671dc6ec2",
+      "priorSummaryHash": "8bcd8bef22f494b9057d2cbebeb1c665441d28d7d4eb35001163da0e8d64822a",
+      "priorChars": 208936,
+      "flags": [],
+      "markers": {
+        "decisionHash": "aa5eae489c42d505771554caaa981afc2a3534ffea269f1de4f11ec0f48f0dac",
+        "tailHash": "35f078ffdec88009672edfee17a4a35ac86e3ed04e6165b28e7dbc7869a6ea3e",
+        "ecli": "ecli:de:bverfg:2024:fs20240730.2bvf000123",
+        "unlabeledEcli": null,
+        "headerDockets": [
+          "2bve10/23",
+          "2bve2/23",
+          "2bve9/23",
+          "2bvf1/23",
+          "2bvf3/23",
+          "2bvr1523/23",
+          "2bvr1547/23"
+        ],
+        "citationDockets": [
+          "2bvf1/23"
+        ],
+        "dates": [
+          "2024-07-30"
+        ],
+        "announcedDate": null,
+        "orderAt": 9747,
+        "orderHash": "12dd18150e18bc4378b8f469d00cfcfeed47feb2be9e8dfb364257dd4e3eb52a",
+        "reasonsAt": 12065,
+        "dissentAt": [],
+        "dissentMention": true,
+        "footer": true,
+        "citedLastParagraph": 293,
+        "sequentialParagraphs": 293
+      },
+      "summaryMentionsDissent": false,
+      "disposition": "reference_only_not_own_dissent"
+    }
+  ]
+}
