@@ -32,6 +32,9 @@ const sourceFlagDir = ".wrangler/germany-source-flag-summary";
 const hasSourceFlagCapture = existsSync(join(sourceFlagDir, "rows.json"));
 const sourceVariantDir = ".wrangler/germany-source-variant-summary";
 const hasSourceVariantCapture = existsSync(join(sourceVariantDir, "rows.json"));
+const citationVariantDir = ".wrangler/germany-citation-variant-summary";
+const hasCitationVariantCapture = existsSync(join(citationVariantDir, "rows.json"));
+const citationVariantIds = new Set(["c4006cb7-9317-4b6c-98ec-a18adf8e3a2c","d89e6bea-4f83-4540-bee4-b0516bbc6d55","eb7b55a8-09ac-43a9-a624-dd11e8a0bf08","ec7e8ddc-1ac6-4f2d-beb0-a2e8cc8e2e6e"]);
 const hasJoinedCapture = existsSync(join(joinedDir, "rows.json"));
 const joinedCapture = hasJoinedCapture
   ? JSON.parse(readFileSync(join(joinedDir, "rows.json"), "utf8")).rows as Record<string, GermanRow[]> : null;
@@ -69,7 +72,7 @@ function insert(db: SqliteD1, table: string, row: GermanRow) {
 }
 
 function fixture(t: test.TestContext, target: GermanTarget) {
-  const captureDir = target.kind === "source-flag-summary" ? (target.evidence.variant ? sourceVariantDir : sourceFlagDir) : target.kind === "dissent-summary" ? dissentDir : target.kind === "joined" ? joinedDir : target.kind === "ecli" ? ecliDir :
+  const captureDir = target.kind === "source-flag-summary" ? (citationVariantIds.has(target.id) ? citationVariantDir : target.evidence.variant ? sourceVariantDir : sourceFlagDir) : target.kind === "dissent-summary" ? dissentDir : target.kind === "joined" ? joinedDir : target.kind === "ecli" ? ecliDir :
     target.replacement ? (target.evidence.sourceCompletenessAudit === true ? completenessDir : completeDir) : dir;
   const core = new SqliteD1(), search = new SqliteD1("search"), ingest = new SqliteD1("ingest");
   t.after(() => { core.close(); search.close(); ingest.close(); });
@@ -124,17 +127,18 @@ function fixture(t: test.TestContext, target: GermanTarget) {
 
 test("German source flag summary policy is private and pinned to reviewed decisions", async t=>{
   const core=new SqliteD1();t.after(()=>core.close());
-  assert.equal(germanSourceFlagSummaryManifest.targets.length,11);
+  assert.equal(germanSourceFlagSummaryManifest.targets.length,15);
   assert.equal(germanSourceFlagSummaryManifest.targets.filter(r=>!r.evidence.variant).reduce((n,r)=>n+r.evidence.paragraphs,0),633);
-  assert.equal(germanSourceFlagSummaryManifest.targets.filter(r=>r.evidence.variant).reduce((n,r)=>n+r.evidence.paragraphs,0),660);
+  assert.equal(germanSourceFlagSummaryManifest.targets.filter(r=>r.evidence.variant&&!citationVariantIds.has(r.id)).reduce((n,r)=>n+r.evidence.paragraphs,0),660);
+  assert.equal(germanSourceFlagSummaryManifest.targets.filter(r=>citationVariantIds.has(r.id)).reduce((n,r)=>n+r.evidence.paragraphs,0),407);
   assert.equal(germanSourceFlagSummaryManifest.targets.filter(r=>r.evidence.variant?.disposition==="material_difference_warning").length,1);
   assert.equal((await transitionArticlePublicationInD1(core,input(core,"source-flag-unauthorized",{e2eApproval:{...approval,policyVersion:GERMANY_SOURCE_FLAG_SUMMARY_POLICY}}))).ok,false);
   assert.equal(core.batches,0);
   await assert.rejects(publishGermanSourceFlagSummaryInD1(core,{} as never,"unknown"),/target_not_allowed/);
 });
 
-test("German source flag summaries preserve source and independently verified prior generations",{skip:!hasSourceFlagCapture&&!hasSourceVariantCapture},async t=>{
-  for(const target of germanSourceFlagSummaryManifest.targets)await t.test(target.dockets[0],{skip:target.evidence.variant?!hasSourceVariantCapture:!hasSourceFlagCapture},async t=>{
+test("German source flag summaries preserve source and independently verified prior generations",{skip:!hasSourceFlagCapture&&!hasSourceVariantCapture&&!hasCitationVariantCapture},async t=>{
+  for(const target of germanSourceFlagSummaryManifest.targets)await t.test(target.dockets[0],{skip:citationVariantIds.has(target.id)?!hasCitationVariantCapture:target.evidence.variant?!hasSourceVariantCapture:!hasSourceFlagCapture},async t=>{
     const f=fixture(t,target);
     const ids=f.core.rows("case_identifiers_v1"),approvals=f.core.rows("e2e_approval_evidence_v1"),receipts=f.core.rows("e2e_verification_evidence_v1"),outboxes=f.core.rows("e2e_search_repair_outbox_v1");
     const result=await f.apply(),versions=f.core.rows("article_content_versions_p3");

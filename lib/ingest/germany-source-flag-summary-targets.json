@@ -2034,6 +2034,1101 @@
           "note": "Court web Rn. 188 lacks nicht.; NeuRIS includes nicht.; court Rn. 183, 236 and operative item 2 establish incompatibility. Five section-sign differences also pinned. Retain warning; no authoritative PDF byte verification."
         }
       }
+    },
+    {
+      "id": "c4006cb7-9317-4b6c-98ec-a18adf8e3a2c",
+      "kind": "source-flag-summary",
+      "versionId": "103841f6-f9a6-5ede-a739-e47379969808",
+      "publicationId": "a184069a-8eb8-4b75-abc2-f5183e9cde5f",
+      "versionRevision": 2,
+      "publicationRevision": 1,
+      "previousDate": "2024-11-27",
+      "date": "2024-11-27",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/11/rs20241127_1bvr172623.html",
+      "ecli": "ECLI:DE:BVerfG:2024:rs20241127.1bvr172623",
+      "title": "Beschluss vom 27. November 2024",
+      "dockets": [
+        "1 BvR 1726/23"
+      ],
+      "slug": "de-bverfg-dejure-2024-11-27-1bvr172623",
+      "coreHash": null,
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "e4a6a55c94dc8a1e804a52eef1944531b9eaccd829c748cc3d35a571d99a5b7f",
+      "previousBodyHash": "e4a6a55c94dc8a1e804a52eef1944531b9eaccd829c748cc3d35a571d99a5b7f",
+      "previousSummaryHash": "aa150d0f54c515fe3483db8542c826c3480cc29ad4754f0c0c2ebaba8cf83be0",
+      "revisedSummaryHash": "157ca07a573915f2ddd1d6657bb6083ce6442c82520eb0b2693eaef3f90cbd20",
+      "priorGenerationId": null,
+      "summary": {
+        "koreanTitle": "독일 연방헌법재판소, 튀빙겐시 일회용 포장세 조례 합헌 결정",
+        "originalTitle": "Beschluss vom 27. November 2024 - 1 BvR 1726/23 (Tübinger Verpackungssteuer)",
+        "summary": {
+          "coreSummary": [
+            "독일 연방헌법재판소는 튀빙겐시의 일회용 포장재 및 식기 등에 부과되는 포장세 조례가 연방기본법에 부합한다고 판단하여 패스트푸드 가맹점주의 헌법소원을 기각했습니다.",
+            "재판소는 테이크아웃 제품의 경우에도 해당 음식물이 즉시 또는 단시간 내 인근에서 소비되는 특성을 고려할 때 연방기본법 제105조 제2a항 제1문이 요구하는 '지방소비세로서의 지역적 연관성(Örtlichkeit)'을 충족한다고 보았습니다.",
+            "또한 유도적 성격의 조세가 직업의 자유(연방기본법 제12조 제1항)를 침해하려면 평균적 수익성을 가진 기업이 적정한 이윤을 얻는 것이 일반적으로 불가능해지는 '질식 효과(erdrosselnde Wirkung)'가 인정되어야 하나, 본 사안에서는 그러한 침해가 인정되지 않는다고 판시했습니다.",
+            "아울러 포장세는 부가가치세와 과세근거가 다르고 연방 일회용플라스틱기금법상 분담금은 조세가 아니므로 기본법상 동종세금 금지 원칙(Gleichartigkeitsverbot)에 위배되지 않는다고 판단했습니다."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz",
+              "article": "Art. 105 Abs. 2a Satz 1",
+              "description": "연방이 과세권을 행사하지 않는 한 주(또는 시·군)가 조례로써 국지적 소비세 및 지출세를 부과할 수 있는 과세입법권 규정",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz",
+              "article": "Art. 12 Abs. 1",
+              "description": "모든 독일 국민에게 보장되는 직업 선택 및 수행의 자유 규정",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Kommunalabgabengesetz Baden-Württemberg",
+              "article": "§ 9 Abs. 4",
+              "description": "바덴뷔르템베르크주 지방자치단체에 국지적 소비세 및 지출세 부과 권한을 위임한 법률 규정",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Abgabenordnung",
+              "article": "§ 3 Abs. 1",
+              "description": "개별적 반대급부 없이 공공단체의 재정수입 조달을 위해 부과되는 금전급부로서 조세의 개념 정의",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Einwegkunststofffondsgesetz",
+              "article": "§ 12",
+              "description": "일회용 플라스틱 제조업체에 대해 특정 공적 목적의 기금 조성을 위해 징수하는 분담금 규정",
+              "confidence": "medium"
+            }
+          ],
+          "background": "대학도시인 튀빙겐시는 공공장소의 쓰레기 투기를 줄이고 다회용 용기 사용을 유도함과 동시에 시 재정을 확충하기 위해 2020년 일회용 포장세 조례(VStS)를 제정하여 2022년 1월부터 시행했습니다. 패스트푸드 프랜차이즈 매장을 운영하던 청구인은 테이크아웃 포장재에 세금을 부과하는 것은 지역적 한계를 벗어나 지자체의 과세입법권을 침해하고, 연방 폐기물관리법과의 모순 및 직업수행의 자유를 침해한다고 주장하며 규범통제 및 헌법소원을 제기했습니다.",
+          "caseStructure": "바덴뷔르템베르크주 고등행정법원은 테이크아웃 음식의 소비가 관할 구역 밖에서 일어날 수 있어 지역성이 결여되었다며 조례 무효 판결을 내렸으나, 연방행정법원은 일부 세부 조항(과세상한선 불명확성 및 무제한적 출입검사권)을 제외한 대부분의 조항을 유효하다고 보아 원심을 파기했습니다. 이에 청구인이 연방행정법원 판결과 튀빙겐시 조례를 대상으로 연방헌법재판소에 헌법소원을 제기했고, 연방헌법재판소 제1재판부는 청구를 최종 기각했습니다.",
+          "implications": "지방자치단체가 환경 보호 및 쓰레기 감량을 목적으로 도입하는 일회용품 포장세의 헌법적 정당성을 재확인한 결정입니다. 특히 제품의 물리적 특성상 단시간 내 소비될 수밖에 없는 테이크아웃 제품의 경우 관할 구역 밖으로 반출될 가능성이 일부 있더라도 '지방소비세'의 지역적 관련성이 인정된다는 구체적 판단 기준을 제시했으며, 환경 유도세가 기업에 미치는 직업의 자유 제한 한계에 대한 명확한 기준을 제시했습니다.",
+          "practicalNotes": "지방소비세의 지역적 연관성은 판매된 물품이 통상 해당 자치단체 내에서 소비되는지를 기준으로 판단하며, 포장세가 평균적 수익성을 가진 기업의 적정 이윤 확보를 일반적으로 불가능하게 해서는 안 된다. 판시사항·주문·이유 77개 문단을 대조했다. 공식 웹 문서 제33문단의 기본법 조문 앞 Art. 표기와 통화·말줄임 표기가 NeuRIS와 다르므로 조문을 인용할 때에는 공식 자료를 함께 확인해야 한다."
+        },
+        "entities": [
+          {
+            "name": "Bundesverfassungsgericht",
+            "type": "court",
+            "normalizedName": "독일 연방헌법재판소"
+          },
+          {
+            "name": "Bundesverwaltungsgericht",
+            "type": "court",
+            "normalizedName": "독일 연방행정법원"
+          },
+          {
+            "name": "Universitätsstadt Tübingen",
+            "type": "institution",
+            "normalizedName": "튀빙겐시"
+          },
+          {
+            "name": "Verpackungssteuersatzung",
+            "type": "law",
+            "normalizedName": "포장세 조례"
+          },
+          {
+            "name": "Grundgesetz",
+            "type": "law",
+            "normalizedName": "독일 연방기본법"
+          },
+          {
+            "name": "Art. 105 Abs. 2a Satz 1 GG",
+            "type": "article",
+            "normalizedName": "독일 연방기본법 제105조 제2a항 제1문"
+          },
+          {
+            "name": "Art. 12 Abs. 1 GG",
+            "type": "article",
+            "normalizedName": "독일 연방기본법 제12조 제1항"
+          },
+          {
+            "name": "Verbrauchsteuer",
+            "type": "topic",
+            "normalizedName": "소비세"
+          },
+          {
+            "name": "Berufsfreiheit",
+            "type": "right",
+            "normalizedName": "직업의 자유"
+          },
+          {
+            "name": "Verfassungsbeschwerde",
+            "type": "procedure",
+            "normalizedName": "헌법소원"
+          }
+        ],
+        "tags": [
+          "독일 연방헌법재판소",
+          "포장세",
+          "튀빙겐",
+          "지방소비세",
+          "직업의 자유",
+          "환경세",
+          "일회용품 규제",
+          "헌법소원",
+          "재판소원"
+        ],
+        "categories": [
+          "재정헌법",
+          "기본권",
+          "지방자치법"
+        ],
+        "riskFlags": []
+      },
+      "coreMetadataHash": "eb677df704712ba7f9c8992876b05d4b5916f30fdd573335bee6997d6e2a406c",
+      "history": {
+        "a92ba2cc-446e-54b3-af7d-f8aed167a4b7": "0bc74d9dd82c13bcebc18c42f81c111a5eef3e3909f4b35c98a1594fe301d81a",
+        "103841f6-f9a6-5ede-a739-e47379969808": "234421f5ff17df627da4999d968abb7335997904d91c11ad1bd0379b9b44269b"
+      },
+      "snapshots": {
+        "article": "d208103ee4c2dafd37db8cd50cb95a9f6d7249f379548a867815f48e3fcf9605",
+        "publication": "1c701d8e847b4afd18b270717e2f20c647981210eebf858d22b7a49d9828e00f",
+        "version": "73ff210a84b940a8b13deeae9af03144387f8337d53dd0809cc389e4338db4f6",
+        "p3": "5d9e51073d44f838bda7975542e52f3a70b2ab02cf5df9e14db5bbab820a2b35",
+        "v4": "5d9e51073d44f838bda7975542e52f3a70b2ab02cf5df9e14db5bbab820a2b35",
+        "catalog": "2cca6b9cd9c1512d3e324f228edf25f1e12bbaac1346025e522e90d23f4054a4",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "f2a3a3687718cbef9a0efea28507fbdd2f8ccbf6231888ec0a556ec66b0a7e79",
+        "caseMetadata": "67a769a96eea4d152d21de96a463eacd951669bfc9aaade9830b23faa1dc46f9",
+        "tags": "93ac8194d8af2af800971ba56eeb09dbcc47483729c1ef8fdeea658e7e84e20e",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "progress": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "outbox": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "verification": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "approval": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "publicationHistory": "825281df0a3c1466965b12c1e985c06bb3f42be0a572711b0c3306f94504c0fb"
+      },
+      "archives": [],
+      "evidence": {
+        "scope": "official_neuris_reviewed_text_variant",
+        "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE460502401",
+        "documentNumber": "KVRE460502401",
+        "fetchedAt": "2026-12-07T11:45:07.839Z",
+        "api": {
+          "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/bc56852aab6262e874f16bb2bb06f88716176179f39e759f45b6dd8c6227cedb.json",
+          "sha256": "bc56852aab6262e874f16bb2bb06f88716176179f39e759f45b6dd8c6227cedb",
+          "size": 68574
+        },
+        "normalizedOrderSha256": "99475d6da8b65f6f51726f30d5ee6180dcffb720cbab8e35231e97c9f4816bb3",
+        "normalizedReasonsSha256": "26df8f43581bca85500c51ce494023eb12c44a1886fdcff06cdab757f8fb6198",
+        "paragraphs": 77,
+        "orderMethod": "exact",
+        "headnoteMethod": "exact_with_api_pinpoints",
+        "variant": {
+          "disposition": "minor_text_variant",
+          "storedReasonsSha256": "fa230cb8aeb3a67971dbc678e4ed3a377d35bfd2b401165f55d5188a36281aef",
+          "reasonsAt": 2851,
+          "footerAt": 64702,
+          "signatures": [
+            "Harbarth",
+            "Ott",
+            "Christ",
+            "Radtke",
+            "Härtel",
+            "Wolff",
+            "Eifert",
+            "Meßling"
+          ],
+          "edits": [
+            {
+              "offset": 52,
+              "official": "...",
+              "stored": "…"
+            },
+            {
+              "offset": 2634,
+              "official": "Euro",
+              "stored": "€"
+            },
+            {
+              "offset": 2710,
+              "official": "Euro",
+              "stored": "€"
+            },
+            {
+              "offset": 2744,
+              "official": "Euro",
+              "stored": "€"
+            },
+            {
+              "offset": 23821,
+              "official": "Art.",
+              "stored": ""
+            },
+            {
+              "offset": 52113,
+              "official": "...",
+              "stored": "…"
+            }
+          ],
+          "courtUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/11/rs20241127_1bvr172623.html",
+          "reviewedAt": "2026-12-07",
+          "note": "Full 77 reasons and order; currency/ellipsis renderings and missing Art. label in court web Rn. 33. Preserve web version, cite Art. 105 and 106 GG as in NeuRIS."
+        }
+      }
+    },
+    {
+      "id": "d89e6bea-4f83-4540-bee4-b0516bbc6d55",
+      "kind": "source-flag-summary",
+      "versionId": "3fed808b-2b03-5836-a854-ae2a56f2fc3f",
+      "publicationId": "b8b707c7-f10b-46e4-8a98-e5ad51406b37",
+      "versionRevision": 3,
+      "publicationRevision": 2,
+      "previousDate": "2024-11-28",
+      "date": "2024-11-28",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/11/rs20241128_1bvr046023.html",
+      "ecli": "ECLI:DE:BVerfG:2024:rs20241128.1bvr046023",
+      "title": "Urteil vom 28. November 2024",
+      "dockets": [
+        "1 BvR 460/23",
+        "1 BvR 611/23"
+      ],
+      "slug": "de-bverfg-dejure-2024-11-28-1bvr46023",
+      "coreHash": null,
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "b63721c9f4a7deecc390d6403d4044f460266f17731929c058a81227f481e358",
+      "previousBodyHash": "b63721c9f4a7deecc390d6403d4044f460266f17731929c058a81227f481e358",
+      "previousSummaryHash": "180fd3bcb40fb8afa9a4fd08f6879d1cead2e7de4f5c9a9ef67b9821e857940a",
+      "revisedSummaryHash": "17bfed1bac606c1f4eb9947556f9cae7eb39d8588d8242414fcf6f8b01996608",
+      "priorGenerationId": "f10390d66d36936dfa0ce383b9ddd9799e8088a09dc7ed4329677106272b0a0d",
+      "summary": {
+        "koreanTitle": "독일 연방헌법재판소, 에너지 위기 대응을 위한 발전사업자 초과수익 환수 규정 합헌 결정",
+        "originalTitle": "Urteil vom 28. November 2024 (1 BvR 460/23, 1 BvR 611/23) - Strompreisbremse",
+        "summary": {
+          "coreSummary": [
+            "국고 귀속 효과 없이 사적 주체 간에 직접 부과되는 법정 지급 의무는 재정헌법상 조세나 비조세성 특별부담금(Sonderabgabe)에 해당하지 않습니다.",
+            "경쟁적 가격 형성이 이루어지는 시장에서 에너지 위기로 인한 비상상황에 대응하여 발전사업자의 초과수익을 환수해 소비자 부담 경감에 사용하도록 한 전기요금 상한제법(StromPBG) 규정은 직업의 자유(기본법 제12조 제1항)를 침해하지 않아 비례원칙에 부합합니다.",
+            "공적 과제 이행을 위해 직업 활동에 부과되는 협력 및 보고 의무(기본법 제12조 제1항 보호 범위 포함) 역시 이번 긴급 위기 상황에서는 감수할 수 있는 행정적 부담으로서 헌법에 위배되지 않습니다.",
+            "재생에너지 발전사업자 22인이 제기한 헌법소원은 모두 기각되었습니다."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz",
+              "article": "Art. 12 Abs. 1",
+              "description": "직업선택 및 기업활동의 자유를 보장하며, 공적 과제 이행을 위한 과도한 행정적 보고 및 협력의무 부과에 대한 방어권을 포함함",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz",
+              "article": "Art. 3 Abs. 1",
+              "description": "일반적 평등원칙으로 발전원별 차등적인 수익 상한선 설정의 정당성 심사 기준이 됨",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz",
+              "article": "Art. 105, Art. 106",
+              "description": "국가의 입법권 및 재정 배분을 규율하는 재정헌법 조항으로 특별부담금 한계 심사의 준거가 됨",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Strompreisbremsegesetz (StromPBG)",
+              "article": "§§ 13, 14, 15, 16, 17, 18, 29",
+              "description": "발전사업자의 초과수익 산정, 송전망 사업자에 대한 90% 환수 지급 의무 및 관련 보고의무를 규정한 조항",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "European Union",
+              "lawName": "Verordnung (EU) 2022/1854",
+              "article": "Art. 6, Art. 8, Art. 10",
+              "description": "고에너지 가격 대응을 위한 긴급조치 규정으로 메가와트시당 180유로를 초과하는 전력판매 초과수익의 환수 및 소비자 지원 지출을 규정함",
+              "confidence": "high"
+            }
+          ],
+          "background": "2022년 러시아의 우크라이나 침공 이후 천연가스 등 에너지 가격이 급등하자 전력도매시장의 한계가격 결정 방식(Merit Order)에 따라 발전원가가 낮은 재생에너지 발전사업자들에게 막대한 초과수익(풍재이익)이 발생했습니다. 이에 유럽연합은 긴급이사회규정(EU 2022/1854)을 채택하였고, 독일 입법자는 이를 국내법으로 이행하기 위해 전기요금 상한제법(StromPBG)을 제정하여 2022년 12월 1일부터 2023년 6월 30일까지 재생에너지 및 기타 발전사업자의 초과수익 중 90%를 전력망 사업자를 통해 환수하여 최종 전력소비자의 요금 경감 재원으로 활용하도록 규정했습니다. 이에 대해 태양광, 풍력, 바이오매스 발전소를 운영하는 22개 발전사업자들은 이 조치가 위헌적인 특별부담금이자 직업의 자유 및 평등권을 침해한다고 주장하며 직접 헌법소원을 제기했습니다.",
+          "caseStructure": "청구인들은 StromPBG 제13조 내지 제18조 및 제29조가 헌법상 허용되지 않는 목적구속적 특별부담금에 해당하며, 특히 에너지 위기를 유발하지 않은 저탄소·친환경 발전사업자에게 부담을 전가하여 기본법 제12조 제1항 및 제3조 제1항을 침해한다고 주장했습니다. 반면 독일 연방정부는 환수금이 국고로 귀속되지 않고 전력산업 내부의 사적 정산 메커니즘을 통해 소비자 지원으로 직접 전가되므로 재정헌법상 부담금 법리가 적용되지 않으며, 사적 주체 간의 긴급 재분배 조치로서 기본법 제12조 제1항의 비례원칙을 충족한다고 반박했습니다.",
+          "implications": "연방헌법재판소는 국고 귀속이 없는 사적 주체 간의 의무적 재분배 제도는 재정헌법상 엄격한 특별부담금 요건을 적용받지 않는다는 기존 판례 법리를 재확인했습니다. 다만 시장경제적 가격 형성에 개입하여 민간 간 재분배를 강제하는 입법은 기본법 제12조 제1항(기업 및 직업의 자유)의 엄격한 비례성 심사를 거쳐야 한다고 판시했습니다. 특히 이번 결정은 전력과 같이 국민 생활에 필수적인 재화에서 전례 없는 공급 충격과 극단적 시장 실패가 발생한 예외적 위기 상황에서는, 발전사업자의 통상적 투자수익 기대를 크게 초과한 초과수익을 한시적으로 환수하여 소비자를 지원하는 것이 헌법상 정당화될 수 있음을 확인해 주었습니다.",
+          "practicalNotes": "이 결정은 에너지 위기라는 예외적 상황에서의 초과수익 환수와 재분배를 심사한 것으로, 일반적인 고수익을 언제나 환수할 수 있다는 의미는 아니다. 주문과 이유 125개 문단 및 판시사항을 대조했다. 전기요금 상한제법 제18조 제1항 제3호의 항 표기, 일부 인용 약어 및 괄호가 공식 웹 문서와 NeuRIS에서 다르므로 정확한 인용 시에는 공식 자료를 대조해야 한다."
+        },
+        "entities": [
+          {
+            "name": "Bundesverfassungsgericht",
+            "type": "court",
+            "normalizedName": "독일 연방헌법재판소"
+          },
+          {
+            "name": "Deutschland",
+            "type": "country",
+            "normalizedName": "독일"
+          },
+          {
+            "name": "Grundgesetz",
+            "type": "law",
+            "normalizedName": "독일 기본법"
+          },
+          {
+            "name": "Strompreisbremsegesetz",
+            "type": "law",
+            "normalizedName": "전기요금 상한제법"
+          },
+          {
+            "name": "Erneuerbare-Energien-Gesetz",
+            "type": "law",
+            "normalizedName": "신재생에너지법"
+          },
+          {
+            "name": "Verordnung (EU) 2022/1854",
+            "type": "law",
+            "normalizedName": "EU 긴급에너지규정"
+          },
+          {
+            "name": "Art. 12 Abs. 1 GG",
+            "type": "article",
+            "normalizedName": "독일 기본법 제12조 제1항"
+          },
+          {
+            "name": "Art. 3 Abs. 1 GG",
+            "type": "article",
+            "normalizedName": "독일 기본법 제3조 제1항"
+          },
+          {
+            "name": "Unternehmensfreiheit",
+            "type": "right",
+            "normalizedName": "기업의 자유"
+          },
+          {
+            "name": "Bundesregierung",
+            "type": "institution",
+            "normalizedName": "독일 연방정부"
+          },
+          {
+            "name": "Bundesnetzagentur",
+            "type": "institution",
+            "normalizedName": "독일 연방네트워크청"
+          },
+          {
+            "name": "Monopolkommission",
+            "type": "institution",
+            "normalizedName": "독점위원회"
+          },
+          {
+            "name": "Überschusserlöse",
+            "type": "topic",
+            "normalizedName": "초과수익 환수"
+          },
+          {
+            "name": "Sonderabgabe",
+            "type": "doctrine",
+            "normalizedName": "특별부담금 법리"
+          },
+          {
+            "name": "Verfassungsbeschwerde",
+            "type": "procedure",
+            "normalizedName": "헌법소원"
+          }
+        ],
+        "tags": [
+          "독일 연방헌법재판소",
+          "전기요금 상한제",
+          "초과수익 환수",
+          "에너지 위기",
+          "특별부담금",
+          "직업의 자유",
+          "재생에너지"
+        ],
+        "categories": [
+          "헌법재판",
+          "에너지법",
+          "경제헌법",
+          "기본권"
+        ],
+        "riskFlags": []
+      },
+      "coreMetadataHash": "d5ca3c8fa77b16fa67ea042eb1f91f6899e6420dbf3bd3c45368946f89f2e4a3",
+      "history": {
+        "e3d229af-51c5-57d7-aa30-676acd6f8ea9": "9b472a4525773345dd8f8749cbe835f8d4b2cbfb42870b839b65cdd2ea760acc",
+        "b6ecd5a6-1289-50c8-a7b1-02a5e77fbb2e": "e684437bd68ccacccd6bfcb1b14d3d64ad3d48f6eec2f3115a22fe4a1fc905d9",
+        "3fed808b-2b03-5836-a854-ae2a56f2fc3f": "4189d0d06b2a18c49cee72d16557a9f1d18f4547a3485fede74df57cb7489685"
+      },
+      "snapshots": {
+        "article": "5f79165ce9bed5464d9ed06f4dac36385a332690c3995adeb979e05d11c87718",
+        "publication": "bcb66b8c422e7aac407e6b16f13c986f914eedae17f83f079b82ab76ac943edc",
+        "version": "f06d73b8e20e95eb483fbe7bd6e738958f1e48c379badcabf8c1ebeb3dd95088",
+        "p3": "c6a5963542016f8e5ad1ca6f21a5ee14e52b02ae9eb8438bedae6f446eb23f19",
+        "v4": "c6a5963542016f8e5ad1ca6f21a5ee14e52b02ae9eb8438bedae6f446eb23f19",
+        "catalog": "fa2976a85dba6739a6dc12d264b006210f37acfb4145a1127e41b6b27f8942b0",
+        "generation": "c2b76e24a8cdf6a9808ad419243c267703a032a4ba1be4764afda2c2f76b87a8",
+        "generationHead": "e5c219461474c6468b77d7998f76a958b1c20c8d9ac31846505c5963052b6273",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "55712afde4b30f2a14c1678bc638c61845271de086da33a8198d8ec4e8422208",
+        "caseMetadata": "1d9222836051732ea144ef35de72cc588f31457416c7620ea88e638bcd0931d1",
+        "tags": "636c272d55706bb280c780d36bd1d394c546ff44f4e0c7af6bfc7afa963bb3b2",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "progress": "1bb2b80a6232edced54447ac9a934680c33ba739aa668260245f5f1fa274fb6d",
+        "outbox": "afa34518c4541d2923196d110d60963c0f6106b3663b28cb1a96404b42e1998e",
+        "verification": "a1d7be514b3d10e019a4011136e527cc4ada83794fd458e30a2438cac101a9b7",
+        "approval": "3bd48829fe83b22539d5e880bd0a77c3b2e3a53349642d2f450da8301857ec7c",
+        "publicationHistory": "fa1320f0d7d69648f9e474e6dccdf4467f40945dff4d32c84536b5b1f2023b75"
+      },
+      "archives": [],
+      "evidence": {
+        "scope": "official_neuris_reviewed_text_variant",
+        "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE460382401",
+        "documentNumber": "KVRE460382401",
+        "fetchedAt": "2026-12-07T11:45:58.147Z",
+        "api": {
+          "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/81443452983b88e83f94f89b8ccd4dddf7f249224d93c8e864f72f2472f984f8.json",
+          "sha256": "81443452983b88e83f94f89b8ccd4dddf7f249224d93c8e864f72f2472f984f8",
+          "size": 122595
+        },
+        "normalizedOrderSha256": "2304115acb96fe1e50907ef8e7ad47e9bafd14837465878bc2b17183ace45613",
+        "normalizedReasonsSha256": "da8cfc570ae343d387864e874a52177e6e462bcc75109402d8a75c66434d5ac7",
+        "paragraphs": 125,
+        "orderMethod": "exact",
+        "headnoteMethod": "exact_with_api_pinpoints",
+        "variant": {
+          "disposition": "minor_text_variant",
+          "storedReasonsSha256": "1c97c7d5f99d122334bd9978fa77059c5c20f1fdd7517c570a93255ccfe28ff8",
+          "reasonsAt": 4957,
+          "footerAt": 119544,
+          "signatures": [
+            "Harbarth",
+            "Ott",
+            "Christ",
+            "Radtke",
+            "Härtel",
+            "Wolff",
+            "Eifert",
+            "Meßling"
+          ],
+          "edits": [
+            {
+              "offset": 46132,
+              "official": "Abs.",
+              "stored": ""
+            },
+            {
+              "offset": 57545,
+              "official": "vgl.",
+              "stored": ""
+            },
+            {
+              "offset": 95510,
+              "official": "(",
+              "stored": ""
+            },
+            {
+              "offset": 97782,
+              "official": "(",
+              "stored": ""
+            }
+          ],
+          "courtUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/11/rs20241128_1bvr046023.html",
+          "reviewedAt": "2026-12-07",
+          "note": "Full 125 reasons, order and headnotes; section-level qualifier Abs., citation abbreviation and two parentheses differ. Preserve original, disclose citation variation."
+        }
+      }
+    },
+    {
+      "id": "eb7b55a8-09ac-43a9-a624-dd11e8a0bf08",
+      "kind": "source-flag-summary",
+      "versionId": "69949075-f49c-59cb-a1a9-3b9ed7c4a3bb",
+      "publicationId": "b63c707c-0ce5-468a-8d9a-21180c16d312",
+      "versionRevision": 2,
+      "publicationRevision": 1,
+      "previousDate": "2024-07-23",
+      "date": "2024-07-23",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/07/rk20240723_2bvr055719.html",
+      "ecli": "ECLI:DE:BVerfG:2024:rk20240723.2bvr055719",
+      "title": "Beschluss vom 23. Juli 2024",
+      "dockets": [
+        "2 BvR 557/19"
+      ],
+      "slug": "de-bverfg-dejure-2024-07-23-2bvr55719",
+      "coreHash": null,
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "498126e881a533fb265b8ed47df5c47c15eaffa3741046adb8a6a0bafcc35763",
+      "previousBodyHash": "498126e881a533fb265b8ed47df5c47c15eaffa3741046adb8a6a0bafcc35763",
+      "previousSummaryHash": "8ad7d5c37fb0aabbbb10188b3a1ed4e4d12cacab14e4ff8eb5c22563ae3788ea",
+      "revisedSummaryHash": "7bbfde73365d158f5b8f3ee03f0097be56af70b463a47362ee3429df8fd3359e",
+      "priorGenerationId": null,
+      "summary": {
+        "koreanTitle": "독일 연방헌법재판소, 아크메아(Achmea) 투자중재 판정 취소에 대한 연방대법원 결정 불복 헌법소원 불수리 각하",
+        "originalTitle": "Beschluss vom 23. Juli 2024",
+        "summary": {
+          "coreSummary": [
+            "독일 연방헌법재판소 제2재판부 제3지정재판부는 네덜란드 보험회사가 슬로바키아 공화국을 상대로 승소했던 약 2,210만 유로 규모의 투자중재 판정을 취소한 독일 연방대법원(BGH) 결정을 상대로 제기한 헌법소원을 전원일치로 심리에 회부하지 않았다.",
+            "유럽연합 사법재판소(CJEU)의 2018년 아크메아(Achmea) 판결에 따라 독일 연방대법원은 EU 회원국 간 양자투자협정(intra-EU BIT)의 중재조항이 무효이므로 유효한 중재합의가 없다고 보아 독일 민사소송법 제1059조에 기해 중재판정을 취소했었다.",
+            "연방헌법재판소는 EU 회원국 간 양자투자협정 종료협정의 발효 등 사정변경에도 불구하고 청구인이 권리보호이익(권리보호필요)의 존속을 제대로 소명하지 못하였고, 연방대법원의 재판 및 CJEU 판결의 위헌성(월권행위 등)에 대한 헌법적 소명이 부족하여 심리에 회부하지 않았다."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz",
+              "article": "Art. 14 Abs. 1",
+              "description": "재산권 보장 조항으로, 청구인은 중재판정으로 인정된 채권의 박탈이 재산권 침해에 해당한다고 주장함.",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz",
+              "article": "Art. 101 Abs. 1 Satz 2",
+              "description": "법관에 의한 재판을 받을 권리(법정법관 보장)로, 청구인은 연방대법원이 CJEU 및 연방헌법재판소에 위헌제청 또는 선결적제정을 하지 않은 점을 다투며 원용함.",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Bundesverfassungsgerichtsgesetz",
+              "article": "§ 93a, § 93b",
+              "description": "연방헌법재판소 지정재판부의 헌법소원 불수리 결정 근거 조항.",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Zivilprozessordnung",
+              "article": "§ 1059 Abs. 2 Nr. 1 Buchstabe a",
+              "description": "유효한 중재합의가 존재하지 않는 경우 법원이 중재판정을 취소할 수 있도록 규정한 조항.",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "European Union",
+              "lawName": "Vertrag über die Arbeitsweise der Europäischen Union",
+              "article": "Art. 267, Art. 344",
+              "description": "CJEU 선결적제정 절차 및 EU 법률 분쟁의 전속 관할 조항으로, CJEU 아크메아 판결의 핵심 판단 기준이 됨.",
+              "confidence": "high"
+            }
+          ],
+          "background": "네덜란드 보험사(Achmea B.V.)는 슬로바키아 정부의 건강보험 시장 규제 및 이익배당 금지 조치로 피해를 입자, 1991년 네덜란드-체코슬로바키아 양자투자보호협정(BIT) 제8조 중재조항에 기해 2008년 프랑크푸르트 암 마인을 중재지로 하는 투자중재를 제기하여 2012년 약 2,210만 유로의 손해배상 판정을 받았다. 이에 슬로바키아 정부는 독일 법원에 중재판정 취소소송을 제기하였고, 독일 연방대법원의 선결적제정 요청을 받은 CJEU는 2018년 EU 회원국 간 BIT 중재조항이 EU법 자율성을 침해하여 무효라고 판결(아크메아 사건)하였다. 독일 연방대법원은 이 판결을 근거로 2018년 10월 31일 중재판정을 취소하였고, 청구인은 재산권 및 적법절차 침해, CJEU의 월권(ultra vires) 등을 주장하며 독일 연방헌법재판소에 헌법소원을 제기했다.",
+          "caseStructure": "본 사건은 청구인인 네덜란드 법인이 피청구인 격인 독일 연방대법원의 중재판정 취소결정(I ZB 2/15) 및 심문청구 기각결정을 상대로 제기한 헌법소원 사건이다. 당사자 참가인으로 슬로바키아 공화국과 독일 연방정부가 의견을 제출하여 CJEU 판결의 기속력, EU법 우위 및 헌법위반 부존재를 주장했다.",
+          "implications": "독일 연방헌법재판소는 intra-EU BIT 중재조항 무효를 선언한 CJEU의 아크메아 판결 및 이를 수용한 독일 법원의 중재판정 취소 판결을 그대로 존중하고, EU 회원국 간 BIT 종료협정 체결 등의 상황 변화를 고려해 헌법소원을 각하함으로써 intra-EU 투자중재 판정의 집행 불가를 다시금 재확인하였다. 또한 국가 간 합의에 따른 조약 종료 상태에서 과거의 중재합의에 대한 신뢰보호나 재산권 침해 주장이 연방헌법상 엄격한 요건을 충족하기 어렵다는 점을 보여준다.",
+          "practicalNotes": "EU 역내 투자중재에 관한 이 결정은 헌법소원을 심리에 회부하지 않은 결정으로, 청구인의 소명 부족과 권리보호이익 등 적법요건을 중심으로 이해해야 한다. 주문과 이유 93개 문단은 모두 존재한다. 공식 웹 문서 제12문단에는 선행결정의 일자 중 23일 표기가 빠져 있고, 제82·85문단 등에서는 NeuRIS와 조문·판례 인용 표기에 차이가 있다. 웹 원문은 유지하였으며 정확한 인용에는 해당 공식 자료를 대조해야 한다."
+        },
+        "entities": [
+          {
+            "name": "Bundesverfassungsgericht",
+            "type": "court",
+            "normalizedName": "독일 연방헌법재판소"
+          },
+          {
+            "name": "Bundesgerichtshof",
+            "type": "court",
+            "normalizedName": "독일 연방대법원"
+          },
+          {
+            "name": "Gerichtshof der Europäischen Union",
+            "type": "court",
+            "normalizedName": "유럽연합 사법재판소"
+          },
+          {
+            "name": "Slowakische Republik",
+            "type": "country",
+            "normalizedName": "슬로바키아 공화국"
+          },
+          {
+            "name": "Königreich der Niederlande",
+            "type": "country",
+            "normalizedName": "네덜란드 왕국"
+          },
+          {
+            "name": "Bundesrepublik Deutschland",
+            "type": "country",
+            "normalizedName": "독일 연방공화국"
+          },
+          {
+            "name": "Achmea",
+            "type": "topic",
+            "normalizedName": "아크메아 사건"
+          },
+          {
+            "name": "Bilateral Investment Treaty",
+            "type": "law",
+            "normalizedName": "양자투자보호협정"
+          },
+          {
+            "name": "Grundgesetz",
+            "type": "law",
+            "normalizedName": "독일 기본법"
+          },
+          {
+            "name": "Verfassungsbeschwerde",
+            "type": "procedure",
+            "normalizedName": "헌법소원"
+          },
+          {
+            "name": "Ultra-vires-Kontrolle",
+            "type": "doctrine",
+            "normalizedName": "월권통제"
+          }
+        ],
+        "tags": [
+          "독일 연방헌법재판소",
+          "아크메아",
+          "Achmea",
+          "투자중재",
+          "ISDS",
+          "양자투자협정",
+          "EU법 우위",
+          "중재판정 취소",
+          "헌법소원 각하",
+          "헌법소원",
+          "재판소원"
+        ],
+        "categories": [
+          "헌법재판",
+          "국제투자분쟁",
+          "EU법"
+        ],
+        "riskFlags": []
+      },
+      "coreMetadataHash": "ebd8099e183f03eaac2dc7f24dc128ce0ec8895a41ba856f56ce6a2cef3d3734",
+      "history": {
+        "03cc1aa3-93c6-5826-ac37-569edbffa0b8": "5a201f73403032c28e120c91c737e911b2a89c3fbbd8e49640f6398e35fb4f2c",
+        "69949075-f49c-59cb-a1a9-3b9ed7c4a3bb": "832119b7dd3ea8ac24068c338774b6cab32f902ffde254160bf61c2a60023c2b"
+      },
+      "snapshots": {
+        "article": "ffa8488458b95a4b740533bf63ba8d79d1713b75335a8cbc09441015f248ba2d",
+        "publication": "dad69cfc2edc2fb352649ebceaf3a1d7890f7b321fce42bf642e11b59953e0c2",
+        "version": "875698e700e84ef4cf6f01b63ce8dc4d9a92a6f13831352ce4ea0f841d01d86f",
+        "p3": "fd38de65afee0bf43fa08689b80a37427e601728bbafe492c339a746cc6367b5",
+        "v4": "fd38de65afee0bf43fa08689b80a37427e601728bbafe492c339a746cc6367b5",
+        "catalog": "bb8e3523d1f3481f6764f10b250b625c673ed91339b7364774b50e6ce851abbf",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "faea675be6d063a953c0ec56fa3c9ba6befe908a1df52978eb1d927a4039a487",
+        "caseMetadata": "912b1d7f7291988fb508a039a1da2b241d5a5efa5e02d469f282a60c4427d093",
+        "tags": "59d5edd19e17d773769ef950ab48e53f4cadb96a4543046f6279e6d65d5397f2",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "progress": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "outbox": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "verification": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "approval": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "publicationHistory": "96d408011c55352e192454a4ccc76afb06efb26080dd00a86516000977029446"
+      },
+      "archives": [],
+      "evidence": {
+        "scope": "official_neuris_reviewed_text_variant",
+        "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE000822442",
+        "documentNumber": "KVRE000822442",
+        "fetchedAt": "2026-12-07T11:46:18.031Z",
+        "api": {
+          "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/5696725eeca99e26d999e91de666b660ace68e3a906cf62b0afec40166a4c88d.json",
+          "sha256": "5696725eeca99e26d999e91de666b660ace68e3a906cf62b0afec40166a4c88d",
+          "size": 123366
+        },
+        "normalizedOrderSha256": "1eec7a1af9f731b513e39922741eed124e06e2f912aae718e010fe208eb6f7c5",
+        "normalizedReasonsSha256": "e66d44018b95615e63231e1d1ad99372be2e6f87a2858567304d3e2461435024",
+        "paragraphs": 93,
+        "orderMethod": "exact",
+        "headnoteMethod": "not_present",
+        "variant": {
+          "disposition": "minor_text_variant",
+          "storedReasonsSha256": "b857835a62c4683a608457c67c30ab8400226cb97a722c6b5ffcab47d0cfd160",
+          "reasonsAt": 831,
+          "footerAt": 117934,
+          "signatures": [
+            "Langenfeld",
+            "Fetzer",
+            "Offenloch"
+          ],
+          "edits": [
+            {
+              "offset": 2017,
+              "official": "",
+              "stored": "-"
+            },
+            {
+              "offset": 2062,
+              "official": "",
+              "stored": "-"
+            },
+            {
+              "offset": 2149,
+              "official": "",
+              "stored": "-"
+            },
+            {
+              "offset": 2213,
+              "official": "",
+              "stored": "-"
+            },
+            {
+              "offset": 11763,
+              "official": "23.",
+              "stored": ""
+            },
+            {
+              "offset": 35711,
+              "official": "",
+              "stored": "<Juli2024>"
+            },
+            {
+              "offset": 35964,
+              "official": "",
+              "stored": "<Juli2024>"
+            },
+            {
+              "offset": 36518,
+              "official": "",
+              "stored": "<Juli2024>"
+            },
+            {
+              "offset": 36857,
+              "official": "",
+              "stored": "<Juli2024>"
+            },
+            {
+              "offset": 51616,
+              "official": "Rn.",
+              "stored": ""
+            },
+            {
+              "offset": 80797,
+              "official": "",
+              "stored": "<GK>"
+            },
+            {
+              "offset": 81414,
+              "official": ",J.A.Pye",
+              "stored": "<GK>,J.A.Pye<Oxford>"
+            },
+            {
+              "offset": 90141,
+              "official": "bs.1inVerbindungmit(vgl.<345>;",
+              "stored": "rt.2Abs.1inVerbindungmitArt.20Abs.3GG(vgl.BVerfGE85,337<345>;97,169"
+            },
+            {
+              "offset": 90387,
+              "official": "",
+              "stored": "BVerfGE54,277"
+            },
+            {
+              "offset": 90723,
+              "official": "",
+              "stored": "<Sept.2022>"
+            },
+            {
+              "offset": 90972,
+              "official": "",
+              "stored": "<Sept.2022>"
+            },
+            {
+              "offset": 91052,
+              "official": "",
+              "stored": "<Sept.2022>"
+            },
+            {
+              "offset": 92441,
+              "official": "",
+              "stored": "Art.101Abs.1Satz2GG"
+            },
+            {
+              "offset": 93531,
+              "official": "<195f.>;<316f.>;<187f.>;<106f.>;",
+              "stored": "BVerfGE82,159<195f.>;126,286<316f.>;128,157<187f.>;129,78<106f.>;135,155"
+            }
+          ],
+          "courtUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/07/rk20240723_2bvr055719.html",
+          "reviewedAt": "2026-12-07",
+          "note": "Full 93 reasons and order. Court indexed Rn. 82 and 85 corroborate longer citations in stored web text; Rn. 12 lacks day 23. in web vs NeuRIS. The completeness flag concerns missing substantive text, not exact citation fidelity. Keep source variant note."
+        }
+      }
+    },
+    {
+      "id": "ec7e8ddc-1ac6-4f2d-beb0-a2e8cc8e2e6e",
+      "kind": "source-flag-summary",
+      "versionId": "5cff75b9-61e2-5e1b-a50a-6872ff56ec20",
+      "publicationId": "c9d9d15d-3a97-4f2a-876b-c44d13920220",
+      "versionRevision": 2,
+      "publicationRevision": 1,
+      "previousDate": "2024-11-14",
+      "date": "2024-11-14",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/11/ls20241114_1bvl000322.html",
+      "ecli": "ECLI:DE:BVerfG:2024:ls20241114.1bvl000322",
+      "title": "Beschluss vom 14. November 2024",
+      "dockets": [
+        "1 BvL 3/22"
+      ],
+      "slug": "de-bverfg-dejure-2024-11-14-1bvl322",
+      "coreHash": null,
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "d98cad96ee863d17cd6490e5e3dfdbb19b553af96c8765fc706b016e07b01c5e",
+      "previousBodyHash": "d98cad96ee863d17cd6490e5e3dfdbb19b553af96c8765fc706b016e07b01c5e",
+      "previousSummaryHash": "97969708d0dfa0c2eccab808325777760384f7347bd01d744ee8cb16bdda2daa",
+      "revisedSummaryHash": "4f38a75bcb92cabc184ed5b62f13d32ccb215162012094741b64641960270e6e",
+      "priorGenerationId": null,
+      "summary": {
+        "koreanTitle": "독일 연방헌법재판소, 노르트라인베스트팔렌주 경찰법상 기술적 수단을 병용한 장기 미행·감시 조항에 대한 위헌 확인 결정",
+        "originalTitle": "Beschluss vom 14. November 2024",
+        "summary": {
+          "coreSummary": [
+            "독일 연방헌법재판소 제1재판부는 영상 촬영 및 기록을 위한 기술적 수단을 동시에 활용하는 예방적 장기 미행·감시 권한을 규정한 노르트라인베스트팔렌주 경찰법(PolG NRW) 조항들이 기본법상 자기정보결정권을 침해하여 헌법과 양립할 수 없다고 결정했습니다.",
+            "침해의 강도가 높은 은밀한 감시 조치는 비례성 원칙상 적어도 '구체화된 위험(konkretisierte Gefahr)' 이상의 개입 문턱이 충족되어야 정당화될 수 있습니다.",
+            "재판부는 해당 법률 조항에 대해 위헌성을 확인하되 입법자의 개선 입법 시한인 2025년 12월 31일까지 최소한 구체화된 위험이 존재하는 경우에 한하여 잠정 적용하도록 명했습니다."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz für die Bundesrepublik Deutschland",
+              "article": "Art. 2 Abs. 1 i.V.m. Art. 1 Abs. 1",
+              "description": "일반적 인격권에서 파생되는 자기정보결정권(Recht auf informationelle Selbstbestimmung)",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz für die Bundesrepublik Deutschland",
+              "article": "Art. 100 Abs. 1",
+              "description": "법원이 적용 법률의 위헌 여부를 연방헌법재판소에 제청하는 구체적 규범통제 절차",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Polizeigesetz des Landes Nordrhein-Westfalen",
+              "article": "§ 16a Abs. 1 Satz 1 Nr. 2",
+              "description": "중대한 범죄의 예방을 위한 24시간 초과 또는 2일 이상의 장기 미행·감시(längerfristige Observation) 권한",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Polizeigesetz des Landes Nordrhein-Westfalen",
+              "article": "§ 17 Abs. 1 Satz 1 Variante 1 und 2 Nr. 2",
+              "description": "영상 촬영 및 기록을 위한 기술적 수단의 은밀한 사용 권한",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Polizeigesetz des Landes Nordrhein-Westfalen",
+              "article": "§ 8 Abs. 3",
+              "description": "미행 및 은밀 수단 활용 요건이 되는 중대한 범죄(Straftaten von erheblicher Bedeutung)의 정의",
+              "confidence": "high"
+            }
+          ],
+          "background": "원고는 우익 극단주의 위험인물로 분류되어 출소 후 장기 미행 및 은밀 영상 촬영의 대상이 된 특정 인물(B)에게 임시 거처를 제공하였다가, 비관련 제3자로서 함께 관찰되고 사진이 촬영되었습니다. 원고는 이에 대해 행정법원에 확인의 소를 제기하였고, 연방행정법원은 상고심 심리 중 근거가 된 노르트라인베스트팔렌주 경찰법 관련 규정이 자기정보결정권을 과도하게 침해하여 위헌이라고 판단하여 연방헌법재판소에 위헌제청(구체적 규범통제)을 신청했습니다.",
+          "caseStructure": "연방행정법원은 장기 미행과 은밀한 영상 촬영이 결합될 때 발생하는 중대한 기본권 침해의 강도에 주목했습니다. 이러한 결합 조치는 개인의 이동 경로와 생활상을 샅샅이 파악할 수 있는 고강도 침해 처분임에도 불구하고, 법률상 개입 요건이 구체화된 위험에 미치지 못하는 범죄 예방 단계에 설정되어 있고 법관유보 등 절차적 통제가 미비하여 비례의 원칙에 위배된다고 보았습니다. 연방헌법재판소는 제청 범위를 실질적으로 결합 적용된 조항으로 제한하여 심리한 후, 해당 규정들의 결합 적용이 자기정보결정권을 침해한다고 판단하였습니다.",
+          "implications": "위험방지 및 범죄예방을 위한 경찰의 은밀한 감시 조치가 중대한 기본권 침해를 수반하는 경우, 막연한 범죄 개연성이나 법률의 포괄적 위임만으로는 정당화될 수 없으며, 적어도 법익 침해가 구체적으로 예견될 수 있는 '구체화된 위험'이라는 엄격한 개입 문턱을 규정해야 한다는 기존 판례 법리를 재확인했습니다. 아울러 주 경찰법의 은밀 수사 및 감시 권한 규정에 대해 통일적이고 엄격한 헌법적 기준을 다시 한번 제시했습니다.",
+          "practicalNotes": "헌법불합치 결정된 조항의 결합 적용은 늦어도 2025년 12월 31일까지 제한된 조건에서 잠정 허용되었다. 현재 적용 법령은 후속 개정을 별도로 확인해야 한다. 판시사항·주문·이유 112개 문단을 대조했으며 관보·목록 번호와 일부 인용 표기 차이는 남아 있어 정확한 법령 인용에는 공식 자료를 함께 확인해야 한다."
+        },
+        "entities": [
+          {
+            "name": "Bundesverfassungsgericht",
+            "type": "court",
+            "normalizedName": "독일 연방헌법재판소"
+          },
+          {
+            "name": "Bundesverwaltungsgericht",
+            "type": "court",
+            "normalizedName": "독일 연방행정법원"
+          },
+          {
+            "name": "Deutschland",
+            "type": "country",
+            "normalizedName": "독일"
+          },
+          {
+            "name": "Grundgesetz",
+            "type": "law",
+            "normalizedName": "독일연방공화국 기본법"
+          },
+          {
+            "name": "Polizeigesetz des Landes Nordrhein-Westfalen",
+            "type": "law",
+            "normalizedName": "노르트라인베스트팔렌주 경찰법"
+          },
+          {
+            "name": "informationelle Selbstbestimmung",
+            "type": "right",
+            "normalizedName": "자기정보결정권"
+          },
+          {
+            "name": "allgemeines Persönlichkeitsrecht",
+            "type": "right",
+            "normalizedName": "일반적 인격권"
+          },
+          {
+            "name": "konkretisierte Gefahr",
+            "type": "doctrine",
+            "normalizedName": "구체화된 위험"
+          },
+          {
+            "name": "Richtervorbehalt",
+            "type": "doctrine",
+            "normalizedName": "법관유보"
+          },
+          {
+            "name": "konkrete Normenkontrolle",
+            "type": "procedure",
+            "normalizedName": "구체적 규범통제"
+          },
+          {
+            "name": "Observation",
+            "type": "topic",
+            "normalizedName": "미행 및 감시"
+          }
+        ],
+        "tags": [
+          "독일 연방헌법재판소",
+          "자기정보결정권",
+          "경찰법",
+          "장기 미행",
+          "은밀 감시",
+          "구체화된 위험",
+          "비례의 원칙",
+          "잠정 적용"
+        ],
+        "categories": [
+          "헌법판례",
+          "개인정보보호",
+          "경찰행정법"
+        ],
+        "riskFlags": []
+      },
+      "coreMetadataHash": "332fb660cf3abf06acf97960b63147b9a9eb0a78415eba45cb644d69a9244b73",
+      "history": {
+        "d1f7c94f-9659-5633-abb6-19ea217ae66f": "b16ac068f118732ab70c387d7f33a2ba0fc3467e745f0ee62fac95a888472641",
+        "5cff75b9-61e2-5e1b-a50a-6872ff56ec20": "f6844229d5e3032d1097dc497aae2f8d32d38b69745c2554b490b65515b30e1a"
+      },
+      "snapshots": {
+        "article": "87f9674c3f95079a8fd060c02b4e22fb7bdf9c27c3c491324714e10fa0a5ac38",
+        "publication": "ea15f8e514e5223035181a99b258b2f2f2edd5ced5addc98957bd2f4a96836ff",
+        "version": "fb5228f4e0f0a92b4d8a423225334eed1e36a0a8a642080e588d7bfeb535ff52",
+        "p3": "832703e4898ddadbd07ecfa29262b2e7b80a8e7b43d2f48e05f26b7d7389cbea",
+        "v4": "832703e4898ddadbd07ecfa29262b2e7b80a8e7b43d2f48e05f26b7d7389cbea",
+        "catalog": "b0250f828c0bd1edc0563b4cfb7092414a9f04bb51c89f6a4279a0daa8f189e0",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "95c181fe7e8088f50674c78d6f2a72d00e65b431fb2318bfe552fd25ab3a9658",
+        "caseMetadata": "948e515d52bd999ee95572204eecb799de343c83e9ebd7c0b46296d031eb1953",
+        "tags": "f198e8662438a234742e1e13f9fe191de51f3e62fd07e137e287bc13a26313b6",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "progress": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "outbox": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "verification": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "approval": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "publicationHistory": "c712466330f1c0b8d07c5a86d7a993a1edd26baf02c246556bcb4555338ca507"
+      },
+      "archives": [],
+      "evidence": {
+        "scope": "official_neuris_reviewed_text_variant",
+        "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE001492442",
+        "documentNumber": "KVRE001492442",
+        "fetchedAt": "2026-12-07T11:46:37.979Z",
+        "api": {
+          "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/38bfa29059c34b32034d9bcd8e9f4be484b00a406360181982cb1d53486254c2.json",
+          "sha256": "38bfa29059c34b32034d9bcd8e9f4be484b00a406360181982cb1d53486254c2",
+          "size": 93001
+        },
+        "normalizedOrderSha256": "c2d54211b9896e9ff19dee97dcd81a0b627215fca04adc6a4adb981ebad0cb85",
+        "normalizedReasonsSha256": "3c2f9c0a927afdf873f7aa3664ba6ea4f0d00b4b6e55c3d35ada7436352f09e4",
+        "paragraphs": 112,
+        "orderMethod": "exact",
+        "headnoteMethod": "exact_with_api_pinpoints",
+        "variant": {
+          "disposition": "minor_text_variant",
+          "storedReasonsSha256": "67c28457568e1b2be93fbf47f29e4317b0da99ff0e4708256a9e53ad132f704c",
+          "reasonsAt": 3551,
+          "footerAt": 90052,
+          "signatures": [
+            "Harbarth",
+            "Ott",
+            "Christ",
+            "Radtke",
+            "Härtel",
+            "Wolff",
+            "Eifert",
+            "Meßling"
+          ],
+          "edits": [
+            {
+              "offset": 918,
+              "official": "",
+              "stored": "<GVNRWS.441>"
+            },
+            {
+              "offset": 1037,
+              "official": "",
+              "stored": "<GVNRWS.1394>"
+            },
+            {
+              "offset": 3688,
+              "official": "",
+              "stored": "1."
+            },
+            {
+              "offset": 3869,
+              "official": "",
+              "stored": "2."
+            },
+            {
+              "offset": 5487,
+              "official": "",
+              "stored": "1."
+            },
+            {
+              "offset": 5687,
+              "official": "",
+              "stored": "2."
+            },
+            {
+              "offset": 7746,
+              "official": "",
+              "stored": "1."
+            },
+            {
+              "offset": 7833,
+              "official": "",
+              "stored": "2."
+            },
+            {
+              "offset": 7885,
+              "official": "",
+              "stored": "3."
+            },
+            {
+              "offset": 7947,
+              "official": "",
+              "stored": "4."
+            },
+            {
+              "offset": 33501,
+              "official": "n.",
+              "stored": ""
+            },
+            {
+              "offset": 37002,
+              "official": "",
+              "stored": "<EU>"
+            },
+            {
+              "offset": 37057,
+              "official": "",
+              "stored": "<EU>"
+            },
+            {
+              "offset": 41113,
+              "official": "",
+              "stored": "<Feb.2024>"
+            },
+            {
+              "offset": 41642,
+              "official": "",
+              "stored": "<Feb.2024>"
+            },
+            {
+              "offset": 44422,
+              "official": "",
+              "stored": "<VVPolGNRW>"
+            }
+          ],
+          "courtUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/11/ls20241114_1bvl000322.html",
+          "reviewedAt": "2026-12-07",
+          "note": "Full 112 reasons, order and headnotes. Court web retains gazette and list labels; remaining differences are citation labels. Preserve original with citation warning."
+        }
+      }
     }
   ]
 }

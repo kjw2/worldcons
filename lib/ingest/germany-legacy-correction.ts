@@ -447,6 +447,10 @@ export async function verifyGermanArchives(
         "8552cb50-aa6f-4a8f-899a-7a92ae03a161":{edits:[["vgl.",""]],material:false},
         "a1d65eb1-960d-4289-9b5b-efe8467f191d":{edits:[["","-"],["","-"]],material:false},
         "bd30fb13-7825-4335-9181-a0fdcf976653":{edits:[["§",""],["§",""],["§",""],["§",""],["nicht.",""],["§",""]],material:true},
+        "c4006cb7-9317-4b6c-98ec-a18adf8e3a2c":{edits:[["...","…"],["Euro","€"],["Euro","€"],["Euro","€"],["Art.",""],["...","…"]],material:false},
+        "d89e6bea-4f83-4540-bee4-b0516bbc6d55":{edits:[["Abs.",""],["vgl.",""],["(",""],["(",""]],material:false},
+        "eb7b55a8-09ac-43a9-a624-dd11e8a0bf08":{edits:[["","-"],["","-"],["","-"],["","-"],["23.",""],["","<Juli2024>"],["","<Juli2024>"],["","<Juli2024>"],["","<Juli2024>"],["Rn.",""],["","<GK>"],[",J.A.Pye","<GK>,J.A.Pye<Oxford>"],["bs.1inVerbindungmit(vgl.<345>;","rt.2Abs.1inVerbindungmitArt.20Abs.3GG(vgl.BVerfGE85,337<345>;97,169"],["","BVerfGE54,277"],["","<Sept.2022>"],["","<Sept.2022>"],["","<Sept.2022>"],["","Art.101Abs.1Satz2GG"],["<195f.>;<316f.>;<187f.>;<106f.>;","BVerfGE82,159<195f.>;126,286<316f.>;128,157<187f.>;129,78<106f.>;135,155"]],material:false},
+        "ec7e8ddc-1ac6-4f2d-beb0-a2e8cc8e2e6e":{edits:[["","<GVNRWS.441>"],["","<GVNRWS.1394>"],["","1."],["","2."],["","1."],["","2."],["","1."],["","2."],["","3."],["","4."],["n.",""],["","<EU>"],["","<EU>"],["","<Feb.2024>"],["","<Feb.2024>"],["","<VVPolGNRW>"]],material:false},
       };
       const expected=pinned[target.id];
       if(!expected||expected.material!==(variant.disposition==="material_difference_warning")||
