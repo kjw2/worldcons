@@ -1,0 +1,397 @@
+{
+  "checkedAt": "2026-12-07T12:40:11.265Z",
+  "scope": 5,
+  "publicationVerified": 5,
+  "resolvedCompleteness": 4,
+  "retainedWarning": 1,
+  "reasonParagraphs": 660,
+  "captureReads": 3236,
+  "finalProofReads": 50,
+  "source": "Archived exact NeuRIS JSON and pinned stored body; court indexed pages checked; direct court HTML/PDF not independently downloaded. Original variants retained.",
+  "courtAccess": {
+    "www": "robots_fetch_ECONNRESET",
+    "nonWww": "robots allowed, decision download ECONNRESET"
+  },
+  "implementationCommit": "a8a89c85a7b273d2227777a1e0ac0b889017ca87",
+  "rootDeployment": "e6d78c43-7e13-44d1-83a3-c442b6928f3f",
+  "ingestDeployment": "307b6c04-7d6a-4379-a6b9-e90a647ad0aa",
+  "tests": {
+    "passed": 216,
+    "failed": 0
+  },
+  "records": [
+    {
+      "id": "4496093c-68d4-435f-a8e8-85dfaa28ef1b",
+      "dockets": [
+        "2 BvR 829/21"
+      ],
+      "paragraphs": 98,
+      "sourceSha256": "44a1f4d1fd854a55600c57d7c4cdb1836183aa6c76422bb1f570e8f399bae652",
+      "summarySha256": "0dae06deea08fe537e87deee37715947087f6276356a24a21b2ac2bc5cc17612",
+      "api": {
+        "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/ff8478f3d1610673bafe521109abc46f8cbbe0eba3474cc0efbee40edab7ea3d.json",
+        "sha256": "ff8478f3d1610673bafe521109abc46f8cbbe0eba3474cc0efbee40edab7ea3d",
+        "size": 63852
+      },
+      "variant": {
+        "disposition": "minor_text_variant",
+        "storedReasonsSha256": "494e656e0f4247bf6622fe169e2a820b63384463944639f89600489ee205c976",
+        "reasonsAt": 2314,
+        "footerAt": 63624,
+        "signatures": [
+          "Müller",
+          "Langenfeld",
+          "Fetzer"
+        ],
+        "edits": [
+          {
+            "offset": 3046,
+            "official": "",
+            "stored": ","
+          }
+        ],
+        "courtUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2023/03/rk20230313_2bvr082921.html",
+        "reviewedAt": "2026-12-07",
+        "note": "Rn. 8 punctuation: court website retains comma; no omitted paragraph."
+      },
+      "warning": false,
+      "version": "91a3ef30-5749-57f3-af20-422e07696065",
+      "generation": "c679d4fd1fc604029169c96a72ba122fe96f537fe2944f951c8457d79059c08c",
+      "state": "completed_verified",
+      "outboxStatus": "verified",
+      "receipt": {
+        "id": "4496093c-68d4-435f-a8e8-85dfaa28ef1b",
+        "workflow": "german-source-variant-summary-4496093c-20261207",
+        "output": {
+          "result": {
+            "articleId": "4496093c-68d4-435f-a8e8-85dfaa28ef1b",
+            "versionId": "91a3ef30-5749-57f3-af20-422e07696065",
+            "publicationRevision": 2,
+            "generationId": "c679d4fd1fc604029169c96a72ba122fe96f537fe2944f951c8457d79059c08c",
+            "outboxId": "e0737deeca7f89dbda8d1715bdb09ea533b851ac372a4945dcf8384a14bc948b",
+            "replay": false
+          },
+          "projection": {
+            "status": "awaiting_verification"
+          },
+          "verification": {
+            "status": "completed_verified",
+            "evidenceId": "35b526ec3578a4d5c74f7c77fdffab252c4f9c6d77a7b21305b688fa777700c0"
+          }
+        },
+        "detail": 200,
+        "search": 200,
+        "exact": true
+      },
+      "disposition": "completed_verified_minor_source_variant"
+    },
+    {
+      "id": "670d6407-02cf-4aa4-b5d3-2fd39dffc544",
+      "dockets": [
+        "1 BvR 1541/20"
+      ],
+      "paragraphs": 131,
+      "sourceSha256": "d8830a700f7d534d0fe891d70086b3c2b1f07bec7cf53a624b22507059394b6b",
+      "summarySha256": "77a7006afc99a28c1d824ed93b2ea7549cc296aa63fd36186ad5de2f079f6a06",
+      "api": {
+        "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/fe4aa11cc517558a4073d3932ac687e3fdc518c4b653f9207ac57985f43218b4.json",
+        "sha256": "fe4aa11cc517558a4073d3932ac687e3fdc518c4b653f9207ac57985f43218b4",
+        "size": 110360
+      },
+      "variant": {
+        "disposition": "minor_text_variant",
+        "storedReasonsSha256": "91f770c817bde2740f7d55c42ff4e076cecfc13a74c17bcce3add5b7588c2f0a",
+        "reasonsAt": 3480,
+        "footerAt": 111796,
+        "signatures": [
+          "Harbarth",
+          "Paulus",
+          "Baer",
+          "Britz",
+          "Ott",
+          "Christ",
+          "Radtke",
+          "Härtel"
+        ],
+        "edits": [
+          {
+            "offset": 85310,
+            "official": "ver",
+            "stored": ""
+          }
+        ],
+        "courtUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2021/12/rs20211216_1bvr154120.html",
+        "reviewedAt": "2026-12-07",
+        "note": "Rn. 125 court website uses Musterweiterbildungsordnung; NeuRIS uses Musterweiterbildungsverordnung. Same context; preserve published spelling."
+      },
+      "warning": false,
+      "version": "9bb606ba-cf6c-583a-ab6e-9118dbfee297",
+      "generation": "9d61235d3d17f647d96fc51a3c785ba75c488f0769efd789033da45b90d966fa",
+      "state": "completed_verified",
+      "outboxStatus": "verified",
+      "receipt": {
+        "id": "670d6407-02cf-4aa4-b5d3-2fd39dffc544",
+        "workflow": "german-source-variant-summary-670d6407-20261207",
+        "output": {
+          "result": {
+            "articleId": "670d6407-02cf-4aa4-b5d3-2fd39dffc544",
+            "versionId": "9bb606ba-cf6c-583a-ab6e-9118dbfee297",
+            "publicationRevision": 2,
+            "generationId": "9d61235d3d17f647d96fc51a3c785ba75c488f0769efd789033da45b90d966fa",
+            "outboxId": "24318da2d38d18913118a921dfa94a1c71365ef0b78130f094882e893a8caedc",
+            "replay": false
+          },
+          "projection": {
+            "status": "awaiting_verification"
+          },
+          "verification": {
+            "status": "completed_verified",
+            "evidenceId": "389bd3092bd9ad625ea6d46bc3ee0d3fbd6eedb064a7a2d38902e1e10e6bef50"
+          }
+        },
+        "detail": 200,
+        "search": 200,
+        "exact": true
+      },
+      "disposition": "completed_verified_minor_source_variant"
+    },
+    {
+      "id": "8552cb50-aa6f-4a8f-899a-7a92ae03a161",
+      "dockets": [
+        "2 BvR 294/22"
+      ],
+      "paragraphs": 70,
+      "sourceSha256": "bdc8d65bfa39f036b565482f797e8fb598f7f48576f70e6ce5ac38a3610be7c1",
+      "summarySha256": "a589523121a4c9e520c482d58b5a291c759feb646f1979b2d96252ea719ad344",
+      "api": {
+        "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/14b9eaf0461c158c1081e487018f54fb3ec3e957f403d398a09a2cbb7d13b01b.json",
+        "sha256": "14b9eaf0461c158c1081e487018f54fb3ec3e957f403d398a09a2cbb7d13b01b",
+        "size": 52989
+      },
+      "variant": {
+        "disposition": "minor_text_variant",
+        "storedReasonsSha256": "823c0ca3e7b1117476e6f77e58e27818866fda22b3a9c7e8a331aa97d296d01e",
+        "reasonsAt": 1123,
+        "footerAt": 49237,
+        "signatures": [
+          "Müller",
+          "Langenfeld",
+          "Fetzer"
+        ],
+        "edits": [
+          {
+            "offset": 28394,
+            "official": "vgl.",
+            "stored": ""
+          }
+        ],
+        "courtUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2023/11/rk20231108_2bvr029422.html",
+        "reviewedAt": "2026-12-07",
+        "note": "Citation abbreviation vgl. is present only in NeuRIS; the cited decision and context are unchanged."
+      },
+      "warning": false,
+      "version": "60e79714-23c7-54e4-a4ea-a9e1e0f21d03",
+      "generation": "721fc068396c90aee359c1b21da1a92781d43cecf1a28c533f8f2dff2c522c91",
+      "state": "completed_verified",
+      "outboxStatus": "verified",
+      "receipt": {
+        "id": "8552cb50-aa6f-4a8f-899a-7a92ae03a161",
+        "workflow": "german-source-variant-summary-8552cb50-20261207",
+        "output": {
+          "result": {
+            "articleId": "8552cb50-aa6f-4a8f-899a-7a92ae03a161",
+            "versionId": "60e79714-23c7-54e4-a4ea-a9e1e0f21d03",
+            "publicationRevision": 2,
+            "generationId": "721fc068396c90aee359c1b21da1a92781d43cecf1a28c533f8f2dff2c522c91",
+            "outboxId": "8826ca9c943383a234dad034cecab0fca29d21312ed288f6f3995c5d098fa256",
+            "replay": false
+          },
+          "projection": {
+            "status": "awaiting_verification"
+          },
+          "verification": {
+            "status": "completed_verified",
+            "evidenceId": "3ba8528636c2fc63297104fbbff2468f9e6f4cd27d2b3bf3121bce4ce50b4854"
+          }
+        },
+        "detail": 200,
+        "search": 200,
+        "exact": true
+      },
+      "disposition": "completed_verified_minor_source_variant"
+    },
+    {
+      "id": "a1d65eb1-960d-4289-9b5b-efe8467f191d",
+      "dockets": [
+        "2 BvL 9/14",
+        "2 BvL 10/14",
+        "2 BvL 13/14",
+        "2 BvL 14/14"
+      ],
+      "paragraphs": 116,
+      "sourceSha256": "6e396720ece1c43dd5b387d2eb312e77c43f1197e95508a11ead925942b7ad45",
+      "summarySha256": "b83026f48e587d923a5a0b9864559ca2fac3715db679feb24f423a311010ba8c",
+      "api": {
+        "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/1ef926387d0b259bfbb9130e1a0e572f54b07855cc9c3959d0eca049845024e0.json",
+        "sha256": "1ef926387d0b259bfbb9130e1a0e572f54b07855cc9c3959d0eca049845024e0",
+        "size": 108438
+      },
+      "variant": {
+        "disposition": "minor_text_variant",
+        "storedReasonsSha256": "19bb5bde2e47b93628f51c35bfac5b879129bfc0493a159222b45759e5b00b4e",
+        "reasonsAt": 2163,
+        "footerAt": 108261,
+        "signatures": [
+          "König",
+          "Huber",
+          "Hermanns",
+          "Müller",
+          "Kessal-Wulf",
+          "Maidowski",
+          "Langenfeld",
+          "Wallrabenstein"
+        ],
+        "edits": [
+          {
+            "offset": 11492,
+            "official": "",
+            "stored": "-"
+          },
+          {
+            "offset": 81262,
+            "official": "",
+            "stored": "-"
+          }
+        ],
+        "courtUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2022/06/ls20220628_2bvl000914.html",
+        "reviewedAt": "2026-12-07",
+        "note": "Two intraword hyphenation differences only. Preserve court rendering."
+      },
+      "warning": false,
+      "version": "2d223830-bb7c-5f12-a6d3-0032db50818e",
+      "generation": "c3de1c2fbd3ad1879f7608cf4d50ceafc07034084f93873960a7bf5bb8cd64fe",
+      "state": "completed_verified",
+      "outboxStatus": "verified",
+      "receipt": {
+        "id": "a1d65eb1-960d-4289-9b5b-efe8467f191d",
+        "workflow": "german-source-variant-summary-a1d65eb1-20261207",
+        "output": {
+          "result": {
+            "articleId": "a1d65eb1-960d-4289-9b5b-efe8467f191d",
+            "versionId": "2d223830-bb7c-5f12-a6d3-0032db50818e",
+            "publicationRevision": 3,
+            "generationId": "c3de1c2fbd3ad1879f7608cf4d50ceafc07034084f93873960a7bf5bb8cd64fe",
+            "outboxId": "4b73dded6fd4e01db8bbb7242725e2aa40eddccde6c43ff99fee1ce310f27e68",
+            "replay": false
+          },
+          "projection": {
+            "status": "awaiting_verification"
+          },
+          "verification": {
+            "status": "completed_verified",
+            "evidenceId": "03dc7ae24c59f186694598e605f7c23557ad03139127a96261d741756ce12f13"
+          }
+        },
+        "detail": 200,
+        "search": 200,
+        "exact": true
+      },
+      "disposition": "completed_verified_minor_source_variant"
+    },
+    {
+      "id": "bd30fb13-7825-4335-9181-a0fdcf976653",
+      "dockets": [
+        "1 BvR 2133/22"
+      ],
+      "paragraphs": 245,
+      "sourceSha256": "8f0cb4617857e868223536c15f11fe791adcd4352a2c05dc6c106ef016ced5b9",
+      "summarySha256": "bce357327486e666c51e40a61f118087e5f453a2963d58df110b6a77b508b5c0",
+      "api": {
+        "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/73bf9e85c9c4302bd7c8402390d5f7883ae36507e1a64364a8c99fb98f197deb.json",
+        "sha256": "73bf9e85c9c4302bd7c8402390d5f7883ae36507e1a64364a8c99fb98f197deb",
+        "size": 234668
+      },
+      "variant": {
+        "disposition": "material_difference_warning",
+        "storedReasonsSha256": "819616b7b9163c7a23047d2603c0c85acadf24bfdbeeadec4b3f6ab511c8fdd2",
+        "reasonsAt": 6185,
+        "footerAt": 229624,
+        "signatures": [
+          "Harbarth",
+          "Ott",
+          "Christ",
+          "Radtke",
+          "Härtel",
+          "Wolff",
+          "Eifert",
+          "Meßling"
+        ],
+        "edits": [
+          {
+            "offset": 28435,
+            "official": "§",
+            "stored": ""
+          },
+          {
+            "offset": 29513,
+            "official": "§",
+            "stored": ""
+          },
+          {
+            "offset": 31343,
+            "official": "§",
+            "stored": ""
+          },
+          {
+            "offset": 132009,
+            "official": "§",
+            "stored": ""
+          },
+          {
+            "offset": 152576,
+            "official": "nicht.",
+            "stored": ""
+          },
+          {
+            "offset": 189399,
+            "official": "§",
+            "stored": ""
+          }
+        ],
+        "courtUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/07/rs20240717_1bvr213322.html",
+        "reviewedAt": "2026-12-07",
+        "note": "Court web Rn. 188 lacks nicht.; NeuRIS includes nicht.; court Rn. 183, 236 and operative item 2 establish incompatibility. Five section-sign differences also pinned. Retain warning; no authoritative PDF byte verification."
+      },
+      "warning": true,
+      "version": "97f622b9-400a-5b89-a7d9-cb72967b51cd",
+      "generation": "9bd99a09610f02d90747edc02dec0cf07cf9d22e204b5cd33601c94784c97dd6",
+      "state": "completed_verified",
+      "outboxStatus": "verified",
+      "receipt": {
+        "id": "bd30fb13-7825-4335-9181-a0fdcf976653",
+        "workflow": "german-source-variant-summary-bd30fb13-20261207",
+        "output": {
+          "result": {
+            "articleId": "bd30fb13-7825-4335-9181-a0fdcf976653",
+            "versionId": "97f622b9-400a-5b89-a7d9-cb72967b51cd",
+            "publicationRevision": 2,
+            "generationId": "9bd99a09610f02d90747edc02dec0cf07cf9d22e204b5cd33601c94784c97dd6",
+            "outboxId": "f47c4ecd7164e2fa35941cda31d9815890bf17358b053055a4fbb24efa7e9442",
+            "replay": false
+          },
+          "projection": {
+            "status": "awaiting_verification"
+          },
+          "verification": {
+            "status": "completed_verified",
+            "evidenceId": "da83bf697d17aba68997011a874c4dbb6b247d6c2e12d81ae3a586913cb89bbb"
+          }
+        },
+        "detail": 200,
+        "search": 200,
+        "exact": true
+      },
+      "disposition": "material_source_difference_warning_verified_needs_pdf"
+    }
+  ]
+}

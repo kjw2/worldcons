@@ -4,12 +4,14 @@
   "captureReads": 340,
   "scope": 38,
   "counts": {
-    "neuris_text_difference_needs_court_review": 10,
+    "neuris_text_difference_needs_court_review": 5,
     "completed_verified_dissent_summary": 4,
     "completed_verified": 4,
     "completed_verified_source_flag_summary": 6,
     "verified_official_short_form": 3,
+    "completed_verified_minor_source_variant": 4,
     "reference_only_not_own_dissent": 8,
+    "material_source_difference_warning_verified_needs_pdf": 1,
     "previously_resolved": 2,
     "neuris_no_exact_identity_needs_court_review": 1
   },
@@ -25,7 +27,8 @@
     "Reference-only classifications concern dissent mentions, not independent verification of complete source text.",
     "Pending cases are not deemed corrected.",
     "Core analytics showed 3356/min idle baseline and a periodic 87525-row minute at 19:15 KST; 31843 reads and 191 writes at 19:20 during repair. No sustained return to former idle baseline established by latest available samples.",
-    "Four signed separate opinions (116 paragraphs) supplemented in Korean summary-only successor editions; all E2E verified. Independent full court HTML downloads failed twice at robots.txt, so editorial comparison relies on official indexed passages plus pinned immutable stored bodies; no raw source change."
+    "Four signed separate opinions (116 paragraphs) supplemented in Korean summary-only successor editions; all E2E verified. Independent full court HTML downloads failed twice at robots.txt, so editorial comparison relies on official indexed passages plus pinned immutable stored bodies; no raw source change.",
+    "Five source-variant summary successors verified; four minor differences resolved without changing originals, one material negation discrepancy explicitly annotated and warning retained pending official PDF verification. Seven unresolved completeness cases remain."
   ],
   "records": [
     {
@@ -400,11 +403,21 @@
         "sequentialParagraphs": 98
       },
       "summaryMentionsDissent": false,
-      "disposition": "neuris_text_difference_needs_court_review",
+      "disposition": "completed_verified_minor_source_variant",
       "neurisComparison": {
         "apiDocument": "KVRE451742301",
         "apiSha256": "ff8478f3d1610673bafe521109abc46f8cbbe0eba3474cc0efbee40edab7ea3d",
         "reviewNote": "punctuation difference"
+      },
+      "priorDisposition": "neuris_text_difference_needs_court_review",
+      "variantFollowup": {
+        "file": "docs/operations/worldcons-germany-source-variant-completion-20261207.json",
+        "version": "91a3ef30-5749-57f3-af20-422e07696065",
+        "generation": "c679d4fd1fc604029169c96a72ba122fe96f537fe2944f951c8457d79059c08c",
+        "state": "completed_verified",
+        "sourceSha256": "44a1f4d1fd854a55600c57d7c4cdb1836183aa6c76422bb1f570e8f399bae652",
+        "summarySha256": "0dae06deea08fe537e87deee37715947087f6276356a24a21b2ac2bc5cc17612",
+        "warning": false
       }
     },
     {
@@ -691,11 +704,21 @@
         "sequentialParagraphs": 131
       },
       "summaryMentionsDissent": false,
-      "disposition": "neuris_text_difference_needs_court_review",
+      "disposition": "completed_verified_minor_source_variant",
       "neurisComparison": {
         "apiDocument": "KVRE446332101",
         "apiSha256": "fe4aa11cc517558a4073d3932ac687e3fdc518c4b653f9207ac57985f43218b4",
         "reviewNote": "word fragment difference"
+      },
+      "priorDisposition": "neuris_text_difference_needs_court_review",
+      "variantFollowup": {
+        "file": "docs/operations/worldcons-germany-source-variant-completion-20261207.json",
+        "version": "9bb606ba-cf6c-583a-ab6e-9118dbfee297",
+        "generation": "9d61235d3d17f647d96fc51a3c785ba75c488f0769efd789033da45b90d966fa",
+        "state": "completed_verified",
+        "sourceSha256": "d8830a700f7d534d0fe891d70086b3c2b1f07bec7cf53a624b22507059394b6b",
+        "summarySha256": "77a7006afc99a28c1d824ed93b2ea7549cc296aa63fd36186ad5de2f079f6a06",
+        "warning": false
       }
     },
     {
@@ -827,11 +850,21 @@
         "sequentialParagraphs": 70
       },
       "summaryMentionsDissent": false,
-      "disposition": "neuris_text_difference_needs_court_review",
+      "disposition": "completed_verified_minor_source_variant",
       "neurisComparison": {
         "apiDocument": "KVRE458702401",
         "apiSha256": "14b9eaf0461c158c1081e487018f54fb3ec3e957f403d398a09a2cbb7d13b01b",
         "reviewNote": "citation abbreviation difference"
+      },
+      "priorDisposition": "neuris_text_difference_needs_court_review",
+      "variantFollowup": {
+        "file": "docs/operations/worldcons-germany-source-variant-completion-20261207.json",
+        "version": "60e79714-23c7-54e4-a4ea-a9e1e0f21d03",
+        "generation": "721fc068396c90aee359c1b21da1a92781d43cecf1a28c533f8f2dff2c522c91",
+        "state": "completed_verified",
+        "sourceSha256": "bdc8d65bfa39f036b565482f797e8fb598f7f48576f70e6ce5ac38a3610be7c1",
+        "summarySha256": "a589523121a4c9e520c482d58b5a291c759feb646f1979b2d96252ea719ad344",
+        "warning": false
       }
     },
     {
@@ -1071,11 +1104,21 @@
         "sequentialParagraphs": 116
       },
       "summaryMentionsDissent": false,
-      "disposition": "neuris_text_difference_needs_court_review",
+      "disposition": "completed_verified_minor_source_variant",
       "neurisComparison": {
         "apiDocument": "KVRE449072201",
         "apiSha256": "1ef926387d0b259bfbb9130e1a0e572f54b07855cc9c3959d0eca049845024e0",
         "reviewNote": "hyphenation differences"
+      },
+      "priorDisposition": "neuris_text_difference_needs_court_review",
+      "variantFollowup": {
+        "file": "docs/operations/worldcons-germany-source-variant-completion-20261207.json",
+        "version": "2d223830-bb7c-5f12-a6d3-0032db50818e",
+        "generation": "c3de1c2fbd3ad1879f7608cf4d50ceafc07034084f93873960a7bf5bb8cd64fe",
+        "state": "completed_verified",
+        "sourceSha256": "6e396720ece1c43dd5b387d2eb312e77c43f1197e95508a11ead925942b7ad45",
+        "summarySha256": "b83026f48e587d923a5a0b9864559ca2fac3715db679feb24f423a311010ba8c",
+        "warning": false
       }
     },
     {
@@ -1156,11 +1199,21 @@
         "sequentialParagraphs": 245
       },
       "summaryMentionsDissent": false,
-      "disposition": "neuris_text_difference_needs_court_review",
+      "disposition": "material_source_difference_warning_verified_needs_pdf",
       "neurisComparison": {
         "apiDocument": "KVRE460092401",
         "apiSha256": "73bf9e85c9c4302bd7c8402390d5f7883ae36507e1a64364a8c99fb98f197deb",
         "reviewNote": "negation and section-symbol differences"
+      },
+      "priorDisposition": "neuris_text_difference_needs_court_review",
+      "variantFollowup": {
+        "file": "docs/operations/worldcons-germany-source-variant-completion-20261207.json",
+        "version": "97f622b9-400a-5b89-a7d9-cb72967b51cd",
+        "generation": "9bd99a09610f02d90747edc02dec0cf07cf9d22e204b5cd33601c94784c97dd6",
+        "state": "completed_verified",
+        "sourceSha256": "8f0cb4617857e868223536c15f11fe791adcd4352a2c05dc6c106ef016ced5b9",
+        "summarySha256": "bce357327486e666c51e40a61f118087e5f453a2963d58df110b6a77b508b5c0",
+        "warning": true
       }
     },
     {
@@ -1853,7 +1906,8 @@
       "disposition": "reference_only_not_own_dissent"
     }
   ],
-  "followupAt": "2026-12-07T12:08:09.011Z",
+  "followupAt": "2026-12-07T12:40:11.266Z",
   "followupEvidence": "docs/operations/worldcons-germany-dissent-summary-completion-20261207.json",
-  "neurisFollowupEvidence": "docs/operations/worldcons-germany-neuris-comparison-20261207.json"
+  "neurisFollowupEvidence": "docs/operations/worldcons-germany-neuris-comparison-20261207.json",
+  "variantFollowupEvidence": "docs/operations/worldcons-germany-source-variant-completion-20261207.json"
 }
