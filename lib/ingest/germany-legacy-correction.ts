@@ -136,12 +136,20 @@ export type GermanSourceFlagSummaryTarget = GermanTargetSnapshot & {
   summary: SummarySchemaOutput;
   coreMetadataHash: string;
   evidence: {
-    scope: "official_neuris_exact_order_reasons_headnotes";
+    scope: "official_neuris_exact_order_reasons_headnotes" | "official_neuris_reviewed_text_variant";
     apiUrl: string; documentNumber: string; fetchedAt: string;
     api: { ref: string; sha256: string; size: number };
     normalizedOrderSha256: string; normalizedReasonsSha256: string;
     paragraphs: number; orderMethod: string;
-    headnoteMethod: "not_present" | "exact_with_api_pinpoints";
+    headnoteMethod: "not_present" | "exact_with_api_pinpoints" | "reviewed_label_variants";
+    variant?: {
+      disposition: "minor_text_variant" | "material_difference_warning";
+      storedReasonsSha256: string;
+      reasonsAt: number; footerAt: number; signatures: string[];
+      edits: {offset: number; official: string; stored: string}[];
+      courtUrl: string; reviewedAt: string;
+      note: string;
+    };
   };
 };
 export type GermanTarget = GermanLegacyTarget | GermanCompleteTarget | GermanEcliTarget | GermanJoinedTarget | GermanDissentSummaryTarget | GermanSourceFlagSummaryTarget;
@@ -404,7 +412,9 @@ export async function verifyGermanArchives(
   if (target.kind === "source-flag-summary") {
     const p=target.evidence, body=String(previous.cleaned_text);
     const apiRef="stages/private-neuris/bverfg-source-flag-audit-v1/"+p.api.sha256+".json";
-    if (p.scope !== "official_neuris_exact_order_reasons_headnotes" || p.api.ref!==apiRef ||
+    const variant=p.scope==="official_neuris_reviewed_text_variant"?p.variant:null;
+    if ((p.scope !== "official_neuris_exact_order_reasons_headnotes" && !variant) ||
+        (p.scope === "official_neuris_exact_order_reasons_headnotes" && p.variant) || p.api.ref!==apiRef ||
         p.apiUrl!=="https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/"+p.documentNumber ||
         !/^[A-Z]{4}[0-9]{9}$/u.test(p.documentNumber) ||
         await germanSha(body)!==target.previousBodyHash || article.cleaned_text!==body ||
@@ -426,8 +436,46 @@ export async function verifyGermanArchives(
         !String(raw.tenor??"").trim()||!String(raw.gruende??raw.entscheidungsgruende??"").trim()||
         await germanSha(compact(String(raw.tenor)))!==p.normalizedOrderSha256||
         await germanSha(compact(String(raw.gruende??raw.entscheidungsgruende)))!==p.normalizedReasonsSha256||
-        Boolean(raw.abweichendeMeinung)||target.summary.riskFlags.includes("source_text_incomplete"))
+        Boolean(raw.abweichendeMeinung)||
+        target.summary.riskFlags.includes("source_text_incomplete")!==(variant?.disposition==="material_difference_warning"))
       throw Error("german_source_flag_summary.api_identity");
+    if(variant){
+      const {reasonsAt,footerAt,signatures,edits}=variant;
+      const pinned:Record<string,{edits:Array<[string,string]>;material:boolean}>={
+        "4496093c-68d4-435f-a8e8-85dfaa28ef1b":{edits:[["",","]],material:false},
+        "670d6407-02cf-4aa4-b5d3-2fd39dffc544":{edits:[["ver",""]],material:false},
+        "8552cb50-aa6f-4a8f-899a-7a92ae03a161":{edits:[["vgl.",""]],material:false},
+        "a1d65eb1-960d-4289-9b5b-efe8467f191d":{edits:[["","-"],["","-"]],material:false},
+        "bd30fb13-7825-4335-9181-a0fdcf976653":{edits:[["§",""],["§",""],["§",""],["§",""],["nicht.",""],["§",""]],material:true},
+      };
+      const expected=pinned[target.id];
+      if(!expected||expected.material!==(variant.disposition==="material_difference_warning")||
+        variant.courtUrl!==target.url||!variant.note||!Number.isSafeInteger(reasonsAt)||
+        !Number.isSafeInteger(footerAt)||reasonsAt<0||footerAt<=reasonsAt||footerAt>body.length||
+        !body.slice(footerAt).startsWith("European Case Law Identifier")||
+        await sha256Canonical(edits.map(e=>[e.official,e.stored]))!==await sha256Canonical(expected.edits))
+        throw Error("german_source_flag_summary.variant_identity");
+      const ls=body.slice(reasonsAt,footerAt).split(/\r?\n/u).map(l=>l.trim()).filter(Boolean);
+      if(!/^(?:G\s*r\s*ü\s*n\s*d\s*e|Entscheidungsgründe)\s*:?$/iu.test(ls.shift()??""))
+        throw Error("german_source_flag_summary.variant_heading");
+      const nums=ls.filter(l=>/^\d+$/u.test(l)).map(Number);
+      const text=ls.filter(l=>!/^\d+$/u.test(l));
+      if(nums.length!==p.paragraphs||nums.some((n,i)=>n!==i+1)||!signatures.length||
+        await sha256Canonical(text.slice(-signatures.length))!==await sha256Canonical(signatures))
+        throw Error("german_source_flag_summary.variant_sequence");
+      const stored=compact(text.slice(0,-signatures.length).join(" "));
+      const official=compact(String(raw.gruende??raw.entscheidungsgruende));
+      let at=0,reconstructed="";
+      for(const e of edits){
+        if(!Number.isSafeInteger(e.offset)||e.offset<at||e.offset>official.length||
+          official.slice(e.offset,e.offset+e.official.length)!==e.official)
+          throw Error("german_source_flag_summary.variant_edit");
+        reconstructed+=official.slice(at,e.offset)+e.stored;at=e.offset+e.official.length;
+      }
+      reconstructed+=official.slice(at);
+      if(reconstructed!==stored||await germanSha(stored)!==variant.storedReasonsSha256)
+        throw Error("german_source_flag_summary.variant_difference");
+    }
   }
   for (const archive of target.archives) {
     const bytes = await read(archive.ref);

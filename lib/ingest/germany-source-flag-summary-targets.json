@@ -1080,6 +1080,960 @@
         "orderMethod": "numbered_list_rendering",
         "headnoteMethod": "not_present"
       }
+    },
+    {
+      "id": "4496093c-68d4-435f-a8e8-85dfaa28ef1b",
+      "kind": "source-flag-summary",
+      "versionId": "e678c2e7-46bd-591d-a651-8fc710312a0f",
+      "publicationId": "1e0d4d25-9287-43a8-ae67-5e1d4a807076",
+      "versionRevision": 2,
+      "publicationRevision": 1,
+      "previousDate": "2023-03-13",
+      "date": "2023-03-13",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2023/03/rk20230313_2bvr082921.html",
+      "ecli": "ECLI:DE:BVerfG:2023:rk20230313.2bvr082921",
+      "title": "Beschluss vom 13. März 2023",
+      "dockets": [
+        "2 BvR 829/21"
+      ],
+      "slug": "de-bverfg-dejure-2023-03-13-2bvr82921",
+      "coreHash": null,
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "44a1f4d1fd854a55600c57d7c4cdb1836183aa6c76422bb1f570e8f399bae652",
+      "previousBodyHash": "44a1f4d1fd854a55600c57d7c4cdb1836183aa6c76422bb1f570e8f399bae652",
+      "previousSummaryHash": "98ebb1aeaa372da72c751550e984ff933ebafec82c5b457607e1e94e3da115b8",
+      "revisedSummaryHash": "0dae06deea08fe537e87deee37715947087f6276356a24a21b2ac2bc5cc17612",
+      "priorGenerationId": null,
+      "summary": {
+        "koreanTitle": "보호감호 연장 결정에 대한 헌법소원 불수리 결정",
+        "originalTitle": "Beschluss vom 13. März 2023",
+        "summary": {
+          "coreSummary": [
+            "독일 연방헌법재판소는 청구인의 보호감호 연장 결정에 대한 헌법소원을 재판관 전원일치로 수리하지 않기로 결정하였다.",
+            "청구인은 정신과 전문의의 대면 감정을 거부하였으나 법원은 기존 감정서와 수용 생활 중의 행동 관찰을 바탕으로 정신적 장애 및 재범 위험성을 인정하였다.",
+            "연방헌법재판소는 당사자가 감정을 거부하는 경우 법원이 기존 자료와 외부적 행동을 토대로 정신적 장애 여부를 판단하는 것이 헌법에 위배되지 않는다고 보았다.",
+            "다만 연방헌법재판소는 장기 수용에 따라 신체의 자유에 대한 권리의 무게가 커지므로 법원이 집행당국에 완화 조치를 적극적으로 촉구해야 한다고 지적하였다."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz",
+              "article": "Art. 2 Abs. 2 Satz 2",
+              "description": "신체의 자유 보장",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Einführungsgesetz zum Strafgesetzbuch (EGStGB)",
+              "article": "Art. 316f Abs. 2 Satz 2",
+              "description": "구법 대상자에 대한 보호감호 연장 요건 (정신적 장애 및 재범 위험성)",
+              "confidence": "high"
+            }
+          ],
+          "background": "청구인은 1999년 중강도죄 등으로 징역 15년형과 보호감호 처분을 선고받았습니다. 2008년 형기 만료 후 보호감호 집행이 시작되었으며, 마르부르크 지방법원과 프랑크푸르트 암 마인 고등법원은 청구인의 보호감호 연장을 결정하였습니다. 청구인은 법원이 지정한 정신과 전문의의 대면 감정을 거부하였고, 전문의는 기록에 기반한 감정서(Aktengutachten)를 제출하였습니다. 청구인은 법원이 전문의의 대면 감정 없이 기존 감정서와 행동 관찰만으로 정신적 장애를 단정하고 보호감호를 연장한 것이 신체의 자유를 침해한다며 헌법소원을 제기하였습니다.",
+          "caseStructure": "마르부르크 지방법원(Landgericht Marburg)이 보호감호 연장을 결정하였고, 프랑크푸르트 암 마인 고등법원(Oberlandesgericht Frankfurt am Main)이 청구인의 즉시항고 및 이의신청을 기각하자 청구인은 독일 연방헌법재판소에 헌법소원을 제기하였습니다. 연방헌법재판소는 이를 불수리 결정하였습니다.",
+          "implications": "본 결정은 수용자가 정신과 감정을 거부하더라도 법원이 기존의 감정 기록, 수용소 내 행동 기록, 청구인의 서면 제출 자료 등을 종합하여 정신적 장애 여부와 재범 위험성을 독자적으로 판단할 수 있음을 확인하였습니다. 또한 장기 수용자의 경우 신체의 자유의 가치가 점증하므로, 법원이 집행당국에 수용 완화 조치(Lockerungen)를 취하도록 실질적인 영향력을 행사해야 한다는 헌법적 의무를 강조하였습니다.",
+          "practicalNotes": "감정 거부만으로 수용 연장이 정당화되는 것은 아니다. 법원은 기록 감정 등 이용 가능한 자료를 토대로 독자적으로 구체적인 위험성과 비례성을 심사해야 하며, 장기 수용에 따라 커지는 신체의 자유의 무게를 고려하여 필요한 수용 완화 조치를 적극적으로 확보해야 한다. 제8문단의 쉼표 표기가 공식 웹 문서와 NeuRIS에서 다르지만 주문과 이유 전체의 누락은 확인되지 않았다."
+        },
+        "entities": [
+          {
+            "name": "독일 연방헌법재판소",
+            "type": "court",
+            "normalizedName": "Federal Constitutional Court of Germany"
+          },
+          {
+            "name": "독일",
+            "type": "country",
+            "normalizedName": "Germany"
+          },
+          {
+            "name": "독일 기본법",
+            "type": "law",
+            "normalizedName": "Basic Law for the Federal Republic of Germany"
+          },
+          {
+            "name": "독일 형법시행법",
+            "type": "law",
+            "normalizedName": "Introductory Act to the Criminal Code"
+          },
+          {
+            "name": "신체의 자유",
+            "type": "right",
+            "normalizedName": "Right to liberty of the person"
+          },
+          {
+            "name": "보호감호",
+            "type": "topic",
+            "normalizedName": "Preventive detention"
+          }
+        ],
+        "tags": [
+          "보호감호",
+          "신체의 자유",
+          "감정거부",
+          "정신적 장애",
+          "재범 위험성",
+          "헌법소원",
+          "재판소원"
+        ],
+        "categories": [
+          "Constitutional Law",
+          "Criminal Procedure"
+        ],
+        "riskFlags": []
+      },
+      "coreMetadataHash": "a5e9d0995b7538ef08788fdcf3d3d5ded50adb3a3bc1234a344ad9e40f352d04",
+      "history": {
+        "2c1a18bd-5b96-566b-a7c4-f4aceb31f237": "1c6479afb2e052003bacacfe6ad749eded15593f667735dc26db987df4fb5cbc",
+        "e678c2e7-46bd-591d-a651-8fc710312a0f": "87d1c8de229a8ec2b9471c2bb1c86dfc17d16a37c1c4613b63d3becef6eeed94"
+      },
+      "snapshots": {
+        "article": "50affa064d4bf61376a8a1b3383df6987f6cc124ed1e3129b54967dcb05c7a6a",
+        "publication": "1c516bbad5f8396ed2e40fe30f011415315e340133e842c3dced1f26cb28cc6f",
+        "version": "d69e97ecd50dd36a8a33fc9051025ef11b5d73e6da6df0717f4801da909af29e",
+        "p3": "2221d318c4caa7f7038e505d81a8b1110ca2d3891991714baaedaa8193319bac",
+        "v4": "2221d318c4caa7f7038e505d81a8b1110ca2d3891991714baaedaa8193319bac",
+        "catalog": "2d4ce790530007ebb50289da845bbcaa3bb2737e4696eed12dff9192029c3f62",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "d2dff6145dccc23d76efd1ece1f24305d8dd34d4396fc6594410238779c44c7c",
+        "caseMetadata": "eb1b0d513e122a668efce2f95020427f5f052e43584d05d3f1026da52047c67e",
+        "tags": "e1bfe47736c31431221d00bf9c8b516914c98fc0eb9c8c73b923ee6569116ab8",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "progress": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "outbox": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "verification": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "approval": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "publicationHistory": "0ace9418325f16b58f1342456e7556289ffd724fa6c5994af02153dbf1949060"
+      },
+      "archives": [],
+      "evidence": {
+        "scope": "official_neuris_reviewed_text_variant",
+        "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE451742301",
+        "documentNumber": "KVRE451742301",
+        "fetchedAt": "2026-12-07T11:41:47.665Z",
+        "api": {
+          "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/ff8478f3d1610673bafe521109abc46f8cbbe0eba3474cc0efbee40edab7ea3d.json",
+          "sha256": "ff8478f3d1610673bafe521109abc46f8cbbe0eba3474cc0efbee40edab7ea3d",
+          "size": 63852
+        },
+        "normalizedOrderSha256": "618578c9ca52c68861f6adb9cd9bc2013156481e55b07b45bdf5d1d362b71093",
+        "normalizedReasonsSha256": "69f5de19b25788c010a51b4cf4116754f34b309101f8963307f7bea49bc1d552",
+        "paragraphs": 98,
+        "orderMethod": "exact",
+        "headnoteMethod": "not_present",
+        "variant": {
+          "disposition": "minor_text_variant",
+          "storedReasonsSha256": "494e656e0f4247bf6622fe169e2a820b63384463944639f89600489ee205c976",
+          "reasonsAt": 2314,
+          "footerAt": 63624,
+          "signatures": [
+            "Müller",
+            "Langenfeld",
+            "Fetzer"
+          ],
+          "edits": [
+            {
+              "offset": 3046,
+              "official": "",
+              "stored": ","
+            }
+          ],
+          "courtUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2023/03/rk20230313_2bvr082921.html",
+          "reviewedAt": "2026-12-07",
+          "note": "Rn. 8 punctuation: court website retains comma; no omitted paragraph."
+        }
+      }
+    },
+    {
+      "id": "670d6407-02cf-4aa4-b5d3-2fd39dffc544",
+      "kind": "source-flag-summary",
+      "versionId": "9767d3e3-38c2-5737-a804-b41ec514b11a",
+      "publicationId": "93f6842a-f7ca-4009-85fa-f0dbca7b74ff",
+      "versionRevision": 2,
+      "publicationRevision": 1,
+      "previousDate": "2021-12-16",
+      "date": "2021-12-16",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2021/12/rs20211216_1bvr154120.html",
+      "ecli": "ECLI:DE:BVerfG:2021:rs20211216.1bvr154120",
+      "title": "Beschluss vom 16. Dezember 2021",
+      "dockets": [
+        "1 BvR 1541/20"
+      ],
+      "slug": "de-bverfg-dejure-2021-12-16-1bvr154120",
+      "coreHash": null,
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "d8830a700f7d534d0fe891d70086b3c2b1f07bec7cf53a624b22507059394b6b",
+      "previousBodyHash": "d8830a700f7d534d0fe891d70086b3c2b1f07bec7cf53a624b22507059394b6b",
+      "previousSummaryHash": "aa7539820c63eed7ce60d0988e62328d654fff039a4fcc368cd297cb5ec91a48",
+      "revisedSummaryHash": "77a7006afc99a28c1d824ed93b2ea7549cc296aa63fd36186ad5de2f079f6a06",
+      "priorGenerationId": null,
+      "summary": {
+        "koreanTitle": "코로나19 팬데믹 하 트리아지 상황에서 장애인 차별 방지 입법 미비에 대한 독일 연방헌법재판소 결정",
+        "originalTitle": "Beschluss vom 16. Dezember 2021",
+        "summary": {
+          "coreSummary": [
+            "독일 연방헌법재판소는 코로나19 팬데믹 등으로 인하여 생존에 직결된 중환자실 의료자원이 부족하여 우선순위를 정해야 하는 '트리아지(Triage)' 상황이 발생할 때 장애인이 차별받지 않도록 필요한 조치를 취하지 않은 것은 독일 기본법 제3조 제3항 제2문의 장애인 차별 금지 및 보호의무를 침해한 것이라고 판단하였습니다.",
+            "헌법재판소는 입법자에게 생명에 대한 위험이나 구조적 불평등이 존재하는 중환자실 의료자원 배분 과정에서 장애로 인한 직접적·간접적 불이익이 발생하지 않도록 지체 없이 적절한 보호 조치를 마련할 의무가 있음을 명시하였습니다."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz",
+              "article": "Art. 3 Abs. 3 Satz 2",
+              "description": "장애를 이유로 한 직접적 및 간접적 차별 금지 및 제3자에 의한 차별로부터 장애인을 보호해야 하는 국가의 구체적 보호의무 규정",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "International",
+              "lawName": "UN 장애인권리협약",
+              "article": "Art. 25",
+              "description": "장애인의 차별 없는 건강권 보장 조항",
+              "confidence": "high"
+            }
+          ],
+          "background": "코로나19 팬데믹 상황에서 중환자실 병상 및 인공호흡기 등 생명 유지에 필수적인 의료자원이 부족해질 위험성이 제기되었습니다. 의학 학술단체(DIVI 등)는 진료 우선순위 결정을 위한 임상 지침을 마련하여 심각한 기저질환이나 동반질환, 전반적인 건강 상태(동반질환/쇠약도 평가 등)를 임상적 성공 가능성 평가 요소로 반영하도록 권고하였습니다. 이에 중증 장애를 가진 청구인들은 동반질환이나 쇠약도 지표가 장애인에게 불리하게 작용하여 트리아지 상황에서 생명절멸적 불이익을 받을 수 있음에도 국가가 이를 방지할 법적 기준을 마련하지 않았다며 헌법소원을 제기하였습니다.",
+          "caseStructure": "본 사건은 중증 장애 및 희귀질환 등을 가진 9명의 청구인이 국가가 코로나19 팬데믹 의료 공급 상황에서 장애인을 차별로부터 보호하기 위한 법적 조치를 취하지 아니한 입법부작위를 대상으로 제기한 헌법소원 사건입니다. 헌법재판소 제1재판부는 청구인 1~8의 청구를 인정하여 입법자의 기본법 제3조 제3항 제2문 위반을 확인하고 조속한 보호조치 입법을 명하였으며, 청구인 9의 청구는 각하하였습니다.",
+          "implications": "의료자원의 극단적 희소성으로 인한 트리아지 결정 시, 국가가 의료 현장의 자율성이나 전문가 단체의 지침에만 의존할 수 없으며 핵심적 헌법상 보호 대상인 장애인의 평등권 보호를 위해 국가가 직접 법적·제도적 안전장치를 마련해야 한다는 보호의무의 구체화를 확립하였습니다. 이는 의료 현장의 임상적 판정 기준이 장애인에게 간접적 차별로 작용하지 않도록 입법적 가이드라인과 절차적 투명성을 요구한 중요한 판례입니다.",
+          "practicalNotes": "입법자는 장애를 이유로 한 직접·간접적 불이익을 실효적으로 방지할 적절한 조치를 지체 없이 마련해야 한다. 이 결정은 구체적 입법 방식에 관하여 입법자의 형성 재량을 인정한다. 제125문단의 의사 연수규정 명칭 표기가 공식 웹 문서와 NeuRIS에서 다르지만 나머지 이유와 주문은 일치한다."
+        },
+        "entities": [
+          {
+            "name": "Bundesverfassungsgericht",
+            "type": "court",
+            "normalizedName": "Bundesverfassungsgericht"
+          },
+          {
+            "name": "Germany",
+            "type": "country",
+            "normalizedName": "Germany"
+          },
+          {
+            "name": "Grundgesetz",
+            "type": "law",
+            "normalizedName": "Grundgesetz"
+          },
+          {
+            "name": "Art. 3 Abs. 3 Satz 2 GG",
+            "type": "article",
+            "normalizedName": "Art. 3 Abs. 3 Satz 2 GG"
+          },
+          {
+            "name": "Triage",
+            "type": "topic",
+            "normalizedName": "Triage"
+          },
+          {
+            "name": "DIVI",
+            "type": "institution",
+            "normalizedName": "Deutsche Interdisziplinäre Vereinigung für Intensiv- und Notfallmedizin"
+          }
+        ],
+        "tags": [
+          "트리아지",
+          "장애인차별금지",
+          "독일연방헌법재판소",
+          "기본법제3조",
+          "보호의무",
+          "의료자원배분",
+          "헌법소원",
+          "재판소원"
+        ],
+        "categories": [
+          "헌법 재판",
+          "인권 및 평등권",
+          "보건 의료 법제"
+        ],
+        "riskFlags": []
+      },
+      "coreMetadataHash": "e0dda848257dc7076cadb9986d351c33be4b2d7f9825899973f11a844c350dea",
+      "history": {
+        "db545bdf-9e87-5af9-a7be-a1a2232284af": "8b4712742399d57e368ac77b38ba7c911a5786b5ab9f934870b623e338212d44",
+        "9767d3e3-38c2-5737-a804-b41ec514b11a": "392f4716f317a5dd31baa19af0ffa5416166f84ba18551c974d2e834b6478fde"
+      },
+      "snapshots": {
+        "article": "583504a3a751d2c221e8386fa151ec4e61f4f1d698b5f6b5b2f575c23913a96b",
+        "publication": "ef81d72250352dfee61ead2378662556dc3bbf184747b06afd9b331f26269699",
+        "version": "e0cb8ce7bc6b449225b697ec04915dc9bebb89b51c79e4213d268c773e70917f",
+        "p3": "2036df725937d41a138718f4d8fd5186308b993432ad357cb2d181346cda050f",
+        "v4": "2036df725937d41a138718f4d8fd5186308b993432ad357cb2d181346cda050f",
+        "catalog": "3377c7e5316343ec09bc69b2d0a4d345851d20a3336e6706c3b726c12b6a1f71",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "e6a18bf763f11fbd462a8910bf3e576821bd9437c703596a467e74f2b3d072de",
+        "caseMetadata": "90fc6af665fdbe93d13de2e026eb98157bf55d8c2e66dc3c4d18e7315c88e7d9",
+        "tags": "f2321dd3f4e94da36a46e242fa92a6c58710cfae537dec4db642a9ddfa0c28ff",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "progress": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "outbox": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "verification": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "approval": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "publicationHistory": "f271037f5d2ff7bd40cfcd67c3ae26e54890c1c5e31a5295365e851cc2b9bef0"
+      },
+      "archives": [],
+      "evidence": {
+        "scope": "official_neuris_reviewed_text_variant",
+        "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE446332101",
+        "documentNumber": "KVRE446332101",
+        "fetchedAt": "2026-12-07T11:43:07.957Z",
+        "api": {
+          "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/fe4aa11cc517558a4073d3932ac687e3fdc518c4b653f9207ac57985f43218b4.json",
+          "sha256": "fe4aa11cc517558a4073d3932ac687e3fdc518c4b653f9207ac57985f43218b4",
+          "size": 110360
+        },
+        "normalizedOrderSha256": "5340222cec807000f63f5a0908bcd3c7eec23e91b116568413186197c9716536",
+        "normalizedReasonsSha256": "016e8f0dee679855c011a091eb8b97f28536f9b6e6ab90148c7f06e7265b344e",
+        "paragraphs": 131,
+        "orderMethod": "numbered_list_rendering",
+        "headnoteMethod": "exact_with_api_pinpoints",
+        "variant": {
+          "disposition": "minor_text_variant",
+          "storedReasonsSha256": "91f770c817bde2740f7d55c42ff4e076cecfc13a74c17bcce3add5b7588c2f0a",
+          "reasonsAt": 3480,
+          "footerAt": 111796,
+          "signatures": [
+            "Harbarth",
+            "Paulus",
+            "Baer",
+            "Britz",
+            "Ott",
+            "Christ",
+            "Radtke",
+            "Härtel"
+          ],
+          "edits": [
+            {
+              "offset": 85310,
+              "official": "ver",
+              "stored": ""
+            }
+          ],
+          "courtUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2021/12/rs20211216_1bvr154120.html",
+          "reviewedAt": "2026-12-07",
+          "note": "Rn. 125 court website uses Musterweiterbildungsordnung; NeuRIS uses Musterweiterbildungsverordnung. Same context; preserve published spelling."
+        }
+      }
+    },
+    {
+      "id": "8552cb50-aa6f-4a8f-899a-7a92ae03a161",
+      "kind": "source-flag-summary",
+      "versionId": "0142d5a2-7ee5-5bdd-a61f-ecee1005cbf6",
+      "publicationId": "ff46652e-4d62-424b-a5bc-4336ca871ec9",
+      "versionRevision": 2,
+      "publicationRevision": 1,
+      "previousDate": "2023-11-08",
+      "date": "2023-11-08",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2023/11/rk20231108_2bvr029422.html",
+      "ecli": "ECLI:DE:BVerfG:2023:rk20231108.2bvr029422",
+      "title": "Beschluss vom 8. November 2023",
+      "dockets": [
+        "2 BvR 294/22"
+      ],
+      "slug": "de-bverfg-dejure-2023-11-08-2bvr29422",
+      "coreHash": null,
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "bdc8d65bfa39f036b565482f797e8fb598f7f48576f70e6ce5ac38a3610be7c1",
+      "previousBodyHash": "bdc8d65bfa39f036b565482f797e8fb598f7f48576f70e6ce5ac38a3610be7c1",
+      "previousSummaryHash": "0e9a3bb46c78ea41480b5a94dfb6c1fc9b3881ba183eb56606a9dc4b2c2d99f0",
+      "revisedSummaryHash": "a589523121a4c9e520c482d58b5a291c759feb646f1979b2d96252ea719ad344",
+      "priorGenerationId": null,
+      "summary": {
+        "koreanTitle": "독일 연방헌법재판소, 형사절차상 합의(Verständigung) 관련 알릴 의무 위반에 대한 고등법원의 불충분한 심리를 이유로 공정한 재판을 받을 권리 침해 인정",
+        "originalTitle": "Beschluss vom 8. November 2023 - 2 BvR 294/22",
+        "summary": {
+          "coreSummary": [
+            "독일 연방헌법재판소는 형사재판 중 구두변론 외에서 진행된 합의(Verständigung) 내용의 주요 사항을 법정에서 제대로 고지하지 않은 사안에서, 고등법원이 이를 기각한 결정은 청구인의 공정한 재판을 받을 권리를 침해한다고 판결했습니다.",
+            "독일 형사소송법 제243조 제4항 제2문은 법관이 구두변론 외에서 이루어진 합의 관련 논의의 경위와 각 당사자의 입장을 법정에서 투명하게 공개하도록 의무화하고 있습니다.",
+            "연방헌법재판소는 나움부르크 고등법원(OLG Naumburg)이 검찰의 기각 신청에 따라 이유 기재 없이 상고를 기각함으로써 법치국가적 알릴 의무와 투명성 원칙의 중요성을 간과했다고 판단했습니다.",
+            "이에 따라 나움부르크 고등법원의 기각 결정을 취소하고 사건을 해당 법원으로 파기환송했습니다."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz",
+              "article": "Art. 2 Abs. 1 i.V.m. Art. 20 Abs. 3",
+              "description": "공정한 재판을 받을 권리 및 법치국가 원칙",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Strafprozessordnung",
+              "article": "§ 243 Abs. 4 Satz 2",
+              "description": "형사소송 중 합의(Verständigung) 내용 및 경위에 관한 법원의 고지 및 알릴 의무",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Strafprozessordnung",
+              "article": "§ 257c",
+              "description": "형사절차에서의 합의(Verständigung)",
+              "confidence": "high"
+            }
+          ],
+          "background": "청구인은 마그데부르크 지방법원(Amtsgericht Magdeburg)에서 영업상 조세장물죄(§ 374 AO) 5건으로 집행유예 1년의 자유형을 선고받았습니다. 이 판결은 재판 휴정 중 판사, 검사, 변호인 간에 이루어진 형사소송상 합의(§ 257c StPO)에 기초했습니다. 그러나 법관은 재판 재개 후 합의 결과만을 간략히 고지하고, 변호인의 증거사용금지 주장이나 벌금형 요청 등 논의의 주요 경위를 알리지 않았습니다. 청구인은 알릴 의무(§ 243 Abs. 4 StPO) 위반 등을 이유로 도약상고(Sprungrevision)를 제기했으나 나움부르크 고등법원은 이유 기재 없이 상고를 기각했습니다.",
+          "caseStructure": "마그데부르크 지방법원의 유죄 판결 및 합의 절차 진행 -> 청구인의 도약상고 제기 -> 나움부르크 고등법원의 이유 미기재 기각 결정(§ 349 Abs. 2 StPO) -> 독일 연방헌법재판소에 헌법소원 제기(공정한 재판을 받을 권리 침해 주장) -> 연방헌법재판소 제2재판부 제2지정재판부: 헌법소원을 일부 인용하여 고등법원 결정 취소 및 파기환송.",
+          "implications": "독일 연방헌법재판소는 형사절차상 합의 제도의 밀실 거래화를 방지하기 위해 입법자가 도입한 고지 및 투명성 의무(§ 243 Abs. 4 StPO)의 헌법적 중요성을 재확인했습니다. 합의 과정에서 누가 논의를 시작했는지, 각 당사자가 어떤 입장을 취했는지 등을 법정에서 완전하게 공개해야만 피고인의 방어권 보장과 더불어 일반 대중의 공개적 통제 및 사법에 대한 신뢰가 확보될 수 있습니다.",
+          "practicalNotes": "형사합의 관련 논의의 경위 및 중요 사항을 공개하는 의무는 공정한 재판의 실효적 보장에 기여한다. 구체적 절차 위반의 효과는 사건별로 판단해야 한다. 공식 자료 간 인용 약어 차이 외에 주문과 70개 이유 문단의 누락은 확인되지 않았다."
+        },
+        "entities": [
+          {
+            "name": "Bundesverfassungsgericht",
+            "type": "court",
+            "normalizedName": "Federal Constitutional Court of Germany"
+          },
+          {
+            "name": "Oberlandesgericht Naumburg",
+            "type": "court",
+            "normalizedName": "Higher Regional Court of Naumburg"
+          },
+          {
+            "name": "Amtsgericht Magdeburg",
+            "type": "court",
+            "normalizedName": "Local Court of Magdeburg"
+          },
+          {
+            "name": "Deutschland",
+            "type": "country",
+            "normalizedName": "Germany"
+          },
+          {
+            "name": "Grundgesetz",
+            "type": "law",
+            "normalizedName": "Basic Law for the Federal Republic of Germany"
+          },
+          {
+            "name": "Strafprozessordnung",
+            "type": "law",
+            "normalizedName": "Code of Criminal Procedure (Germany)"
+          },
+          {
+            "name": "Art. 2 Abs. 1 GG",
+            "type": "article",
+            "normalizedName": "Article 2 Paragraph 1 of the Basic Law"
+          },
+          {
+            "name": "Art. 20 Abs. 3 GG",
+            "type": "article",
+            "normalizedName": "Article 20 Paragraph 3 of the Basic Law"
+          },
+          {
+            "name": "§ 243 Abs. 4 StPO",
+            "type": "article",
+            "normalizedName": "Section 243 Paragraph 4 of the Code of Criminal Procedure"
+          },
+          {
+            "name": "§ 257c StPO",
+            "type": "article",
+            "normalizedName": "Section 257c of the Code of Criminal Procedure"
+          },
+          {
+            "name": "Recht auf ein faires Verfahren",
+            "type": "right",
+            "normalizedName": "Right to a fair trial"
+          },
+          {
+            "name": "Verständigung im Strafverfahren",
+            "type": "procedure",
+            "normalizedName": "Plea bargaining in criminal proceedings"
+          }
+        ],
+        "tags": [
+          "형사소송",
+          "플리바게닝",
+          "Verständigung",
+          "알릴의무",
+          "공정한재판을받을권리",
+          "독일헌법재판소",
+          "헌법소원",
+          "재판소원"
+        ],
+        "categories": [
+          "Constitutional Law",
+          "Criminal Procedure"
+        ],
+        "riskFlags": []
+      },
+      "coreMetadataHash": "d36ed1ec85b65651e9a5aa5f258ca81837500fbec9ad6399a605c48932d7cd0f",
+      "history": {
+        "605aa6f3-9aa0-569d-a28d-78cb901c83fd": "f1e8caaf4ec39ec9f1de0e1df5ce2c68c6b3d73835ec02ab5a2990e8ce742f21",
+        "0142d5a2-7ee5-5bdd-a61f-ecee1005cbf6": "2053ab6f3e53b7aaaadf78bbadcbc265f2d244c33b253f193cae689c6866bc73"
+      },
+      "snapshots": {
+        "article": "2c1952ea5b8af1b8cc2b397cfc74346cdd3b313e4868f0c0c6c2a1355a0b2211",
+        "publication": "1bc40285023dc35af600ae90771e8d67376f27110dab887d79147947670145f0",
+        "version": "72df8339744b4f7900dfd94e566f3488d87b5a63480f9ee23816ed6e8ff2468b",
+        "p3": "029be4abc59fb80dae776a42b75f74678a37bfdafea5224e78454f59312aa437",
+        "v4": "029be4abc59fb80dae776a42b75f74678a37bfdafea5224e78454f59312aa437",
+        "catalog": "bca3d76ddf25663aac0cb0d1359fe32e74133cd5a883afafd8d8eab2051821d6",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "53239dde62fd682d2b91c6c08bddb3cd50edd5c8b4a86fbc2ef674a8707de41e",
+        "caseMetadata": "887f8f13426348a2b6b1be9bb86d60edf356fb216a63ae4fc3cb507e0dbdf303",
+        "tags": "d077079fc0cc1a503c8605c63a578d68e5a4b2a621df46e3cd61fec2bc4b1dab",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "progress": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "outbox": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "verification": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "approval": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "publicationHistory": "7318ce649c7ea02c6dbd186784ab2a2e7ff72966562a7b6b11e0dea9703ffd3c"
+      },
+      "archives": [],
+      "evidence": {
+        "scope": "official_neuris_reviewed_text_variant",
+        "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE458702401",
+        "documentNumber": "KVRE458702401",
+        "fetchedAt": "2026-12-07T11:43:47.767Z",
+        "api": {
+          "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/14b9eaf0461c158c1081e487018f54fb3ec3e957f403d398a09a2cbb7d13b01b.json",
+          "sha256": "14b9eaf0461c158c1081e487018f54fb3ec3e957f403d398a09a2cbb7d13b01b",
+          "size": 52989
+        },
+        "normalizedOrderSha256": "daa1484ee83ebc402930da63db4e760227e3ec3b254999ac3c83288e8c2d37d9",
+        "normalizedReasonsSha256": "52761e1143a0a2a54a4cb09f24576854bed3b5d66c4507830be92578578d2b0a",
+        "paragraphs": 70,
+        "orderMethod": "exact",
+        "headnoteMethod": "not_present",
+        "variant": {
+          "disposition": "minor_text_variant",
+          "storedReasonsSha256": "823c0ca3e7b1117476e6f77e58e27818866fda22b3a9c7e8a331aa97d296d01e",
+          "reasonsAt": 1123,
+          "footerAt": 49237,
+          "signatures": [
+            "Müller",
+            "Langenfeld",
+            "Fetzer"
+          ],
+          "edits": [
+            {
+              "offset": 28394,
+              "official": "vgl.",
+              "stored": ""
+            }
+          ],
+          "courtUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2023/11/rk20231108_2bvr029422.html",
+          "reviewedAt": "2026-12-07",
+          "note": "Citation abbreviation vgl. is present only in NeuRIS; the cited decision and context are unchanged."
+        }
+      }
+    },
+    {
+      "id": "a1d65eb1-960d-4289-9b5b-efe8467f191d",
+      "kind": "source-flag-summary",
+      "versionId": "429865e7-be54-50de-acaf-ceaa3fdbc37b",
+      "publicationId": "ec1e2eb5-3350-448d-9db3-ee83772cf915",
+      "versionRevision": 3,
+      "publicationRevision": 2,
+      "previousDate": "2022-06-28",
+      "date": "2022-06-28",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2022/06/ls20220628_2bvl000914.html",
+      "ecli": "ECLI:DE:BVerfG:2022:ls20220628.2bvl000914",
+      "title": "Beschluss vom 28. Juni 2022",
+      "dockets": [
+        "2 BvL 9/14",
+        "2 BvL 10/14",
+        "2 BvL 13/14",
+        "2 BvL 14/14"
+      ],
+      "slug": "de-bverfg-dejure-2022-06-28-2bvl914",
+      "coreHash": null,
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "6e396720ece1c43dd5b387d2eb312e77c43f1197e95508a11ead925942b7ad45",
+      "previousBodyHash": "6e396720ece1c43dd5b387d2eb312e77c43f1197e95508a11ead925942b7ad45",
+      "previousSummaryHash": "e511145bacfb5d02532ab397e0b0544ee57eb66b2bd875f5e89fbedf4e96f6f1",
+      "revisedSummaryHash": "b83026f48e587d923a5a0b9864559ca2fac3715db679feb24f423a311010ba8c",
+      "priorGenerationId": "f68c9ff8537ff66544bdd68d5be844717fdf71f1404072561581101bb567dcd0",
+      "summary": {
+        "koreanTitle": "독일 연방헌법재판소, 외국인에 대한 아동수당 수급권 제한 규정 위헌 결정",
+        "originalTitle": "Beschluss vom 28. Juni 2022",
+        "summary": {
+          "coreSummary": [
+            "독일 연방헌법재판소는 특정 외국인에 대해 아동수당 수급권을 제한하는 소득세법 제62조 제2항 제3호 나목이 독일 기본법 제3조 제1항(평등권)에 위배되어 무효라고 판결했다.",
+            "법원은 해당 규정이 외국인의 체류 기간을 예측하기 위한 적절한 기준을 제시하지 못하며, 합리적인 근거 없이 차별을 발생시킨다고 판단했다.",
+            "과거 육아수당 및 부모수당 관련 판례의 논리가 아동수당에도 적용될 수 있음을 확인하며, 입법자가 설정한 차별적 요건들이 헌법적 정당성을 결여했다고 보았다."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz",
+              "article": "Art. 3 Abs. 1",
+              "description": "모든 사람은 법 앞에 평등하다는 평등권 원칙",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Einkommensteuergesetz",
+              "article": "§ 62 Abs. 2 Nr. 3 Buchstabe b",
+              "description": "특정 외국인의 아동수당 수급 요건을 규정한 소득세법 조항",
+              "confidence": "high"
+            }
+          ],
+          "background": "독일은 외국인의 아동수당 수급권을 체류 자격 및 체류 기간 예측 가능성에 따라 제한해왔다. 입법자는 아동수당이 가족 지원과 최소 생계 보장이라는 이중적 기능을 수행함에도 불구하고, 특정 체류 허가를 가진 외국인에게는 추가적인 요건(3년 체류 및 근로 활동 등)을 요구하여 수급권을 제한해왔다.",
+          "caseStructure": "니더작센 재무법원이 소득세법 제62조 제2항의 위헌 여부를 판단해달라며 연방헌법재판소에 위헌법률심판을 제청한 사건이다. 4건의 개별 사건이 병합되어 심리되었으며, 연방헌법재판소 제2재판부는 해당 조항이 평등권을 침해한다고 결론 내렸다.",
+          "implications": "이번 결정은 외국인에 대한 사회보장적 혜택 제한이 헌법상 평등권 원칙에 부합해야 함을 재확인했다. 특히 체류 자격만을 근거로 한 자의적인 차별은 허용되지 않으며, 입법자가 설정한 차별적 요건이 실제 체류 기간이나 통합 정도를 반영하지 못할 경우 위헌 소지가 크다는 점을 명확히 했다.",
+          "practicalNotes": "문제 된 소득세법 제62조 제2항 제3호 나목의 구법 조항은 기본법 제3조 제1항과 양립할 수 없어 무효로 선언되었다. 구체적인 수급권은 적용 시기의 법령과 개별 요건을 확인해야 한다. 공식 자료 간 두 곳의 단어 연결 하이픈 차이 외에 주문과 116개 이유 문단은 일치한다."
+        },
+        "entities": [
+          {
+            "name": "독일 연방헌법재판소",
+            "type": "court",
+            "normalizedName": "Federal Constitutional Court of Germany"
+          },
+          {
+            "name": "기본법",
+            "type": "law",
+            "normalizedName": "Grundgesetz"
+          },
+          {
+            "name": "소득세법",
+            "type": "law",
+            "normalizedName": "Einkommensteuergesetz"
+          },
+          {
+            "name": "평등권",
+            "type": "right",
+            "normalizedName": "Equality before the law"
+          }
+        ],
+        "tags": [
+          "아동수당",
+          "외국인",
+          "평등권",
+          "위헌결정",
+          "사회보장"
+        ],
+        "categories": [
+          "헌법재판",
+          "조세법",
+          "사회보장법"
+        ],
+        "riskFlags": []
+      },
+      "coreMetadataHash": "93383197ccda1165a5e944a5172fea4f327beed65ae9a2cb355231095ca7ed13",
+      "history": {
+        "e4e8e0d9-effa-5e82-a593-5f9ba0999cfe": "fc0aaa963c339e4167ef42d090f4e1d3adcd3990d5f376185f6a7bfdeda1d9d9",
+        "15d70909-07a4-52f9-afa7-9ddc7c28471c": "9fd93bb4e9ab697a63e24f267d058820275699f286141b33f81f08edef86dfd6",
+        "429865e7-be54-50de-acaf-ceaa3fdbc37b": "60e4f4ef197b24b72ce40e1412eeef2f65b6cb4696f235e7955818ab663fb9e0"
+      },
+      "snapshots": {
+        "article": "529140caac0832f72ba367bf42283608048c024bcc5666e3bcadb2c874609d2a",
+        "publication": "29ed259a9565f98074bff5a6d3897e23e49c45dbdf47e7845c2aedf5ca060e51",
+        "version": "e39e31c1b599448db36796fb236e57a01cf2fd317d6c4a682fe05ddd48b569e5",
+        "p3": "9adf3e7dba7d2c41bc48ff3949cbae094fadb4d20be8542da45107f2e04c4568",
+        "v4": "9adf3e7dba7d2c41bc48ff3949cbae094fadb4d20be8542da45107f2e04c4568",
+        "catalog": "03b682112f2a9a5c8f0796348514ef753b24b795c6c05baa20bea82d222005c5",
+        "generation": "0423c69da3363770f896ac083db2c668eb59d6932b53f7f0dd3ccfa57ad22c8a",
+        "generationHead": "2e4ce70c361afc9a301a99446c52a6122a31b80311287915c22544a3d017927d",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "a28e4087db8d809ef18664ebd2eda59e6b81627aceab2c795559dc61687e2a23",
+        "caseMetadata": "5dfecd4bb1a728e4f1f1221f4bf647a3f9fa324c38c5a43d8f17901158226cf0",
+        "tags": "0899de349a11bf37259db58ca982a6174204cfb0ef8b45382d7f1ec785c2399b",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "progress": "c84e7a34f4a5e68e34728e8725a56cc7657c3e7db86ecb5b52d67d934649fa21",
+        "outbox": "33b8bf8d4a9946ad90e6ed27fd857bfd73d158b14353fb9fb22758609d872227",
+        "verification": "c244b6170bd400d30fa62edf67a5b38ab13af1d3dc5586cba1c54a6114180ae4",
+        "approval": "afb5f5d70f4b1db46f3c95e8ac6e330bb8571572778a86513f2ad6013d44efc8",
+        "publicationHistory": "06b05778f0fe319df4364eecc9d8a6e0faaa4f9c3b43df29b6d66072a483ae25"
+      },
+      "archives": [],
+      "evidence": {
+        "scope": "official_neuris_reviewed_text_variant",
+        "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE449072201",
+        "documentNumber": "KVRE449072201",
+        "fetchedAt": "2026-12-07T11:44:28.081Z",
+        "api": {
+          "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/1ef926387d0b259bfbb9130e1a0e572f54b07855cc9c3959d0eca049845024e0.json",
+          "sha256": "1ef926387d0b259bfbb9130e1a0e572f54b07855cc9c3959d0eca049845024e0",
+          "size": 108438
+        },
+        "normalizedOrderSha256": "bafc33c38db4a087563c509289343c8cfa6ae003a1d0d8c86c07d9b8fd1c1a66",
+        "normalizedReasonsSha256": "e4f82b6d716e9d2119ec9ae834b958ba1037019cac9554b36b669a03f615cb1d",
+        "paragraphs": 116,
+        "orderMethod": "numbered_list_rendering",
+        "headnoteMethod": "not_present",
+        "variant": {
+          "disposition": "minor_text_variant",
+          "storedReasonsSha256": "19bb5bde2e47b93628f51c35bfac5b879129bfc0493a159222b45759e5b00b4e",
+          "reasonsAt": 2163,
+          "footerAt": 108261,
+          "signatures": [
+            "König",
+            "Huber",
+            "Hermanns",
+            "Müller",
+            "Kessal-Wulf",
+            "Maidowski",
+            "Langenfeld",
+            "Wallrabenstein"
+          ],
+          "edits": [
+            {
+              "offset": 11492,
+              "official": "",
+              "stored": "-"
+            },
+            {
+              "offset": 81262,
+              "official": "",
+              "stored": "-"
+            }
+          ],
+          "courtUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2022/06/ls20220628_2bvl000914.html",
+          "reviewedAt": "2026-12-07",
+          "note": "Two intraword hyphenation differences only. Preserve court rendering."
+        }
+      }
+    },
+    {
+      "id": "bd30fb13-7825-4335-9181-a0fdcf976653",
+      "kind": "source-flag-summary",
+      "versionId": "e1cdccdd-dcc6-569e-ad5e-6525b9cb3d6c",
+      "publicationId": "a8f98661-956c-453e-933b-1df6896b9f07",
+      "versionRevision": 2,
+      "publicationRevision": 1,
+      "previousDate": "2024-07-17",
+      "date": "2024-07-17",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/07/rs20240717_1bvr213322.html",
+      "ecli": "ECLI:DE:BVerfG:2024:rs20240717.1bvr213322",
+      "title": "Beschluss vom 17. Juli 2024",
+      "dockets": [
+        "1 BvR 2133/22"
+      ],
+      "slug": "de-bverfg-dejure-2024-07-17-1bvr213322",
+      "coreHash": null,
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "8f0cb4617857e868223536c15f11fe791adcd4352a2c05dc6c106ef016ced5b9",
+      "previousBodyHash": "8f0cb4617857e868223536c15f11fe791adcd4352a2c05dc6c106ef016ced5b9",
+      "previousSummaryHash": "19664221e6ce6c620894df436afd45ce4a2ccacf4fcb5208e1a9be1c366f480e",
+      "revisedSummaryHash": "bce357327486e666c51e40a61f118087e5f453a2963d58df110b6a77b508b5c0",
+      "priorGenerationId": null,
+      "summary": {
+        "koreanTitle": "독일 연방헌법재판소, 헤센주 헌법보호법의 휴대전화 위치추적 및 정보전송 권한 등에 대한 위헌 및 불합치 결정",
+        "originalTitle": "Beschluss vom 17. Juli 2024",
+        "summary": {
+          "coreSummary": [
+            "독일 연방헌법재판소 제1재판부는 헤센주 헌법보호법(HVSG) 중 수사기관 정보전송 조항의 일부를 무효로 선언하고, 휴대전화 위치추적 및 잠입요원 투입, 특별 정보조회 관련 조항들에 대해 헌법불합치 결정을 내렸다.",
+            "재판소는 휴대전화 위치추적을 통해 이동 프로파일(Bewegungsprofil)을 생성할 수 있는 경우 기본권 침해의 중대성이 가중되므로 엄격한 요건과 사법적 통제가 필요하다고 판시했다.",
+            "정보전송의 전제가 되는 특히 중대한 범죄는 법정형 등 객관적인 형벌법규상의 요소에 의해 정해져야 한다. 최고형이 5년을 초과하는 자유형인 경우에는 특별한 중대성이 인정되고, 최고형 5년 이상인 범죄도 보호법익 및 범행 방식·결과 등을 종합하여 예외적으로 특히 중대한 범죄로 분류될 수 있다(판시사항 제2항 및 이유 제203·205문단).",
+            "헌법불합치 결정된 규정들에 대해서는 법적 공백을 방지하기 위해 2025년 12월 31일을 시한으로 잠정 적용 기준(일시적·단기적 위치추적 한정, 구체화된 위험 요건 등)을 설정했다."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz",
+              "article": "Art. 2 Abs. 1 i.V.m. Art. 1 Abs. 1",
+              "description": "일반적 인격권 및 인간의 존엄성(정보적 자기결정권)",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Hessisches Verfassungsschutzgesetz",
+              "article": "§ 9",
+              "description": "휴대전화 단말기 위치추적 권한 규정",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Hessisches Verfassungsschutzgesetz",
+              "article": "§ 10 Abs. 2",
+              "description": "교통 및 금융 관련 특별 정보요청 권한",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Hessisches Verfassungsschutzgesetz",
+              "article": "§ 12",
+              "description": "헌법보호청 잠입요원(Verdeckte Mitarbeiter) 투입 권한",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Hessisches Verfassungsschutzgesetz",
+              "article": "§ 20a",
+              "description": "헌법보호청의 형사소추기관에 대한 정보전송 권한",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Hessisches Verfassungsschutzgesetz",
+              "article": "§ 20b Abs. 2",
+              "description": "국내 기타 공공기관에 대한 정보전송 권한",
+              "confidence": "high"
+            }
+          ],
+          "background": "헤센주는 2018년 헌법보호법을 전면 개정하여 정보수집 및 타 기관 정보전송 권한을 확대했다. 이에 대해 활동가, 변호사, 언론인 등으로 구성된 청구인들이 2019년 헌법소원을 제기했다. 소송 계속 중 바이에른주 헌법보호법에 관한 연방헌법재판소의 위헌 판결(BVerfGE 162, 1)이 선고되었고, 헤센주가 2023년 법을 개정함에 따라 청구인들은 청구 취지를 변경·확장했다.",
+          "caseStructure": "연방헌법재판소 제1재판부는 헌법소원 중 형사소추기관 대상 정보전송 조항인 § 20a 제1문(제3문 참조 부분)에 대해 인종차별적 동기만으로 중대 범죄를 지나치게 불명확하게 확장하여 일반적 인격권을 침해한다고 보아 무효를 선언했다. 또한 위치추적 권한(§ 9), 특별 정보조회 권한(§ 10), 잠입요원 투입(§ 12) 및 기타 공공기관 정보전송(§ 20b) 관련 조항들은 과잉금지원칙 및 비례성 원칙에 반해 헌법불합치로 판단하고, 입법자가 2025년 12월 31일까지 개정할 때까지 적용될 잠정 운용 지침을 제시했다.",
+          "implications": "정보기관의 통신 및 위치정보 수집에 있어 이동 프로파일 구축 가능성을 중요한 기본권 침해 가중 요소로 확립했다. 또한 정보기관이 수집한 민감한 정보를 일반 경찰이나 검찰 등 집행·소추기관으로 넘길 때 요구되는 '구체화된 위험' 및 '특히 중대한 범죄' 기준을 법정형(최고형 5년 초과 또는 최소 5년)과 행위 불법성을 통해 객관화할 것을 요구함으로써 수사·정보기관 간의 기능 분리 및 기본권 보장 원칙을 한층 강화했다.",
+          "practicalNotes": "재판소는 헌법불합치 조항의 잠정 적용을 최장 2025년 12월 31일까지 허용했다. 현재 법령의 적용은 후속 개정 여부를 별도로 확인해야 한다. 원문 주의: 재판소 웹 문서 제188문단은 부정어(nicht)가 빠진 형태이고 NeuRIS는 이를 포함한다. 주문 제2항 및 제183·236문단에 따르면 제12조 제1항 제1문은 헌법불합치이며, 웹 원문의 문구를 임의 수정하지 않았다. 공식 PDF의 해당 문구는 독립적으로 확인되지 않아 원문 불완전 경고를 유지한다."
+        },
+        "entities": [
+          {
+            "name": "Bundesverfassungsgericht",
+            "type": "court",
+            "normalizedName": "독일 연방헌법재판소"
+          },
+          {
+            "name": "Deutschland",
+            "type": "country",
+            "normalizedName": "독일"
+          },
+          {
+            "name": "Hessisches Verfassungsschutzgesetz",
+            "type": "law",
+            "normalizedName": "헤센주 헌법보호법"
+          },
+          {
+            "name": "Grundgesetz",
+            "type": "law",
+            "normalizedName": "독일 기본법"
+          },
+          {
+            "name": "Landesamt für Verfassungsschutz Hessen",
+            "type": "institution",
+            "normalizedName": "헤센주 헌법보호청"
+          },
+          {
+            "name": "Standortermittlung",
+            "type": "procedure",
+            "normalizedName": "위치추적"
+          },
+          {
+            "name": "Bewegungsprofil",
+            "type": "doctrine",
+            "normalizedName": "이동 프로파일"
+          },
+          {
+            "name": "informationelle Selbstbestimmung",
+            "type": "right",
+            "normalizedName": "정보적 자기결정권"
+          },
+          {
+            "name": "Verfassungsbeschwerde",
+            "type": "case_type",
+            "normalizedName": "헌법소원"
+          }
+        ],
+        "tags": [
+          "독일 연방헌법재판소",
+          "헤센주 헌법보호법",
+          "위치추적",
+          "이동프로파일",
+          "정보전송",
+          "정보적 자기결정권",
+          "잠입요원",
+          "헌법불합치",
+          "헌법소원",
+          "재판소원"
+        ],
+        "categories": [
+          "통신비밀 및 프라이버시",
+          "공공안전 및 정보기관",
+          "기본권 제한 및 비례성 원칙"
+        ],
+        "riskFlags": [
+          "source_text_incomplete"
+        ]
+      },
+      "coreMetadataHash": "f7cdff679bd67125d84a4ee38895d8e31300fc398831ef062895c82ef6b7c95d",
+      "history": {
+        "860e239a-1be0-5f57-a92a-163a2bce8bdc": "ab153a54d25a9312dddf619b2c2253d6aaa3f1d996353b635012df6f97c35d44",
+        "e1cdccdd-dcc6-569e-ad5e-6525b9cb3d6c": "8e6058504ff482e9a8dbb93fe70687c46760e435990462111cf3e066351be8df"
+      },
+      "snapshots": {
+        "article": "8454135c944a5ff6c937f29878562bd04a0f025e33557af7c814309d6bf4534e",
+        "publication": "d1da96cada424afb8b70d93b493b20850930dcd7b790cfb937a4f95ec10c22b5",
+        "version": "3ee95cfceaeca41a8bd0d4d74d3120e430391a972a4f2e46cb65a578fa565a07",
+        "p3": "a0df99cb82c496a897db6aade5f9ae1f5015cc9831f1dea84f5b2db5b114ae9d",
+        "v4": "a0df99cb82c496a897db6aade5f9ae1f5015cc9831f1dea84f5b2db5b114ae9d",
+        "catalog": "3737521cfc125d8cd298413bd4311b4199f9b7354b901ad4f639235e15f1f413",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "e55d732a4a63a9baaccd94bf15e2bd32c666d162e3cee16bf9596ff908fb31a0",
+        "caseMetadata": "9e838b5438d21aed4021bf26ab62d1426adb2a7dd3912dee244489aa2d394651",
+        "tags": "de2371748affff827539db36067017bef3a852100a094a19d1e32e31f1bc0602",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "progress": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "outbox": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "verification": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "approval": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "publicationHistory": "03628a11aca4923d3be02b12377bdbde776f7d464a01dd54ae0daa8949cf3346"
+      },
+      "archives": [],
+      "evidence": {
+        "scope": "official_neuris_reviewed_text_variant",
+        "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE460092401",
+        "documentNumber": "KVRE460092401",
+        "fetchedAt": "2026-12-07T11:44:48.240Z",
+        "api": {
+          "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/73bf9e85c9c4302bd7c8402390d5f7883ae36507e1a64364a8c99fb98f197deb.json",
+          "sha256": "73bf9e85c9c4302bd7c8402390d5f7883ae36507e1a64364a8c99fb98f197deb",
+          "size": 234668
+        },
+        "normalizedOrderSha256": "d074ddc208734a13741d4e8443d4429c1815d5b5a1b2748c1f2d0a7219bd829b",
+        "normalizedReasonsSha256": "0ce4c5e732f21d58a1baebe7599b26f71395e906b4ef18e149d10eaad527f93c",
+        "paragraphs": 245,
+        "orderMethod": "exact",
+        "headnoteMethod": "reviewed_label_variants",
+        "variant": {
+          "disposition": "material_difference_warning",
+          "storedReasonsSha256": "819616b7b9163c7a23047d2603c0c85acadf24bfdbeeadec4b3f6ab511c8fdd2",
+          "reasonsAt": 6185,
+          "footerAt": 229624,
+          "signatures": [
+            "Harbarth",
+            "Ott",
+            "Christ",
+            "Radtke",
+            "Härtel",
+            "Wolff",
+            "Eifert",
+            "Meßling"
+          ],
+          "edits": [
+            {
+              "offset": 28435,
+              "official": "§",
+              "stored": ""
+            },
+            {
+              "offset": 29513,
+              "official": "§",
+              "stored": ""
+            },
+            {
+              "offset": 31343,
+              "official": "§",
+              "stored": ""
+            },
+            {
+              "offset": 132009,
+              "official": "§",
+              "stored": ""
+            },
+            {
+              "offset": 152576,
+              "official": "nicht.",
+              "stored": ""
+            },
+            {
+              "offset": 189399,
+              "official": "§",
+              "stored": ""
+            }
+          ],
+          "courtUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/07/rs20240717_1bvr213322.html",
+          "reviewedAt": "2026-12-07",
+          "note": "Court web Rn. 188 lacks nicht.; NeuRIS includes nicht.; court Rn. 183, 236 and operative item 2 establish incompatibility. Five section-sign differences also pinned. Retain warning; no authoritative PDF byte verification."
+        }
+      }
     }
   ]
 }

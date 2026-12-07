@@ -405,6 +405,13 @@ export async function verifyGermanApproval(core: D1RuntimeDatabase, target: Germ
 }
 
 function approvalChecks(target: GermanTarget) {
+  if (target.kind === "source-flag-summary" && target.evidence.scope==="official_neuris_reviewed_text_variant") return {
+    exactHistoricalSnapshot: true, fixedDraft: true, unchangedOwner: true,
+    independentOfficialApiBytesVerified: true, officialOrderMatched: true,
+    officialReasonsDifferencesExhaustivelyPinned: true, fullNumberedReasonSequence: true,
+    officialHeadnotesChecked: true, independentFullCourtHtmlVerified: false,
+    materialDifferenceWarningRetained: target.evidence.variant?.disposition==="material_difference_warning",
+  };
   if (target.kind === "source-flag-summary") return {
     exactHistoricalSnapshot: true, fixedDraft: true, unchangedOwner: true,
     independentOfficialApiBytesVerified: true, officialOrderAndReasonsMatched: true,

@@ -5,7 +5,7 @@ import test from "node:test";
 import { publishGermanCompleteSourceInD1, publishGermanEcliCorrectionInD1, publishGermanJoinedDocketsInD1, publishGermanLegacyCorrectionInD1, publishGermanDissentSummaryInD1, publishGermanSourceFlagSummaryInD1, transitionArticlePublicationInD1 } from "@/lib/cloudflare/core-write/authority";
 import { consumeSearchRepair } from "@/lib/cloudflare/e2e/search-repair-consumer";
 import { verifySearchRepair } from "@/lib/cloudflare/e2e/search-verification";
-import { GERMANY_LEGACY_POLICY, germanJoinedManifest, germanManifest, germanSnapshotTables, isGermanSummaryOnly, type GermanRow, type GermanTarget } from "@/lib/ingest/germany-legacy-correction";
+import { GERMANY_LEGACY_POLICY, germanJoinedManifest, germanManifest, germanSnapshotTables, isGermanSummaryOnly, verifyGermanArchives, type GermanRow, type GermanTarget } from "@/lib/ingest/germany-legacy-correction";
 import { GERMANY_JOINED_POLICY } from "@/lib/ingest/germany-joined-dockets";
 import { caseNumberKey } from "@/lib/search/case-number";
 import { GERMANY_COMPLETE_SOURCE_POLICY, germanCompleteManifest } from "@/lib/ingest/germany-complete-source";
@@ -30,6 +30,8 @@ const dissentDir = ".wrangler/germany-dissent-summary";
 const hasDissentCapture = existsSync(join(dissentDir, "rows.json"));
 const sourceFlagDir = ".wrangler/germany-source-flag-summary";
 const hasSourceFlagCapture = existsSync(join(sourceFlagDir, "rows.json"));
+const sourceVariantDir = ".wrangler/germany-source-variant-summary";
+const hasSourceVariantCapture = existsSync(join(sourceVariantDir, "rows.json"));
 const hasJoinedCapture = existsSync(join(joinedDir, "rows.json"));
 const joinedCapture = hasJoinedCapture
   ? JSON.parse(readFileSync(join(joinedDir, "rows.json"), "utf8")).rows as Record<string, GermanRow[]> : null;
@@ -67,7 +69,7 @@ function insert(db: SqliteD1, table: string, row: GermanRow) {
 }
 
 function fixture(t: test.TestContext, target: GermanTarget) {
-  const captureDir = target.kind === "source-flag-summary" ? sourceFlagDir : target.kind === "dissent-summary" ? dissentDir : target.kind === "joined" ? joinedDir : target.kind === "ecli" ? ecliDir :
+  const captureDir = target.kind === "source-flag-summary" ? (target.evidence.variant ? sourceVariantDir : sourceFlagDir) : target.kind === "dissent-summary" ? dissentDir : target.kind === "joined" ? joinedDir : target.kind === "ecli" ? ecliDir :
     target.replacement ? (target.evidence.sourceCompletenessAudit === true ? completenessDir : completeDir) : dir;
   const core = new SqliteD1(), search = new SqliteD1("search"), ingest = new SqliteD1("ingest");
   t.after(() => { core.close(); search.close(); ingest.close(); });
@@ -120,17 +122,19 @@ function fixture(t: test.TestContext, target: GermanTarget) {
       target.replacement ? publishGermanCompleteSourceInD1 : publishGermanLegacyCorrectionInD1)(core, evidence, target.id) };
 }
 
-test("German source flag summary policy is private and pinned to six reviewed decisions", async t=>{
+test("German source flag summary policy is private and pinned to reviewed decisions", async t=>{
   const core=new SqliteD1();t.after(()=>core.close());
-  assert.equal(germanSourceFlagSummaryManifest.targets.length,6);
-  assert.equal(germanSourceFlagSummaryManifest.targets.reduce((n,r)=>n+r.evidence.paragraphs,0),633);
+  assert.equal(germanSourceFlagSummaryManifest.targets.length,11);
+  assert.equal(germanSourceFlagSummaryManifest.targets.filter(r=>!r.evidence.variant).reduce((n,r)=>n+r.evidence.paragraphs,0),633);
+  assert.equal(germanSourceFlagSummaryManifest.targets.filter(r=>r.evidence.variant).reduce((n,r)=>n+r.evidence.paragraphs,0),660);
+  assert.equal(germanSourceFlagSummaryManifest.targets.filter(r=>r.evidence.variant?.disposition==="material_difference_warning").length,1);
   assert.equal((await transitionArticlePublicationInD1(core,input(core,"source-flag-unauthorized",{e2eApproval:{...approval,policyVersion:GERMANY_SOURCE_FLAG_SUMMARY_POLICY}}))).ok,false);
   assert.equal(core.batches,0);
   await assert.rejects(publishGermanSourceFlagSummaryInD1(core,{} as never,"unknown"),/target_not_allowed/);
 });
 
-test("six German source flag summaries preserve source and independently verified prior generations",{skip:!hasSourceFlagCapture},async t=>{
-  for(const target of germanSourceFlagSummaryManifest.targets)await t.test(target.dockets[0],async t=>{
+test("German source flag summaries preserve source and independently verified prior generations",{skip:!hasSourceFlagCapture&&!hasSourceVariantCapture},async t=>{
+  for(const target of germanSourceFlagSummaryManifest.targets)await t.test(target.dockets[0],{skip:target.evidence.variant?!hasSourceVariantCapture:!hasSourceFlagCapture},async t=>{
     const f=fixture(t,target);
     const ids=f.core.rows("case_identifiers_v1"),approvals=f.core.rows("e2e_approval_evidence_v1"),receipts=f.core.rows("e2e_verification_evidence_v1"),outboxes=f.core.rows("e2e_search_repair_outbox_v1");
     const result=await f.apply(),versions=f.core.rows("article_content_versions_p3");
@@ -142,7 +146,7 @@ test("six German source flag summaries preserve source and independently verifie
     assert.equal(a.cleaned_text,f.oldArticle.cleaned_text);
     assert.equal(a.content_hash,f.oldArticle.content_hash);
     assert.deepEqual(JSON.parse(String(v.summary_json)),target.summary);
-    assert.ok(!target.summary.riskFlags.includes("source_text_incomplete"));
+    assert.equal(target.summary.riskFlags.includes("source_text_incomplete"),target.evidence.variant?.disposition==="material_difference_warning");
     assert.equal(a.summary_json,v.summary_json);
     assert.deepEqual(f.core.rows("case_identifiers_v1"),ids);
     assert.deepEqual(f.core.rows("case_catalog_publications_v1").map(r=>({...r})),f.catalog);
@@ -167,6 +171,17 @@ test("German source flag summary rejects corrupt official API proof and transact
   assert.equal(f.core.rows("article_publications_p3").find(r=>r.article_id===target.id)?.version_id,target.versionId);
   assert.equal(f.core.rows("article_content_versions_p3").length,f.oldVersions.length);
  });
+});
+
+test("German source variant verification rejects unpinned differences and removal of the material warning",{skip:!hasSourceVariantCapture},async t=>{
+ const target=germanSourceFlagSummaryManifest.targets.find(r=>r.evidence.variant?.disposition==="material_difference_warning")!;
+ assert.ok(target?.evidence.variant);
+ const f=fixture(t,target),read=async (ref:string)=>(await f.evidence.bucket.get(ref))?.arrayBuffer()??null;
+ await verifyGermanArchives(target,read,f.oldArticle,f.oldVersion);
+ const altered=structuredClone(target);altered.evidence.variant!.edits[0].offset++;
+ await assert.rejects(verifyGermanArchives(altered,read,f.oldArticle,f.oldVersion),/variant_/);
+ const noWarning=structuredClone(target);noWarning.summary.riskFlags=noWarning.summary.riskFlags.filter(x=>x!=="source_text_incomplete");
+ await assert.rejects(verifyGermanArchives(noWarning,read,f.oldArticle,f.oldVersion),/api_identity/);
 });
 
 test("German dissent summary policy is private and exact-target only",async t=>{
