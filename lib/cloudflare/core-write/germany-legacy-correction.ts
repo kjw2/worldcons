@@ -13,6 +13,7 @@ import {
 import { germanCompleteRaw } from "@/lib/ingest/germany-complete-source";
 import type { GermanEcliTag } from "@/lib/ingest/germany-ecli-correction";
 import { germanJoinedOwnerConflict } from "./germany-joined-ownership";
+import { germanJoinedAnchors } from "@/lib/ingest/germany-joined-dockets";
 
 export interface GermanCorrectionEvidence {
   ingest: D1RuntimeDatabase;
@@ -53,6 +54,8 @@ const docketSql = (column: string) => `lower(replace(replace(replace(trim(${colu
 
 export function germanOwnerConflictQuery(target: GermanTarget) {
   if (target.kind === "joined") return germanJoinedOwnerConflict(target);
+  if (target.kind === "complete" && target.dockets.length > 1)
+    return germanJoinedOwnerConflict({ ...target, urlCandidateEcli: target.ecli });
   const identity = (target.kind === "ecli" ? target.urlCandidateEcli : target.ecli).toLowerCase();
   const path = new URL(target.url).pathname.toLowerCase();
   const shortPath = path.slice(path.lastIndexOf("/") + 1).replace(/\.html$/u, "");
@@ -184,6 +187,10 @@ async function assertSnapshot(snapshot: GermanSnapshot, target: GermanTarget) {
       article.raw_text_blob_contract_version !== previous.raw_text_blob_contract_version)) {
     throw Error("german_complete.divergent_predecessors");
   }
+  if (target.kind === "complete" && target.dockets.length > 1 &&
+      (snapshot.identifiers.length !== 0 || previous.case_identifiers_snapshot !== null ||
+       germanObject(previous.source_metadata).caseNumber !== target.dockets[0]))
+    throw Error("german_complete.unexpected_predecessor_dockets");
   return { article, publication, previous };
 }
 
@@ -202,7 +209,15 @@ async function verifySource(evidence: GermanCorrectionEvidence, target: GermanTa
     return pending;
   };
   await verifyGermanArchives(target, read, article, previous);
-  return target.replacement ? readGermanCompleteBody(target.replacement, read) : undefined;
+  if (!target.replacement) return undefined;
+  const body = await readGermanCompleteBody(target.replacement, read);
+  if (target.dockets.length > 1) {
+    const anchors = germanJoinedAnchors(body);
+    if (!anchors || anchors.date !== target.date ||
+        await sha256Canonical(anchors.dockets) !== await sha256Canonical(target.dockets))
+      throw Error("german_complete.restored_docket_anchors");
+  }
+  return body;
 }
 
 export async function verifyGermanCommittedContext(core: D1RuntimeDatabase, target: GermanTarget, version: Row, previous: Row) {
@@ -270,6 +285,15 @@ export async function verifyGermanCommittedContext(core: D1RuntimeDatabase, targ
         identifier.source_key !== GERMANY_LEGACY_SOURCE || identifier.raw_value !== target.dockets[0] ||
         identifier.is_primary !== 1 || identifier.normalized_value !== version.case_key || identifier.provenance_url !== target.url ||
         article.case_key !== version.case_key || germanObject(article.source_metadata).caseNumber !== target.dockets[0]) return false;
+  } else if (target.kind === "complete" && target.dockets.length > 1) {
+    if (snapshot.identifiers.length !== target.dockets.length ||
+        target.dockets.some(docket => {
+          const expected = germanJoinedIdentifier(target, docket);
+          return !snapshot.identifiers.some(row => row.source_key === GERMANY_LEGACY_SOURCE &&
+            row.normalization_version === 1 && Object.entries(expected).every(([key, value]) =>
+              row[key] === (key === "is_primary" ? Number(value) : value)));
+        }) || await sha256Canonical(germanObject(article.source_metadata).bverfgJoinedDockets) !==
+          await sha256Canonical(germanObject(version.source_metadata).bverfgJoinedDockets)) return false;
   } else if (await germanRowsHash(snapshot.identifiers) !== target.snapshots.identifiers) return false;
   for (const row of snapshot.version) {
     if (row.id !== version.id && await sha256Canonical(row) !== target.history[String(row.id)]) return false;
@@ -417,8 +441,8 @@ export async function prepareGermanCorrection(core: D1RuntimeDatabase, evidence:
         (id,article_id,source_key,identifier_type,identifier_scope,raw_value,normalized_value,normalization_version,is_primary,provenance_url,created_at)
         VALUES (?,?,?,'docket','decision',?,?,1,1,?,?)`).bind(crypto.randomUUID(), target.id, GERMANY_LEGACY_SOURCE,
         target.dockets[0], revised.case_key, target.url, now));
-      if (target.kind === "joined") {
-        for (const docket of target.newIdentifiers) {
+      if (target.kind === "joined" || (target.kind === "complete" && target.dockets.length > 1)) {
+        for (const docket of target.kind === "joined" ? target.newIdentifiers : target.dockets) {
           const identifier = germanJoinedIdentifier(target, docket);
           updates.push(core.prepare(`INSERT INTO case_identifiers_v1
             (id,article_id,source_key,identifier_type,identifier_scope,raw_value,normalized_value,normalization_version,is_primary,provenance_url,created_at)

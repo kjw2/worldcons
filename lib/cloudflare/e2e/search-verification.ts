@@ -293,7 +293,8 @@ export async function verifySearchRepair(core:D1RuntimeDatabase,search:D1Runtime
       if (germanLegacy && (detail.body.originalPublishedAt !== version.original_published_at ||
           record(matches[0]).originalPublishedAt !== version.original_published_at ||
           projection.document?.original_published_at !== version.original_published_at)) throw Error("e2e.decision_date_mismatch");
-      if (germanLegacy?.target.kind === "joined" &&
+      if ((germanLegacy?.target.kind === "joined" ||
+          (germanLegacy?.target.kind === "complete" && germanLegacy.target.dockets.length > 1)) &&
           (canonicalJson(detail.body.caseNumbers) !== canonicalJson(germanLegacy.target.dockets) ||
            canonicalJson(record(matches[0]).caseNumbers) !== canonicalJson(germanLegacy.target.dockets))) {
         throw Error("e2e.joined_dockets_mismatch");

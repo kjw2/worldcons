@@ -191,6 +191,8 @@ export function germanCaseMetadata(target: GermanTarget, metadata: unknown) {
   if (target.replacement) {
     const { textPrefixHash, titleDateHash } = target.replacement;
     return { ...revised, ecli: target.ecli,
+      ...(target.dockets.length > 1 ? { caseNumber: target.dockets[0], docketNumber: target.dockets[1],
+        bverfgJoinedDockets: { policy: GERMANY_JOINED_POLICY, dockets: target.dockets } } : {}),
       ...(revised.dedupKeys ? { dedupKeys: { ...germanObject(revised.dedupKeys), textPrefixHash, titleDateHash } } : {}) };
   }
   if (target.kind === "docket") return { ...revised, caseNumber: target.dockets[0], ecli: target.ecli };
@@ -199,10 +201,11 @@ export function germanCaseMetadata(target: GermanTarget, metadata: unknown) {
 }
 
 export const germanCaseKey = (target: GermanTarget, previous: unknown) =>
-  target.kind === "docket" || target.kind === "ecli" || target.kind === "joined"
+  target.kind === "docket" || target.kind === "ecli" || target.kind === "joined" ||
+    (target.kind === "complete" && target.dockets.length > 1)
     ? caseNumberKey(GERMANY_LEGACY_SOURCE, target.dockets[0]) : previous;
 
-export function germanJoinedIdentifier(target: GermanJoinedTarget, docket: string) {
+export function germanJoinedIdentifier(target: Pick<GermanTarget, "dockets" | "url">, docket: string) {
   return {
     identifier_type: "docket", identifier_scope: "decision", raw_value: docket,
     normalized_value: caseNumberKey(GERMANY_LEGACY_SOURCE, docket), is_primary: docket === target.dockets[0],
@@ -268,6 +271,8 @@ export async function germanVersionFields(target: GermanTarget, previous: German
     case_key: germanCaseKey(target, previous.case_key),
     ...(target.kind === "ecli" ? { case_identifiers_snapshot: JSON.stringify(germanEcliIdentifiers(target)) } : {}),
     ...(target.kind === "joined" ? { case_identifiers_snapshot: JSON.stringify(target.identifierSnapshot) } : {}),
+    ...(target.kind === "complete" && target.dockets.length > 1
+      ? { case_identifiers_snapshot: JSON.stringify(target.dockets.map(docket => germanJoinedIdentifier(target, docket))) } : {}),
     ...(target.kind === "docket" ? { case_identifiers_snapshot: JSON.stringify([
       { identifier_type: "docket", identifier_scope: "decision", raw_value: target.dockets[0],
         normalized_value: caseNumberKey(GERMANY_LEGACY_SOURCE, target.dockets[0]), is_primary: true },

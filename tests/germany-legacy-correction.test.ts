@@ -19,6 +19,8 @@ const dir = ".wrangler/germany-legacy-corrections";
 const hasCapture = existsSync(join(dir, "rows.json"));
 const completeDir = ".wrangler/germany-complete-decisions";
 const hasCompleteCapture = existsSync(join(completeDir, "rows.json"));
+const completenessDir = ".wrangler/germany-source-completeness/replacement";
+const hasCompletenessCapture = existsSync(join(completenessDir, "rows.json"));
 const ecliDir = ".wrangler/germany-ecli";
 const hasEcliCapture = existsSync(join(ecliDir, "rows.json"));
 const joinedDir = ".wrangler/germany-joined-dockets";
@@ -59,7 +61,8 @@ function insert(db: SqliteD1, table: string, row: GermanRow) {
 }
 
 function fixture(t: test.TestContext, target: GermanTarget) {
-  const captureDir = target.kind === "joined" ? joinedDir : target.kind === "ecli" ? ecliDir : target.replacement ? completeDir : dir;
+  const captureDir = target.kind === "joined" ? joinedDir : target.kind === "ecli" ? ecliDir :
+    target.replacement ? (target.evidence.sourceCompletenessAudit === true ? completenessDir : completeDir) : dir;
   const core = new SqliteD1(), search = new SqliteD1("search"), ingest = new SqliteD1("ingest");
   t.after(() => { core.close(); search.close(); ingest.close(); });
   core.db.exec("ALTER TABLE articles ADD COLUMN raw_text TEXT");
@@ -434,6 +437,8 @@ test("the complete-source policy is private and limited to its three disjoint ta
   t.after(() => core.close());
   assert.deepEqual(germanCompleteManifest.targets.map(row => row.id), [
     "1d3437dd-7523-4279-b478-c156bbe0409a", "6d6a9c09-95f1-4dc3-a996-9f51c45a615f", "c6fe7795-1d90-4155-a82d-56c28761dc59",
+    "14f2992d-2b99-46b8-9067-9acb165fe56d", "2cce580d-5c01-4d4a-bbfe-467fe33b6fe7",
+    "982fd010-1d1a-4327-aef9-8dbe3015ef02", "df55ba31-ce5b-4fb2-8822-19cae23e27d1",
   ]);
   assert.equal((await transitionArticlePublicationInD1(core, input(core, "german-complete-unauthorized", {
     e2eApproval: { ...approval, policyVersion: GERMANY_COMPLETE_SOURCE_POLICY },
@@ -447,17 +452,19 @@ test("the complete-source policy is private and limited to its three disjoint ta
   }
 });
 
-test("three captured full decisions replace incomplete bodies through Search and E2E", { skip: !hasCompleteCapture }, async t => {
-  for (const target of germanCompleteManifest.targets) await t.test(target.dockets[0], async t => {
+test("captured full decisions replace incomplete bodies through Search and E2E", async t => {
+  for (const target of germanCompleteManifest.targets) await t.test(target.dockets[0], {
+    skip: target.evidence.sourceCompletenessAudit === true ? !hasCompletenessCapture : !hasCompleteCapture,
+  }, async t => {
     const f = fixture(t, target), replacement = target.replacement;
     const result = await f.apply();
     assert.equal(result.replay, false);
-    assert.equal(result.publicationRevision, 4);
+    assert.equal(result.publicationRevision, target.publicationRevision + 1);
     const a = f.core.rows("articles").find(row => row.id === target.id)!;
     const versions = f.core.rows("article_content_versions_p3");
     const v = versions.find(row => row.id === result.versionId)!;
     for (const old of f.oldVersions) assert.deepEqual({ ...versions.find(row => row.id === old.id) }, old);
-    assert.equal(v.revision, "4");
+    assert.equal(v.revision, String(target.versionRevision + 1));
     assert.equal(v.parent_version_id, target.versionId);
     assert.notEqual(a.content_hash, f.oldArticle.content_hash);
     assert.equal(a.content_hash, createContentHash(String(a.cleaned_text)));
@@ -491,6 +498,17 @@ test("three captured full decisions replace incomplete bodies through Search and
     assert.equal(verified.status, "completed_verified", JSON.stringify(verified));
     assert.equal(f.search.rows("search_documents").find(row => row.article_id === target.id)!.original_published_at, v.original_published_at);
     assert.equal(f.search.rows("search_fts").filter(row => row.article_id === target.id).length, 1);
+    if (target.dockets.length > 1) {
+      const identifiers = f.core.rows("case_identifiers_v1").filter(row => row.article_id === target.id);
+      assert.deepEqual(identifiers.map(row=>row.raw_value), target.dockets);
+      const options = verificationOptions(f.core, f.search);
+      const secondary = new URL(options.apiBaseUrl+"/search");
+      secondary.search = new URLSearchParams({q:target.dockets[1],mode:"fulltext",source:"de-bverfg",pageSize:"20",count:"none"}).toString();
+      const response = await options.fetch(secondary);
+      assert.equal(response.status,200);
+      const data=await response.json() as {items:Array<{id:string;caseNumbers:string[]}>};
+      assert.deepEqual(data.items.find(row=>row.id===target.id)?.caseNumbers,target.dockets);
+    }
     assert.deepEqual(await f.apply(), { ...result, replay: true });
   });
 });

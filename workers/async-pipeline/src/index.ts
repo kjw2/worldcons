@@ -591,7 +591,7 @@ export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, Ope
           { schemaVersion: 1, type: "e2e-search-repair", outboxId: result.outboxId }));
       // Use the same fenced E2E verifier as the scheduled queue consumer. The
       // durable outbox remains the retry path if immediate verification cannot finish.
-      if (joinedDockets && projection.status === "awaiting_verification" &&
+      if ((joinedDockets || completeSource) && projection.status === "awaiting_verification" &&
           this.env.WORLDCONS_E2E_VERIFIER_ENABLED === "true" && this.env.E2E_PUBLIC_API) {
         const verification = await step.do("verify-german-joined-dockets", { timeout: "2 minutes", retries: { limit: 0, delay: "1 second" } },
           () => verifySearchRepair(this.env.WORLDCONS_CORE, this.env.WORLDCONS_SEARCH,

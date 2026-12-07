@@ -605,6 +605,895 @@
           "numberedParagraphsSha256": "822881bf341948652fc785be5265dcbc89892663a23d7210965be3bd01646b98"
         }
       }
+    },
+    {
+      "id": "14f2992d-2b99-46b8-9067-9acb165fe56d",
+      "kind": "complete",
+      "versionId": "eee9f06d-eba0-5278-a428-6fc4455379a3",
+      "publicationId": "4b2fff1b-c976-488e-b176-1aa7dc47c1dd",
+      "versionRevision": 1,
+      "publicationRevision": 1,
+      "previousDate": "2026-05-21",
+      "date": "2026-05-21",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/05/rs20260521_2bvr109622.html",
+      "ecli": "ECLI:DE:BVerfG:2026:rs20260521.2bvr109622",
+      "title": "Beschluss vom 21. Mai 2026",
+      "dockets": [
+        "2 BvR 1096/22",
+        "2 BvR 1097/22"
+      ],
+      "slug": "germany-de-bverfg-2026-05-21-beschluss-vom-21-mai-2026-bc0e1f",
+      "coreHash": "f3e65a6e3c06153a181f6ac9505da9ef",
+      "coreRawHash": "cb1b085e0bcd2750e1af87b19c34f170217f275bec38be001567987f9a3a7dd5",
+      "coreBodyHash": "7e6a347a5488cce22d5cdf1d27a0803bf762b2592048cc63fad96c23a1c9756b",
+      "previousBodyHash": "7e6a347a5488cce22d5cdf1d27a0803bf762b2592048cc63fad96c23a1c9756b",
+      "previousSummaryHash": "c80eaf68817ecf69e3d12310cd1f788dcb4b9288eff8f07c482236262ba33abd",
+      "revisedSummaryHash": "b16c6d5f0bd04c08967d2e575c42a813e8fbbbc09a39724a427095d389b6d6a8",
+      "history": {
+        "eee9f06d-eba0-5278-a428-6fc4455379a3": "ca611b7db63f3ca3c278c0732eba82450ba4d30e33801fcd297de7e901b71a4c"
+      },
+      "snapshots": {
+        "article": "1d9129b1e93c00b859f655e817d44f514bf9d31f54f878e854af5ecbb587f51c",
+        "publication": "73633baab90e3d171942424e56c3450b777ae00c489ad6afd30dde49751445e2",
+        "version": "d26a8581e8d7368df0618b78a9149b4fba4cfb451713c1428ec8739b88f7c707",
+        "p3": "f7df879cd08d59cfc9a826bb2d412d4c6ec1f1ecbed5bc5a9e25a93ce5bcf8b7",
+        "v4": "04f36eb04cbc4aa67e278478d003c93b644a67cf793173708999289d54aa80d7",
+        "catalog": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "caseMetadata": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "tags": "30c0f222f8082ff0100abc64883cc1c788665c862615388964b170efa36b9984",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "archives": [
+        {
+          "role": "public",
+          "ref": "artifacts/article_raw/de-bverfg/aa91de90f28b7eb10b69ad167f79295e232103134da5d9b40f56bac447d14384.json",
+          "sha256": "aa91de90f28b7eb10b69ad167f79295e232103134da5d9b40f56bac447d14384",
+          "size": 137165,
+          "textSha256": "7e6a347a5488cce22d5cdf1d27a0803bf762b2592048cc63fad96c23a1c9756b"
+        }
+      ],
+      "replacement": {
+        "raw": {
+          "ref": "artifacts/article_raw/de-bverfg/3a867e8e98acffad0ff6c203a2814756d56d81c885abe9d42c43db42b7d38aa9.json",
+          "sha256": "3a867e8e98acffad0ff6c203a2814756d56d81c885abe9d42c43db42b7d38aa9",
+          "size": 167882,
+          "textSha256": "971aa593b7f6c243bea710e21c5878b2345c2b15ea9e13699e67a49aa7b6aa00"
+        },
+        "html": {
+          "ref": "stages/bverfg-complete-source-v1/html/cbb7ca3e5025c66409427617da25c3ad523b31304c7fdb5e0bfe88ba52b0f076.html",
+          "sha256": "cbb7ca3e5025c66409427617da25c3ad523b31304c7fdb5e0bfe88ba52b0f076",
+          "size": 281837
+        },
+        "capturedAt": "2026-12-07T10:03:29.988Z",
+        "contentHash": "6cff491c6e3d32bda7b88487cb0d98f2",
+        "textPrefixHash": "b99c36fb14233f1a",
+        "titleDateHash": "fc782d32ded19893",
+        "summary": {
+          "koreanTitle": "독일 연방헌법재판소, 아동 외형 성적 인형 관련 형법 제184l조에 대한 헌법소원 기각",
+          "originalTitle": "Beschluss vom 21. Mai 2026",
+          "summary": {
+            "coreSummary": [
+              "독일 연방헌법재판소 제2부는 2026년 5월 21일 헌법소원 2 BvR 1096/22와 2 BvR 1097/22를 병합하여 모두 기각했다.",
+              "다수의견은 문제 된 형법 제184l조가 일반적 인격권에 중대한 제한을 가하지만, 아동의 신체적·정신적·성적 완전성 보호라는 입법 목적에 비추어 정당화될 수 있고 형벌법규 명확성 원칙에도 위배되지 않는다고 판단했다.",
+              "재판부는 해당 규정의 적용이 절대적으로 보호되는 사생활의 핵심영역을 침해한다는 주장을 받아들이지 않았다. 아동 보호에 관한 입법자의 위험 예측과 비례성 판단을 검토했다.",
+              "결정은 6대 2로 내려졌다. 오펜로흐(Offenloch) 재판관은 별개의견에서 개인적 사용을 위한 제조 및 소지·취득 등의 처벌이 절대적 사생활 핵심영역을 침해하는 범위에서 위헌이며, 나머지 제한도 다수의견의 논거로는 정당화되지 않는다고 보았다. 다른 근거에 의한 정당화 가능성 전부를 확정적으로 판단하지는 않았다."
+            ],
+            "referencedProvisions": [
+              {
+                "jurisdiction": "Germany",
+                "lawName": "독일 형법 (StGB)",
+                "article": "§ 184l",
+                "description": "아동 형태의 성인용 인형의 제조, 유통, 구매 및 소지에 관한 처벌 규정",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "독일 기본법 (GG)",
+                "article": "Art. 1 Abs. 1",
+                "description": "인간의 존엄성 보장",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "독일 기본법 (GG)",
+                "article": "Art. 2 Abs. 1",
+                "description": "일반적 인격권 및 성적 자기결정권",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "독일 기본법 (GG)",
+                "article": "Art. 3 Abs. 3",
+                "description": "장애인 차별 금지",
+                "confidence": "high"
+              }
+            ],
+            "background": "2021년 독일은 아동 성범죄 대응 강화의 일환으로 형법 제184l조를 신설하여 아동 형태의 성인용 인형을 금지했다. 입법 과정에서 해당 인형이 소아성애자의 범죄 문턱을 낮추거나 범죄 연습 도구로 사용될 수 있다는 우려가 제기되었으나, 학계에서는 실증적 근거가 부족하다는 비판도 있었다.",
+            "caseStructure": "형법 제184l조에 대한 두 헌법소원을 병합한 뒤 기각한 사건이다. 다수의견의 이유 160개 문단과 오펜로흐 재판관의 별개의견 33개 문단을 구분한다.",
+            "implications": "형벌법규에 의한 기본권 제한에서 아동 보호라는 목적, 위험 예측에 관한 입법자의 판단 여지, 비례성 및 명확성 원칙을 심사한 결정이다. 별개의견은 특히 사생활 핵심영역 보호의 범위와 한계에 관해 다수의견과 견해를 달리했다.",
+            "practicalNotes": "헌법소원이 기각되었다는 주문과 별개의견의 위헌 견해를 구분해야 한다. 결정의 구체적 법리는 다수의견 이유와 별개의견을 각각 확인할 필요가 있다."
+          },
+          "entities": [
+            {
+              "name": "독일 연방헌법재판소",
+              "type": "court",
+              "normalizedName": "Bundesverfassungsgericht"
+            },
+            {
+              "name": "독일 형법",
+              "type": "law",
+              "normalizedName": "Strafgesetzbuch"
+            },
+            {
+              "name": "독일 기본법",
+              "type": "law",
+              "normalizedName": "Grundgesetz"
+            },
+            {
+              "name": "성적 자기결정권",
+              "type": "right",
+              "normalizedName": "Recht auf sexuelle Selbstbestimmung"
+            },
+            {
+              "name": "소아성애",
+              "type": "topic",
+              "normalizedName": "Pädophilie"
+            }
+          ],
+          "tags": [
+            "성적 자기결정권",
+            "아동 성범죄",
+            "형법",
+            "인격권",
+            "독일 헌법재판"
+          ],
+          "categories": [
+            "헌법재판",
+            "형사법"
+          ],
+          "riskFlags": []
+        }
+      },
+      "evidence": {
+        "sourceCompletenessAudit": true,
+        "independentOfficial": {
+          "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/05/rs20260521_2bvr109622.html?nn=68112",
+          "robotsSha256": "d938cabbb917aeb36d31ce73f683806a6f4487e9724d9bbb6cc6bb9762c6ba92",
+          "spacingMs": 30000,
+          "fetchedAt": "2026-12-07T10:03:29.988Z",
+          "markers": {
+            "decisionHash": "213f0f6376cc5013d272732e58d092c3c4684326a5a215ee3176ecd639dd0b35",
+            "tailHash": "05663b6039f4fce529e8135b874f7a185d751fea2429b8dc38822acf8834eff0",
+            "ecli": "ecli:de:bverfg:2026:rs20260521.2bvr109622",
+            "unlabeledEcli": null,
+            "headerDockets": [
+              "2bvr1096/22",
+              "2bvr1097/22"
+            ],
+            "citationDockets": [
+              "2bvr1096/22",
+              "2bvr1097/22"
+            ],
+            "dates": [
+              "2026-05-21"
+            ],
+            "announcedDate": "2026-05-21",
+            "orderAt": 597,
+            "orderHash": "13f755ffa8c2634185c8eb23f11fee24154e50ae413690001e33c481a34ea7da",
+            "reasonsAt": 730,
+            "dissentAt": [
+              135093
+            ],
+            "dissentMention": true,
+            "footer": true,
+            "citedLastParagraph": null,
+            "sequentialParagraphs": 160
+          },
+          "sections": {
+            "orderHash": "13f755ffa8c2634185c8eb23f11fee24154e50ae413690001e33c481a34ea7da",
+            "ordersProceduralDismissal": false,
+            "opinionCount": 1,
+            "reasonAnchors": 160,
+            "opinionAnchors": [
+              33
+            ]
+          }
+        },
+        "archivedReasons": {
+          "paragraphs": 160,
+          "normalization": "NFC and whitespace",
+          "exact": true,
+          "textSha256": "f3e65a6e3c06153a181f6ac9505da9ef080c5f8f6769607b6cb99a1a85a6c36f"
+        }
+      }
+    },
+    {
+      "id": "2cce580d-5c01-4d4a-bbfe-467fe33b6fe7",
+      "kind": "complete",
+      "versionId": "f909a5cb-3a06-51f1-a3d8-e6c2d1d60a92",
+      "publicationId": "1e444972-0a76-48d3-bbf5-29ad7771d2d3",
+      "versionRevision": 1,
+      "publicationRevision": 1,
+      "previousDate": "2026-06-09",
+      "date": "2026-06-09",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/06/es20260609_2bve000122.html",
+      "ecli": "ECLI:DE:BVerfG:2026:es20260609.2bve000122",
+      "title": "Beschluss vom 9. Juni 2026",
+      "dockets": [
+        "2 BvE 1/22"
+      ],
+      "slug": "germany-de-bverfg-2026-06-09-beschluss-vom-9-juni-2026-55f84e",
+      "coreHash": "fc10f4e0eb99606a9450952bdc68dd49",
+      "coreRawHash": "b672969a57e67b3a3ba96ed5b44cae20d6807bb9c76039a889c0bf9fe17f65f6",
+      "coreBodyHash": "908ae46bef14b491a75459d2848c54700af8466343767efb749702d0e67dbbb6",
+      "previousBodyHash": "908ae46bef14b491a75459d2848c54700af8466343767efb749702d0e67dbbb6",
+      "previousSummaryHash": "156b5e72b11921aa1490ffccf1d8685c1cb8970a19aab5435cbb201c16ed6c34",
+      "revisedSummaryHash": "9ddb6c321421dc4dd8b1f727a3723c3c1657623d0d823a75cc910300d27f046b",
+      "history": {
+        "f909a5cb-3a06-51f1-a3d8-e6c2d1d60a92": "4edb72422ee3af1771ff002d1b045eb1fa7f1d11a41c73b24ae828f257b3aeba"
+      },
+      "snapshots": {
+        "article": "07d5e24c7eeecdf115067840565abd936987476c4bf3a143dd2b13295faa87d1",
+        "publication": "780952059194f9770105937d2fa12b518337e31b9a8ddbfe7a3ccd57eb2cab93",
+        "version": "5372363850fe49bcf32bd8fe85657540b50c4a9bb39f0e333579b57debf5a7f0",
+        "p3": "13bfb9e6c3239342befdf7573801ac0b830f8bd5994b8eac50aa3c573b869e70",
+        "v4": "ac71f0c71c7bb724fe67aadeef359ec3a1fd11c1ee53ba3816d57b5d94292558",
+        "catalog": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "caseMetadata": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "tags": "0ce50c01e4495aa6bc62af0bcfe63007e6cbe840cdc19a20dd3ced3e60f84e07",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "archives": [
+        {
+          "role": "public",
+          "ref": "artifacts/article_raw/de-bverfg/c5ae3d6f69aef3b51a2547b54be07df882542b546911575a94de4a77658c9c84.json",
+          "sha256": "c5ae3d6f69aef3b51a2547b54be07df882542b546911575a94de4a77658c9c84",
+          "size": 79604,
+          "textSha256": "908ae46bef14b491a75459d2848c54700af8466343767efb749702d0e67dbbb6"
+        }
+      ],
+      "replacement": {
+        "raw": {
+          "ref": "artifacts/article_raw/de-bverfg/fea028215d3c10bd892572b41c0deddbb18f87bc09582ec1edb53ade0dc9b826.json",
+          "sha256": "fea028215d3c10bd892572b41c0deddbb18f87bc09582ec1edb53ade0dc9b826",
+          "size": 82848,
+          "textSha256": "57851d6d2a2bfb6c9ae8016b1503d4f89df8ef6bf5666304d4a9e945c32bec4e"
+        },
+        "html": {
+          "ref": "stages/bverfg-complete-source-v1/html/b67600bf549bc8236b6911396bf4ce1cc3aa3572f7218ef8ed1c677bc83a8ce6.html",
+          "sha256": "b67600bf549bc8236b6911396bf4ce1cc3aa3572f7218ef8ed1c677bc83a8ce6",
+          "size": 191358
+        },
+        "capturedAt": "2026-12-07T10:04:00.080Z",
+        "contentHash": "ab210148ca948128f30282755783e123",
+        "textPrefixHash": "333dc623180b8737",
+        "titleDateHash": "629207b4047a7615",
+        "summary": {
+          "koreanTitle": "독일 연방헌법재판소, 연방의회 코로나19 2G+ 조치 관련 기관쟁송 신청 배척",
+          "originalTitle": "Beschluss vom 9. Juni 2026",
+          "summary": {
+            "coreSummary": [
+              "독일 연방헌법재판소 제2부는 2026년 6월 9일 연방의회 방역조치에 관한 기관쟁송 신청들을 배척하고 신청인들의 필요비용 상환 신청도 거절했다.",
+              "일부 신청은 적법요건을 충족하지 못했고, 적법한 범위에서도 연방헌법재판소법 제24조 제1문에 따른 명백한 이유 없음에 해당했다(이유 제77문단).",
+              "재판부는 의장의 일반처분과 연방의회 의결을 결합된 조치로 이해했다. 의원의 동등한 의정활동 참여권은 기본법 제38조 제1항 제2문에 의해 보장되지만, 구체적 방역조치의 필요성과 비례성을 검토한 결과 적법한 신청 역시 이유가 없다고 판단했다.",
+              "추모식 참석 제한에 관해서도 그 행사 자체를 개최할 목적과 당시 방역 여건, 배제된 의원들의 참여권을 형량하여 정당화된다고 판단했다(제113~119문단)."
+            ],
+            "referencedProvisions": [
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Grundgesetz",
+                "article": "Art. 40 Abs. 2 Satz 1",
+                "description": "연방의회 의장의 의회 건물 내 가택권 및 경찰권 행사 권한",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Grundgesetz",
+                "article": "Art. 40 Abs. 1 Satz 2",
+                "description": "연방의회의 의사자율권 및 의사규칙 제정 권한",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Grundgesetz",
+                "article": "Art. 38 Abs. 1 Satz 2",
+                "description": "국회의원의 자유위임 및 동등한 의정활동 참여권 보장",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Bundesverfassungsgerichtsgesetz",
+                "article": "§ 64 Abs. 1",
+                "description": "권한쟁의심판 청구인 적격 및 피청구인의 침해 조치 요건",
+                "confidence": "high"
+              }
+            ],
+            "background": "2022년 초 오미크론 변이 바이러스의 확산으로 감염 위험이 급증하자, 독일 연방의회 의장은 2022년 1월 11일 일반처분을 통해 연방의회 본회의장 및 위원회 회의실 출입 자격을 기존 3G(접종·회복·음성)에서 2G+(접종·회복에 더해 음성확인 또는 추가접종)로 강화했습니다. 이에 따라 미접종 의원들은 방청석 등 별도 장소나 비대면 방식으로만 회의에 참여할 수 있게 되었으며, 2022년 1월 12일 연방의회 본회의도 이 규칙을 의회 질서의 일부로 승인했습니다. 이에 청구인 의원 및 교섭단체는 이러한 조치가 의원의 자유위임권 및 의정활동 참여권을 침해한다며 권한쟁의심판을 청구했습니다.",
+            "caseStructure": "연방의회 의원 및 교섭단체가 의장과 연방의회를 상대로 제기한 기관쟁송이다. 일부 신청은 부적법하고 나머지는 명백히 이유 없다는 판단에 따라 모든 신청이 배척되었다.",
+            "implications": "의회 방역조치의 기관쟁송 대상성 및 신청적격과, 의원의 동등한 참여권 제한이 정당화될 수 있는 조건을 구별하여 심사한 사례다.",
+            "practicalNotes": "주문에서 모든 신청과 필요비용 상환 신청을 배척했다. 구체적 적법·본안 판단은 이유 제36~120문단을 구분하여 확인해야 한다."
+          },
+          "entities": [
+            {
+              "name": "Bundesverfassungsgericht",
+              "type": "court",
+              "normalizedName": "Bundesverfassungsgericht"
+            },
+            {
+              "name": "Deutscher Bundestag",
+              "type": "institution",
+              "normalizedName": "Deutscher Bundestag"
+            },
+            {
+              "name": "Präsidentin des Deutschen Bundestages",
+              "type": "institution",
+              "normalizedName": "Präsidentin des Deutschen Bundestages"
+            },
+            {
+              "name": "Grundgesetz",
+              "type": "law",
+              "normalizedName": "Grundgesetz"
+            },
+            {
+              "name": "Art. 40 Abs. 2 Satz 1 GG",
+              "type": "article",
+              "normalizedName": "Art. 40 Abs. 2 Satz 1 GG"
+            },
+            {
+              "name": "Art. 38 Abs. 1 Satz 2 GG",
+              "type": "article",
+              "normalizedName": "Art. 38 Abs. 1 Satz 2 GG"
+            },
+            {
+              "name": "Organstreitverfahren",
+              "type": "procedure",
+              "normalizedName": "Organstreitverfahren"
+            },
+            {
+              "name": "Germany",
+              "type": "country",
+              "normalizedName": "Germany"
+            }
+          ],
+          "tags": [
+            "독일 연방헌법재판소",
+            "권한쟁의심판",
+            "코로나19",
+            "2G+ 수칙",
+            "독일 연방의회",
+            "의원권",
+            "의사자율권"
+          ],
+          "categories": [
+            "헌법재판",
+            "의회법",
+            "권한쟁의심판"
+          ],
+          "riskFlags": []
+        }
+      },
+      "evidence": {
+        "sourceCompletenessAudit": true,
+        "independentOfficial": {
+          "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/06/es20260609_2bve000122.html?nn=68112",
+          "robotsSha256": "d938cabbb917aeb36d31ce73f683806a6f4487e9724d9bbb6cc6bb9762c6ba92",
+          "spacingMs": 30000,
+          "fetchedAt": "2026-12-07T10:04:00.080Z",
+          "markers": {
+            "decisionHash": "a336182429cd78ca6087f7efa2810ffdfd9979c092439b9660c07ad60baba69e",
+            "tailHash": "004f3bf77ca9e23b19207953871ead9d3b713fc018a168f1aad0e63c08910938",
+            "ecli": "ecli:de:bverfg:2026:es20260609.2bve000122",
+            "unlabeledEcli": null,
+            "headerDockets": [
+              "2bve1/22"
+            ],
+            "citationDockets": [
+              "2bve1/22"
+            ],
+            "dates": [
+              "2026-06-09"
+            ],
+            "announcedDate": "2026-06-09",
+            "orderAt": 2096,
+            "orderHash": "91728c05f2f02a7ad6a264ae7bba82f14a8d3a4d80309e876057275a2137f2d1",
+            "reasonsAt": 2238,
+            "dissentAt": [],
+            "dissentMention": false,
+            "footer": true,
+            "citedLastParagraph": 120,
+            "sequentialParagraphs": 120
+          },
+          "sections": {
+            "orderHash": "91728c05f2f02a7ad6a264ae7bba82f14a8d3a4d80309e876057275a2137f2d1",
+            "ordersProceduralDismissal": false,
+            "opinionCount": 0,
+            "reasonAnchors": 120,
+            "opinionAnchors": []
+          }
+        },
+        "archivedReasons": {
+          "paragraphs": 120,
+          "normalization": "NFC and whitespace",
+          "exact": true,
+          "textSha256": "fc10f4e0eb99606a9450952bdc68dd4906a74e622cc1f488e68ca65d85ed68cb"
+        }
+      }
+    },
+    {
+      "id": "982fd010-1d1a-4327-aef9-8dbe3015ef02",
+      "kind": "complete",
+      "versionId": "16f5c5fd-d4a1-59a9-a501-e5161d94dccb",
+      "publicationId": "4711f15d-eb60-4fa7-9229-6dd440eb9cfb",
+      "versionRevision": 1,
+      "publicationRevision": 1,
+      "previousDate": "2026-07-23",
+      "date": "2026-07-23",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/07/es20260723_2bve000423.html",
+      "ecli": "ECLI:DE:BVerfG:2026:es20260723.2bve000423",
+      "title": "Urteil vom 23. Juli 2026",
+      "dockets": [
+        "2 BvE 4/23"
+      ],
+      "slug": "germany-de-bverfg-2026-07-23-urteil-vom-23-juli-2026-66c81d",
+      "coreHash": "48f6929d477c0524a38cc23301c757e6",
+      "coreRawHash": "5a9ca68d272fc27048749eb964743dc33287721faffbba8ff08691e8242a1ffa",
+      "coreBodyHash": "fc9b438557de81072ef671f3fb44ada01a19e8408f8b021abff42e5d804bfaee",
+      "previousBodyHash": "fc9b438557de81072ef671f3fb44ada01a19e8408f8b021abff42e5d804bfaee",
+      "previousSummaryHash": "47fefc14ad6e669ffbb853e1f6a88ef0d41d01481d2b70d148378bf043ea3d8d",
+      "revisedSummaryHash": "c9b1d5d0333fe068799e730d780ee4210455cef3a65083a501fdc6ce86cd7c24",
+      "history": {
+        "16f5c5fd-d4a1-59a9-a501-e5161d94dccb": "3059cf2555a4fb7ac52beaca8df14938d4dfa6578f7c42ffa4adc3a9478d3dc9"
+      },
+      "snapshots": {
+        "article": "fa6504bdd034f206a5a23c7eba55a17b6036b9fc3a3443bfde4908c8bae38767",
+        "publication": "75514e35bff1f458c4f782f1f04494ef1da06302f7ac0e6989f49035a9bc7772",
+        "version": "d85b928921330e754590aed7ccc96de93333203539dfa9b30730d997d609fb76",
+        "p3": "0c62248a566007ed6613177a6c17bc414d6533a5a7b624f6f43668b5ee8c3d85",
+        "v4": "bc56053da7878926152509869af784c759fd96cf5c36ecc792c05477af7a9031",
+        "catalog": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "caseMetadata": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "tags": "7eab159dae8956faff5f8258fa80252fb97570a7ed1964441ae26635c5f951ff",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "archives": [
+        {
+          "role": "public",
+          "ref": "artifacts/article_raw/de-bverfg/f69acb90f7a4893e6a8dfa9626bb76731326f27c4ac2db66e3c809a05afefd0e.json",
+          "sha256": "f69acb90f7a4893e6a8dfa9626bb76731326f27c4ac2db66e3c809a05afefd0e",
+          "size": 116107,
+          "textSha256": "fc9b438557de81072ef671f3fb44ada01a19e8408f8b021abff42e5d804bfaee"
+        }
+      ],
+      "replacement": {
+        "raw": {
+          "ref": "artifacts/article_raw/de-bverfg/368ebfcf9f8befa6fa813fe1bc428228d2c1732b0e1d41d54c01cd4cc124c49d.json",
+          "sha256": "368ebfcf9f8befa6fa813fe1bc428228d2c1732b0e1d41d54c01cd4cc124c49d",
+          "size": 122346,
+          "textSha256": "bc92aeef6d44fd518c036d7c09167ac5be3aa323dc7b654de0922803565b2a38"
+        },
+        "html": {
+          "ref": "stages/bverfg-complete-source-v1/html/376af1639cfb12cc3e96d37cf2b959cd35e4056f22c7c11ee6d047b3d2e0ffec.html",
+          "sha256": "376af1639cfb12cc3e96d37cf2b959cd35e4056f22c7c11ee6d047b3d2e0ffec",
+          "size": 232781
+        },
+        "capturedAt": "2026-12-07T10:04:28.806Z",
+        "contentHash": "0ebf3ada261f46116cd52858b21f6fcf",
+        "textPrefixHash": "e4599b0f2df9f873",
+        "titleDateHash": "6afe6c5018d0927c",
+        "summary": {
+          "koreanTitle": "독일 연방헌법재판소, 건물에너지법 개정절차 관련 기관쟁송 각하",
+          "originalTitle": "Urteil vom 23. Juli 2026",
+          "summary": {
+            "coreSummary": [
+              "독일 연방헌법재판소 제2부는 2026년 7월 23일 건물에너지법 개정 절차에 관한 기관쟁송 신청들을 부적법 각하했다.",
+              "청구인(연방의회 의원)은 연방정부가 제출한 원안이 사실상 '유지용 초안(Platzhaltergesetzentwurf)'에 불과했고, 여당 연정이 연방경제기후보호부의 성안 지원안(Formulierungshilfe)을 통해 95쪽에 달하는 방대한 수정안을 심의 직전에야 제출하여 실질적인 검토 및 심의권이 침해되었다고 주장했다.",
+              "또한 청구인은 연방헌법재판소의 가처분 결정 이후에도 기후변화·에너지위원회의 추가 심의 없이 본회의 2·3차 독회가 진행된 점, 행정부가 수정안 작성을 주도하여 의회의 자율성을 침해한 점 등을 문제 삼았다.",
+              "재판부는 청구인이 기본법 제38조 제1항 제2문의 의회 의사형성 참여권 침해 가능성을 구체적으로 소명하지 못해 연방헌법재판소법 제64조 제1항의 신청적격을 충족하지 못했다고 판단했다(제83문단)."
+            ],
+            "referencedProvisions": [
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Grundgesetz",
+                "article": "Art. 38 Abs. 1 Satz 2",
+                "description": "국회의원의 자율적·평등한 직무 수행, 심의 및 의결 참여권 보장",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Grundgesetz",
+                "article": "Art. 42",
+                "description": "의회 심의의 공개 원칙 및 국민에 대한 책임성",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Grundgesetz",
+                "article": "Art. 76",
+                "description": "연방 법률안 제출 및 의회 입법 절차",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Geschäftsordnung des Deutschen Bundestages",
+                "article": "§ 62 Abs. 1, § 63 Abs. 2",
+                "description": "독일 연방의회 의사규칙상 상임위원회 심의 및 공청회 절차",
+                "confidence": "medium"
+              }
+            ],
+            "background": "2023년 봄 독일 연방정부는 건물에너지법 개정안을 수립했으나 강력한 정치적·사회적 반대에 직면했습니다. 정부안 제출 후 신호등 연정(SPD, 녹색당, FDP)은 개정안을 근본적으로 수정하는 '가이드라인(Leitplanken)'을 발표했고, 연방경제기후보호부(BMWK)가 작성한 95쪽 분량의 수정안(Formulierungshilfe)을 공청회 및 위원회 표결 직전에야 배포했습니다. 이에 야당 소속 국회의원은 약 14시간 만에 방대한 법안을 심의하도록 강제한 절차가 국회의원의 법률안 검토·심의 권한을 침해했다며 연방헌법재판소에 가처분 신청과 기관쟁송을 제기했습니다.",
+            "caseStructure": "청구인은 독일 연방의회 의원 개인으로서 연방의회(의회 다수파 및 입법절차 진행)를 피청구인으로 하여 기관쟁송(Organstreit)을 제기했습니다. 핵심 쟁점은 1) 입법안 제출 후 근본적 수정안이 심의 직전에 배포되어 의원의 검토·심의권(Art. 38 Abs. 1 Satz 2 GG)이 침해되었는지, 2) 행정부 부처가 작성한 성안 지원안에 의존한 의회 의결이 의회 주도 입법 원칙에 위배되는지, 3) 헌법재판소 가처분 이후 상임위 재심의 없이 본회의에서 법안을 최종 가결한 절차가 정당한지 여부였습니다. 연방헌법재판소는 신청적격의 소명이 부족하다고 보아 부적법 각하했다.",
+            "implications": "재판부는 의회 의사형성에 실질적으로 참여할 권리와 절차적 시간의 중요성을 설명했다. 다만 이 사건 주문은 신청적격 소명 부족에 따른 절차적 각하이며, 법률의 실체적 합헌성을 확정한 판단이 아니다.",
+            "practicalNotes": "의원이 기관쟁송을 제기할 때는 의사형성 참여권 침해 가능성을 구체적인 사실관계와 함께 소명해야 한다."
+          },
+          "entities": [
+            {
+              "name": "Bundesverfassungsgericht",
+              "type": "court",
+              "normalizedName": "독일 연방헌법재판소"
+            },
+            {
+              "name": "Deutscher Bundestag",
+              "type": "institution",
+              "normalizedName": "독일 연방의회"
+            },
+            {
+              "name": "Grundgesetz",
+              "type": "law",
+              "normalizedName": "독일 연방기본법"
+            },
+            {
+              "name": "Art. 38 Abs. 1 Satz 2 GG",
+              "type": "article",
+              "normalizedName": "독일 연방기본법 제38조 제1항 제2문"
+            },
+            {
+              "name": "Organstreit",
+              "type": "procedure",
+              "normalizedName": "기관쟁송"
+            },
+            {
+              "name": "Gebäudeenergiegesetz",
+              "type": "law",
+              "normalizedName": "건물에너지법"
+            },
+            {
+              "name": "Germany",
+              "type": "country",
+              "normalizedName": "독일"
+            }
+          ],
+          "tags": [
+            "독일 연방헌법재판소",
+            "건물에너지법",
+            "기관쟁송",
+            "국회의원 권한",
+            "입법절차",
+            "심의권"
+          ],
+          "categories": [
+            "헌법재판",
+            "의회법",
+            "입법절차"
+          ],
+          "riskFlags": []
+        }
+      },
+      "evidence": {
+        "sourceCompletenessAudit": true,
+        "independentOfficial": {
+          "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/07/es20260723_2bve000423.html?nn=68112",
+          "robotsSha256": "d938cabbb917aeb36d31ce73f683806a6f4487e9724d9bbb6cc6bb9762c6ba92",
+          "spacingMs": 30000,
+          "fetchedAt": "2026-12-07T10:04:28.806Z",
+          "markers": {
+            "decisionHash": "55e2a648044603b7e427d98f6ae06ccf220b8bb3846257b03785d962dc0f7b17",
+            "tailHash": "b9d2acab86e53ec5981fc518bddedeee21a23d06783e7a99c8a73d86d055b4b8",
+            "ecli": "ecli:de:bverfg:2026:es20260723.2bve000423",
+            "unlabeledEcli": null,
+            "headerDockets": [
+              "2bve4/23"
+            ],
+            "citationDockets": [
+              "2bve4/23"
+            ],
+            "dates": [
+              "2026-07-23"
+            ],
+            "announcedDate": null,
+            "orderAt": 4664,
+            "orderHash": "ecb16257e7d7ebe26292d405b0595ba46aa1eaaea7d11f2b5dc625b040852ace",
+            "reasonsAt": 4715,
+            "dissentAt": [],
+            "dissentMention": false,
+            "footer": true,
+            "citedLastParagraph": 156,
+            "sequentialParagraphs": 156
+          },
+          "sections": {
+            "orderHash": "ecb16257e7d7ebe26292d405b0595ba46aa1eaaea7d11f2b5dc625b040852ace",
+            "ordersProceduralDismissal": true,
+            "opinionCount": 0,
+            "reasonAnchors": 156,
+            "opinionAnchors": []
+          }
+        },
+        "archivedReasons": {
+          "paragraphs": 156,
+          "normalization": "NFC and whitespace",
+          "exact": true,
+          "textSha256": "48f6929d477c0524a38cc23301c757e6a763f87e648555d56569bd98dc5f8982"
+        }
+      }
+    },
+    {
+      "id": "df55ba31-ce5b-4fb2-8822-19cae23e27d1",
+      "kind": "complete",
+      "versionId": "4cae2bbf-7e6a-5ca5-a911-9a618c70da61",
+      "publicationId": "6ca88292-a850-444a-a2b5-1ae43132bf9c",
+      "versionRevision": 2,
+      "publicationRevision": 2,
+      "previousDate": "2026-07-02",
+      "date": "2026-07-02",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/07/rk20260702_2bvr088621.html",
+      "ecli": "ECLI:DE:BVerfG:2026:rk20260702.2bvr088621",
+      "title": "Beschluss vom 2. Juli 2026",
+      "dockets": [
+        "2 BvR 886/21"
+      ],
+      "slug": "germany-de-bverfg-2026-07-02-beschluss-vom-2-juli-2026-5243b5",
+      "coreHash": "57542b514a9c13ca803236c5305748cc",
+      "coreRawHash": "adb939955269f453ffe5230acbe37727ce42b742521762cffbd8eaa7fdad9348",
+      "coreBodyHash": "6a395cdf2a237a70710ef19ce85194dc0a27dfc5ff2a6da46b3a6f0d875c71fe",
+      "previousBodyHash": "6a395cdf2a237a70710ef19ce85194dc0a27dfc5ff2a6da46b3a6f0d875c71fe",
+      "previousSummaryHash": "ebaf6ac538bb32e1d9ce681e815882cfbe5fe6151f72552a69f31bc439c8e8df",
+      "revisedSummaryHash": "22fc566f8ec5885c44c4fa6e694847e071bf3916e4ccc716ee1cfe4e1d380aba",
+      "history": {
+        "19c4c29b-2fb8-5dca-a947-d03d5a827178": "56983c52feeb0adc02586b96f8d48d9c9bc978931a8d66f874cd16e12a2a8afb",
+        "4cae2bbf-7e6a-5ca5-a911-9a618c70da61": "bcf988fd00ddd6014e164180f790a074ccb4659f2761ea26ecc679f690c3e6b0"
+      },
+      "snapshots": {
+        "article": "0dfedf48e2649b65cf834a579c702eed31b6367921a7cc9240bd324ca88a693d",
+        "publication": "ff48e61411a56ab85fb3ecfc381b764d412951c2254952671b9f6af387cbb9fe",
+        "version": "96addd1d599d28d206a63784278be4bb66c5f03aa236d94703648e4ae30a0f33",
+        "p3": "542816da77b81d644e783051cc59132bf42cb0224248a86942d897c9f1690172",
+        "v4": "c7524fd19f99a4940de236c8932495f12fa9c0aec6082e4f2d6cb590b9d32008",
+        "catalog": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "caseMetadata": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "tags": "407947f1d7b596ad74ac95ce5213aa1ed064927f2f6376c0214981aac8ce6e1c",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "archives": [
+        {
+          "role": "public",
+          "ref": "artifacts/article_raw/de-bverfg/874e23bff8b2662b321777a12b163fae01a053fa050d8d2aa35b6b33d941e8b3.json",
+          "sha256": "874e23bff8b2662b321777a12b163fae01a053fa050d8d2aa35b6b33d941e8b3",
+          "size": 87645,
+          "textSha256": "6a395cdf2a237a70710ef19ce85194dc0a27dfc5ff2a6da46b3a6f0d875c71fe"
+        }
+      ],
+      "replacement": {
+        "raw": {
+          "ref": "artifacts/article_raw/de-bverfg/029621e20adcefcd0a9c81f3c390e4164378720075b5ce9ea061c9b280f4db1b.json",
+          "sha256": "029621e20adcefcd0a9c81f3c390e4164378720075b5ce9ea061c9b280f4db1b",
+          "size": 89709,
+          "textSha256": "d5e0b0d591526867815f54d81aa9766531860ebbb422d7f1cadb8dd3f5461c24"
+        },
+        "html": {
+          "ref": "stages/bverfg-complete-source-v1/html/2fa8d6040ccf46713c0b53c36ed56432576d064254d9708794d7566e3afb55ad.html",
+          "sha256": "2fa8d6040ccf46713c0b53c36ed56432576d064254d9708794d7566e3afb55ad",
+          "size": 197052
+        },
+        "capturedAt": "2026-12-07T10:05:00.098Z",
+        "contentHash": "a8079044b76dee4de43b2ba2de8767cf",
+        "textPrefixHash": "facc96c4c65fc785",
+        "titleDateHash": "c8bf636ec39669dc",
+        "summary": {
+          "koreanTitle": "독일 연방헌법재판소, 지분 양도소득 과세 및 신뢰보호 관련 헌법소원 심리 불수리",
+          "originalTitle": "Beschluss vom 2. Juli 2026",
+          "summary": {
+            "coreSummary": [
+              "독일 연방헌법재판소는 2026년 7월 2일 지분 양도소득 과세에 대한 헌법소원을 심리에 회부하지 않았다.",
+              "청구는 적법했으나 기본권 침해가 인정되지 않아 이유가 없고 성공 가능성이 없다고 보았다(이유 제66문단).",
+              "재판소는 양도 시점 세법을 적용한 이 사건에서 과거의 미실현 가치 증가분에 대한 세제 혜택이 계속될 것이라는 보호할 만한 신뢰가 존재하지 않아 부진정소급효가 정당화된다고 판단했다."
+            ],
+            "referencedProvisions": [
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Einkommensteuergesetz",
+                "article": "§ 16 Abs. 1",
+                "description": "사업장 및 합자회사 지분 양도소득에 대한 과세 규정",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Einkommensteuergesetz",
+                "article": "§ 17 Abs. 1",
+                "description": "사적 자산 보유 법인 지분 양도소득에 대한 과세 규정",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Einkommensteuergesetz",
+                "article": "§ 3 Nr. 40",
+                "description": "절반과세제도 및 부분소득제도에 따른 지분 양도소득 비과세 범위 규정",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Einkommensteuergesetz",
+                "article": "§ 34",
+                "description": "비상례적 소득(양도소득 등)에 대한 누진세율 완화 및 세율 경감 규정",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Grundgesetz",
+                "article": "Art. 2 Abs. 1 in Verbindung mit Art. 20 Abs. 3",
+                "description": "법치국가원칙에서 도출되는 헌법상 신뢰보호원칙",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Grundgesetz",
+                "article": "Art. 3 Abs. 1",
+                "description": "법 앞의 평등 및 담세능력에 따른 과세 원칙",
+                "confidence": "high"
+              }
+            ],
+            "background": "청구인의 피상속인은 1968년부터 합자회사 지분을, 1999년부터 주식회사 주식 33.33%를 보유하다가 2012년에 이를 양도하여 대규모 양도차익을 실현했습니다. 보유기간 동안 독일 소득세법은 절반과세제도(50% 비과세)에서 부분소득제도(40% 비과세)로 개정되었고 양도소득 세율 경감 규정도 변경되었습니다. 피상속인은 자산 가치 상승이 이루어진 각 과세연도의 세법을 안분 적용해야 한다고 주장하며 과세관청에 불복했습니다.",
+            "caseStructure": "과세관청이 2012년 소득세법을 일괄 적용하여 소득세를 부과하자, 피상속인은 이의신청 및 뮌헨 재무법원 소송을 거쳐 연방재무법원(BFH)에 상고허가를 신청했으나 기각되었습니다. 사망 후 상속인인 청구인이 절차를 승계하여, 양도 시점의 개정 세법을 적용한 법원 판결 및 관련 소득세법 조항이 신뢰보호원칙과 담세능력 원칙을 침해한다며 헌법소원을 제기했습니다. 연방헌법재판소는 헌법소원을 심리 대상으로 채택하지 않았다.",
+            "implications": "이 사건 지분의 미실현 가치 증가분에 대한 신뢰보호 및 부진정소급효를 판단한 사례다. 구체적 보호가치 있는 신뢰와 비례성 판단에 따라 결론이 달라질 수 있다.",
+            "practicalNotes": "심리 불수리의 주문과 이유에서 이루어진 신뢰보호 판단을 구별한다. 다른 자산·과세연도에도 같은 결론이 자동으로 적용되는 것은 아니다."
+          },
+          "entities": [
+            {
+              "name": "독일 연방헌법재판소",
+              "type": "court",
+              "normalizedName": "Federal Constitutional Court of Germany"
+            },
+            {
+              "name": "독일 연방재무법원",
+              "type": "court",
+              "normalizedName": "Bundesfinanzhof"
+            },
+            {
+              "name": "뮌헨 재무법원",
+              "type": "court",
+              "normalizedName": "Finanzgericht München"
+            },
+            {
+              "name": "독일",
+              "type": "country",
+              "normalizedName": "Germany"
+            },
+            {
+              "name": "소득세법",
+              "type": "law",
+              "normalizedName": "Einkommensteuergesetz"
+            },
+            {
+              "name": "독일 기본법",
+              "type": "law",
+              "normalizedName": "Grundgesetz"
+            },
+            {
+              "name": "독일 기본법 제2조 제1항",
+              "type": "article",
+              "normalizedName": "Art. 2 Abs. 1 GG"
+            },
+            {
+              "name": "독일 기본법 제20조 제3항",
+              "type": "article",
+              "normalizedName": "Art. 20 Abs. 3 GG"
+            },
+            {
+              "name": "독일 기본법 제3조 제1항",
+              "type": "article",
+              "normalizedName": "Art. 3 Abs. 1 GG"
+            },
+            {
+              "name": "신뢰보호원칙",
+              "type": "doctrine",
+              "normalizedName": "Vertrauensschutzgrundsatz"
+            },
+            {
+              "name": "소급입법금지원칙",
+              "type": "doctrine",
+              "normalizedName": "Rückwirkungsverbot"
+            },
+            {
+              "name": "부진정소급효",
+              "type": "doctrine",
+              "normalizedName": "Unechte Rückwirkung"
+            },
+            {
+              "name": "헌법소원",
+              "type": "procedure",
+              "normalizedName": "Verfassungsbeschwerde"
+            }
+          ],
+          "tags": [
+            "독일 연방헌법재판소",
+            "소득세법",
+            "양도소득세",
+            "신뢰보호원칙",
+            "소급입법금지",
+            "부분소득제도"
+          ],
+          "categories": [
+            "헌법재판",
+            "조세법",
+            "신뢰보호/소급입법"
+          ],
+          "riskFlags": []
+        }
+      },
+      "evidence": {
+        "sourceCompletenessAudit": true,
+        "independentOfficial": {
+          "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/07/rk20260702_2bvr088621.html?nn=68112",
+          "robotsSha256": "d938cabbb917aeb36d31ce73f683806a6f4487e9724d9bbb6cc6bb9762c6ba92",
+          "spacingMs": 30000,
+          "fetchedAt": "2026-12-07T10:05:00.098Z",
+          "markers": {
+            "decisionHash": "a73b0fda773fc76aa90f007e3d766a454b21a066f153dcb36eadea8265441451",
+            "tailHash": "0623e5eef7814bbc8b4ba066c00dcd2a633cf8678062996c6bb590347d2e734a",
+            "ecli": "ecli:de:bverfg:2026:rk20260702.2bvr088621",
+            "unlabeledEcli": null,
+            "headerDockets": [
+              "2bvr886/21"
+            ],
+            "citationDockets": [
+              "2bvr886/21"
+            ],
+            "dates": [
+              "2026-07-02"
+            ],
+            "announcedDate": "2026-07-02",
+            "orderAt": 1026,
+            "orderHash": "2b648241a75993cb451946a1c4d0538c41fc5733628a74e85af141a509b857a3",
+            "reasonsAt": 1107,
+            "dissentAt": [],
+            "dissentMention": false,
+            "footer": true,
+            "citedLastParagraph": 123,
+            "sequentialParagraphs": 123
+          },
+          "sections": {
+            "orderHash": "2b648241a75993cb451946a1c4d0538c41fc5733628a74e85af141a509b857a3",
+            "ordersProceduralDismissal": false,
+            "opinionCount": 0,
+            "reasonAnchors": 123,
+            "opinionAnchors": []
+          }
+        },
+        "archivedReasons": {
+          "paragraphs": 123,
+          "normalization": "NFC and whitespace",
+          "exact": true,
+          "textSha256": "57542b514a9c13ca803236c5305748cc4d78d719d6b7ff9fdf44e17109dde429"
+        }
+      }
     }
   ]
 }
