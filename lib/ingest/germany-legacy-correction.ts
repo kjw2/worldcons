@@ -12,6 +12,8 @@ import {
   GERMANY_ECLI_APPROVAL, GERMANY_ECLI_POLICY, germanEcliManifest, germanEcliSummary,
   type GermanEcliEvidence, type GermanEcliTagCorrection,
 } from "./germany-ecli-correction";
+import { GERMANY_JOINED_APPROVAL, GERMANY_JOINED_POLICY, germanJoinedAnchors } from "./germany-joined-dockets";
+import joinedManifest from "./germany-joined-docket-targets.json";
 
 export const GERMANY_LEGACY_SOURCE = "de-bverfg";
 export const GERMANY_LEGACY_POLICY = "worldcons.bverfg-legacy-source-correction.v1";
@@ -83,7 +85,34 @@ export type GermanEcliTarget = GermanTargetSnapshot & {
   evidence: GermanEcliEvidence;
   replacement?: never;
 };
-export type GermanTarget = GermanLegacyTarget | GermanCompleteTarget | GermanEcliTarget;
+export type GermanJoinedTarget = GermanTargetSnapshot & {
+  kind: "joined";
+  replacement?: never;
+  urlCandidateEcli: string;
+  predecessorRole: null | "enrichment_full";
+  priorGenerationId: string | null;
+  newIdentifiers: string[];
+  retainedIdentifierIds: string[];
+  identifierSnapshot: GermanRow[];
+  revisedCoreMetadataHash: string;
+  evidence: {
+    scope: "archived_immutable_body" | "archived_header_official_order";
+    headerSha256: string;
+    orderSha256: string;
+    citationDockets: string[];
+    printedEcli: string | null;
+    officialOrder?: { sha256: string; htmlSha256: string; robotsSha256: string; fetchedAt: string };
+  };
+};
+export type GermanTarget = GermanLegacyTarget | GermanCompleteTarget | GermanEcliTarget | GermanJoinedTarget;
+
+export const germanJoinedManifest = joinedManifest as unknown as {
+  auditSha256: string; auditHead: string; targets: GermanJoinedTarget[];
+};
+
+export function germanJoinedTarget(id: unknown) {
+  return germanJoinedManifest.targets.find(target => target.id === id);
+}
 
 export const germanManifest = manifest as unknown as {
   auditSha256: string; auditHead: string; targets: GermanLegacyTarget[];
@@ -94,11 +123,13 @@ export function germanLegacyTarget(id: unknown) {
 }
 
 export function germanCorrectionPolicy(target: GermanTarget) {
+  if (target.kind === "joined") return GERMANY_JOINED_POLICY;
   if (target.kind === "ecli") return GERMANY_ECLI_POLICY;
   return target.replacement ? GERMANY_COMPLETE_SOURCE_POLICY : GERMANY_LEGACY_POLICY;
 }
 
 export function germanCorrectionApproval(target: GermanTarget) {
+  if (target.kind === "joined") return GERMANY_JOINED_APPROVAL;
   if (target.kind === "ecli") return GERMANY_ECLI_APPROVAL;
   return target.replacement ? GERMANY_COMPLETE_SOURCE_APPROVAL : GERMANY_LEGACY_APPROVAL;
 }
@@ -123,6 +154,7 @@ export function germanRequestKey(target: GermanTarget) {
 }
 
 export function germanSummary(kind: GermanTarget["kind"], previous: string) {
+  if (kind === "joined") return previous;
   const original = SummarySchema.parse(JSON.parse(previous));
   if (kind === "pepp") return JSON.stringify(SummarySchema.parse(peppSummary));
   if (kind === "dissent") {
@@ -136,6 +168,10 @@ export function germanSummary(kind: GermanTarget["kind"], previous: string) {
 
 export function germanCaseMetadata(target: GermanTarget, metadata: unknown) {
   const revised = germanObject(metadata);
+  if (target.kind === "joined") return {
+    ...revised, caseNumber: target.dockets[0],
+    bverfgJoinedDockets: { policy: GERMANY_JOINED_POLICY, dockets: target.dockets },
+  };
   if (target.kind === "ecli") {
     const { archivedPrintedEcli, officialHtmlPrintedEcli, html, pdf } = target.evidence;
     delete revised.ecli;
@@ -163,7 +199,18 @@ export function germanCaseMetadata(target: GermanTarget, metadata: unknown) {
 }
 
 export const germanCaseKey = (target: GermanTarget, previous: unknown) =>
-  target.kind === "docket" || target.kind === "ecli" ? caseNumberKey(GERMANY_LEGACY_SOURCE, target.dockets[0]) : previous;
+  target.kind === "docket" || target.kind === "ecli" || target.kind === "joined"
+    ? caseNumberKey(GERMANY_LEGACY_SOURCE, target.dockets[0]) : previous;
+
+export function germanJoinedIdentifier(target: GermanJoinedTarget, docket: string) {
+  return {
+    identifier_type: "docket", identifier_scope: "decision", raw_value: docket,
+    normalized_value: caseNumberKey(GERMANY_LEGACY_SOURCE, docket), is_primary: docket === target.dockets[0],
+    provenance_url: target.url,
+  };
+}
+
+export const germanProofField = (target: GermanTarget) => target.kind === "joined" ? "germanJoinedDocketCorrection" : "germanLegacyCorrection";
 
 export function germanEcliIdentifiers(target: GermanEcliTarget) {
   return [
@@ -189,7 +236,8 @@ export function germanRawSnapshot(row: GermanRow) {
 }
 
 export async function germanProof(target: GermanTarget) {
-  const audit = target.kind === "ecli" ? germanEcliManifest : target.replacement ? germanCompleteManifest : germanManifest;
+  const audit = target.kind === "joined" ? germanJoinedManifest :
+    target.kind === "ecli" ? germanEcliManifest : target.replacement ? germanCompleteManifest : germanManifest;
   return {
     policy: germanCorrectionPolicy(target),
     auditHead: audit.auditHead,
@@ -219,6 +267,7 @@ export async function germanVersionFields(target: GermanTarget, previous: German
     original_published_at: target.date + "T00:00:00.000Z",
     case_key: germanCaseKey(target, previous.case_key),
     ...(target.kind === "ecli" ? { case_identifiers_snapshot: JSON.stringify(germanEcliIdentifiers(target)) } : {}),
+    ...(target.kind === "joined" ? { case_identifiers_snapshot: JSON.stringify(target.identifierSnapshot) } : {}),
     ...(target.kind === "docket" ? { case_identifiers_snapshot: JSON.stringify([
       { identifier_type: "docket", identifier_scope: "decision", raw_value: target.dockets[0],
         normalized_value: caseNumberKey(GERMANY_LEGACY_SOURCE, target.dockets[0]), is_primary: true },
@@ -227,7 +276,7 @@ export async function germanVersionFields(target: GermanTarget, previous: German
     summary_json: summary,
     korean_title: changedSummary ? SummarySchema.parse(JSON.parse(summary)).koreanTitle : previous.korean_title,
     source_metadata: JSON.stringify({
-      ...germanCaseMetadata(target, previous.source_metadata), germanLegacyCorrection: await germanProof(target),
+      ...germanCaseMetadata(target, previous.source_metadata), [germanProofField(target)]: await germanProof(target),
     }),
   };
 }
@@ -266,9 +315,22 @@ export async function verifyGermanArchives(
 ) {
   const identity = bverfgDecisionIdentity(target.url);
   if (!identity || !isOfficialHost(GERMANY_LEGACY_SOURCE, target.url) ||
-      identity.ecli.toLowerCase() !== (target.kind === "ecli" ? target.urlCandidateEcli : target.ecli).toLowerCase() ||
+      identity.ecli.toLowerCase() !== (target.kind === "ecli" || target.kind === "joined" ? target.urlCandidateEcli : target.ecli).toLowerCase() ||
       identity.publishedAt.slice(0, 10) !== target.date) {
     throw Error("german_legacy.url_identity");
+  }
+  if (target.kind === "joined") {
+    const body = String(previous.cleaned_text);
+    const anchors = germanJoinedAnchors(body);
+    if (!anchors || anchors.date !== target.date ||
+        await sha256Canonical(anchors.dockets) !== await sha256Canonical(target.dockets) ||
+        await germanSha(anchors.header) !== target.evidence.headerSha256 ||
+        await germanSha(anchors.order) !== target.evidence.orderSha256 ||
+        await germanSha(body) !== target.previousBodyHash || article.cleaned_text !== body ||
+        (anchors.order ? target.evidence.scope !== "archived_immutable_body" :
+          target.evidence.scope !== "archived_header_official_order" || !target.evidence.officialOrder)) {
+      throw Error("german_joined.source_anchors");
+    }
   }
   for (const archive of target.archives) {
     const bytes = await read(archive.ref);
@@ -289,6 +351,14 @@ export async function verifyGermanArchives(
           ((target.kind === "date" || target.kind === "complete") && (raw !== row.cleaned_text || raw !== article.cleaned_text))) {
         throw Error("german_legacy.raw_linkage");
       }
+    }
+    if (target.kind === "joined") {
+      const anchors = germanJoinedAnchors(raw);
+      const normalize = (s: string) => s.normalize("NFC").replace(/\s+/gu, " ").trim();
+      const current = germanJoinedAnchors(String(previous.cleaned_text))!;
+      if (!anchors || anchors.date !== current.date ||
+          await sha256Canonical(anchors.dockets) !== await sha256Canonical(current.dockets) ||
+          normalize(anchors.order) !== normalize(current.order)) throw Error("german_joined.archive_anchors");
     }
   }
   if (target.kind === "ecli") {

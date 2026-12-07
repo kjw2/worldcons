@@ -6,7 +6,8 @@ import { SPAIN_REMAINING_APPROVAL_SCHEMA, SPAIN_REMAINING_CHECKS, SPAIN_REMAININ
 import { spainRemainingTarget, verifySpainRemainingVersion } from "@/lib/ingest/spain-remaining-manifest";
 import { checkSpainRemainingOwners } from "../core-write/spain-remaining-correction";
 import { NEURIS_DISSENT_SUPPLEMENT_POLICY,NEURIS_DISSENT_TARGET,verifyNeurisDissentSupplementSnapshot } from "@/lib/ingest/neuris-dissent-supplement";
-import { GERMANY_LEGACY_POLICY, germanLegacyTarget, type GermanTarget } from "@/lib/ingest/germany-legacy-correction";
+import { GERMANY_LEGACY_POLICY, germanJoinedTarget, germanLegacyTarget, type GermanTarget } from "@/lib/ingest/germany-legacy-correction";
+import { GERMANY_JOINED_POLICY } from "@/lib/ingest/germany-joined-dockets";
 import { GERMANY_COMPLETE_SOURCE_POLICY, germanCompleteTarget } from "@/lib/ingest/germany-complete-source";
 import { GERMANY_ECLI_POLICY, germanEcliTarget } from "@/lib/ingest/germany-ecli-correction";
 import { verifyGermanApproval } from "../core-write/germany-legacy-correction";
@@ -257,7 +258,8 @@ export async function verifySearchRepair(core:D1RuntimeDatabase,search:D1Runtime
     if (g.approval_mode === "automatic" && g.expected_publication_state === "published") {
       const target = g.policy_version === GERMANY_LEGACY_POLICY ? germanLegacyTarget(g.article_id) :
         g.policy_version === GERMANY_COMPLETE_SOURCE_POLICY ? germanCompleteTarget(g.article_id) :
-        g.policy_version === GERMANY_ECLI_POLICY ? germanEcliTarget(g.article_id) : undefined;
+        g.policy_version === GERMANY_ECLI_POLICY ? germanEcliTarget(g.article_id) :
+        g.policy_version === GERMANY_JOINED_POLICY ? germanJoinedTarget(g.article_id) : undefined;
       if (target && g.expected_publication_id === target.publicationId &&
           Number(g.expected_publication_revision) === target.publicationRevision + 1) {
         const [previous] = await e2eRows(core, "SELECT * FROM article_content_versions_p3 WHERE id=? AND article_id=?", target.versionId, target.id);
@@ -291,6 +293,11 @@ export async function verifySearchRepair(core:D1RuntimeDatabase,search:D1Runtime
       if (germanLegacy && (detail.body.originalPublishedAt !== version.original_published_at ||
           record(matches[0]).originalPublishedAt !== version.original_published_at ||
           projection.document?.original_published_at !== version.original_published_at)) throw Error("e2e.decision_date_mismatch");
+      if (germanLegacy?.target.kind === "joined" &&
+          (canonicalJson(detail.body.caseNumbers) !== canonicalJson(germanLegacy.target.dockets) ||
+           canonicalJson(record(matches[0]).caseNumbers) !== canonicalJson(germanLegacy.target.dockets))) {
+        throw Error("e2e.joined_dockets_mismatch");
+      }
       const expectedText=Array.from(String(version.cleaned_text)).slice(0,4000).join("").trim();
       if (detail.body.cleanedText!==expectedText) throw new Error("e2e.detail_body_mismatch");
       const summary=JSON.parse(String(version.summary_json));
@@ -322,7 +329,8 @@ export async function verifySearchRepair(core:D1RuntimeDatabase,search:D1Runtime
       expected:{documentCount:projection.document?1:0,ftsCount:projection.fts?1:0,...fingerprints},observed:observation,
       apiChecks:{exactArticleIdentity:true,expectedSearchMembership:true,detailTextLimit:4000,
         approvedBodyPrefixMatches:g.expected_publication_state==="published",approvedSummaryMatches:g.expected_publication_state==="published",
-        ...(germanLegacy ? { decisionDateMatches: true } : {})},
+        ...(germanLegacy ? { decisionDateMatches: true } : {}),
+        ...(germanLegacy?.target.kind === "joined" ? { joinedDocketsMatch: true } : {})},
       probes:[detail.evidence,result.evidence],deploymentRef:options.deploymentRef,verifiedAt:settled};
     const evidenceId=await sha256Canonical(document),token=crypto.randomUUID();
     if (!core.batch) throw new Error("e2e.verification_batch_unavailable");

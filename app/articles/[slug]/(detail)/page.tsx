@@ -18,6 +18,7 @@ import { MetaRow } from "@/components/ui/meta-row";
 import { PageShell } from "@/components/ui/page-shell";
 import type { ArticleDetail } from "@/lib/db/types";
 import { publicSourceAttribution } from "@/lib/case-catalog/source-attribution";
+import { publishedGermanJoinedDockets } from "@/lib/ingest/germany-joined-dockets";
 import { getCachedArticleDetailPageData } from "@/lib/public-article-detail-cache";
 import { articleBreadcrumbJsonLd, articleJsonLd, jsonLdScriptValue } from "@/lib/seo/jsonld";
 import { articleCaseNumber } from "@/lib/ui/article-case-number";
@@ -102,6 +103,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const summaryReprocessing = article.summaryStatus === "reprocessing";
   const sourceAttribution = publicSourceAttribution(article.sourceKey, article.sourceMetadata, article.originalUrl);
   const caseNumber = articleCaseNumber(article);
+  const otherDockets = publishedGermanJoinedDockets(article.sourceKey, article.sourceMetadata).filter(docket => docket !== caseNumber);
   const title = articleTitleForDisplay(article);
 
   return (
@@ -130,6 +132,11 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           {caseNumber ? <span className="ml-1 font-sans text-[0.62em] font-medium tracking-normal text-archive-muted align-baseline">({caseNumber})</span> : null}
           <RecentDecisionMark publishedAt={article.originalPublishedAt} className="text-[11px]" />
         </h1>
+        {otherDockets.length ? (
+          <p className="mt-3 max-w-5xl text-sm leading-6 text-archive-subtle">
+            함께 기록된 사건번호 <span className="text-archive-text">{otherDockets.join(", ")}</span>
+          </p>
+        ) : null}
         {primaryIssue ? <p className="mt-5 max-w-5xl break-keep text-base leading-8 text-archive-text sm:text-lg">{primaryIssue}</p> : null}
         {article.originalTitle ? <p className="mt-3 max-w-5xl break-keep text-sm leading-6 text-archive-subtle">원문 제목: {article.originalTitle}</p> : null}
         <div className="mt-6 flex flex-wrap items-center gap-3">

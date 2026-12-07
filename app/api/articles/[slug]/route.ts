@@ -2,6 +2,7 @@ import { freshnessAwarePublicCache as unstable_cache } from "@/lib/public-freshn
 import { NextResponse } from "next/server";
 import { PUBLIC_ARTICLES_CACHE_TAG } from "@/lib/public-content-cache";
 import { getArticleBySlug } from "@/lib/db/queries";
+import { publishedGermanJoinedDockets } from "@/lib/ingest/germany-joined-dockets";
 import { parseSlugParam, publicApiValidationErrorResponse } from "@/lib/security/public-api-validation";
 import { consumeRateLimit, rateLimitExceededResponse } from "@/lib/security/rate-limit";
 
@@ -30,7 +31,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     return NextResponse.json({ error: "Article not found" }, { status: 404 });
   }
 
-  return NextResponse.json(article, {
+  const caseNumbers = publishedGermanJoinedDockets(article.sourceKey, article.sourceMetadata);
+  return NextResponse.json(caseNumbers.length ? { ...article, caseNumbers } : article, {
     headers: {
       "Cache-Control": "no-store",
     },

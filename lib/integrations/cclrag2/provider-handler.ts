@@ -1,4 +1,5 @@
 import { canonicalArticleCaseNumber } from "@/lib/search/case-number";
+import { publishedGermanJoinedDockets } from "@/lib/ingest/germany-joined-dockets";
 import { franceConstitUrlId } from "@/lib/ingest/france-legifrance-identity";
 import { normalizeEcliQuery } from "@/lib/search/ecli";
 import { assertPublicSearchFreshness, overlayPublicGenerationRows } from "@/lib/cloudflare/e2e/public-freshness";
@@ -841,6 +842,7 @@ function mapSearchItem(value: unknown, publicBaseUrl: string, releasedNeurisUrl?
   const detailApiUrl = `${normalizedBaseUrl(publicBaseUrl)}/articles/${encodeURIComponent(slug)}`;
   const caseNumber = optionalString(row.case_number)
     ?? canonicalArticleCaseNumber({sourceKey, originalTitle: optionalString(row.original_title), metadata: rawSourceMetadata}) ?? null;
+  const caseNumbers = publishedGermanJoinedDockets(sourceKey, rawSourceMetadata);
   const institutionName = requiredString(row.institution_name, "institution_name");
   const jurisdiction = requiredString(row.jurisdiction, "jurisdiction");
   const decisionDate = dateOnly(row.original_published_at);
@@ -893,6 +895,7 @@ function mapSearchItem(value: unknown, publicBaseUrl: string, releasedNeurisUrl?
     institutionName,
     courtName: institutionName,
     caseNumber,
+    ...(caseNumbers.length ? { caseNumbers } : {}),
     legalIdentity: {
       documentId: id,
       ...(caseNumber ? { caseNumber } : {}),

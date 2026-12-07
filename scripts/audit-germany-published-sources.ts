@@ -6,6 +6,7 @@ import { pathToFileURL } from "node:url";
 import { decodeArticleRawText } from "../lib/article-raw/codec";
 import { bverfgDecisionIdentity, bverfgOfficialDecisionUrl, isOfficialHost } from "../lib/ingest/official-source-verify";
 import { sha256Canonical } from "../lib/cloudflare/e2e/contracts";
+import { publishedGermanJoinedDockets } from "../lib/ingest/germany-joined-dockets";
 import { NEURIS_DISSENT_TARGET as supplementTarget, NEURIS_DISSENT_SUPPLEMENT_POLICY as supplementPolicy,
   extractVerifiedDissentAppendix, verifyNeurisDissentSupplementSnapshot } from "../lib/ingest/neuris-dissent-supplement";
 import { parseNeurisDetail, type NeurisIdentity } from "../workers/async-pipeline/src/neuris-bverfg";
@@ -212,6 +213,11 @@ function inspectSummary(value: string | null) {
 
 function textLength(value: string | null) { return value === null ? null : [...value].length; }
 
+function storedDecisionDockets(metadata: Row) {
+  return dockets([metadata.caseNumber, metadata.docketNumber,
+    ...(Array.isArray(metadata.caseNumbers) ? metadata.caseNumbers : []), ...publishedGermanJoinedDockets("de-bverfg", metadata)].join(" "));
+}
+
 async function auditOne(pin: Inventory, row: Row, court: BoundedCourtReader | null) {
   const pub = s(row, "pub_body"), core = s(row, "core_body"), summary = s(row, "pub_summary"), coreSummary = s(row, "core_summary");
   if (row.article_id !== pin.id || pin.content_hash !== row.content_hash || row.core_updated !== pin.core_updated ||
@@ -231,7 +237,7 @@ async function auditOne(pin: Inventory, row: Row, court: BoundedCourtReader | nu
   const identity = url && isOfficialHost("de-bverfg", url) ? bverfgDecisionIdentity(url) : null;
   const date = s(row, "pub_date")?.slice(0, 10) ?? null;
   const publicEcli = s(metadata, "ecli")?.toLowerCase() ?? s(row, "release_ecli") ?? identity?.ecli.toLowerCase() ?? null;
-  const storedDockets = dockets([metadata.caseNumber, ...(Array.isArray(metadata.caseNumbers) ? metadata.caseNumbers : [])].join(" "));
+  const storedDockets = storedDecisionDockets(metadata);
   const markers = inspectCourtText(pub ?? ""), coreMarkers = core !== null && core !== pub ? inspectCourtText(core) : null;
   const pubReview = inspectSummary(summary), coreReview = summary === coreSummary || sealed ? null : inspectSummary(coreSummary);
   const archive = await legacyArchive(row, "pub", pub ?? "", markers);
@@ -282,7 +288,7 @@ async function auditOne(pin: Inventory, row: Row, court: BoundedCourtReader | nu
       neuris.publishedBodyMatch && neuris.approvedBodyHash === sha(pub ?? "")));
   const high = signals.some(flag => /drift|conflict|incomplete_source|absent_in_public|approved_public|unexpected_release|invalid_summary/u.test(flag));
   return { id: pin.id, version: [pin.version_id, pin.revision, pin.content_hash], lane: pin.release_version ? "neuris" : "website",
-    identity: { url, ecli: publicEcli, date, storedDockets, coreDate: s(row, "core_date"), coreEcli: s(coreMetadata, "ecli"), coreDockets: dockets(String(coreMetadata.caseNumber ?? "")) },
+    identity: { url, ecli: publicEcli, date, storedDockets, coreDate: s(row, "core_date"), coreEcli: s(coreMetadata, "ecli"), coreDockets: storedDecisionDockets(coreMetadata) },
     text: { chars: pin.chars, sha256: pub === null ? null : sha(pub), summarySha256: summary === null ? null : sha(summary), markers },
     core: { seal: sealed ? "intentional" : "ordinary", chars: pin.core_chars, sha256: core === null ? null : sha(core), summarySha256: coreSummary === null ? null : sha(coreSummary), markers: coreMarkers },
     summary: pubReview, coreSummary: coreReview, archive, coreArchive, neuris, live,

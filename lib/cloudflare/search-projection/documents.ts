@@ -1,4 +1,5 @@
 import { caseNumberKey, normalizeCaseNumber } from "@/lib/search/case-number";
+import { publishedGermanJoinedDockets } from "@/lib/ingest/germany-joined-dockets";
 import {
   CASE_NUMBER_SEPARATOR,
   SEARCH_TEXT_COMPONENT_SEPARATOR,
@@ -68,6 +69,10 @@ export function projectionCaseNumbers(version: SearchVersionP3Row): string[] {
       if (normalized) tokens.add(normalized);
       const canonical = caseNumberKey(version.source_key, raw);
       if (canonical) tokens.add(canonical);
+    }
+    for (const docket of publishedGermanJoinedDockets(version.source_key, metadata)) {
+      tokens.add(docket);
+      tokens.add(caseNumberKey(version.source_key, docket)!);
     }
   }
   // Historical France rows may have been collected with a truncated

@@ -77,10 +77,10 @@ import {repairPublishedSpainSummary} from "./spain-published-correction";
 import {spainCorrectionTarget} from "@/lib/ingest/spain-published-correction";
 import { spainPriorityTarget } from "@/lib/ingest/spain-priority-correction";
 import { spainRemainingTarget } from "@/lib/ingest/spain-remaining-manifest";
-import { germanLegacyTarget } from "@/lib/ingest/germany-legacy-correction";
+import { germanJoinedTarget, germanLegacyTarget } from "@/lib/ingest/germany-legacy-correction";
 import { germanCompleteTarget } from "@/lib/ingest/germany-complete-source";
 import { germanEcliTarget } from "@/lib/ingest/germany-ecli-correction";
-import { publishGermanCompleteSourceInD1, publishGermanEcliCorrectionInD1, publishGermanLegacyCorrectionInD1, publishSpainPriorityCorrectionInD1, publishSpainRemainingCorrectionInD1 } from "@/lib/cloudflare/core-write/authority";
+import { publishGermanCompleteSourceInD1, publishGermanEcliCorrectionInD1, publishGermanJoinedDocketsInD1, publishGermanLegacyCorrectionInD1, publishSpainPriorityCorrectionInD1, publishSpainRemainingCorrectionInD1 } from "@/lib/cloudflare/core-write/authority";
 import { runNeurisCorePromotion } from "./neuris-core-promotion";
 import { getIngestStageJobById } from "../../../lib/cloudflare/ingest-stages/repository";
 import { handleBrowserNavigate } from "./browser-navigate";
@@ -572,9 +572,10 @@ export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, Ope
     const germanCorrection = event.payload as unknown as { mode?: unknown; articleId?: unknown };
     const completeSource = germanCorrection?.mode === "repair-german-complete-source";
     const ecliCorrection = germanCorrection?.mode === "repair-german-ecli-provenance";
-    if (ecliCorrection || completeSource || germanCorrection?.mode === "repair-german-legacy-publication") {
-      const lookup = ecliCorrection ? germanEcliTarget : completeSource ? germanCompleteTarget : germanLegacyTarget;
-      const publish = ecliCorrection ? publishGermanEcliCorrectionInD1 :
+    const joinedDockets = germanCorrection?.mode === "repair-german-joined-dockets";
+    if (joinedDockets || ecliCorrection || completeSource || germanCorrection?.mode === "repair-german-legacy-publication") {
+      const lookup = joinedDockets ? germanJoinedTarget : ecliCorrection ? germanEcliTarget : completeSource ? germanCompleteTarget : germanLegacyTarget;
+      const publish = joinedDockets ? publishGermanJoinedDocketsInD1 : ecliCorrection ? publishGermanEcliCorrectionInD1 :
         completeSource ? publishGermanCompleteSourceInD1 : publishGermanLegacyCorrectionInD1;
       const target = lookup(germanCorrection.articleId);
       if (!target || Object.keys(germanCorrection).sort().join(",") !== "articleId,mode" ||

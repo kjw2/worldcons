@@ -9,6 +9,8 @@ import { spainRemainingTarget } from "@/lib/ingest/spain-remaining-manifest";
 import { prepareSpainRemainingCorrection, readSpainRemainingReplay, spainRemainingRequestKey } from "./spain-remaining-correction";
 import { prepareGermanCorrection, readGermanReplay, type GermanCorrectionEvidence } from "./germany-legacy-correction";
 import { GERMANY_LEGACY_POLICY, GERMANY_LEGACY_SOURCE, germanEditionHash, germanLegacyTarget, germanRequestKey, type GermanTarget } from "@/lib/ingest/germany-legacy-correction";
+import { germanJoinedTarget } from "@/lib/ingest/germany-legacy-correction";
+import { GERMANY_JOINED_POLICY } from "@/lib/ingest/germany-joined-dockets";
 import { GERMANY_COMPLETE_SOURCE_POLICY, germanCompleteTarget } from "@/lib/ingest/germany-complete-source";
 import { GERMANY_ECLI_POLICY, germanEcliTarget } from "@/lib/ingest/germany-ecli-correction";
 import {NEURIS_DISSENT_SUPPLEMENT_POLICY,NEURIS_DISSENT_TARGET,verifyNeurisDissentSupplementSnapshot} from "@/lib/ingest/neuris-dissent-supplement";
@@ -738,6 +740,12 @@ export async function publishGermanEcliCorrectionInD1(binding: D1RuntimeDatabase
   return publishExactGermanCorrection(binding, evidence, target);
 }
 
+export async function publishGermanJoinedDocketsInD1(binding: D1RuntimeDatabase, evidence: GermanCorrectionEvidence, articleId: string) {
+  const target = germanJoinedTarget(articleId);
+  if (!target) throw Error("german_joined.target_not_allowed");
+  return publishExactGermanCorrection(binding, evidence, target);
+}
+
 async function publishExactGermanCorrection(
   binding: D1RuntimeDatabase, evidence: GermanCorrectionEvidence,
   target: GermanTarget,
@@ -759,7 +767,8 @@ async function publishExactGermanCorrection(
     expectedLegacyUpdatedAt: String(plan.article.updated_at), idempotencyKey: germanRequestKey(target),
     targetState: "published", captureLegacy: true, actorType: "compatibility", actorId: policy,
     provenanceActorType: "import", provenanceActorId: policy, promptRef: policy,
-    reason: "Apply the source-bound German legacy correction while preserving immutable publication history.",
+    reason: target.kind === "joined" ? "Index the verified dockets of the published German decision." :
+      "Apply the source-bound German legacy correction while preserving immutable publication history.",
     safeMetadata: { previousVersionId: target.versionId, sourceArtifactHash: plan.sourceArtifactHash, humanApproval: false },
     e2eApproval: plan.e2eApproval,
   }, undefined, undefined, undefined, plan);
@@ -794,7 +803,7 @@ async function transitionArticlePublication(
       return { ok: false, error: articlePublicationError("invalid_input") };
     }
     if(input.e2eApproval!==undefined&&!validE2EApproval(input.e2eApproval))return {ok:false,error:articlePublicationError("invalid_input")};
-    if (input.e2eApproval && [GERMANY_LEGACY_POLICY, GERMANY_COMPLETE_SOURCE_POLICY, GERMANY_ECLI_POLICY].includes(input.e2eApproval.policyVersion) &&
+    if (input.e2eApproval && [GERMANY_LEGACY_POLICY, GERMANY_COMPLETE_SOURCE_POLICY, GERMANY_ECLI_POLICY, GERMANY_JOINED_POLICY].includes(input.e2eApproval.policyVersion) &&
       (!germanExact || germanExact.e2eApproval !== input.e2eApproval || input.e2eApproval.mode !== "automatic" || input.targetState !== "published" ||
         input.actorType !== "compatibility" || input.captureLegacy !== true || input.officialDateOnlyCorrection)) {
       return { ok: false, error: articlePublicationError("ineligible") };
@@ -949,7 +958,10 @@ async function transitionArticlePublication(
     const now = germanExact?.now ?? neuris?.clock() ?? new Date().toISOString();
     const dateOnly = input.officialDateOnlyCorrection;
     if (germanExact) {
-      if (managed || protectedSource || !p3Head || !v4Head ||
+      const existingGenerationMatches = germanExact.priorGenerationId
+        ? managed?.generation_id === germanExact.priorGenerationId
+        : !managed && !protectedSource;
+      if (!existingGenerationMatches || !p3Head || !v4Head ||
           head?.current_version_id !== germanExact.previous.id || publication?.version_id !== germanExact.previous.id) {
         return { ok: false, error: articlePublicationError("stale_revision") };
       }
@@ -1352,7 +1364,8 @@ async function transitionArticlePublication(
     // current classification for the exact immutable P3 version. Keep that
     // evidence in the SAME D1 transaction as the publication: a successful
     // publish must never disappear from Search because freshness was omitted.
-    if (versionCreated && input.captureLegacy === true && input.targetState === "published") {
+    if (versionCreated && input.captureLegacy === true && input.targetState === "published" &&
+        !(germanExact?.e2eApproval.policyVersion === GERMANY_JOINED_POLICY && version.version_role === "enrichment_full")) {
       statements.push(binding.prepare(
         `INSERT INTO legacy_version_freshness_classifications_v4
           (version_id,article_id,freshness,freshness_basis,source_anchor_version_id,source_content_hash,evidence,classified_at,classified_by)

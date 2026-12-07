@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { publishGermanCompleteSourceInD1, publishGermanEcliCorrectionInD1, publishGermanLegacyCorrectionInD1, transitionArticlePublicationInD1 } from "@/lib/cloudflare/core-write/authority";
+import { publishGermanCompleteSourceInD1, publishGermanEcliCorrectionInD1, publishGermanJoinedDocketsInD1, publishGermanLegacyCorrectionInD1, transitionArticlePublicationInD1 } from "@/lib/cloudflare/core-write/authority";
 import { consumeSearchRepair } from "@/lib/cloudflare/e2e/search-repair-consumer";
 import { verifySearchRepair } from "@/lib/cloudflare/e2e/search-verification";
-import { GERMANY_LEGACY_POLICY, germanManifest, germanSnapshotTables, type GermanRow, type GermanTarget } from "@/lib/ingest/germany-legacy-correction";
+import { GERMANY_LEGACY_POLICY, germanJoinedManifest, germanManifest, germanSnapshotTables, type GermanRow, type GermanTarget } from "@/lib/ingest/germany-legacy-correction";
+import { GERMANY_JOINED_POLICY } from "@/lib/ingest/germany-joined-dockets";
+import { caseNumberKey } from "@/lib/search/case-number";
 import { GERMANY_COMPLETE_SOURCE_POLICY, germanCompleteManifest } from "@/lib/ingest/germany-complete-source";
 import { GERMANY_ECLI_POLICY, germanEcliManifest } from "@/lib/ingest/germany-ecli-correction";
 import { handleWorldconsSearchRequest } from "@/lib/integrations/cclrag2/provider-handler";
@@ -19,6 +21,10 @@ const completeDir = ".wrangler/germany-complete-decisions";
 const hasCompleteCapture = existsSync(join(completeDir, "rows.json"));
 const ecliDir = ".wrangler/germany-ecli";
 const hasEcliCapture = existsSync(join(ecliDir, "rows.json"));
+const joinedDir = ".wrangler/germany-joined-dockets";
+const hasJoinedCapture = existsSync(join(joinedDir, "rows.json"));
+const joinedCapture = hasJoinedCapture
+  ? JSON.parse(readFileSync(join(joinedDir, "rows.json"), "utf8")).rows as Record<string, GermanRow[]> : null;
 
 test("the fixed German website policy is private and carries ten exact targets", async t => {
   const core = new SqliteD1();
@@ -52,17 +58,30 @@ function insert(db: SqliteD1, table: string, row: GermanRow) {
 }
 
 function fixture(t: test.TestContext, target: GermanTarget) {
-  const captureDir = target.kind === "ecli" ? ecliDir : target.replacement ? completeDir : dir;
+  const captureDir = target.kind === "joined" ? joinedDir : target.kind === "ecli" ? ecliDir : target.replacement ? completeDir : dir;
   const core = new SqliteD1(), search = new SqliteD1("search"), ingest = new SqliteD1("ingest");
   t.after(() => { core.close(); search.close(); ingest.close(); });
   core.db.exec("ALTER TABLE articles ADD COLUMN raw_text TEXT");
   core.db.exec("ALTER TABLE article_content_versions_p3 ADD COLUMN raw_text TEXT");
   applyMigrations(core, "core", migrations);
   applyMigrations(search, "search", ["0003_metadata_projection_guards.sql"]);
-  const { rows } = JSON.parse(readFileSync(join(captureDir, "rows.json"), "utf8")) as { rows: Record<string, GermanRow[]> };
+  const rows = target.kind === "joined" ? joinedCapture! :
+    (JSON.parse(readFileSync(join(captureDir, "rows.json"), "utf8")) as { rows: Record<string, GermanRow[]> }).rows;
   const byTarget = (key: string) => rows[key].filter(row => (key === "article" ? row.id : row.article_id) === target.id);
   for (const [key, [table]] of Object.entries(germanSnapshotTables)) {
     for (const row of byTarget(key)) insert(core, table, row);
+  }
+  if (target.kind === "joined") {
+    for (const [key, table] of [
+      ["approval", "e2e_approval_evidence_v1"], ["publicationHistory", "article_publication_history_p3"],
+      ["progress", "e2e_generation_progress_v1"], ["outbox", "e2e_search_repair_outbox_v1"], ["verification", "e2e_verification_evidence_v1"],
+    ]) {
+      for (const row of rows[key].filter(row => row.article_id === target.id ||
+        (target.priorGenerationId && row.generation_id === target.priorGenerationId))) insert(core, table, row);
+    }
+    for (const [key, table] of [["search", "search_documents"], ["searchFts", "search_fts"], ["searchGuard", "e2e_search_generation_guards_v1"]]) {
+      for (const row of byTarget(key)) insert(search, table, row);
+    }
   }
   if (target.kind === "ecli" && target.tagCorrection) {
     for (const { tag_id, ...definition } of [target.tagCorrection.previous, target.tagCorrection.revised]) {
@@ -72,7 +91,9 @@ function fixture(t: test.TestContext, target: GermanTarget) {
   const [oldArticle] = byTarget("article");
   const oldVersions = byTarget("version");
   const oldVersion = oldVersions.find(row => row.id === target.versionId)!;
-  for (const job of (rows.stage ?? []).filter(row => row.id === target.stage?.id)) insert(ingest, "ingest_stage_jobs", job);
+  const stageRows: GermanRow[] = target.kind === "joined" ?
+    JSON.parse(readFileSync(join(joinedDir, "archives.json"), "utf8")).stage : rows.stage ?? [];
+  for (const job of stageRows.filter(row => row.id === target.stage?.id)) insert(ingest, "ingest_stage_jobs", job);
   const evidence = {
     ingest, bucket: { async get(key: string) {
       const expected = [...target.archives, target.replacement?.raw].find(row => row?.ref === key);
@@ -85,8 +106,98 @@ function fixture(t: test.TestContext, target: GermanTarget) {
   };
   return { core, search, evidence, oldArticle, oldVersion, oldVersions, catalog: byTarget("catalog"),
     apply: () => (target.kind === "ecli" ? publishGermanEcliCorrectionInD1 :
+      target.kind === "joined" ? publishGermanJoinedDocketsInD1 :
       target.replacement ? publishGermanCompleteSourceInD1 : publishGermanLegacyCorrectionInD1)(core, evidence, target.id) };
 }
+
+test("joined-docket publication requires the exact private correction policy", async t => {
+  const core = new SqliteD1();
+  t.after(() => core.close());
+  const result = await transitionArticlePublicationInD1(core, input(core, "joined-unauthorized", {
+    e2eApproval: { ...approval, policyVersion: GERMANY_JOINED_POLICY },
+  }));
+  assert.equal(result.ok, false);
+  assert.equal(core.batches, 0);
+  await assert.rejects(publishGermanJoinedDocketsInD1(core, {} as never, "unknown-id"), /target_not_allowed/);
+});
+
+test("captured German joined dockets preserve immutable history and reach verified Search and detail", { skip: !hasJoinedCapture }, async t => {
+  assert.ok(germanJoinedManifest.targets.length > 0);
+  for (const target of germanJoinedManifest.targets) await t.test(target.id, async t => {
+    const f = fixture(t, target);
+    const retained = f.core.rows("case_identifiers_v1");
+    const receipts = f.core.rows("e2e_verification_evidence_v1");
+    const approvals = f.core.rows("e2e_approval_evidence_v1");
+    const outboxes = f.core.rows("e2e_search_repair_outbox_v1");
+    const result = await f.apply();
+    assert.equal(result.replay, false);
+    const versions = f.core.rows("article_content_versions_p3");
+    const successor = versions.find(row => row.id === result.versionId)!;
+    for (const old of f.oldVersions) assert.deepEqual({ ...versions.find(row => row.id === old.id) }, old);
+    assert.equal(successor.parent_version_id, f.oldVersion.id);
+    for (const key of ["cleaned_text", "summary_json", "raw_text_storage_ref", "original_published_at", "version_role", "source_anchor_version_id"]) {
+      assert.equal(successor[key], f.oldVersion[key], key);
+    }
+    assert.deepEqual(JSON.parse(String(successor.case_identifiers_snapshot)), target.identifierSnapshot);
+    assert.deepEqual(f.core.rows("case_catalog_publications_v1").map(row => ({ ...row })), f.catalog);
+    const identifiers = f.core.rows("case_identifiers_v1");
+    for (const old of retained) assert.deepEqual(identifiers.find(row => row.id === old.id), old);
+    assert.equal(identifiers.length, retained.length + target.newIdentifiers.length);
+    const message = { schemaVersion: 1, type: "e2e-search-repair", outboxId: result.outboxId };
+    assert.equal((await consumeSearchRepair(f.core, f.search, message)).status, "awaiting_verification");
+    const document = f.search.rows("search_documents")[0];
+    for (const docket of target.dockets) {
+      const terms = String(document.case_numbers).split("\n");
+      assert.ok(terms.includes(docket));
+      assert.ok(terms.includes(caseNumberKey("de-bverfg", docket)!));
+    }
+    const verified = await verifySearchRepair(f.core, f.search, message, verificationOptions(f.core, f.search));
+    assert.equal(verified.status, "completed_verified", JSON.stringify(verified));
+    const options = verificationOptions(f.core, f.search);
+    const joinedSearch = new URL(options.apiBaseUrl + "/search");
+    joinedSearch.search = new URLSearchParams({ q: target.dockets.at(-1)!, mode: "fulltext", source: "de-bverfg", pageSize: "20", count: "none" }).toString();
+    const exact = await options.fetch(joinedSearch);
+    assert.equal(exact.status, 200);
+    const { items } = await exact.json() as { items: Array<{ id: string; caseNumber: string; caseNumbers: string[] }> };
+    const match = items.find(item => item.id === target.id);
+    assert.equal(match?.caseNumber, target.dockets[0]);
+    assert.deepEqual(match.caseNumbers, target.dockets);
+    assert.deepEqual(f.core.rows("e2e_verification_evidence_v1").slice(0, receipts.length), receipts);
+    assert.deepEqual(f.core.rows("e2e_approval_evidence_v1").slice(0, approvals.length), approvals);
+    assert.deepEqual(f.core.rows("e2e_search_repair_outbox_v1").slice(0, outboxes.length), outboxes);
+    assert.deepEqual(await f.apply(), { ...result, replay: true });
+  });
+});
+
+test("joined-docket ownership and SQL rollback preserve separate dated decisions", { skip: !hasJoinedCapture }, async t => {
+  const target = germanJoinedManifest.targets.find(target => target.dockets.length > 20)!;
+  assert.ok(target);
+  for (const scenario of ["same date", "earlier decision", "same date at commit", "late rollback", "archive byte drift"] as const) {
+    await t.test(scenario, async t => {
+      const f = fixture(t, target);
+      const docket = target.dockets.at(-1)!;
+      const before = ["articles", "article_content_versions_p3", "case_identifiers_v1", "article_publications_p3",
+        "e2e_generations_v1", "e2e_approval_evidence_v1", "e2e_search_repair_outbox_v1", "e2e_commit_guards_v1"];
+      const addOwner = (date: string) => {
+        f.core.db.prepare("UPDATE articles SET source_key='de-bverfg',original_published_at=?,case_key=? WHERE slug='m1-fixture'")
+          .run(date + "T00:00:00.000Z", caseNumberKey("de-bverfg", docket)!);
+      };
+      if (scenario === "same date") addOwner(target.date);
+      if (scenario === "earlier decision") {
+        addOwner("2008-01-01");
+        assert.equal((await f.apply()).replay, false);
+        return;
+      }
+      if (scenario === "same date at commit") f.core.beforeBatch = () => addOwner(target.date);
+      if (scenario === "late rollback") f.core.failAtEnd = true;
+      if (scenario === "archive byte drift") f.evidence.bucket.get = async () => ({ async arrayBuffer() { return new ArrayBuffer(1); } });
+      const snapshot = before.map(table => f.core.rows(table).filter(row => row.slug !== "m1-fixture"));
+      await assert.rejects(f.apply(), scenario === "same date" ? /owner_conflict/ :
+        scenario === "archive byte drift" ? /archive_integrity/ : /stale_revision/);
+      assert.deepEqual(before.map(table => f.core.rows(table).filter(row => row.slug !== "m1-fixture")), snapshot);
+    });
+  }
+});
 
 function verificationOptions(core: SqliteD1, search: SqliteD1) {
   const apiBaseUrl = "https://fixture.example/api";
