@@ -46,6 +46,7 @@ const migrations = [
   "0019_bverfg_neuris_single_operator.sql", "0020_bverfg_neuris_ai_retry.sql", "0021_bverfg_neuris_operator_publication.sql",
   "0022_bverfg_neuris_automatic_release.sql", "0023_bverfg_neuris_ai_recovery.sql",
   "0024_bverfg_neuris_dissent_supplement.sql", "0025_bverfg_neuris_dissent_balanced_guards.sql",
+  "0026_e2e_search_repair_lookup_indexes.sql", "0027_bverfg_target_conflict_lookup.sql",
 ];
 function applyMigrations(db: SqliteD1, database: "core" | "search", files: string[]) {
   for (const file of files) db.db.exec(readFileSync(new URL(`../d1/worldcons_${database}/${file}`, import.meta.url), "utf8"));

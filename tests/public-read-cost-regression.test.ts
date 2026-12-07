@@ -205,6 +205,34 @@ test("legacy exact-count list reads push the materialized publishability predica
   assert.ok(read.params.includes(1), "collection_publishable = 1 must be a bound SQL predicate");
 });
 
+test("production source-filtered exact reads do not enumerate all publication heads, and ID hydration stays indexed", async () => {
+  const sqlite = createCore();
+  seed(sqlite, 600);
+  const captured: Captured[] = [];
+  const production = createD1ArticleReadRepository({ binding: binding(sqlite, captured), fastList: true, maxRows: 10_000 });
+  const legacy = createD1ArticleReadRepository({ binding: binding(sqlite), fastList: false, maxRows: 10_000 });
+  const filters = { source: "de-bverfg", page: 2, pageSize: 10, count: "exact" as const, includeViewCounts: false };
+  assert.deepEqual(await production.listArticles(filters), await legacy.listArticles(filters));
+  assert.ok(captured.some(entry => entry.sql.includes("from article_publications_p3 p") &&
+    entry.sql.includes("a.source_key = ?") && entry.sql.includes("a.collection_publishable = 1")));
+  assert.ok(!captured.some(entry => entry.sql.includes("from article_publications_p3 where") &&
+    !entry.sql.includes("article_id in")), "source filter must not enumerate the full published corpus");
+  assert.ok(!captured.some(entry => entry.sql.includes("from articles where") && entry.sql.includes("id in")));
+  captured.length = 0;
+  const ids = Array.from({ length: 60 }, (_, index) =>
+    `00000000-0000-4000-a000-${String(index).padStart(12, "0")}`);
+  const constrained = { ...filters, ids };
+  assert.deepEqual(await production.listArticles(constrained), await legacy.listArticles(constrained));
+  const probes = captured.filter(entry => entry.sql.includes("from articles indexed by articles_id_source_key_v4_key"));
+  assert.ok(probes.length > 0, "ID batches must use the exact identity index");
+  for (const probe of probes) {
+    const details = sqlite.prepare("EXPLAIN QUERY PLAN " + probe.sql).all(...(probe.params as SQLInputValue[]))
+      .map(row => String(row.detail));
+    assert.ok(details.some(detail => /SEARCH articles USING INDEX articles_id_source_key_v4_key.*id=\?/.test(detail)), details.join("\n"));
+  }
+  sqlite.close();
+});
+
 test("D1 read-cost probe accumulates result.meta.rows_read and flags missing metadata", async () => {
   const cost = createD1ReadCost();
   const fake = {

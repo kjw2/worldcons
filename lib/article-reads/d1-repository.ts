@@ -1,6 +1,7 @@
 import { overlayPublicGenerationRows } from "@/lib/cloudflare/e2e/public-freshness";
 import { D1_SHADOW_DEFAULT_MAX_ROWS } from "@/lib/cloudflare/d1/shadow/config";
 import {
+  buildD1RuntimeReadStatement,
   runD1AuthoredRead,
   runD1RuntimeRead,
   type D1RuntimeReadOrder,
@@ -404,10 +405,24 @@ export function createD1ArticleReadRepository(
     if (values.length === 0) return [];
     const rows: Record<string, unknown>[] = [];
     for (const batch of batches(values)) {
-      rows.push(...await read(binding, table, {
+      const batchRequest = {
         ...request,
-        where: [...(request.where ?? []), { column, op: "in", value: batch }],
-      }));
+        where: [...(request.where ?? []), { column, op: "in" as const, value: batch }],
+      };
+      if (dependencies.fastList && table === "articles" && column === "id") {
+        // ORDER BY can otherwise make SQLite scan the entire public-list
+        // index for every 60-ID batch. The immutable identity index bounds
+        // hydration by the requested IDs, without changing filters/order.
+        const definition = requireTable(table);
+        const statement = buildD1RuntimeReadStatement({ binding, table: definition, ...batchRequest });
+        rows.push(...await runD1AuthoredRead({
+          binding, table: definition, select: request.select,
+          sql: statement.sql.replace("from articles where", "from articles indexed by articles_id_source_key_v4_key where"),
+          params: statement.params,
+        }));
+      } else {
+        rows.push(...await read(binding, table, batchRequest));
+      }
       if (rows.length > maxRows) break;
     }
     return rows;
@@ -936,13 +951,29 @@ export function createD1ArticleReadRepository(
     }
     if (constrainedArticleIds && constrainedArticleIds.length === 0) return empty();
 
-    if (!filters.includeUnpublished) {
+    // A source-filtered exact/fallback read does not need to enumerate every
+    // published head across all countries and then hydrate that corpus in
+    // batches. Use the same exact publication/catalog eligibility relation as
+    // the sitemap. The normal generation overlay and final count remain below.
+    const sourceScoped = dependencies.fastList && !filters.includeUnpublished &&
+      !catalogSourceOnlyEnabled() && Boolean(filters.source) && constrainedArticleIds === null;
+
+    if (!filters.includeUnpublished && !sourceScoped) {
       const publishedIds = await p3PublishedArticleIds(binding, constrainedArticleIds ?? undefined);
       if (publishedIds.length === 0) return empty();
       constrainedArticleIds = publishedIds;
     }
 
-    const rows = constrainedArticleIds
+    const sourceBase = sourceScoped ? fastBasePredicates(filters) : null;
+    const rows = sourceBase
+      ? await runD1AuthoredRead({
+          binding, table: requireTable("articles"), select: [...LIST_COLUMNS],
+          sql: `select ${LIST_COLUMNS.map(column => `a.${column}`).join(", ")} ${SITEMAP_FROM}
+            where ${SITEMAP_WHERE} and a.collection_publishable = 1 and ${sourceBase.sql.join(" and ")}
+            order by a.original_published_at desc nulls last, a.id asc limit ?`,
+          params: [...sourceBase.params, maxRows + 1],
+        })
+      : constrainedArticleIds
       ? await readByInBatches(binding, "articles", "id", constrainedArticleIds, {
           select: [...LIST_COLUMNS],
           where,

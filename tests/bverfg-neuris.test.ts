@@ -490,6 +490,7 @@ async function acquisitionFixture(t: { after(callback: () => void): void }, form
   const migration = readFileSync(ownershipMigration, "utf8");
   f.core.db.exec(migration);
   f.core.db.exec(migration);
+  f.core.db.exec(readFileSync(new URL("../d1/worldcons_core/0027_bverfg_target_conflict_lookup.sql", import.meta.url), "utf8"));
   const reasons = "<p>" + "Das Gericht hat den Vortrag umfassend geprüft. ".repeat(20) + "</p>";
   const handlers = registry(f, "primary", async input => {
     const url = String(input);
@@ -876,6 +877,11 @@ test("NeuRIS ownership wins first against website and catalog aliases, but leave
   assert.deepEqual(f.core.rows("articles"), before);
   const thirdDate = await writeWebsite(f, 18);
   assert.equal(thirdDate.outcome, "inserted", "same website text must not merge across distinct dates");
+  const targetPlan = f.core.db.prepare(
+    "EXPLAIN QUERY PLAN SELECT 1 FROM bverfg_neuris_target_conflicts_v2 WHERE id=?"
+  ).all(thirdDate.articleId).map(row => String(row.detail));
+  assert.ok(targetPlan.some(detail => /SEARCH owner USING .*\(id=\?/.test(detail)), targetPlan.join("\n"));
+  assert.ok(!targetPlan.some(detail => /^SCAN (articles|owner|ci)\b/.test(detail)), targetPlan.join("\n"));
   const otherUrl = "https://www.bverfg.de/SharedDocs/Entscheidungen/DE/2026/11/rk20261116_1bvr009922.html";
   f.core.db.prepare("UPDATE articles SET original_published_at=?,canonical_url=?,original_url=?,source_metadata='{}' WHERE id=?")
     .run(firstDate, otherUrl, otherUrl, thirdDate.articleId);
@@ -883,6 +889,25 @@ test("NeuRIS ownership wins first against website and catalog aliases, but leave
     (id,article_id,source_key,identifier_type,identifier_scope,raw_value,normalized_value,created_at)
     VALUES ('crossed-catalog-docket',?,?,'docket','decision','Az. 1 BvR 2234/2022','1bvr223422',?)`)
     .run(thirdDate.articleId, source, now), /bverfg_neuris_identity_conflict/);
+  f.core.db.prepare(`INSERT INTO case_identifiers_v1
+    (id,article_id,source_key,identifier_type,identifier_scope,raw_value,normalized_value,created_at)
+    VALUES ('safe-catalog-docket',?,?,'docket','decision','1 BvR 999/22','1bvr99922',?)`)
+    .run(thirdDate.articleId, source, now);
+  assert.throws(() => f.core.db.prepare(
+    "UPDATE case_identifiers_v1 SET raw_value='1 BvR 2234/2022',normalized_value='1bvr223422' WHERE id='safe-catalog-docket'"
+  ).run(), /bverfg_neuris_identity_conflict/);
+  // Compare the old global guard and the new per-article guard against the same
+  // hypothetical colliding catalog row. The test-only trigger removal is rolled back.
+  f.core.db.exec("SAVEPOINT conflict_parity; DROP TRIGGER bverfg_neuris_catalog_update_v1;");
+  try {
+    f.core.db.prepare("UPDATE case_identifiers_v1 SET raw_value='1 BvR 2234/2022',normalized_value='1bvr223422' WHERE id='safe-catalog-docket'").run();
+    const original = f.core.db.prepare("SELECT DISTINCT id FROM bverfg_neuris_conflicts_v1 ORDER BY id").all();
+    const scoped = f.core.db.prepare("SELECT DISTINCT id FROM bverfg_neuris_target_conflicts_v2 ORDER BY id").all();
+    assert.deepEqual(scoped, original);
+    assert.ok(scoped.some(row => row.id === thirdDate.articleId));
+  } finally {
+    f.core.db.exec("ROLLBACK TO conflict_parity; RELEASE conflict_parity;");
+  }
 });
 
 test("German ownership remains atomic across interleaved writes, concurrent replays, and failed batches", async t => {
