@@ -589,6 +589,24 @@ export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, Ope
       const projection = await step.do("project-german-legacy-publication", { timeout: "2 minutes", retries: { limit: 1, delay: "15 seconds" } },
         () => consumeSearchRepair(this.env.WORLDCONS_CORE, this.env.WORLDCONS_SEARCH,
           { schemaVersion: 1, type: "e2e-search-repair", outboxId: result.outboxId }));
+      // Use the same fenced E2E verifier as the scheduled queue consumer. The
+      // durable outbox remains the retry path if immediate verification cannot finish.
+      if (joinedDockets && projection.status === "awaiting_verification" &&
+          this.env.WORLDCONS_E2E_VERIFIER_ENABLED === "true" && this.env.E2E_PUBLIC_API) {
+        const verification = await step.do("verify-german-joined-dockets", { timeout: "2 minutes", retries: { limit: 0, delay: "1 second" } },
+          () => verifySearchRepair(this.env.WORLDCONS_CORE, this.env.WORLDCONS_SEARCH,
+            { schemaVersion: 1, type: "e2e-search-repair", outboxId: result.outboxId }, {
+              apiBaseUrl: this.env.WORLDCONS_E2E_VERIFIER_API_BASE_URL,
+              deploymentRef: this.env.WORLDCONS_E2E_DEPLOYMENT_REF,
+              transport: "root-public-provider-service-binding",
+              fetch: ((input, init) => {
+                const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+                url.pathname = url.pathname.replace(/^\/api\/cclrag2(?=\/|$)/, "/api");
+                return this.env.E2E_PUBLIC_API.fetch(new Request(url, init));
+              }) as typeof fetch,
+            }));
+        return { result, projection, verification };
+      }
       return { result, projection };
     }
     const spanish=event.payload as unknown as {mode?:unknown;articleId?:unknown};
