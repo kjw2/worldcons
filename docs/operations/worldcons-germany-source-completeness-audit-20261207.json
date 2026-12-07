@@ -4,17 +4,16 @@
   "captureReads": 340,
   "scope": 38,
   "counts": {
-    "neuris_text_difference_needs_court_review": 1,
+    "editorial_source_verified_incomplete_rubrum": 1,
     "completed_verified_dissent_summary": 4,
     "completed_verified": 4,
     "completed_verified_source_flag_summary": 6,
     "verified_official_short_form": 3,
     "completed_verified_minor_source_variant": 4,
     "reference_only_not_own_dissent": 8,
-    "material_source_difference_warning_verified_needs_pdf": 1,
+    "completed_verified_editorial_source": 2,
     "completed_verified_citation_source_variant": 4,
-    "previously_resolved": 2,
-    "independent_mirror_confirmed_text_variant_needs_court_review": 1
+    "previously_resolved": 2
   },
   "rootDeployment": "10decc65-7253-4888-b50e-24b7fb8f4a94",
   "ingestDeployment": "51d49bb5-b6b9-4f15-bca5-6bcddfaebbe5",
@@ -30,7 +29,8 @@
     "Core analytics showed 3356/min idle baseline and a periodic 87525-row minute at 19:15 KST; 31843 reads and 191 writes at 19:20 during repair. No sustained return to former idle baseline established by latest available samples.",
     "Four signed separate opinions (116 paragraphs) supplemented in Korean summary-only successor editions; all E2E verified. Independent full court HTML downloads failed twice at robots.txt, so editorial comparison relies on official indexed passages plus pinned immutable stored bodies; no raw source change.",
     "Five source-variant summary successors verified; four minor differences resolved without changing originals, one material negation discrepancy explicitly annotated and warning retained pending official PDF verification. Seven unresolved completeness cases remain.",
-    "Four citation-variant summary successors verified; originals preserved and citation differences disclosed. The 2 BvR 1614/23 identity and paragraph 53 were corroborated by court indexed text and independent full mirror, but the paragraph 40 word difference remains. Three unresolved completeness cases remain."
+    "Four citation-variant summary successors verified; originals preserved and citation differences disclosed. The 2 BvR 1614/23 identity and paragraph 53 were corroborated by court indexed text and independent full mirror, but the paragraph 40 word difference remains. Three unresolved completeness cases remain.",
+    "Three final editorial versions published and E2E verified; 37 of 38 source completeness cases resolved. 2 BvR 2097/16 retains missing-party-rubrum warning; official PDFs not independently retrieved for the three editorial cases."
   ],
   "records": [
     {
@@ -65,11 +65,37 @@
         "sequentialParagraphs": 70
       },
       "summaryMentionsDissent": false,
-      "disposition": "neuris_text_difference_needs_court_review",
+      "disposition": "editorial_source_verified_incomplete_rubrum",
       "neurisComparison": {
         "apiDocument": "KVRE465722601",
         "apiSha256": "689d697431c4530058747dad0662996393fe63406b95e9dba8e02c405c6974a6",
         "reviewNote": "header/footer absent; article-reference differences"
+      },
+      "editorialFollowup": {
+        "previousDisposition": "neuris_text_difference_needs_court_review",
+        "evidence": "docs/operations/worldcons-germany-editorial-source-completion-20261208.json",
+        "priorVersionId": "d65ead1e-6189-5c0c-ab32-772b25f1d2fc",
+        "versionId": "9b91061c-0801-5e1b-a6d3-21d16281e20d",
+        "generationId": "797f56d99b3f0dc15bb0fb71513110ecd6cd1c00d0c2ec2df6318547af68f400",
+        "source": {
+          "ref": "stages/bverfg-editorial-transcription-v1/689d697431c4530058747dad0662996393fe63406b95e9dba8e02c405c6974a6.json",
+          "sha256": "689d697431c4530058747dad0662996393fe63406b95e9dba8e02c405c6974a6",
+          "size": 62317,
+          "url": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE465722601",
+          "kind": "official-neuris-json"
+        },
+        "paragraphs": 70,
+        "insertions": 7,
+        "bodySha256": "4a30f3c393f9bfc0733feb55a968bc193b495396a982a6dede38db0c682e3e80",
+        "summarySha256": "e7c400d272e7190416e4fc12d20b76d80c8a1880782b68eaeae6fc052068c823",
+        "flags": [
+          "source_text_incomplete"
+        ],
+        "verification": {
+          "status": "completed_verified",
+          "evidenceId": "19b788322078aed3c8fafb593512dcd5e03230588fdfcc5b8ddb45e66554bf92"
+        },
+        "officialPdfVerified": false
       }
     },
     {
@@ -1201,7 +1227,7 @@
         "sequentialParagraphs": 245
       },
       "summaryMentionsDissent": false,
-      "disposition": "material_source_difference_warning_verified_needs_pdf",
+      "disposition": "completed_verified_editorial_source",
       "neurisComparison": {
         "apiDocument": "KVRE460092401",
         "apiSha256": "73bf9e85c9c4302bd7c8402390d5f7883ae36507e1a64364a8c99fb98f197deb",
@@ -1216,6 +1242,30 @@
         "sourceSha256": "8f0cb4617857e868223536c15f11fe791adcd4352a2c05dc6c106ef016ced5b9",
         "summarySha256": "bce357327486e666c51e40a61f118087e5f453a2963d58df110b6a77b508b5c0",
         "warning": true
+      },
+      "editorialFollowup": {
+        "previousDisposition": "material_source_difference_warning_verified_needs_pdf",
+        "evidence": "docs/operations/worldcons-germany-editorial-source-completion-20261208.json",
+        "priorVersionId": "97f622b9-400a-5b89-a7d9-cb72967b51cd",
+        "versionId": "c4d4c92b-47a6-5aae-a609-9bb621fa6bfb",
+        "generationId": "20be578795ffe7028b8b1ccc139dc9395dde59147599e3e3e037590f46fcb7d0",
+        "source": {
+          "ref": "stages/bverfg-editorial-transcription-v1/73bf9e85c9c4302bd7c8402390d5f7883ae36507e1a64364a8c99fb98f197deb.json",
+          "sha256": "73bf9e85c9c4302bd7c8402390d5f7883ae36507e1a64364a8c99fb98f197deb",
+          "size": 234668,
+          "url": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE460092401",
+          "kind": "official-neuris-json"
+        },
+        "paragraphs": 245,
+        "insertions": 6,
+        "bodySha256": "e8b61c22d0aee21a3d012f45aa3cbf67ce01bfef078007ddf8a22d9ada1d406e",
+        "summarySha256": "41f2c6ed41a5c28737abba3cc80dcc6752dcd3d794af5e7d315149ad43b3a144",
+        "flags": [],
+        "verification": {
+          "status": "completed_verified",
+          "evidenceId": "5d1a49d2852a8032a30da48d6de6e4954e283f6ca97f59d68996278db9ffc3ca"
+        },
+        "officialPdfVerified": false
       }
     },
     {
@@ -1352,7 +1402,7 @@
         "sequentialParagraphs": 58
       },
       "summaryMentionsDissent": false,
-      "disposition": "independent_mirror_confirmed_text_variant_needs_court_review",
+      "disposition": "completed_verified_editorial_source",
       "neurisComparison": {},
       "priorDisposition": "neuris_no_exact_identity_needs_court_review",
       "independentMirrorReview": {
@@ -1362,6 +1412,30 @@
         "mirrorSha256": "f92394d501cfe64a6ef53faca910fe4da804350882f0fa2212f974ff52c847d1",
         "wordDifference": "Rn. 40 Bedeutung.",
         "officialEcli": "ecli:de:bverfg:2024:rk20240723.2bvr161423"
+      },
+      "editorialFollowup": {
+        "previousDisposition": "independent_mirror_confirmed_text_variant_needs_court_review",
+        "evidence": "docs/operations/worldcons-germany-editorial-source-completion-20261208.json",
+        "priorVersionId": "2b347c02-26ef-598e-af3e-eec75d295c37",
+        "versionId": "c9ba289b-b84c-541b-a656-4b2a8a6797a8",
+        "generationId": "05cb23578c40dbf83fe26683c9a9b1f00e35422bb58a28a49bdc47745d1a64cd",
+        "source": {
+          "ref": "stages/bverfg-editorial-transcription-v1/f92394d501cfe64a6ef53faca910fe4da804350882f0fa2212f974ff52c847d1.html",
+          "sha256": "f92394d501cfe64a6ef53faca910fe4da804350882f0fa2212f974ff52c847d1",
+          "size": 93296,
+          "url": "https://de.openlegaldata.io/case/bverfg-2024-07-23-2-bvr-161423",
+          "kind": "independent-mirror-html"
+        },
+        "paragraphs": 58,
+        "insertions": 1,
+        "bodySha256": "46a1609d264e270498a6c8926921a4c4bb59189d81aec208732063e955f16c4c",
+        "summarySha256": "9e68ad1bc437a59dad6cf0575f8c0b573a7dd294b4d53d5bf215f970a370a444",
+        "flags": [],
+        "verification": {
+          "status": "completed_verified",
+          "evidenceId": "9b94e57ed3a1f355f53dd4fed194237c5336f7d431aaa24aec53473e9c2e4d31"
+        },
+        "officialPdfVerified": false
       }
     },
     {
@@ -1957,5 +2031,7 @@
   "followupEvidence": "docs/operations/worldcons-germany-dissent-summary-completion-20261207.json",
   "neurisFollowupEvidence": "docs/operations/worldcons-germany-neuris-comparison-20261207.json",
   "variantFollowupEvidence": "docs/operations/worldcons-germany-source-variant-completion-20261207.json",
-  "citationFollowupEvidence": "docs/operations/worldcons-germany-citation-variant-completion-20261207.json"
+  "citationFollowupEvidence": "docs/operations/worldcons-germany-citation-variant-completion-20261207.json",
+  "editorialFollowupEvidence": "docs/operations/worldcons-germany-editorial-source-completion-20261208.json",
+  "editorialFollowupAt": "2026-12-07T20:48:19.881Z"
 }

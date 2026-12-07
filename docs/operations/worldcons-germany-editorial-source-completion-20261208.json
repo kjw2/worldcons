@@ -1,0 +1,365 @@
+{
+  "capturedAt": "2026-12-07T20:48:19.881Z",
+  "scope": 3,
+  "verified": 3,
+  "paragraphs": 373,
+  "insertions": 14,
+  "overallAuditScope": 38,
+  "overallResolved": 37,
+  "overallRemaining": 1,
+  "captureReads": 3140,
+  "finalVerificationReads": 30,
+  "implementationCommit": "63d64037553bf9727e51bc08ea25271b85c77e37",
+  "deploymentBindingCommit": "76c3a2281b7543080eb73ecaf1a05db79cae6430",
+  "rootDeployment": "1f89093d-c15f-43eb-8ec7-deb5c4fe51d1",
+  "ingestDeployment": "db31ba89-1c71-41b0-9a08-a9a390933324",
+  "tests": {
+    "passed": 225,
+    "failed": 0,
+    "focusedPassed": 6,
+    "typechecks": "passed",
+    "build": "passed",
+    "rootDryRun": "passed",
+    "ingestDryRun": "passed",
+    "note": "Initial combined validation exceeded execution deadline during build; separate build and deployment dry-runs passed."
+  },
+  "r2VerifiedObjects": 6,
+  "notes": [
+    "Editorial transcription is a distinct version, not a claim of byte-identical official PDF recovery. Existing source editions and archive history retained.",
+    "Two text omissions were resolved using source evidence. The 67 municipalities and representation details in 2 BvR 2097/16 remain unavailable in full; warning retained.",
+    "All three current generations and search outboxes verified; detail/search HTTP 200, exact public content checks passed."
+  ],
+  "records": [
+    {
+      "id": "07dfc3d3-f8ec-41ec-bd32-e522f09ccbbb",
+      "docket": "2 BvR 2097/16",
+      "priorVersionId": "d65ead1e-6189-5c0c-ab32-772b25f1d2fc",
+      "priorBodySha256": "f8687b7c12a038c8e4456f9512ccaeb1f261835cd71a94674e4bd0a12ede80df",
+      "priorSummarySha256": "a7d2b19be0649b5a146e001ebe986d98894c0cd75896d4ac92432d28a2184b4b",
+      "source": {
+        "ref": "stages/bverfg-editorial-transcription-v1/689d697431c4530058747dad0662996393fe63406b95e9dba8e02c405c6974a6.json",
+        "sha256": "689d697431c4530058747dad0662996393fe63406b95e9dba8e02c405c6974a6",
+        "size": 62317,
+        "url": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE465722601",
+        "kind": "official-neuris-json"
+      },
+      "editorial": {
+        "schema": "worldcons.bverfg-editorial-transcription.v1",
+        "priorGenerationId": null,
+        "priorGenerationPolicy": null,
+        "revisedCoreMetadataHash": "3be0a0ba9bd26be5bc258bb3bf48fb21cb1d1f4aaea269d0dae67a7bfd2fb970",
+        "supportingSource": {
+          "ref": "stages/bverfg-editorial-transcription-v1/689d697431c4530058747dad0662996393fe63406b95e9dba8e02c405c6974a6.json",
+          "sha256": "689d697431c4530058747dad0662996393fe63406b95e9dba8e02c405c6974a6",
+          "size": 62317,
+          "url": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE465722601",
+          "kind": "official-neuris-json"
+        },
+        "edits": [
+          {
+            "at": 38318,
+            "before": "",
+            "after": "Art. "
+          },
+          {
+            "at": 41231,
+            "before": "",
+            "after": "gl."
+          },
+          {
+            "at": 47050,
+            "before": "",
+            "after": "Art. "
+          },
+          {
+            "at": 47578,
+            "before": "",
+            "after": "Art. "
+          },
+          {
+            "at": 49783,
+            "before": "",
+            "after": "Art. "
+          },
+          {
+            "at": 51648,
+            "before": "",
+            "after": "("
+          },
+          {
+            "at": 54446,
+            "before": "",
+            "after": "ert."
+          }
+        ],
+        "prefix": "BUNDESVERFASSUNGSGERICHT\n- 2 BvR 2097/16 -\nBeschluss vom 7. Mai 2026\n\n[Redaktioneller Hinweis: Das vollständige Rubrum mit der Liste der 67 Gemeinden und Vertretungsangaben liegt nicht vor. Die folgenden Identitätsangaben sind aus der veröffentlichten Gerichtsentscheidung ergänzt.]\n\nDritte Kammer des Zweiten Senats\nWallrabenstein, Frank, Emmenegger\n\n",
+        "suffix": "\n\nWallrabenstein\nFrank\nEmmenegger\n\nEuropean Case Law Identifier (ECLI):\nECLI:DE:BVerfG:2026:rk20260507.2bvr209716\n\nZitiervorschlag:\nBVerfG, Beschluss der 3. Kammer des Zweiten Senats vom 7. Mai 2026 - 2 BvR 2097/16 -, Rn. 1-70,\nhttps://www.bverfg.de/e/rk20260507_2bvr209716",
+        "paragraphs": 70,
+        "reasonsAt": 66,
+        "reasonsEnd": 58447,
+        "signatures": [],
+        "editedReasonsSha256": "cd71639729e8f0a2b637bedd0573330beff63fc38459015d70407b783af7ba53",
+        "omittedRubrum": true,
+        "reviewNote": "Court-published identity, signatures and citation; full party rubrum unavailable; reasons corrected against exact NeuRIS bytes."
+      },
+      "raw": {
+        "ref": "artifacts/article_raw/de-bverfg/01d03f1739b51cab1f8401c0c6a96f9299719c92050a568f5fc8f16a65eda9d0.json",
+        "sha256": "01d03f1739b51cab1f8401c0c6a96f9299719c92050a568f5fc8f16a65eda9d0",
+        "size": 60425,
+        "textSha256": "4a30f3c393f9bfc0733feb55a968bc193b495396a982a6dede38db0c682e3e80"
+      },
+      "officialPdfVerified": false,
+      "publication": {
+        "id": "07dfc3d3-f8ec-41ec-bd32-e522f09ccbbb",
+        "docket": "2 BvR 2097/16",
+        "versionId": "9b91061c-0801-5e1b-a6d3-21d16281e20d",
+        "revision": "3",
+        "generationId": "797f56d99b3f0dc15bb0fb71513110ecd6cd1c00d0c2ec2df6318547af68f400",
+        "state": "completed_verified",
+        "outboxStatus": "verified",
+        "bodySha256": "4a30f3c393f9bfc0733feb55a968bc193b495396a982a6dede38db0c682e3e80",
+        "summarySha256": "e7c400d272e7190416e4fc12d20b76d80c8a1880782b68eaeae6fc052068c823",
+        "flags": [
+          "source_text_incomplete"
+        ]
+      },
+      "receipt": {
+        "id": "07dfc3d3-f8ec-41ec-bd32-e522f09ccbbb",
+        "workflow": "german-editorial-source-07dfc3d3-20261208",
+        "output": {
+          "result": {
+            "articleId": "07dfc3d3-f8ec-41ec-bd32-e522f09ccbbb",
+            "versionId": "9b91061c-0801-5e1b-a6d3-21d16281e20d",
+            "publicationRevision": 3,
+            "generationId": "797f56d99b3f0dc15bb0fb71513110ecd6cd1c00d0c2ec2df6318547af68f400",
+            "outboxId": "92d2e9b88b58a370cd049aff220d282fce4366316a18d9e717a9aa9d37c0009a",
+            "replay": false
+          },
+          "projection": {
+            "status": "awaiting_verification"
+          },
+          "verification": {
+            "status": "completed_verified",
+            "evidenceId": "19b788322078aed3c8fafb593512dcd5e03230588fdfcc5b8ddb45e66554bf92"
+          }
+        },
+        "detail": 200,
+        "search": 200,
+        "exact": true
+      },
+      "disposition": "editorial_source_verified_incomplete_rubrum"
+    },
+    {
+      "id": "bd30fb13-7825-4335-9181-a0fdcf976653",
+      "docket": "1 BvR 2133/22",
+      "priorVersionId": "97f622b9-400a-5b89-a7d9-cb72967b51cd",
+      "priorBodySha256": "8f0cb4617857e868223536c15f11fe791adcd4352a2c05dc6c106ef016ced5b9",
+      "priorSummarySha256": "bce357327486e666c51e40a61f118087e5f453a2963d58df110b6a77b508b5c0",
+      "source": {
+        "ref": "stages/bverfg-editorial-transcription-v1/73bf9e85c9c4302bd7c8402390d5f7883ae36507e1a64364a8c99fb98f197deb.json",
+        "sha256": "73bf9e85c9c4302bd7c8402390d5f7883ae36507e1a64364a8c99fb98f197deb",
+        "size": 234668,
+        "url": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE460092401",
+        "kind": "official-neuris-json"
+      },
+      "editorial": {
+        "schema": "worldcons.bverfg-editorial-transcription.v1",
+        "priorGenerationId": "9bd99a09610f02d90747edc02dec0cf07cf9d22e204b5cd33601c94784c97dd6",
+        "priorGenerationPolicy": "worldcons.bverfg-source-flag-summary-correction.v1",
+        "revisedCoreMetadataHash": "58372f04c48a299233f74adb05b0464194ffe288fbd8f8cce06bd438328459dc",
+        "supportingSource": {
+          "ref": "stages/bverfg-editorial-transcription-v1/73bf9e85c9c4302bd7c8402390d5f7883ae36507e1a64364a8c99fb98f197deb.json",
+          "sha256": "73bf9e85c9c4302bd7c8402390d5f7883ae36507e1a64364a8c99fb98f197deb",
+          "size": 234668,
+          "url": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE460092401",
+          "kind": "official-neuris-json"
+        },
+        "edits": [
+          {
+            "at": 39160,
+            "before": "",
+            "after": "§ "
+          },
+          {
+            "at": 40435,
+            "before": "",
+            "after": "§ "
+          },
+          {
+            "at": 42573,
+            "before": "",
+            "after": "§"
+          },
+          {
+            "at": 160082,
+            "before": "",
+            "after": "§ "
+          },
+          {
+            "at": 184118,
+            "before": "",
+            "after": "nicht. "
+          },
+          {
+            "at": 227152,
+            "before": "",
+            "after": "§ "
+          }
+        ],
+        "prefix": "",
+        "suffix": "",
+        "paragraphs": 245,
+        "reasonsAt": 6185,
+        "reasonsEnd": 229624,
+        "signatures": [
+          "Harbarth",
+          "Ott",
+          "Christ",
+          "Radtke",
+          "Härtel",
+          "Wolff",
+          "Eifert",
+          "Meßling"
+        ],
+        "editedReasonsSha256": "0ce4c5e732f21d58a1baebe7599b26f71395e906b4ef18e149d10eaad527f93c",
+        "omittedRubrum": false,
+        "reviewNote": "Rn. 188 negation and five section symbols restored from exact NeuRIS reasons, negation corroborated by anwalt24 and nulegal; official PDF not verified."
+      },
+      "raw": {
+        "ref": "artifacts/article_raw/de-bverfg/4c0a1790a35c367c843def44212034fea67d646173b611417be787477ee601b5.json",
+        "sha256": "4c0a1790a35c367c843def44212034fea67d646173b611417be787477ee601b5",
+        "size": 235669,
+        "textSha256": "e8b61c22d0aee21a3d012f45aa3cbf67ce01bfef078007ddf8a22d9ada1d406e"
+      },
+      "officialPdfVerified": false,
+      "publication": {
+        "id": "bd30fb13-7825-4335-9181-a0fdcf976653",
+        "docket": "1 BvR 2133/22",
+        "versionId": "c4d4c92b-47a6-5aae-a609-9bb621fa6bfb",
+        "revision": "3",
+        "generationId": "20be578795ffe7028b8b1ccc139dc9395dde59147599e3e3e037590f46fcb7d0",
+        "state": "completed_verified",
+        "outboxStatus": "verified",
+        "bodySha256": "e8b61c22d0aee21a3d012f45aa3cbf67ce01bfef078007ddf8a22d9ada1d406e",
+        "summarySha256": "41f2c6ed41a5c28737abba3cc80dcc6752dcd3d794af5e7d315149ad43b3a144",
+        "flags": []
+      },
+      "receipt": {
+        "id": "bd30fb13-7825-4335-9181-a0fdcf976653",
+        "workflow": "german-editorial-source-bd30fb13-20261208",
+        "output": {
+          "result": {
+            "articleId": "bd30fb13-7825-4335-9181-a0fdcf976653",
+            "versionId": "c4d4c92b-47a6-5aae-a609-9bb621fa6bfb",
+            "publicationRevision": 3,
+            "generationId": "20be578795ffe7028b8b1ccc139dc9395dde59147599e3e3e037590f46fcb7d0",
+            "outboxId": "cb843fa0a62997f4fbfd1e864a6a2556ed4977b8888cb7ca5b472beb7cdd3e17",
+            "replay": false
+          },
+          "projection": {
+            "status": "awaiting_verification"
+          },
+          "verification": {
+            "status": "completed_verified",
+            "evidenceId": "5d1a49d2852a8032a30da48d6de6e4954e283f6ca97f59d68996278db9ffc3ca"
+          }
+        },
+        "detail": 200,
+        "search": 200,
+        "exact": true
+      },
+      "disposition": "completed_verified_editorial_source"
+    },
+    {
+      "id": "c7b91f03-e835-489e-b2f9-1a646214d227",
+      "docket": "2 BvR 1614/23",
+      "priorVersionId": "2b347c02-26ef-598e-af3e-eec75d295c37",
+      "priorBodySha256": "0f0da7140a39e285af01705fd41a76982010fb27886a08dbc9678568d2dfbd18",
+      "priorSummarySha256": "03fa2b168cb21f0098de6c9669455406bc227e473c3aaa8c68deb555658281ba",
+      "source": {
+        "ref": "stages/bverfg-editorial-transcription-v1/f92394d501cfe64a6ef53faca910fe4da804350882f0fa2212f974ff52c847d1.html",
+        "sha256": "f92394d501cfe64a6ef53faca910fe4da804350882f0fa2212f974ff52c847d1",
+        "size": 93296,
+        "url": "https://de.openlegaldata.io/case/bverfg-2024-07-23-2-bvr-161423",
+        "kind": "independent-mirror-html"
+      },
+      "editorial": {
+        "schema": "worldcons.bverfg-editorial-transcription.v1",
+        "priorGenerationId": null,
+        "priorGenerationPolicy": null,
+        "revisedCoreMetadataHash": "9363cc0ff6c8edaa4be738e9bb372aeecdc613d221c9209051f66f6edcb5da24",
+        "supportingSource": {
+          "ref": "stages/bverfg-editorial-transcription-v1/f92394d501cfe64a6ef53faca910fe4da804350882f0fa2212f974ff52c847d1.html",
+          "sha256": "f92394d501cfe64a6ef53faca910fe4da804350882f0fa2212f974ff52c847d1",
+          "size": 93296,
+          "url": "https://de.openlegaldata.io/case/bverfg-2024-07-23-2-bvr-161423",
+          "kind": "independent-mirror-html"
+        },
+        "edits": [
+          {
+            "at": 28128,
+            "before": "",
+            "after": "Bedeutung. "
+          }
+        ],
+        "prefix": "",
+        "suffix": "",
+        "paragraphs": 58,
+        "reasonsAt": 1394,
+        "reasonsEnd": 42631,
+        "signatures": [
+          "Maidowski",
+          "Wallrabenstein",
+          "Frank"
+        ],
+        "editedReasonsSha256": "f332681fd1f1ac4e6d858935acfc9859034446ece9d8b767c3238e3fe09738a2",
+        "omittedRubrum": false,
+        "reviewNote": "Rn. 40 word corroborated by Open Legal Data, NWB and nulegal; paragraph 53 intact; full official PDF not verified."
+      },
+      "raw": {
+        "ref": "artifacts/article_raw/de-bverfg/069a25bed913cd8aa69647f6603774069c061fe14c0682dde743955eea60ab8b.json",
+        "sha256": "069a25bed913cd8aa69647f6603774069c061fe14c0682dde743955eea60ab8b",
+        "size": 44260,
+        "textSha256": "46a1609d264e270498a6c8926921a4c4bb59189d81aec208732063e955f16c4c"
+      },
+      "officialPdfVerified": false,
+      "publication": {
+        "id": "c7b91f03-e835-489e-b2f9-1a646214d227",
+        "docket": "2 BvR 1614/23",
+        "versionId": "c9ba289b-b84c-541b-a656-4b2a8a6797a8",
+        "revision": "2",
+        "generationId": "05cb23578c40dbf83fe26683c9a9b1f00e35422bb58a28a49bdc47745d1a64cd",
+        "state": "completed_verified",
+        "outboxStatus": "verified",
+        "bodySha256": "46a1609d264e270498a6c8926921a4c4bb59189d81aec208732063e955f16c4c",
+        "summarySha256": "9e68ad1bc437a59dad6cf0575f8c0b573a7dd294b4d53d5bf215f970a370a444",
+        "flags": []
+      },
+      "receipt": {
+        "id": "c7b91f03-e835-489e-b2f9-1a646214d227",
+        "workflow": "german-editorial-source-c7b91f03-20261208",
+        "output": {
+          "result": {
+            "articleId": "c7b91f03-e835-489e-b2f9-1a646214d227",
+            "versionId": "c9ba289b-b84c-541b-a656-4b2a8a6797a8",
+            "publicationRevision": 2,
+            "generationId": "05cb23578c40dbf83fe26683c9a9b1f00e35422bb58a28a49bdc47745d1a64cd",
+            "outboxId": "7c91b0b3bc54b29295116385a48df74ce709c36f83f094f313188257439805a3",
+            "replay": false
+          },
+          "projection": {
+            "status": "awaiting_verification"
+          },
+          "verification": {
+            "status": "completed_verified",
+            "evidenceId": "9b94e57ed3a1f355f53dd4fed194237c5336f7d431aaa24aec53473e9c2e4d31"
+          }
+        },
+        "detail": 200,
+        "search": 200,
+        "exact": true
+      },
+      "disposition": "completed_verified_editorial_source"
+    }
+  ]
+}
