@@ -242,6 +242,32 @@ test("M2 reconciliation repairs an M1 upgrade hole idempotently without new P3/g
   assert.equal(db.rows("e2e_generations_v1").length,1);
 });
 
+test("M2 idle repair probes use indexed generation lookups with or without the additive migration", async (t) => {
+  const db = new SqliteD1(); t.after(() => db.close());
+  await publish(db,"first");
+  const original = outbox(db), time = timing(db);
+  const assertBoundedPlans = async () => {
+    db.queries.length = 0;
+    assert.deepEqual(await reconcileMissingSearchRepairs(db,time),{reservedCount:0,conflictCount:0});
+    assert.equal((await readSearchRepairHealth(db,time.clock())).missingReservationCount,0);
+    const probes = db.queries.filter(sql => sql.includes("NOT EXISTS (SELECT 1 FROM e2e_search_repair_outbox_v1 o"));
+    assert.equal(probes.length,2);
+    for (const sql of probes) {
+      const details = db.db.prepare("EXPLAIN QUERY PLAN "+sql).all(...(sql.includes("LIMIT ?") ? [25] : [])).map(row=>String(row.detail));
+      assert.ok(details.some(d=>/SEARCH o USING.*INDEX.*\(.*generation_id=\?/.test(d)),details.join("\n"));
+      assert.ok(!details.some(d=>/^SCAN o\b/.test(d)),details.join("\n"));
+    }
+    assert.deepEqual(outbox(db),original);
+  };
+  await assertBoundedPlans();
+  const migration = readFileSync(new URL("../d1/worldcons_core/0026_e2e_search_repair_lookup_indexes.sql",import.meta.url),"utf8");
+  db.db.exec(migration);
+  db.db.exec(migration);
+  await assertBoundedPlans();
+  const legacy = db.db.prepare("EXPLAIN QUERY PLAN SELECT COUNT(*) FROM e2e_generation_heads_v1 h WHERE NOT EXISTS (SELECT 1 FROM e2e_search_repair_outbox_v1 o WHERE o.generation_id=h.generation_id)").all();
+  assert.ok(legacy.some(row=>/SEARCH o USING.*e2e_search_repair_generation_idx.*generation_id=\?/.test(String(row.detail))));
+});
+
 test("M2 reconciliation snapshot race rolls back stale reservation", async (t) => {
   const db = new SqliteD1(); t.after(() => db.close());
   await publish(db,"first");

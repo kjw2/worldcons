@@ -73,10 +73,16 @@ const DUE_SQL = `(o.status IN ('pending','retry_wait') OR (o.status='leased' AND
 /** Repairs M1 upgrade holes; never fabricates a new generation or publication. */
 export async function reconcileMissingSearchRepairs(db: D1RuntimeDatabase, options: SearchRepairDispatchOptions = {}) {
   const now = iso(options.clock?.() ?? new Date().toISOString());
-  const candidates = await rows(db, `SELECT g.* FROM e2e_generations_v1 g
-    JOIN e2e_generation_heads_v1 h ON h.article_id=g.article_id
+  // Find holes with an indexed probe before evaluating the full snapshot
+  // predicates. Healthy generations must not cause correlated full scans.
+  const candidates = await rows(db, `WITH missing AS MATERIALIZED (
+      SELECT h.article_id,h.generation_id,h.generation_seq FROM e2e_generation_heads_v1 h
+      WHERE NOT EXISTS (SELECT 1 FROM e2e_search_repair_outbox_v1 o
+        WHERE o.article_id=h.article_id AND o.generation_id=h.generation_id)
+    )
+    SELECT g.* FROM missing h JOIN e2e_generations_v1 g ON g.generation_id=h.generation_id
+      AND g.article_id=h.article_id
     WHERE ${CURRENT_GENERATION_SQL}
-      AND NOT EXISTS (SELECT 1 FROM e2e_search_repair_outbox_v1 o WHERE o.generation_id=g.generation_id)
     ORDER BY g.created_at,g.article_id LIMIT ?`, limit(options.limit));
   let reservedCount = 0, conflictCount = 0;
   for (const g of candidates) {
@@ -171,11 +177,13 @@ export async function readSearchRepairHealth(db: D1RuntimeDatabase, now = new Da
   const outstanding = await rows(db, `SELECT COUNT(*) AS pending_count,MIN(o.created_at) AS oldest_at,
       COALESCE(SUM(CASE WHEN o.dispatch_failure_count>=3 THEN 1 ELSE 0 END),0) AS repeated_failure_count,
       COALESCE(SUM(CASE WHEN ${CURRENT_OUTBOX_SQL} THEN 0 ELSE 1 END),0) AS core_drift_count
-    FROM e2e_search_repair_outbox_v1 o JOIN e2e_generation_heads_v1 h ON h.generation_id=o.generation_id
-    WHERE o.status NOT IN ('verified','superseded','dead_letter')`);
+    FROM e2e_search_repair_outbox_v1 o JOIN e2e_generation_heads_v1 h
+      ON h.article_id=o.article_id AND h.generation_id=o.generation_id
+    WHERE o.status IN ('pending','leased','retry_wait')`);
   const dead = await rows(db, "SELECT COUNT(*) AS count FROM e2e_search_repair_outbox_v1 WHERE status='dead_letter'");
   const missing = await rows(db, `SELECT COUNT(*) AS count FROM e2e_generation_heads_v1 h
-    WHERE NOT EXISTS (SELECT 1 FROM e2e_search_repair_outbox_v1 o WHERE o.generation_id=h.generation_id)`);
+    WHERE NOT EXISTS (SELECT 1 FROM e2e_search_repair_outbox_v1 o
+      WHERE o.article_id=h.article_id AND o.generation_id=h.generation_id)`);
   const row = outstanding[0];
   const ageSeconds = row.oldest_at ? Math.max(0,Math.floor((Date.parse(iso(now)) - Date.parse(String(row.oldest_at))) / 1000)) : 0;
   return { pendingCount: Number(row.pending_count),oldestPendingAgeSeconds: ageSeconds,
