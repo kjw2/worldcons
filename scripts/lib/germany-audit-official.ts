@@ -126,7 +126,7 @@ export class BoundedCourtReader {
     return Buffer.concat(chunks);
   }
 
-  async read(url: string) {
+  private async readDocument(url: string, accept: string, limit: number) {
     const decoder = new TextDecoder("utf-8", { fatal: true });
     if (new URL(url).origin !== courtOrigin) throw Error("invalid_court_origin");
     if (this.stopReason) throw Error(this.stopReason);
@@ -138,8 +138,19 @@ export class BoundedCourtReader {
     const interval = robotsDelayMs(policy, spacing);
     if (interval > 60_000) throw Error("robots_delay_exceeds_audit_window");
     this.nextStart += interval - spacing;
-    const bytes = await this.get(url, "text/html", 3_000_000, spacing);
-    return { html: decoder.decode(bytes), bytes: bytes.length, sha256: sha(bytes), robotsSha256: sha(robots), spacingMs: interval,
+    const bytes = await this.get(url, accept, limit, spacing);
+    return { data: bytes, bytes: bytes.length, sha256: sha(bytes), robotsSha256: sha(robots), spacingMs: interval,
       fetchedAt: new Date().toISOString() };
+  }
+
+  async read(url: string) {
+    const { data, ...receipt } = await this.readDocument(url, "text/html", 3_000_000);
+    return { html: new TextDecoder("utf-8", { fatal: true }).decode(data), ...receipt };
+  }
+
+  async readPdf(url: string) {
+    const { data, ...receipt } = await this.readDocument(url, "application/pdf", 3_000_000);
+    if (!data.subarray(0, 5).equals(Buffer.from("%PDF-"))) throw Error("invalid_pdf");
+    return { pdf: data, ...receipt };
   }
 }

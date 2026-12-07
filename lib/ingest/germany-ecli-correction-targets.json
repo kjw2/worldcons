@@ -1,0 +1,899 @@
+{
+  "auditHead": "a28880d789487df969818b30200408dcd6df3424",
+  "auditSha256": "88065961b4b05d923d0f06ee9357a627c11d8380720afc2525fd722ed196ff86",
+  "targets": [
+    {
+      "id": "35bd5456-1428-4aa6-a42d-f761c6299aab",
+      "kind": "ecli",
+      "date": "2024-07-23",
+      "previousDate": "2024-07-23",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/07/rk20240723_2bvr007921.html",
+      "title": "Beschluss vom 23. Juli 2024",
+      "urlCandidateEcli": "ECLI:DE:BVerfG:2024:rk20240723.2bvr007921",
+      "verifiedEcli": "ECLI:DE:BVerfG:2024:rk20240723.2bvr007921",
+      "slug": "de-bverfg-dejure-2024-07-23-2bvr7921",
+      "versionId": "fc20712b-7f34-55ea-a790-f7df36e24efb",
+      "publicationId": "c7267fa1-7230-4d40-b1c4-5fce2c698a68",
+      "versionRevision": 2,
+      "publicationRevision": 1,
+      "dockets": [
+        "2 BvR 79/21",
+        "2 BvR 1766/21"
+      ],
+      "coreHash": null,
+      "archives": [],
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "5cb3c4a159673b27d63ec0dd2e514306ca2c1d20c0bbb251f4d67c7c6a5fdeaa",
+      "previousBodyHash": "5cb3c4a159673b27d63ec0dd2e514306ca2c1d20c0bbb251f4d67c7c6a5fdeaa",
+      "previousSummaryHash": "8ee67ce1b308b9458af3b0500f9af8833fbb5d659c4e08363d12c72abdac95e5",
+      "revisedSummaryHash": "129a2efbcf1e62fdac032b9c0a6b750c1859f78991cb469bb148a81bf2fa12bc",
+      "summary": {
+        "koreanTitle": "독일 연방헌법재판소, 형사재판 관련 두 헌법소원 병합 및 심리 불수리",
+        "originalTitle": "Beschluss vom 23. Juli 2024",
+        "summary": {
+          "coreSummary": [
+            "재판소는 두 소원에 근본적 헌법적 중요성이 없고, 인용 가능성도 없어 청구인의 권리 관철을 위해 수리할 필요가 없다고 보았다(이유 1항).",
+            "청문권 침해에 대한 이의신청을 배척한 결정 자체로 독자적인 불이익이 생겨야 그 결정을 별도로 헌법소원으로 다툴 수 있다. 이 사건에서는 그 부분의 소원이 부적법했다(2~3항).",
+            "첫 번째 형사절차의 나머지 결정들에 대해서는 기본권 침해 가능성이 드러나지 않거나 이유 제시가 부족했다. 두 번째 절차까지 앞선 권리침해가 이어졌다는 주장도 전제가 소명되지 않았다(4~6항)."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Bundesverfassungsgerichtsgesetz",
+              "article": "§ 93a",
+              "description": "연방헌법재판소법상 헌법소원의 수리 요건 및 결정에 관한 규정",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Bundesverfassungsgerichtsgesetz",
+              "article": "§ 93b",
+              "description": "소부가 헌법소원의 수리를 거부할 수 있는 권한을 정한 규정",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Bundesverfassungsgerichtsgesetz",
+              "article": "§ 23 Abs. 1 Satz 2",
+              "description": "연방헌법재판소법상 헌법소원 청구서의 이유 제시 요건",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Bundesverfassungsgerichtsgesetz",
+              "article": "§ 92",
+              "description": "연방헌법재판소법상 헌법소원 청구의 이유 기재 요건",
+              "confidence": "high"
+            }
+          ],
+          "background": "청구인은 포츠담 지방법원의 두 형사판결과 관련 연방대법원 결정들을 대상으로 헌법소원을 제기했다. 그중에는 법적 청문권 침해에 대한 이의신청(Anhörungsrüge)을 배척한 2020년 11월 4일자 결정도 포함됐다.",
+          "caseStructure": "연방헌법재판소 제2부 제1소부는 2 BvR 79/21과 2 BvR 1766/21을 공동 결정을 위해 병합하고, 두 헌법소원을 전원일치로 심리 불수리했다.",
+          "implications": "청문권 침해가 시정되지 않은 데 그친 경우에는 이의신청 배척 결정과 원래 청문권 침해가 있었다고 주장하는 결정을 구별하여 불복 대상을 정해야 한다.",
+          "practicalNotes": "다투는 각 결정에 관하여 헌법상 권리 침해 가능성을 구체적으로 소명해야 한다."
+        },
+        "entities": [
+          {
+            "name": "Bundesverfassungsgericht",
+            "type": "court",
+            "normalizedName": "독일 연방헌법재판소"
+          },
+          {
+            "name": "Bundesgerichtshof",
+            "type": "court",
+            "normalizedName": "독일 연방대법원"
+          },
+          {
+            "name": "Landgericht Potsdam",
+            "type": "court",
+            "normalizedName": "포츠담 지방법원"
+          },
+          {
+            "name": "Bundesverfassungsgerichtsgesetz",
+            "type": "law",
+            "normalizedName": "연방헌법재판소법"
+          },
+          {
+            "name": "Germany",
+            "type": "country",
+            "normalizedName": "독일"
+          }
+        ],
+        "tags": [
+          "헌법소원",
+          "수리요건",
+          "형사재판",
+          "연방대법원",
+          "연방헌법재판소",
+          "재판소원"
+        ],
+        "categories": [
+          "헌법재판",
+          "형사소송",
+          "재판소결정"
+        ],
+        "riskFlags": []
+      },
+      "history": {
+        "6f91b7e3-9072-5c1e-a871-c9d7329f67f6": "a0fd0dc2078fd5013ac440c0f5df28942fb56a0c1a37f77fc7ed2e136517cc95",
+        "fc20712b-7f34-55ea-a790-f7df36e24efb": "8b08f717360533f168aba11c2c500d50d33f85fd65d73e12dacbf1d0040177ab"
+      },
+      "snapshots": {
+        "article": "695d373ecd1ea02ed64608c30c59853fb5093352a38e07296975c1ff75f6f1b1",
+        "publication": "f461e6d77763123f476f0d0a070579ec59ae34be6e9869e71e1cc4290b445c01",
+        "version": "f6589bbb9bf0ad942261e53cbfa9527ba5887be4bf81de6ecf41792947848617",
+        "p3": "8a2ef88b0ded7ca44df4735e5f0c66773394ddfd9fd83fa50854af67f9cc3f22",
+        "v4": "8a2ef88b0ded7ca44df4735e5f0c66773394ddfd9fd83fa50854af67f9cc3f22",
+        "catalog": "b3bd7b52120ca94746809f3abbbc564c05ea6690e583f1327dc7617dc8cc949f",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "d5ffade2beef92d0c9f0e7aa32edd08b357beb8fbb07e4868150af581af7f994",
+        "caseMetadata": "dd1063d78776a44afda731a55cce60ee68d7840fd2f7a6c8a35016285d21b80d",
+        "tags": "acf22c3f13ee7facf303b310b86a89c0b365964bf1b2648868f7c8db06f70168",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "evidence": {
+        "archivedPrintedEcli": "ECLI:DE:BVerfG:2024:rk20240723.2bvr0079",
+        "officialHtmlPrintedEcli": "ECLI:DE:BVerfG:2024:rk20240723.2bvr0079",
+        "citationDockets": [
+          "2 BvR 79/21"
+        ],
+        "shortLink": "https://www.bverfg.de/e/rk20240723_2bvr007921",
+        "html": {
+          "ref": "stages/bverfg-footer-provenance-v1/html/962331024a3417f4d8ddaeca1316ebc86146298d99a24b71cc5e1953b5e43d88.html",
+          "sha256": "962331024a3417f4d8ddaeca1316ebc86146298d99a24b71cc5e1953b5e43d88",
+          "size": 106448,
+          "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/07/rk20240723_2bvr007921.html",
+          "fetchedAt": "2026-12-07T01:21:10.792Z",
+          "robotsSha256": "d938cabbb917aeb36d31ce73f683806a6f4487e9724d9bbb6cc6bb9762c6ba92",
+          "spacingMs": 30000
+        },
+        "pdf": {
+          "ref": "stages/bverfg-footer-provenance-v1/pdf/fd9c94e9ede525bcb9f9adb174728ead16bc83ee5b96c4ed6a30c24fe2b8dfc2.pdf",
+          "sha256": "fd9c94e9ede525bcb9f9adb174728ead16bc83ee5b96c4ed6a30c24fe2b8dfc2",
+          "size": 31201,
+          "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Downloads/DE/2024/07/rk20240723_2bvr007921.pdf?__blob=publicationFile&v=1",
+          "fetchedAt": "2026-12-07T01:24:44.564Z",
+          "robotsSha256": "d938cabbb917aeb36d31ce73f683806a6f4487e9724d9bbb6cc6bb9762c6ba92",
+          "spacingMs": 30000,
+          "printedEcli": "ECLI:DE:BVerfG:2024:rk20240723.2bvr007921"
+        },
+        "numberedReasons": 8,
+        "decisionHash": "9c0fe9d64886e69db0405450f6fc5fc600d7e1a36ed3815542c89877688241c4",
+        "orderHash": "4b77174268884356f2669acbead177cbc41a58da146bcb0ce8380ad1869b2e7a"
+      }
+    },
+    {
+      "id": "7e389ed4-651d-4c22-af28-69384ad3cb1e",
+      "kind": "ecli",
+      "date": "2024-09-18",
+      "previousDate": "2024-09-18",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/09/rk20240918_2bvr082324.html",
+      "title": "Beschluss vom 18. September 2024",
+      "urlCandidateEcli": "ECLI:DE:BVerfG:2024:rk20240918.2bvr082324",
+      "verifiedEcli": null,
+      "slug": "de-bverfg-dejure-2024-09-18-2bvr82324",
+      "versionId": "5f5e3572-764a-5eea-a680-156b99652a4e",
+      "publicationId": "023dc170-f5ea-4542-af6b-387a36423c30",
+      "versionRevision": 2,
+      "publicationRevision": 1,
+      "dockets": [
+        "2 BvR 823/24"
+      ],
+      "coreHash": null,
+      "archives": [],
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "46c699e24746bc9d1b727b98fd61441abaa7f8d997c8991e3db9ae86fde066b7",
+      "previousBodyHash": "46c699e24746bc9d1b727b98fd61441abaa7f8d997c8991e3db9ae86fde066b7",
+      "previousSummaryHash": "2e5cd7d2f18ed2dcddae3494a3e83c6cb1c0eb38eed08382078726b39838a690",
+      "revisedSummaryHash": "6372a4d70f1ddb1f6a0d471e92aeedd1c564c50031602882685907140b513a11",
+      "summary": {
+        "koreanTitle": "독일 연방헌법재판소, 재판관 기피신청 각하·소송구조 기각·헌법소원 심리 불수리",
+        "originalTitle": "Beschluss vom 18. September 2024 - 2 BvR 823/24",
+        "summary": {
+          "coreSummary": [
+            "발라벤슈타인·헤르텔 재판관에 대한 기피신청은 명백히 부적법하여 각하됐다. 헤르텔 재판관은 사건에 관여할 재판부 소속이 아니었고, 발라벤슈타인 재판관에 대해서는 편파성을 의심할 만한 사유가 제시되지 않았다(이유 1~4항).",
+            "소송구조 신청은 충분한 인용 가능성이 없어 기각됐다(6항).",
+            "헌법소원은 서한·결의·선거법이 위헌인 이유를 납득할 수 있게 밝히지 못해 명백히 부적법했고, 이에 따라 심리 불수리됐다(5항)."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Bundesverfassungsgerichtsgesetz",
+              "article": "§ 93a",
+              "description": "연방헌법재판소법상 헌법소원 심리 요건 및 수용 요건에 관한 규정",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Bundesverfassungsgerichtsgesetz",
+              "article": "§ 93b",
+              "description": "연방헌법재판소법상 소위원회 절차에 관한 규정",
+              "confidence": "high"
+            }
+          ],
+          "background": "청구인은 바이에른주 의회(Bayerischer Landtag)의 결의, 바이에른주 헌법재판소의 서한, 그리고 바이에른주 선거법을 상대로 헌법소원을 제기하면서, 심판에 관여하는 연방헌법재판소 재판관들에 대한 기피신청과 소송구조 신청을 함께 제기하였습니다.",
+          "caseStructure": "바이에른주 헌법재판소 서한과 주의회 결의가 직접 불복 대상이었고 주 선거법은 간접 불복 대상이었다. 연방헌법재판소 제2부 제2소부는 세 주문을 전원일치로 결정했다.",
+          "implications": "명백히 부적법한 기피신청에 관해서는 해당 재판관의 직무상 의견을 받을 필요가 없고, 그 재판관도 기피신청 결정에 관여할 수 있다(1항).",
+          "practicalNotes": "기피신청에서는 재판관의 사건 관여와 편파성 우려의 구체적 근거를, 헌법소원에서는 불복 대상별로 위헌 주장의 근거를 밝혀야 한다."
+        },
+        "entities": [
+          {
+            "name": "Bundesverfassungsgericht",
+            "type": "court",
+            "normalizedName": "Federal Constitutional Court of Germany"
+          },
+          {
+            "name": "Bayerischer Verfassungsgerichtshof",
+            "type": "court",
+            "normalizedName": "Bavarian Constitutional Court"
+          },
+          {
+            "name": "Bayerischer Landtag",
+            "type": "institution",
+            "normalizedName": "Bavarian Parliament"
+          },
+          {
+            "name": "Bundesverfassungsgerichtsgesetz",
+            "type": "law",
+            "normalizedName": "Federal Constitutional Court Act"
+          },
+          {
+            "name": "Landeswahlgesetz Bayern",
+            "type": "law",
+            "normalizedName": "Bavarian State Electoral Act"
+          },
+          {
+            "name": "Germany",
+            "type": "country",
+            "normalizedName": "Germany"
+          }
+        ],
+        "tags": [
+          "법관기피신청",
+          "헌법소원",
+          "소송구조",
+          "바이에른주선거법",
+          "연방헌법재판소",
+          "재판소원"
+        ],
+        "categories": [
+          "Constitutional Law",
+          "Procedural Law",
+          "Judicial Decision"
+        ],
+        "riskFlags": []
+      },
+      "history": {
+        "3727895f-f759-5b7f-a9c1-47c0ed7d6c3e": "f024c9dd67fcacb08b40f6f9d270d81027ba57cf30bd9d74e6da1bace2105e72",
+        "5f5e3572-764a-5eea-a680-156b99652a4e": "acdce5ebed8147431d3d8efc1a2eda438fb1c0ef5d3a0098d19f86749d592a2d"
+      },
+      "snapshots": {
+        "article": "3d50ad3d5e23ce4a4952da604fea18a848fa7e10c313299b0baf54e054d29a0f",
+        "publication": "e22752fe2d8e61b9f38597ae13ac1c69d80bc8871a717c1347f9e6a1c032d086",
+        "version": "89e6b0cc5e7c7911b9b9d23e36c1127134805229c478c7d49fa98888de9a84f3",
+        "p3": "58f9059ab88c6cc88d3b039494e5e2417922b6d6e610ff7ec078e26462d38166",
+        "v4": "58f9059ab88c6cc88d3b039494e5e2417922b6d6e610ff7ec078e26462d38166",
+        "catalog": "8750f261b18c7badccf12664be17034542c23bd24770e1f314a3f222426dee3d",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "a8d95dde26f64db9c97e6aefdd8f50217b425b17b4d40963e47ecb050384f919",
+        "caseMetadata": "4d50993b46828b7e4e141cc88b1bf6102156d2f0c79ff500169c2faf52a6b630",
+        "tags": "deee75f73e5330983c8f8b87667aed511010a11ef0016c2ea5c445bfc3b856be",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "evidence": {
+        "archivedPrintedEcli": "ECLI:DE:BVerfG:2024:rk20240918.2bvl082324",
+        "officialHtmlPrintedEcli": "ECLI:DE:BVerfG:2024:rk20240918.2bvl082324",
+        "citationDockets": [
+          "2 BvR 823/24"
+        ],
+        "shortLink": "https://www.bverfg.de/e/rk20240918_2bvr082324",
+        "html": {
+          "ref": "stages/bverfg-footer-provenance-v1/html/34af7085fed17df7afe98429446a415d3ebb6b84c6ffdb963900001d3d0cddc9.html",
+          "sha256": "34af7085fed17df7afe98429446a415d3ebb6b84c6ffdb963900001d3d0cddc9",
+          "size": 104742,
+          "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/09/rk20240918_2bvr082324.html",
+          "fetchedAt": "2026-12-07T01:21:42.176Z",
+          "robotsSha256": "d938cabbb917aeb36d31ce73f683806a6f4487e9724d9bbb6cc6bb9762c6ba92",
+          "spacingMs": 30000
+        },
+        "pdf": {
+          "ref": "stages/bverfg-footer-provenance-v1/pdf/cda4b877c961a0e7003594094e845c9cdb729168c28403939510c5164e04ef11.pdf",
+          "sha256": "cda4b877c961a0e7003594094e845c9cdb729168c28403939510c5164e04ef11",
+          "size": 25482,
+          "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Downloads/DE/2024/09/rk20240918_2bvr082324.pdf?__blob=publicationFile&v=3",
+          "fetchedAt": "2026-12-07T01:25:14.543Z",
+          "robotsSha256": "d938cabbb917aeb36d31ce73f683806a6f4487e9724d9bbb6cc6bb9762c6ba92",
+          "spacingMs": 30000,
+          "printedEcli": null
+        },
+        "numberedReasons": 7,
+        "decisionHash": "348812096783926fbad00b85bb400cd266eb500cd02ce7cecac89eeb89de65ca",
+        "orderHash": "d2a1aab2ffd11f868cd2586c92268b9b8cc2d33c6f532dc7760d9385633e601c"
+      }
+    },
+    {
+      "id": "a79ed654-6204-41da-b709-ac8252ea78f7",
+      "kind": "ecli",
+      "date": "2024-09-27",
+      "previousDate": "2024-09-27",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/09/ls20240927_2bvl001923.html",
+      "title": "Beschluss vom 27. September 2024",
+      "urlCandidateEcli": "ECLI:DE:BVerfG:2024:ls20240927.2bvl001923",
+      "verifiedEcli": null,
+      "slug": "de-bverfg-dejure-2024-09-27-2bvl1923",
+      "versionId": "93485e5b-83d3-5534-ae4c-8fdfb251a7ce",
+      "publicationId": "2e4debf3-3feb-4c4d-9e1c-b4de4d86277c",
+      "versionRevision": 2,
+      "publicationRevision": 1,
+      "dockets": [
+        "2 BvL 19/23"
+      ],
+      "coreHash": null,
+      "archives": [],
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "8226ffe26f7dd0f7ce98779e4014d8b326e98ebebd0be1bd902fa2d46eec8b6d",
+      "previousBodyHash": "8226ffe26f7dd0f7ce98779e4014d8b326e98ebebd0be1bd902fa2d46eec8b6d",
+      "previousSummaryHash": "1297c5bdab473ee8168052737468926d58ea78930ef68ace7b6737ed6ba396f8",
+      "revisedSummaryHash": "9384033a656beb104623f0ea598cc3ca81360eb9da652f8ddef4272241646fab",
+      "summary": {
+        "koreanTitle": "독일 연방헌법재판소, 2 BvL 19/23 위헌법률심판 제청 취하에 따른 절차 종결",
+        "originalTitle": "Beschluss vom 27. September 2024",
+        "summary": {
+          "coreSummary": [
+            "뮌헨 구법원(Amtsgericht München)은 2023년 7월 28일, 2021년 7월 1일자 독일 형법 제184b조 제1항 제1문 제1호 및 제2호가 기본법 제2조 제2항 및 제12조와 양립하는지에 관한 위헌법률심판을 제청했다.",
+            "제청 법원이 신청을 취하하자 연방헌법재판소 제2부는 절차 종결을 결정했다(이유 1항). 해당 형법 조항의 위헌 여부에 대한 본안 판단은 없었다."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Strafgesetzbuch",
+              "article": "§ 184b Absatz 1 Satz 1 Nummer 1 und Nummer 2",
+              "description": "아동 성착취물의 배포 및 공중 접근 제공 등과 관련된 처벌 규정",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz",
+              "article": "Artikel 2 Absatz 2",
+              "description": "생명과 신체의 완전성 및 신체의 자유를 보장하는 규정",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz",
+              "article": "Artikel 12",
+              "description": "기본법 제12조 (직업 선택의 자유)",
+              "confidence": "high"
+            }
+          ],
+          "background": "뮌헨 구법원은 형사재판을 정지하고 아동 성착취물 관련 형법 규정의 합헌성 문제를 제청했다.",
+          "caseStructure": "구체적 규범통제에서 제청 법원의 신청 취하에 따른 절차 종결 결정이다.",
+          "implications": "이번 결정으로 해당 규정의 합헌성에 관한 본안 판단은 이루어지지 않았다.",
+          "practicalNotes": "재판소는 제청 법원의 취하를 절차 종결 사유로 삼았으며 2017년 11월 21일자 2 BvF 1/13 결정을 인용했다."
+        },
+        "entities": [
+          {
+            "name": "독일 연방헌법재판소",
+            "type": "court",
+            "normalizedName": "Bundesverfassungsgericht"
+          },
+          {
+            "name": "독일",
+            "type": "country",
+            "normalizedName": "Germany"
+          },
+          {
+            "name": "뮌헨 구법원",
+            "type": "court",
+            "normalizedName": "Amtsgericht München"
+          },
+          {
+            "name": "독일 형법",
+            "type": "law",
+            "normalizedName": "Strafgesetzbuch"
+          },
+          {
+            "name": "독일 기본법",
+            "type": "law",
+            "normalizedName": "Grundgesetz"
+          }
+        ],
+        "tags": [
+          "위헌법률심판",
+          "절차종결",
+          "신청철회",
+          "형법",
+          "기본법"
+        ],
+        "categories": [
+          "헌법재판",
+          "형사법",
+          "법률 해석"
+        ],
+        "riskFlags": []
+      },
+      "history": {
+        "08d719d3-7130-5da2-af1c-d3ba5ab1bfb3": "b2664282645175530393efc7913e6952b64aa5473f27cb7ca4461e39a8de4e94",
+        "93485e5b-83d3-5534-ae4c-8fdfb251a7ce": "ac189c35686a386d51419e1ea86f500c1f0873bc7f549775433f37f3b060ee8e"
+      },
+      "snapshots": {
+        "article": "eab2b71d50522b39529d45fb5229d4b0e68d759d941cc2a0e58be15e02bd7611",
+        "publication": "ae09812a1d0f16f881467576f9bae667f3e9d3dd8477ab40e5c21761ca422af0",
+        "version": "3888e3bf0ae301fca160ec8f7aeb7067a872b54a2aa01f4a5cf71fda040d539a",
+        "p3": "735feed25c22d3a437f664364c770d895994ef90f12e8c94e100a3adf0dd916e",
+        "v4": "735feed25c22d3a437f664364c770d895994ef90f12e8c94e100a3adf0dd916e",
+        "catalog": "871e7b92299e9e1d276a415b28d9ad364a83da98b272c273583fe0c4aaca653f",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "4da47417fa0a76e4ec038c7aec867544f7fbe1508cdff314d33094191d6decd2",
+        "caseMetadata": "68ff0cdf59b35f3adf4454d27cbf9e187f646ac3141d650631dba8f20f91fd11",
+        "tags": "deebdc146eb367120328a7e9c2e01f2be1859a3ee0ad85bd327b2b3b905221ab",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "evidence": {
+        "archivedPrintedEcli": "ECLI:DE:BVerfG:2024:ls20240927.2bvl001924",
+        "officialHtmlPrintedEcli": "ECLI:DE:BVerfG:2024:ls20240927.2bvl001924",
+        "citationDockets": [
+          "2 BvL 19/23"
+        ],
+        "shortLink": "https://www.bverfg.de/e/ls20240927_2bvl001923",
+        "html": {
+          "ref": "stages/bverfg-footer-provenance-v1/html/1f1042690a22290667bcbab47fc451338ce8ffda98d336501128bd22912ec1c2.html",
+          "sha256": "1f1042690a22290667bcbab47fc451338ce8ffda98d336501128bd22912ec1c2",
+          "size": 101919,
+          "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/09/ls20240927_2bvl001923.html",
+          "fetchedAt": "2026-12-07T01:22:12.244Z",
+          "robotsSha256": "d938cabbb917aeb36d31ce73f683806a6f4487e9724d9bbb6cc6bb9762c6ba92",
+          "spacingMs": 30000
+        },
+        "pdf": {
+          "ref": "stages/bverfg-footer-provenance-v1/pdf/624c2470ca7d17049d9f3e84e0c4d285f1797af9db71635687b69db99cd03cf9.pdf",
+          "sha256": "624c2470ca7d17049d9f3e84e0c4d285f1797af9db71635687b69db99cd03cf9",
+          "size": 18272,
+          "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Downloads/DE/2024/09/ls20240927_2bvl001923.pdf?__blob=publicationFile&v=2",
+          "fetchedAt": "2026-12-07T01:25:44.486Z",
+          "robotsSha256": "d938cabbb917aeb36d31ce73f683806a6f4487e9724d9bbb6cc6bb9762c6ba92",
+          "spacingMs": 30000,
+          "printedEcli": null
+        },
+        "numberedReasons": 1,
+        "decisionHash": "7ab5274cbabc0c34a3064792e1e6144455de767489fb96735f9c05d05dcc0e6b",
+        "orderHash": "e9adf1edc42e603d628bf8aab6c727fdd05f436e482ad37d42eff3bf85ff5b18"
+      }
+    },
+    {
+      "id": "c7a66080-da18-446b-b0db-eb6618e01914",
+      "kind": "ecli",
+      "date": "2024-11-13",
+      "previousDate": "2024-11-13",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/11/cs20241113_2bvc004823.html",
+      "title": "Beschluss vom 13. November 2024",
+      "urlCandidateEcli": "ECLI:DE:BVerfG:2024:cs20241113.2bvc004823",
+      "verifiedEcli": null,
+      "slug": "de-bverfg-dejure-2024-11-13-2bvc4823",
+      "versionId": "c17bf12d-0dd7-582a-afd9-647262fd2e16",
+      "publicationId": "5d6d1f9e-36cb-4caa-a2a3-442cb034e32f",
+      "versionRevision": 2,
+      "publicationRevision": 1,
+      "dockets": [
+        "2 BvC 48/23"
+      ],
+      "coreHash": null,
+      "archives": [],
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "e219bab44abf7e8a48ba5bc587e512a82308487361e21edfc0d68be4c42cdb0b",
+      "previousBodyHash": "e219bab44abf7e8a48ba5bc587e512a82308487361e21edfc0d68be4c42cdb0b",
+      "previousSummaryHash": "9baedd2c48102418208d6342d4403006bc9d6c7c4dc7f4df89691eb3f738a2be",
+      "revisedSummaryHash": "e7cc326c95d80455eb40d4608e49b216e637700bebae2e71b5232ffa9fee0141",
+      "summary": {
+        "koreanTitle": "독일 연방헌법재판소, 연방의회의 선거검증 결정에 불복한 선거검증소송 각하",
+        "originalTitle": "Beschluss vom 13. November 2024",
+        "summary": {
+          "coreSummary": [
+            "독일 연방헌법재판소 제2재판부는 독일 연방의회(Bundestag)의 2023년 6월 22일자 선거검증 결정(WP 46/21)에 대해 제기된 선거검증소송(Wahlprüfungsbeschwerde)을 전원일치로 각하했습니다.",
+            "재판부는 2024년 6월 14일자 주심 재판관 서면에서 제시한 사유를 따랐다.",
+            "청구인이 주심 판사의 서면에 대해 제출한 진술 내용도 기존 판단을 번복할 만한 근거가 되지 못하였으며, 추가적인 의견서 제출 기한 연장은 불필요하다고 보았습니다.",
+            "이에 따라 연방헌법재판소법(BVerfGG) 제24조 제2문에 의거하여 더 이상의 상세한 결정 이유 기재는 생략되었습니다."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Germany",
+              "lawName": "연방헌법재판소법",
+              "article": "제24조",
+              "description": "헌법재판 청구가 허용되지 않거나 명백히 이유 없는 경우 간이 절차로 각하 또는 기각할 수 있도록 하며, 제2문에 따라 별도의 상세한 이유 기재를 생략할 수 있음을 규정함.",
+              "confidence": "high"
+            }
+          ],
+          "background": "청구인은 독일 연방의회가 2023년 6월 22일 선거검증 절차에서 내린 결정(WP 46/21)에 불복하여 연방헌법재판소에 선거검증소송을 제기했습니다. 독일 선거제도에서 총선 등 선거의 유효성 검증은 1차적으로 연방의회가 심사하며, 이에 불복할 경우 연방헌법재판소에 선거검증소송을 제기할 수 있습니다.",
+          "caseStructure": "청구인은 연방의회 결정을 다투었다. 제2부 재판관 8인은 청구인의 답변이 주심 재판관 서면에 따른 평가를 바꿀 근거가 되지 않고 추가 제출기한 연장도 필요하지 않다고 보아 전원일치로 각하했다.",
+          "implications": "공개 결정문은 연방헌법재판소법 제24조 제2문에 따라 주심 재판관 서면에 담긴 구체적인 사유를 다시 기재하지 않았다.",
+          "practicalNotes": "결정문에서 확인되는 절차는 주심 재판관의 서면 통지, 청구인의 의견 제출, 추가 기한 연장의 필요성 검토이다."
+        },
+        "entities": [
+          {
+            "name": "Bundesverfassungsgericht",
+            "type": "court",
+            "normalizedName": "독일 연방헌법재판소"
+          },
+          {
+            "name": "Deutscher Bundestag",
+            "type": "institution",
+            "normalizedName": "독일 연방의회"
+          },
+          {
+            "name": "Wahlprüfungsbeschwerde",
+            "type": "case_type",
+            "normalizedName": "선거검증소송"
+          },
+          {
+            "name": "Bundesverfassungsgerichtsgesetz",
+            "type": "law",
+            "normalizedName": "독일 연방헌법재판소법"
+          },
+          {
+            "name": "Deutschland",
+            "type": "country",
+            "normalizedName": "독일"
+          }
+        ],
+        "tags": [
+          "선거검증소송",
+          "독일연방헌법재판소",
+          "독일연방의회",
+          "연방헌법재판소법제24조",
+          "각하결정"
+        ],
+        "categories": [
+          "선거법",
+          "헌법소송",
+          "독일 헌법"
+        ],
+        "riskFlags": []
+      },
+      "history": {
+        "5e1cff9b-dda9-51de-a8e6-999130f3f43a": "81b36254a3a3744e9d4a4cc7d102333024b7c196b4addb23d7f0dab8b296b2db",
+        "c17bf12d-0dd7-582a-afd9-647262fd2e16": "743bc10ccdca1f106ee67ad6638541598598711fdafbdc4bc93b5dedbbd4c060"
+      },
+      "snapshots": {
+        "article": "ab78497a14580f8e570be80cd4bd040681c7a34a8eb983e2a46e6e2555645c76",
+        "publication": "73b04f36b6264158a5ce7cf776ece503d6b6c6efb57d774ef046517ba03f104d",
+        "version": "6508ee43e93fcfe36bd9534b964400af45b6ff5dcac2fd49531384d6031d17eb",
+        "p3": "49b1418305e93cf89ba17da06960ab3b93ee6b4c6995d83f311fc04ba4130ac9",
+        "v4": "49b1418305e93cf89ba17da06960ab3b93ee6b4c6995d83f311fc04ba4130ac9",
+        "catalog": "f71895820eb52a4d7b036ab27fc312bd60ceab445df4cece1be85267623ce47a",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "dcfb685fd6d9253f9ea50e25d4fa1af528bbb6284c5a9735f95e2da7f00addc3",
+        "caseMetadata": "e64e42c633437df721a4fc4ce73df0101e545a3d7fedd49aa4b4f800be7eedab",
+        "tags": "3e2075d1f6696a7c523d03cfe3d568a2f3da1ed6ddce0ab73d41020fd0cc1c75",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "evidence": {
+        "archivedPrintedEcli": "ECLI:DE:BVerfG:2024:cs20240927.2bvc004323",
+        "officialHtmlPrintedEcli": "ECLI:DE:BVerfG:2024:cs20240927.2bvc004323",
+        "citationDockets": [
+          "2 BvC 48/23"
+        ],
+        "shortLink": "https://www.bverfg.de/e/cs20241113_2bvc004823",
+        "html": {
+          "ref": "stages/bverfg-footer-provenance-v1/html/2c89c9d50e3c333e7b09e0365a072609f2f3f1826db7d51cfc26f70fbe17261c.html",
+          "sha256": "2c89c9d50e3c333e7b09e0365a072609f2f3f1826db7d51cfc26f70fbe17261c",
+          "size": 102007,
+          "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/11/cs20241113_2bvc004823.html",
+          "fetchedAt": "2026-12-07T01:22:42.281Z",
+          "robotsSha256": "d938cabbb917aeb36d31ce73f683806a6f4487e9724d9bbb6cc6bb9762c6ba92",
+          "spacingMs": 30000
+        },
+        "pdf": {
+          "ref": "stages/bverfg-footer-provenance-v1/pdf/7090834a79324e60f5bf5c8478848614bb60df9af9d26f0bc4a2e3e075f6c0ea.pdf",
+          "sha256": "7090834a79324e60f5bf5c8478848614bb60df9af9d26f0bc4a2e3e075f6c0ea",
+          "size": 18093,
+          "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Downloads/DE/2024/11/cs20241113_2bvc004823.pdf?__blob=publicationFile&v=2",
+          "fetchedAt": "2026-12-07T01:26:14.625Z",
+          "robotsSha256": "d938cabbb917aeb36d31ce73f683806a6f4487e9724d9bbb6cc6bb9762c6ba92",
+          "spacingMs": 30000,
+          "printedEcli": null
+        },
+        "numberedReasons": 1,
+        "decisionHash": "686d627ce0a54ce46fa4c1ad94e91dfe38a5adcdb1f8c39f553f611fcb201443",
+        "orderHash": "c3ac6f2c96a6de005b0df637358079d1db35cda9fe40073886bcb844a1d094d2"
+      }
+    },
+    {
+      "id": "dd2fe5b3-5fb7-4960-b08c-5debf5d7b19b",
+      "kind": "ecli",
+      "date": "2024-10-15",
+      "previousDate": "2024-10-15",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/10/rk20241015_1bvr171024.html",
+      "title": "Beschluss vom 15. Oktober 2024",
+      "urlCandidateEcli": "ECLI:DE:BVerfG:2024:rk20241015.1bvr171024",
+      "verifiedEcli": null,
+      "slug": "de-bverfg-dejure-2024-10-15-1bvr171024",
+      "versionId": "23d78075-e20a-5c7f-a322-53b11bf88845",
+      "publicationId": "ff4176a3-9333-4f8c-98ac-9224f8e95663",
+      "versionRevision": 2,
+      "publicationRevision": 1,
+      "dockets": [
+        "1 BvR 1710/24"
+      ],
+      "coreHash": null,
+      "archives": [],
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "9bd8e5b55fcca128c1d13b85db5f66b7ca714c0cf5f9f674659c913d3a07762d",
+      "previousBodyHash": "9bd8e5b55fcca128c1d13b85db5f66b7ca714c0cf5f9f674659c913d3a07762d",
+      "previousSummaryHash": "b285dfb8fdd3a3a3d8ac0096ddb828c40a990f7152e08bd8e6db2b6d2eaee103",
+      "revisedSummaryHash": "a11f8491a697cf1468e81f6a6741421bcc958ac5f2e32b9271d0503dcc073617",
+      "summary": {
+        "koreanTitle": "독일 연방헌법재판소, 면접교섭 절차 지연에 관한 헌법소원 심리 불수리",
+        "originalTitle": "Beschluss vom 15. Oktober 2024",
+        "summary": {
+          "coreSummary": [
+            "재판소는 실효적 권리구제청구권 침해 가능성이 충분히 소명되지 않아 헌법소원을 심리 불수리했다. 이에 따라 임시명령 신청은 판단 대상이 없어졌다(사무규칙 제40조 제3항).",
+            "면접교섭 사건에서는 시간 경과가 사실상 결과를 좌우할 수 있어 특별한 주의가 필요하다. 이 소원은 양측의 절차상 행동을 고려한 쾰른 고등법원의 이유가 헌법상 기준에 어긋나는 이유를 구체적으로 밝히지 못했다(이유 10~12항).",
+            "청구인이 상대방의 기피신청서를 제출하지 않아 지연을 법원에 귀속할 수 있는지 판단할 수 없었다. 기피신청에도 불구하고 심문을 진행해야 할 긴급성과 기존 임시 면접교섭 결정의 집행 가능성 간 관계도 충분히 설명되지 않았다(13~15항)."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "DE",
+              "lawName": "Grundgesetz",
+              "article": "Art. 2 Abs. 1 i.V.m. Art. 20 Abs. 3",
+              "description": "실효적 권리구제청구권 및 적정한 기간 내 재판받을 권리",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "DE",
+              "lawName": "Grundgesetz",
+              "article": "Art. 6 Abs. 2 Satz 1",
+              "description": "자녀 양육 및 양육권에 관한 부모의 권리",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "DE",
+              "lawName": "BVerfGG",
+              "article": "§ 23 Abs. 1 Satz 2, § 92",
+              "description": "헌법소원 심판청구의 구체적 청구이유 작성 및 요건 소명 의무",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "DE",
+              "lawName": "FamFG",
+              "article": "§ 155b, § 155c",
+              "description": "가사사건의 절차신속화 이의신청 및 신속화 항고 절차",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "DE",
+              "lawName": "GOBVerfG",
+              "article": "§ 40 Abs. 3",
+              "description": "헌법소원 불수리에 따라 임시명령 신청이 판단 대상을 잃는다는 규정",
+              "confidence": "high"
+            }
+          ],
+          "background": "이혼한 부모 사이에 두 자녀의 면접교섭 분쟁이 계속됐다. 가정법원은 2023년 1월 격주 주말 면접교섭을 임시로 정했으나 3월부터 교섭이 중단됐다. 양측의 기일 변경과 어머니의 법관기피신청 등이 이어지자 아버지는 절차 신속화를 신청했다.",
+          "caseStructure": "쾰른 고등법원이 가사절차법 제155c조에 따른 신속화 항고를 배척하자 청구인은 헌법소원과 임시명령을 신청했다. 연방헌법재판소 제1부 제2소부는 전원일치로 헌법소원을 심리 불수리했다.",
+          "implications": "재판소는 개별 사건에서 절차의 성질, 당사자에게 미치는 영향, 난이도와 당사자의 절차상 행동 등을 종합해 기간의 적정성을 평가한다는 기준을 재확인했다.",
+          "practicalNotes": "절차 지연을 다투는 헌법소원은 하급심이 판단한 지연 원인에 구체적으로 대응하고, 판단에 필요한 소송기록을 제출해야 한다."
+        },
+        "entities": [
+          {
+            "name": "Bundesverfassungsgericht",
+            "type": "court",
+            "normalizedName": "독일 연방헌법재판소"
+          },
+          {
+            "name": "Oberlandesgericht Köln",
+            "type": "court",
+            "normalizedName": "쾰른 고등법원"
+          },
+          {
+            "name": "Grundgesetz",
+            "type": "law",
+            "normalizedName": "독일 연방기본법"
+          },
+          {
+            "name": "FamFG",
+            "type": "law",
+            "normalizedName": "가사 및 비송사건 절차법"
+          },
+          {
+            "name": "BVerfGG",
+            "type": "law",
+            "normalizedName": "독일 연방헌법재판소법"
+          },
+          {
+            "name": "Art. 2 Abs. 1 i.V.m. Art. 20 Abs. 3 GG",
+            "type": "article",
+            "normalizedName": "독일 연방기본법 제2조 제1항 및 제20조 제3항"
+          },
+          {
+            "name": "Art. 6 Abs. 2 Satz 1 GG",
+            "type": "article",
+            "normalizedName": "독일 연방기본법 제6조 제2항 제1문"
+          },
+          {
+            "name": "Anspruch auf effektiven Rechtsschutz",
+            "type": "right",
+            "normalizedName": "실효적 권리구제청구권"
+          },
+          {
+            "name": "Umgangsrecht",
+            "type": "topic",
+            "normalizedName": "면접교섭권"
+          },
+          {
+            "name": "Beschleunigungsbeschwerde",
+            "type": "procedure",
+            "normalizedName": "신속화 항고"
+          }
+        ],
+        "tags": [
+          "독일 연방헌법재판소",
+          "면접교섭권",
+          "재판지연",
+          "실효적 권리구제",
+          "헌법소원 불수리",
+          "가사절차",
+          "헌법소원",
+          "재판소원"
+        ],
+        "categories": [
+          "헌법재판",
+          "가사법",
+          "기본권"
+        ],
+        "riskFlags": []
+      },
+      "tagCorrection": {
+        "previous": {
+          "tag_id": "df9a225c-fa7d-4c41-ba1a-2b27a027f6a1",
+          "slug": "7c7e3702",
+          "name": "헌법소원 각하",
+          "normalized_name": "헌법소원 각하",
+          "type": "topic"
+        },
+        "revised": {
+          "tag_id": "01109227-dab2-4ada-a036-54c90770b1e7",
+          "slug": "ad96da01",
+          "name": "헌법소원 불수리",
+          "normalized_name": "헌법소원 불수리",
+          "type": "topic"
+        }
+      },
+      "history": {
+        "c4097178-61e1-5683-afde-3c4399917d3a": "b3833f8e193ef8551b1d450bee5b247a37bb2d6827f4fc87b8e627cd45035d59",
+        "23d78075-e20a-5c7f-a322-53b11bf88845": "55db062e6c023f74dc8adbb28cce9e59092c80d3be92cc66ae9dd14d985f099f"
+      },
+      "snapshots": {
+        "article": "4f8b2ad1b69285e2597bf22c71b34e1b11cb1d460e5c0212478445713b47eb9b",
+        "publication": "287e1ea52b9cd230e771150f8a65031b031025e9c72a2307cad0db5fe5a0eabd",
+        "version": "f9c740ab490ebc65631797633205de19704bb24414aad1de84e09212d638e360",
+        "p3": "9068f8f9a1609377c21cc4264670e6c95ced8274e97ce5fcbf9185e1f2cf827c",
+        "v4": "9068f8f9a1609377c21cc4264670e6c95ced8274e97ce5fcbf9185e1f2cf827c",
+        "catalog": "b6c07915d977c2bace860a0bb4cbe2657d22ac5a449cfb1e2a551e3f4e8f7d9a",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "3e7f6ccefe14cda801bc2b9cf11ca2d7c29dbef5b24dae983adcc39fd2be2f5a",
+        "caseMetadata": "fcd6efc2cc9bf91472420296d80e645fef29f3a2475c9217989ad27b51921311",
+        "tags": "d23ad8f1d0fb34f21da2fced9340b5223ad75603cca2f09404f5519fefd187ad",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "evidence": {
+        "archivedPrintedEcli": "ECLI:DE:BVerfG:2024:rk20241015.2bvr171024",
+        "officialHtmlPrintedEcli": "ECLI:DE:BVerfG:2024:rk20241015.2bvr171024",
+        "citationDockets": [
+          "1 BvR 1710/24"
+        ],
+        "shortLink": "https://www.bverfg.de/e/rk20241015_1bvr171024",
+        "html": {
+          "ref": "stages/bverfg-footer-provenance-v1/html/3798e7769b01c48e0fff70123097b8e4e290b22232eae6f4d38a15184257aeb2.html",
+          "sha256": "3798e7769b01c48e0fff70123097b8e4e290b22232eae6f4d38a15184257aeb2",
+          "size": 117655,
+          "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/10/rk20241015_1bvr171024.html",
+          "fetchedAt": "2026-12-07T01:23:12.296Z",
+          "robotsSha256": "d938cabbb917aeb36d31ce73f683806a6f4487e9724d9bbb6cc6bb9762c6ba92",
+          "spacingMs": 30000
+        },
+        "pdf": {
+          "ref": "stages/bverfg-footer-provenance-v1/pdf/e47151026eb55ef006791563a5f0df1b6b884dbcecdd0517192ec39fa2457bec.pdf",
+          "sha256": "e47151026eb55ef006791563a5f0df1b6b884dbcecdd0517192ec39fa2457bec",
+          "size": 24934,
+          "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Downloads/DE/2024/10/rk20241015_1bvr171024.pdf?__blob=publicationFile&v=1",
+          "fetchedAt": "2026-12-07T01:26:44.586Z",
+          "robotsSha256": "d938cabbb917aeb36d31ce73f683806a6f4487e9724d9bbb6cc6bb9762c6ba92",
+          "spacingMs": 30000,
+          "printedEcli": null
+        },
+        "numberedReasons": 17,
+        "decisionHash": "82a7cdd4ed7a2610754b298a767bc25ccb08690bcbcf1ffca6dd090fb3bb2cec",
+        "orderHash": "057f1753bc24dc69e55c08bcff471ddc707609ed077f8ff730fdcf3877a86841"
+      }
+    },
+    {
+      "id": "de7240c8-335d-4726-95ad-2601f3c62309",
+      "kind": "ecli",
+      "date": "2024-09-27",
+      "previousDate": "2024-09-27",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/09/ls20240927_2bvl001323.html",
+      "title": "Beschluss vom 27. September 2024",
+      "urlCandidateEcli": "ECLI:DE:BVerfG:2024:ls20240927.2bvl001323",
+      "verifiedEcli": null,
+      "slug": "de-bverfg-dejure-2024-09-27-2bvl1323",
+      "versionId": "c996a0a1-6098-5f0b-a7a7-2fc0c10b7c1b",
+      "publicationId": "bf5f2774-91f8-47a6-9afc-62fd3123b7f7",
+      "versionRevision": 2,
+      "publicationRevision": 1,
+      "dockets": [
+        "2 BvL 13/23"
+      ],
+      "coreHash": null,
+      "archives": [],
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "75758d935eec70c289b192f3fa3937343bf96089f1ca12849d5b2c79f94db0d5",
+      "previousBodyHash": "75758d935eec70c289b192f3fa3937343bf96089f1ca12849d5b2c79f94db0d5",
+      "previousSummaryHash": "7e4f4e6fcf2a02e7bc6a3e6b653545707d82c5c02d3e4740eba69b179cec0a89",
+      "revisedSummaryHash": "7e4f4e6fcf2a02e7bc6a3e6b653545707d82c5c02d3e4740eba69b179cec0a89",
+      "summary": null,
+      "history": {
+        "905bf726-b4d1-55ea-a5aa-3128fddf9156": "866c00dac19d18fb551ef32aaeacdb0430280c3ba9b86274dcfd1385c06e3fce",
+        "c996a0a1-6098-5f0b-a7a7-2fc0c10b7c1b": "d8a65764d3de2b1e224064eb2b956855b2bc89f2bbeafa41186ae5b8ab306eb9"
+      },
+      "snapshots": {
+        "article": "0ca298f4e34fa421554abe900ca2d483e859a094714154db2d1c542fa635014b",
+        "publication": "723545d3140f9a2feb2d24c3e1a8a6ed3cba5c34904e08762f5715ecc02034a3",
+        "version": "815c5d8de5321fefc7697886743aa5afa9ff80d3541c393d88b45cf378278156",
+        "p3": "21a50a1e85a318c287342bca0de1332fffd0dd480dd3fcfe96886dde1292e8af",
+        "v4": "21a50a1e85a318c287342bca0de1332fffd0dd480dd3fcfe96886dde1292e8af",
+        "catalog": "f28b45c8365446c79d4b097046f09d9c3048197132e2f50b8a5792073cc8a48c",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "a3677b8cfc8713713a62a94e53ce67671f77c12176881e1d58254d0ba4bac457",
+        "caseMetadata": "8845b59441a40f3f2a7e468bd1fbef2f2a80fbd3931c1107055d9e895b88e7ec",
+        "tags": "f31ba93a9d007d137186938c66997d4e02e2e5e93a567359e5c411a0447f1736",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "evidence": {
+        "archivedPrintedEcli": "ECLI:DE:BVerfG:2024:ls20240927.2bvl0001323",
+        "officialHtmlPrintedEcli": "ECLI:DE:BVerfG:2024:ls20240927.2bvl0001323",
+        "citationDockets": [
+          "2 BvL 13/23"
+        ],
+        "shortLink": "https://www.bverfg.de/e/ls20240927_2bvl001323",
+        "html": {
+          "ref": "stages/bverfg-footer-provenance-v1/html/43f8cc7c3e23dc0e5eeb4a1f8fa5acfbc8581ceab6db0cdbc79b882d2a1dbec1.html",
+          "sha256": "43f8cc7c3e23dc0e5eeb4a1f8fa5acfbc8581ceab6db0cdbc79b882d2a1dbec1",
+          "size": 101879,
+          "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/09/ls20240927_2bvl001323.html",
+          "fetchedAt": "2026-12-07T01:23:40.794Z",
+          "robotsSha256": "d938cabbb917aeb36d31ce73f683806a6f4487e9724d9bbb6cc6bb9762c6ba92",
+          "spacingMs": 30000
+        },
+        "pdf": {
+          "ref": "stages/bverfg-footer-provenance-v1/pdf/b883f9a3ae22139a81fcddc9911c81e642d9f702a8f8d0ee79e1eab00773097a.pdf",
+          "sha256": "b883f9a3ae22139a81fcddc9911c81e642d9f702a8f8d0ee79e1eab00773097a",
+          "size": 18307,
+          "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Downloads/DE/2024/09/ls20240927_2bvl001323.pdf?__blob=publicationFile&v=2",
+          "fetchedAt": "2026-12-07T01:27:14.581Z",
+          "robotsSha256": "d938cabbb917aeb36d31ce73f683806a6f4487e9724d9bbb6cc6bb9762c6ba92",
+          "spacingMs": 30000,
+          "printedEcli": null
+        },
+        "numberedReasons": 1,
+        "decisionHash": "0e4d250d129b43ef2aaf4e427432108e63e82812877579e7335cda6cb6ed36b5",
+        "orderHash": "e9adf1edc42e603d628bf8aab6c727fdd05f436e482ad37d42eff3bf85ff5b18"
+      }
+    }
+  ]
+}

@@ -6,6 +6,7 @@ import { SPAIN_REMAINING_POLICY } from "@/lib/ingest/spain-remaining-review";
 import { NEURIS_DISSENT_SUPPLEMENT_POLICY } from "@/lib/ingest/neuris-dissent-supplement";
 import { GERMANY_LEGACY_POLICY } from "@/lib/ingest/germany-legacy-correction";
 import { GERMANY_COMPLETE_SOURCE_POLICY } from "@/lib/ingest/germany-complete-source";
+import { GERMANY_ECLI_POLICY, germanEcliTarget, type GermanEcliTag } from "@/lib/ingest/germany-ecli-correction";
 import { allPredicates } from "./sql-predicates";
 import { searchRepairReservation } from "./search-repair-reservation";
 import { canonicalJson } from "@/lib/backfill/canonical-json";
@@ -61,11 +62,18 @@ export async function prepareGenerationCommit(binding: D1RuntimeDatabase, input:
     JOIN e2e_generations_v1 g ON g.generation_id=h.generation_id AND g.article_id=h.article_id
     WHERE h.article_id=?`, input.articleId);
   const tagSnapshot = String((await read(binding, TAG_SNAPSHOT_SQL, input.articleId))?.snapshot ?? "[]");
+  let projectedTags = JSON.parse(tagSnapshot) as (GermanEcliTag & { confidence: number | null })[];
+  const tagCorrection = approval.policyVersion === GERMANY_ECLI_POLICY ? germanEcliTarget(input.articleId)?.tagCorrection : undefined;
+  if (tagCorrection) {
+    projectedTags = projectedTags.map(tag => tag.tag_id === tagCorrection.previous.tag_id ?
+      { ...tag, ...tagCorrection.revised } : tag);
+    projectedTags.sort((a, b) => a.tag_id < b.tag_id ? -1 : a.tag_id > b.tag_id ? 1 : 0);
+  }
   const identity = await approvalIdentity(input.articleId, version, approval.policyVersion,approvalHashSchema(approval));
   const projectionInputHash = await sha256Canonical({ schema: PROJECTION_INPUT_SCHEMA,
     articleId: input.articleId, versionId: version.id, versionRevision: Number(version.revision),
     approvalSnapshotHash: identity.approvalSnapshotHash, publicationId, publicationRevision,
-    publicationState: input.targetState, tags: approval.policyVersion===REMOVAL_AUTHORITY_POLICY?[]:JSON.parse(tagSnapshot), reviewState: approval.policyVersion===REMOVAL_AUTHORITY_POLICY?null:committed.reviewedState ?? article.review_state ?? null,
+    publicationState: input.targetState, tags: approval.policyVersion===REMOVAL_AUTHORITY_POLICY?[]:projectedTags, reviewState: approval.policyVersion===REMOVAL_AUTHORITY_POLICY?null:committed.reviewedState ?? article.review_state ?? null,
     projectionVersion: SEARCH_PROJECTION_VERSION, ftsInputVersion: FTS_INPUT_VERSION });
   const created = !previous || previous.approval_key !== identity.approvalKey
     || previous.projection_input_hash !== projectionInputHash;
@@ -97,7 +105,7 @@ export async function prepareGenerationCommit(binding: D1RuntimeDatabase, input:
   values.push(input.articleId, previous ? JSON.stringify([previous.generation_id,previous.generation_seq]) : "null");
   predicates.push(`(${TAG_SNAPSHOT_SQL.replace(' AS snapshot','')})=?`);
   values.push(input.articleId, tagSnapshot);
-  if ([STAGED_APPROVAL_POLICY,HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,OFFICIAL_DATE_ONLY_POLICY,SCOTUS_AUTOMATIC_POLICY,SPAIN_PUBLISHED_CORRECTION_POLICY,NEURIS_DISSENT_SUPPLEMENT_POLICY,SPAIN_PRIORITY_CORRECTION_POLICY,SPAIN_REMAINING_POLICY,GERMANY_LEGACY_POLICY,GERMANY_COMPLETE_SOURCE_POLICY].includes(approval.policyVersion)) {
+  if ([STAGED_APPROVAL_POLICY,HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,OFFICIAL_DATE_ONLY_POLICY,SCOTUS_AUTOMATIC_POLICY,SPAIN_PUBLISHED_CORRECTION_POLICY,NEURIS_DISSENT_SUPPLEMENT_POLICY,SPAIN_PRIORITY_CORRECTION_POLICY,SPAIN_REMAINING_POLICY,GERMANY_LEGACY_POLICY,GERMANY_COMPLETE_SOURCE_POLICY,GERMANY_ECLI_POLICY].includes(approval.policyVersion)) {
     predicates.push(`EXISTS (SELECT 1 FROM e2e_approval_evidence_v1 WHERE approval_key=? AND article_id=?
       AND approval_snapshot_hash=? AND source_content_hash=? AND policy_version=? AND evidence_ref=?
       AND source_artifact_ref=? AND pipeline_run_id=? AND discovery_candidate_id=?)`);

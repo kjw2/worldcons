@@ -79,7 +79,8 @@ import { spainPriorityTarget } from "@/lib/ingest/spain-priority-correction";
 import { spainRemainingTarget } from "@/lib/ingest/spain-remaining-manifest";
 import { germanLegacyTarget } from "@/lib/ingest/germany-legacy-correction";
 import { germanCompleteTarget } from "@/lib/ingest/germany-complete-source";
-import { publishGermanCompleteSourceInD1, publishGermanLegacyCorrectionInD1, publishSpainPriorityCorrectionInD1, publishSpainRemainingCorrectionInD1 } from "@/lib/cloudflare/core-write/authority";
+import { germanEcliTarget } from "@/lib/ingest/germany-ecli-correction";
+import { publishGermanCompleteSourceInD1, publishGermanEcliCorrectionInD1, publishGermanLegacyCorrectionInD1, publishSpainPriorityCorrectionInD1, publishSpainRemainingCorrectionInD1 } from "@/lib/cloudflare/core-write/authority";
 import { runNeurisCorePromotion } from "./neuris-core-promotion";
 import { getIngestStageJobById } from "../../../lib/cloudflare/ingest-stages/repository";
 import { handleBrowserNavigate } from "./browser-navigate";
@@ -570,14 +571,18 @@ export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, Ope
   async run(event: WorkflowEvent<OperatorCanaryEvent | string>, step: WorkflowStep) {
     const germanCorrection = event.payload as unknown as { mode?: unknown; articleId?: unknown };
     const completeSource = germanCorrection?.mode === "repair-german-complete-source";
-    if (completeSource || germanCorrection?.mode === "repair-german-legacy-publication") {
-      const target = completeSource ? germanCompleteTarget(germanCorrection.articleId) : germanLegacyTarget(germanCorrection.articleId);
+    const ecliCorrection = germanCorrection?.mode === "repair-german-ecli-provenance";
+    if (ecliCorrection || completeSource || germanCorrection?.mode === "repair-german-legacy-publication") {
+      const lookup = ecliCorrection ? germanEcliTarget : completeSource ? germanCompleteTarget : germanLegacyTarget;
+      const publish = ecliCorrection ? publishGermanEcliCorrectionInD1 :
+        completeSource ? publishGermanCompleteSourceInD1 : publishGermanLegacyCorrectionInD1;
+      const target = lookup(germanCorrection.articleId);
       if (!target || Object.keys(germanCorrection).sort().join(",") !== "articleId,mode" ||
           this.env.WORLDCONS_INGEST_STAGE_ENVIRONMENT !== "production") {
         throw new NonRetryableError("german_legacy.invalid_command");
       }
       const result = await step.do("correct-german-legacy-publication", { timeout: "3 minutes", retries: { limit: 0, delay: "1 second" } },
-        () => (completeSource ? publishGermanCompleteSourceInD1 : publishGermanLegacyCorrectionInD1)(this.env.WORLDCONS_CORE, {
+        () => publish(this.env.WORLDCONS_CORE, {
           ingest: this.env.WORLDCONS_INGEST, bucket: this.env.WORLDCONS_RAW,
         }, target.id));
       const projection = await step.do("project-german-legacy-publication", { timeout: "2 minutes", retries: { limit: 1, delay: "15 seconds" } },

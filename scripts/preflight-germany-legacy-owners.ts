@@ -2,10 +2,12 @@
 import { germanOwnerConflictQuery } from "@/lib/cloudflare/core-write/germany-legacy-correction";
 import { germanManifest } from "@/lib/ingest/germany-legacy-correction";
 import { germanCompleteManifest } from "@/lib/ingest/germany-complete-source";
+import { germanEcliManifest } from "@/lib/ingest/germany-ecli-correction";
 import { select } from "./audit-germany-published-sources";
 
 async function main() {
-  const targets = process.argv.includes("--complete-source") ? germanCompleteManifest.targets : germanManifest.targets;
+  const targets = process.argv.includes("--ecli") ? germanEcliManifest.targets :
+    process.argv.includes("--complete-source") ? germanCompleteManifest.targets : germanManifest.targets;
   let conflicts = 0;
   for (const target of targets) {
     const { sql, args } = germanOwnerConflictQuery(target);

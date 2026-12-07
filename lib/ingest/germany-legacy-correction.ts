@@ -1,4 +1,4 @@
-import { SummarySchema } from "@/lib/ai/schema";
+import { SummarySchema, type SummarySchemaOutput } from "@/lib/ai/schema";
 import { sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
 import { caseNumberKey } from "@/lib/search/case-number";
 import { bverfgDecisionIdentity, isOfficialHost } from "./official-source-verify";
@@ -8,6 +8,10 @@ import {
   GERMANY_COMPLETE_SOURCE_APPROVAL, GERMANY_COMPLETE_SOURCE_POLICY, germanCompleteManifest,
   germanCompleteRaw, germanCompleteSummary, type GermanCompleteSource,
 } from "./germany-complete-source";
+import {
+  GERMANY_ECLI_APPROVAL, GERMANY_ECLI_POLICY, germanEcliManifest, germanEcliSummary,
+  type GermanEcliEvidence, type GermanEcliTagCorrection,
+} from "./germany-ecli-correction";
 
 export const GERMANY_LEGACY_SOURCE = "de-bverfg";
 export const GERMANY_LEGACY_POLICY = "worldcons.bverfg-legacy-source-correction.v1";
@@ -48,7 +52,6 @@ interface GermanTargetSnapshot {
   previousDate: string;
   date: string;
   url: string;
-  ecli: string;
   title: string;
   dockets: string[];
   slug: string;
@@ -67,10 +70,20 @@ interface GermanTargetSnapshot {
 
 type GermanLegacyTarget = GermanTargetSnapshot & {
   kind: "date" | "pepp" | "docket" | "dissent";
+  ecli: string;
   replacement?: never;
 };
-export type GermanCompleteTarget = GermanTargetSnapshot & { kind: "complete"; replacement: GermanCompleteSource };
-export type GermanTarget = GermanLegacyTarget | GermanCompleteTarget;
+export type GermanCompleteTarget = GermanTargetSnapshot & { kind: "complete"; ecli: string; replacement: GermanCompleteSource };
+export type GermanEcliTarget = GermanTargetSnapshot & {
+  kind: "ecli";
+  urlCandidateEcli: string;
+  verifiedEcli: string | null;
+  summary: SummarySchemaOutput | null;
+  tagCorrection?: GermanEcliTagCorrection;
+  evidence: GermanEcliEvidence;
+  replacement?: never;
+};
+export type GermanTarget = GermanLegacyTarget | GermanCompleteTarget | GermanEcliTarget;
 
 export const germanManifest = manifest as unknown as {
   auditSha256: string; auditHead: string; targets: GermanLegacyTarget[];
@@ -81,10 +94,12 @@ export function germanLegacyTarget(id: unknown) {
 }
 
 export function germanCorrectionPolicy(target: GermanTarget) {
+  if (target.kind === "ecli") return GERMANY_ECLI_POLICY;
   return target.replacement ? GERMANY_COMPLETE_SOURCE_POLICY : GERMANY_LEGACY_POLICY;
 }
 
 export function germanCorrectionApproval(target: GermanTarget) {
+  if (target.kind === "ecli") return GERMANY_ECLI_APPROVAL;
   return target.replacement ? GERMANY_COMPLETE_SOURCE_APPROVAL : GERMANY_LEGACY_APPROVAL;
 }
 
@@ -121,6 +136,22 @@ export function germanSummary(kind: GermanTarget["kind"], previous: string) {
 
 export function germanCaseMetadata(target: GermanTarget, metadata: unknown) {
   const revised = germanObject(metadata);
+  if (target.kind === "ecli") {
+    const { archivedPrintedEcli, officialHtmlPrintedEcli, html, pdf } = target.evidence;
+    delete revised.ecli;
+    return {
+      ...revised, caseNumber: target.dockets[0],
+      ...(target.dockets[1] ? { docketNumber: target.dockets[1] } : {}),
+      ...(target.verifiedEcli ? { ecli: target.verifiedEcli } : {}),
+      bverfgEcliProvenance: {
+        status: target.verifiedEcli ? "official_ecli_confirmed" : "official_footer_conflict",
+        archivedPrintedEcli, officialHtmlPrintedEcli, officialHtmlUrl: html.url,
+        urlDerivedCandidateEcli: target.urlCandidateEcli,
+        verifiedOfficialEcli: target.verifiedEcli,
+        ...(pdf ? { officialPdfPrintedEcli: pdf.printedEcli, officialPdfUrl: pdf.url } : {}),
+      },
+    };
+  }
   if (target.replacement) {
     const { textPrefixHash, titleDateHash } = target.replacement;
     return { ...revised, ecli: target.ecli,
@@ -132,7 +163,21 @@ export function germanCaseMetadata(target: GermanTarget, metadata: unknown) {
 }
 
 export const germanCaseKey = (target: GermanTarget, previous: unknown) =>
-  target.kind === "docket" ? caseNumberKey(GERMANY_LEGACY_SOURCE, target.dockets[0]) : previous;
+  target.kind === "docket" || target.kind === "ecli" ? caseNumberKey(GERMANY_LEGACY_SOURCE, target.dockets[0]) : previous;
+
+export function germanEcliIdentifiers(target: GermanEcliTarget) {
+  return [
+    ...target.dockets.map((raw_value, index) => ({
+      identifier_type: "docket", identifier_scope: "decision", raw_value,
+      normalized_value: caseNumberKey(GERMANY_LEGACY_SOURCE, raw_value), is_primary: index === 0,
+      provenance_url: target.url,
+    })),
+    ...(target.verifiedEcli ? [{ identifier_type: "ecli", identifier_scope: "decision",
+      raw_value: target.verifiedEcli, normalized_value: target.verifiedEcli.toLowerCase().replace(/[^a-z0-9]/gu, ""), is_primary: false,
+      provenance_url: target.evidence.officialHtmlPrintedEcli === target.verifiedEcli ? target.url : target.evidence.pdf!.url,
+    }] : []),
+  ];
+}
 
 export const germanRawFields = [
   "raw_text", "raw_text_storage_ref", "raw_text_blob_hash", "raw_text_blob_size",
@@ -144,7 +189,7 @@ export function germanRawSnapshot(row: GermanRow) {
 }
 
 export async function germanProof(target: GermanTarget) {
-  const audit = target.replacement ? germanCompleteManifest : germanManifest;
+  const audit = target.kind === "ecli" ? germanEcliManifest : target.replacement ? germanCompleteManifest : germanManifest;
   return {
     policy: germanCorrectionPolicy(target),
     auditHead: audit.auditHead,
@@ -154,6 +199,7 @@ export async function germanProof(target: GermanTarget) {
     targetHash: await sha256Canonical(target),
     evidence: target.evidence,
     archives: target.archives,
+    ...(target.kind === "ecli" && target.tagCorrection ? { tagCorrection: target.tagCorrection } : {}),
     ...(target.replacement ? { completeRaw: target.replacement.raw, officialHtml: target.replacement.html,
       replacementContentHash: target.replacement.contentHash } : {}),
     humanApproval: false,
@@ -163,7 +209,8 @@ export async function germanProof(target: GermanTarget) {
 
 export async function germanVersionFields(target: GermanTarget, previous: GermanRow, coreRaw: GermanRow, completeBody?: string): Promise<GermanRow> {
   const replacement = target.replacement;
-  const summary = replacement ? germanCompleteSummary(replacement) : germanSummary(target.kind, String(previous.summary_json));
+  const summary = target.kind === "ecli" && target.summary ? germanEcliSummary(target.summary) :
+    replacement ? germanCompleteSummary(replacement) : germanSummary(target.kind, String(previous.summary_json));
   const changedSummary = summary !== previous.summary_json;
   const body = replacement ? completeBody : target.kind === "pepp" ? coreRaw.cleaned_text : previous.cleaned_text;
   const raw = replacement ? germanCompleteRaw(replacement) : target.kind === "pepp" ? germanRawSnapshot(coreRaw) : {};
@@ -171,6 +218,7 @@ export async function germanVersionFields(target: GermanTarget, previous: German
     ...previous, ...raw,
     original_published_at: target.date + "T00:00:00.000Z",
     case_key: germanCaseKey(target, previous.case_key),
+    ...(target.kind === "ecli" ? { case_identifiers_snapshot: JSON.stringify(germanEcliIdentifiers(target)) } : {}),
     ...(target.kind === "docket" ? { case_identifiers_snapshot: JSON.stringify([
       { identifier_type: "docket", identifier_scope: "decision", raw_value: target.dockets[0],
         normalized_value: caseNumberKey(GERMANY_LEGACY_SOURCE, target.dockets[0]), is_primary: true },
@@ -206,6 +254,8 @@ export async function verifyGermanVersion(target: GermanTarget, version: GermanR
   if (raw && (version.raw_text_storage_ref !== raw.ref || version.raw_text_blob_hash !== raw.sha256 ||
       Number(version.raw_text_blob_size) !== raw.size)) return false;
   if (target.kind === "pepp" && await sha256Canonical(germanRawSnapshot(version)) !== target.coreRawHash) return false;
+  if (target.kind === "ecli" && await sha256Canonical(germanRawSnapshot(version)) !==
+      await sha256Canonical(germanRawSnapshot(previous))) return false;
   const expected = await germanVersionFields(target, previous, version, String(version.cleaned_text));
   for (const key of editionFields) delete expected[key];
   return Object.entries(expected).every(([key, value]) => version[key] === value);
@@ -216,7 +266,8 @@ export async function verifyGermanArchives(
 ) {
   const identity = bverfgDecisionIdentity(target.url);
   if (!identity || !isOfficialHost(GERMANY_LEGACY_SOURCE, target.url) ||
-      identity.ecli.toLowerCase() !== target.ecli.toLowerCase() || identity.publishedAt.slice(0, 10) !== target.date) {
+      identity.ecli.toLowerCase() !== (target.kind === "ecli" ? target.urlCandidateEcli : target.ecli).toLowerCase() ||
+      identity.publishedAt.slice(0, 10) !== target.date) {
     throw Error("german_legacy.url_identity");
   }
   for (const archive of target.archives) {
@@ -237,6 +288,18 @@ export async function verifyGermanArchives(
           (row.raw_text !== null && row.raw_text !== raw) ||
           ((target.kind === "date" || target.kind === "complete") && (raw !== row.cleaned_text || raw !== article.cleaned_text))) {
         throw Error("german_legacy.raw_linkage");
+      }
+    }
+  }
+  if (target.kind === "ecli") {
+    for (const [format, artifact] of [["html", target.evidence.html], ["pdf", target.evidence.pdf]] as const) {
+      if (!artifact) continue;
+      if (artifact.ref !== `stages/bverfg-footer-provenance-v1/${format}/${artifact.sha256}.${format}`) {
+        throw Error("german_ecli.evidence_ref");
+      }
+      const bytes = await read(artifact.ref);
+      if (!bytes || bytes.byteLength !== artifact.size || await germanSha(bytes) !== artifact.sha256) {
+        throw Error("german_ecli.evidence_integrity");
       }
     }
   }

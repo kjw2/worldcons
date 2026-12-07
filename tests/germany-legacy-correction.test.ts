@@ -2,12 +2,14 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { publishGermanCompleteSourceInD1, publishGermanLegacyCorrectionInD1, transitionArticlePublicationInD1 } from "@/lib/cloudflare/core-write/authority";
+import { publishGermanCompleteSourceInD1, publishGermanEcliCorrectionInD1, publishGermanLegacyCorrectionInD1, transitionArticlePublicationInD1 } from "@/lib/cloudflare/core-write/authority";
 import { consumeSearchRepair } from "@/lib/cloudflare/e2e/search-repair-consumer";
 import { verifySearchRepair } from "@/lib/cloudflare/e2e/search-verification";
 import { GERMANY_LEGACY_POLICY, germanManifest, germanSnapshotTables, type GermanRow, type GermanTarget } from "@/lib/ingest/germany-legacy-correction";
 import { GERMANY_COMPLETE_SOURCE_POLICY, germanCompleteManifest } from "@/lib/ingest/germany-complete-source";
+import { GERMANY_ECLI_POLICY, germanEcliManifest } from "@/lib/ingest/germany-ecli-correction";
 import { handleWorldconsSearchRequest } from "@/lib/integrations/cclrag2/provider-handler";
+import { runVectorRankedSearchPage } from "@/lib/cloudflare/search-vector/ranked";
 import { createContentHash } from "@/lib/utils/hash";
 import { approval, input, SqliteD1 } from "./helpers/e2e-core-fixture";
 
@@ -15,6 +17,8 @@ const dir = ".wrangler/germany-legacy-corrections";
 const hasCapture = existsSync(join(dir, "rows.json"));
 const completeDir = ".wrangler/germany-complete-decisions";
 const hasCompleteCapture = existsSync(join(completeDir, "rows.json"));
+const ecliDir = ".wrangler/germany-ecli";
+const hasEcliCapture = existsSync(join(ecliDir, "rows.json"));
 
 test("the fixed German website policy is private and carries ten exact targets", async t => {
   const core = new SqliteD1();
@@ -48,7 +52,7 @@ function insert(db: SqliteD1, table: string, row: GermanRow) {
 }
 
 function fixture(t: test.TestContext, target: GermanTarget) {
-  const captureDir = target.replacement ? completeDir : dir;
+  const captureDir = target.kind === "ecli" ? ecliDir : target.replacement ? completeDir : dir;
   const core = new SqliteD1(), search = new SqliteD1("search"), ingest = new SqliteD1("ingest");
   t.after(() => { core.close(); search.close(); ingest.close(); });
   core.db.exec("ALTER TABLE articles ADD COLUMN raw_text TEXT");
@@ -60,21 +64,28 @@ function fixture(t: test.TestContext, target: GermanTarget) {
   for (const [key, [table]] of Object.entries(germanSnapshotTables)) {
     for (const row of byTarget(key)) insert(core, table, row);
   }
+  if (target.kind === "ecli" && target.tagCorrection) {
+    for (const { tag_id, ...definition } of [target.tagCorrection.previous, target.tagCorrection.revised]) {
+      insert(core, "tags", { id: tag_id, ...definition, created_at: target.date, updated_at: target.date });
+    }
+  }
   const [oldArticle] = byTarget("article");
   const oldVersions = byTarget("version");
   const oldVersion = oldVersions.find(row => row.id === target.versionId)!;
-  for (const job of rows.stage.filter(row => row.id === target.stage?.id)) insert(ingest, "ingest_stage_jobs", job);
+  for (const job of (rows.stage ?? []).filter(row => row.id === target.stage?.id)) insert(ingest, "ingest_stage_jobs", job);
   const evidence = {
     ingest, bucket: { async get(key: string) {
       const expected = [...target.archives, target.replacement?.raw].find(row => row?.ref === key);
-      const file = expected ? expected.sha256 + ".json" :
-        key === target.replacement?.html.ref ? target.id + ".html" : null;
+      const html = target.kind === "ecli" ? target.evidence.html : target.replacement?.html;
+      const file = expected ? expected.sha256 + ".json" : key === html?.ref ? target.id + ".html" :
+        target.kind === "ecli" && key === target.evidence.pdf?.ref ? target.id + ".pdf" : null;
       if (!file) return null;
       return { async arrayBuffer() { return new Uint8Array(readFileSync(join(captureDir, file))).buffer; } };
     } },
   };
   return { core, search, evidence, oldArticle, oldVersion, oldVersions, catalog: byTarget("catalog"),
-    apply: () => (target.replacement ? publishGermanCompleteSourceInD1 : publishGermanLegacyCorrectionInD1)(core, evidence, target.id) };
+    apply: () => (target.kind === "ecli" ? publishGermanEcliCorrectionInD1 :
+      target.replacement ? publishGermanCompleteSourceInD1 : publishGermanLegacyCorrectionInD1)(core, evidence, target.id) };
 }
 
 function verificationOptions(core: SqliteD1, search: SqliteD1) {
@@ -85,6 +96,125 @@ function verificationOptions(core: SqliteD1, search: SqliteD1) {
       { ENVIRONMENT: "test", PUBLIC_BASE_URL: apiBaseUrl }, { coreBinding: core, searchBinding: search })) as typeof fetch,
   };
 }
+
+test("the six German ECLI corrections are a private fixed policy", async t => {
+  const core = new SqliteD1();
+  t.after(() => core.close());
+  assert.equal(germanEcliManifest.targets.length, 6);
+  assert.equal(germanEcliManifest.targets.filter(row => row.verifiedEcli !== null).length, 1);
+  const result = await transitionArticlePublicationInD1(core, input(core, "german-ecli-unauthorized", {
+    e2eApproval: { ...approval, policyVersion: GERMANY_ECLI_POLICY },
+  }));
+  assert.equal(result.ok, false);
+  assert.equal(core.batches, 0);
+  await assert.rejects(publishGermanEcliCorrectionInD1(core, {} as never, "unknown-id"), /target_not_allowed/);
+});
+
+test("six captured German ECLI decisions preserve their source and verify through Search and the public API", { skip: !hasEcliCapture }, async t => {
+  for (const target of germanEcliManifest.targets) await t.test(target.dockets[0], async t => {
+    const f = fixture(t, target);
+    const result = await f.apply();
+    assert.equal(result.replay, false);
+    assert.equal(result.publicationRevision, 2);
+    const versions = f.core.rows("article_content_versions_p3");
+    for (const old of f.oldVersions) assert.deepEqual({ ...versions.find(row => row.id === old.id) }, old);
+    const version = versions.find(row => row.id === result.versionId)!;
+    const article = f.core.rows("articles").find(row => row.id === target.id)!;
+    assert.equal(version.revision, "3");
+    assert.equal(version.cleaned_text, f.oldVersion.cleaned_text);
+    assert.equal(version.raw_text, f.oldVersion.raw_text);
+    assert.equal(article.raw_text, f.oldArticle.raw_text);
+    assert.equal(article.content_hash, f.oldArticle.content_hash);
+    assert.equal(version.raw_text_storage_ref, null);
+    assert.deepEqual(f.core.rows("case_catalog_publications_v1").map(row => ({ ...row })), f.catalog);
+    const metadata = JSON.parse(String(version.source_metadata));
+    assert.equal(metadata.ecli ?? null, target.verifiedEcli);
+    assert.equal(metadata.bverfgEcliProvenance.officialHtmlPrintedEcli, target.evidence.archivedPrintedEcli);
+    assert.equal(metadata.bverfgEcliProvenance.urlDerivedCandidateEcli, target.urlCandidateEcli);
+    const identifiers = f.core.rows("case_identifiers_v1");
+    assert.deepEqual(identifiers.filter(row => row.is_primary === 1).map(row => row.raw_value), [target.dockets[0]]);
+    assert.deepEqual(identifiers.filter(row => row.identifier_type === "docket").map(row => row.raw_value), target.dockets);
+    assert.deepEqual(identifiers.filter(row => row.identifier_type === "ecli").map(row => row.raw_value),
+      target.verifiedEcli ? [target.verifiedEcli] : []);
+    if (!target.summary) assert.equal(version.summary_json, f.oldVersion.summary_json);
+    else {
+      assert.notEqual(version.summary_json, f.oldVersion.summary_json);
+      assert.doesNotMatch(String(version.summary_json), /불기소|안호장수/u);
+    }
+    assert.deepEqual(await f.apply(), { ...result, replay: true });
+    const message = { schemaVersion: 1, type: "e2e-search-repair", outboxId: result.outboxId };
+    assert.equal((await consumeSearchRepair(f.core, f.search, message)).status, "awaiting_verification");
+    const verified = await verifySearchRepair(f.core, f.search, message, verificationOptions(f.core, f.search));
+    assert.equal(verified.status, "completed_verified", JSON.stringify(verified));
+    const [document] = f.search.rows("search_documents");
+    for (const docket of target.dockets) assert.ok(String(document.case_numbers).includes(docket));
+    assert.ok(!String(document.case_numbers).includes(target.evidence.officialHtmlPrintedEcli));
+    if (target.tagCorrection) {
+      const { previous, revised } = target.tagCorrection;
+      const links = f.core.rows("article_tags");
+      assert.ok(!links.some(row => row.tag_id === previous.tag_id));
+      assert.ok(links.some(row => row.tag_id === revised.tag_id));
+      assert.ok(String(document.tags_text).includes(revised.slug));
+      assert.ok(!String(document.tags_text).includes(previous.slug));
+    }
+    const exact = (query: string) => runVectorRankedSearchPage({
+      core: f.core, d1: f.search, input: { query, mode: "hybrid", limit: 10, count: "exact",
+        referenceNow: "2026-12-07T07:00:00.000Z" },
+    });
+    for (const docket of target.dockets) {
+      const found = await exact(docket);
+      assert.equal(found.retrievalMode, "exact-case");
+      assert.deepEqual(found.entries.map(entry => entry.id), [target.id]);
+    }
+    assert.equal((await exact(target.urlCandidateEcli)).total, target.verifiedEcli ? 1 : 0);
+    assert.equal((await exact(target.evidence.officialHtmlPrintedEcli)).total, 0);
+    assert.deepEqual(await f.apply(), { ...result, replay: true });
+  });
+});
+
+test("German ECLI correction rejects evidence and ownership drift and rolls back its writes", { skip: !hasEcliCapture }, async t => {
+  const target = germanEcliManifest.targets[0];
+  for (const scenario of ["missing PDF", "wrong HTML bytes", "competing merged docket", "raced catalog", "late failure"] as const) {
+    await t.test(scenario, async t => {
+      const f = fixture(t, target);
+      const get = f.evidence.bucket.get;
+      if (scenario === "missing PDF") f.evidence.bucket.get = async key => key === target.evidence.pdf?.ref ? null : get(key);
+      if (scenario === "wrong HTML bytes") f.evidence.bucket.get = async key =>
+        key === target.evidence.html.ref ? { async arrayBuffer() { return new ArrayBuffer(10); } } : get(key);
+      if (scenario === "competing merged docket") {
+        f.core.beforeBatch = () => {
+          f.core.db.prepare(`UPDATE articles SET source_key='de-bverfg',original_published_at=?,
+            source_metadata='{"caseNumber":"2 BvR 1766/21"}' WHERE slug='m1-fixture'`).run(target.date + "T00:00:00.000Z");
+        };
+      }
+      if (scenario === "raced catalog") {
+        f.core.beforeBatch = () => {
+          f.core.db.prepare("UPDATE case_catalog_publications_v1 SET reason='changed' WHERE article_id=?").run(target.id);
+        };
+      }
+      if (scenario === "late failure") f.core.failAtEnd = true;
+      await assert.rejects(f.apply(), /german_ecli.evidence_integrity|stale_revision/u);
+      assert.equal(f.core.rows("article_publications_p3")[0].version_id, target.versionId);
+      assert.equal(f.core.rows("article_content_versions_p3").length, f.oldVersions.length);
+      assert.equal(f.core.rows("e2e_approval_evidence_v1").length, 0);
+      assert.equal(f.core.rows("e2e_search_repair_outbox_v1").length, 0);
+      assert.equal(f.core.rows("case_identifiers_v1").length, 1);
+      assert.equal(f.core.rows("case_identifiers_v1")[0].is_primary, 1);
+    });
+  }
+});
+
+test("the non-admission tag correction rejects a changed tag definition atomically", { skip: !hasEcliCapture }, async t => {
+  const target = germanEcliManifest.targets.find(row => row.tagCorrection)!;
+  const f = fixture(t, target);
+  f.core.beforeBatch = () => {
+    f.core.db.prepare("UPDATE tags SET name='changed' WHERE id=?").run(target.tagCorrection!.revised.tag_id);
+  };
+  await assert.rejects(f.apply(), /stale_revision/u);
+  assert.equal(f.core.rows("article_publications_p3")[0].version_id, target.versionId);
+  assert.equal(f.core.rows("e2e_search_repair_outbox_v1").length, 0);
+  assert.ok(f.core.rows("article_tags").some(row => row.tag_id === target.tagCorrection!.previous.tag_id));
+});
 
 test("the ten captured decisions reach verified Search through the public API", { skip: !hasCapture }, async t => {
   for (const target of germanManifest.targets) await t.test(target.dockets[0], async t => {
