@@ -450,6 +450,13 @@ export async function verifyGermanApproval(core: D1RuntimeDatabase, target: Germ
 }
 
 function approvalChecks(target: GermanTarget) {
+  if(isGermanEditorial(target)&&target.replacement.editorial.rubrumRecovery)return {
+    exactHistoricalSnapshot:true, fixedDraft:true, ownershipChecked:true,
+    supportingSourceBytesVerified:true, officialPublicRubrumVerified:true,
+    all67PublicPartiesVerified:true, publicCounselRedactionPreserved:true,
+    previousOrderReasonsAndFooterPreserved:true, originalVersionPreserved:true,
+    independentFullCourtPdfVerified:false, omittedRubrum:false,
+  };
   if(isGermanEditorial(target))return {
     exactHistoricalSnapshot:true, fixedDraft:true, ownershipChecked:true,
     supportingSourceBytesVerified:true, editorialEditsPinned:true,

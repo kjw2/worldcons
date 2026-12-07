@@ -1,0 +1,229 @@
+{
+  "auditHead": "f2b78a593f952695ec9b2fabfaf245c44edbc5f4",
+  "auditSha256": "6c554c3197b572c48504684c5acc395fd39657e31701e8a7dc8718e0aef22dc2",
+  "targets": [
+    {
+      "id": "07dfc3d3-f8ec-41ec-bd32-e522f09ccbbb",
+      "kind": "complete",
+      "versionId": "9b91061c-0801-5e1b-a6d3-21d16281e20d",
+      "publicationId": "c4ed6e4a-1641-4a78-ba94-adb68414ef5b",
+      "versionRevision": 3,
+      "publicationRevision": 3,
+      "previousDate": "2026-05-07",
+      "date": "2026-05-07",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/05/rk20260507_2bvr209716.html",
+      "ecli": "ECLI:DE:BVerfG:2026:rk20260507.2bvr209716",
+      "title": "Beschluss vom 7. Mai 2026",
+      "dockets": [
+        "2 BvR 2097/16"
+      ],
+      "slug": "germany-de-bverfg-2026-05-07-beschluss-vom-7-mai-2026-9d1b5f",
+      "coreHash": "02ac7550a412159c415a367dbf22cdf7",
+      "coreRawHash": "ed71b8772c75a41884a9464754081947d3ef0402f1d117c70a3667f62621282f",
+      "coreBodyHash": "4a30f3c393f9bfc0733feb55a968bc193b495396a982a6dede38db0c682e3e80",
+      "previousBodyHash": "4a30f3c393f9bfc0733feb55a968bc193b495396a982a6dede38db0c682e3e80",
+      "previousSummaryHash": "e7c400d272e7190416e4fc12d20b76d80c8a1880782b68eaeae6fc052068c823",
+      "revisedSummaryHash": "c63aa9af5abd854e55f6ad172da20799ff12c740288bb8edc90d98813da0c56f",
+      "history": {
+        "4721750a-234c-54be-a3bb-6c14f3b22bea": "095bfb30f11737415f8ba6e6f758cabff7f35817872a2f252ecad4b9024973ff",
+        "d65ead1e-6189-5c0c-ab32-772b25f1d2fc": "1e66c6f3ff0525cfed4b3a386bb86861de3ee00485da141c2c55723863959e3e",
+        "9b91061c-0801-5e1b-a6d3-21d16281e20d": "9668b99c80e8a81d2050941047e667afb687418d3b8e4b4433f4cf1e46985c08"
+      },
+      "snapshots": {
+        "article": "df05d671337d572380aa57c41ef5a9e7b95148fa57731a6dd1c02d793363bf66",
+        "publication": "21a33f34969b46d1d67c57ed3aa65f2aeb77853547133f4a17b1e8e3b80dff49",
+        "version": "0c320dfdb1f900511dfb46f6b41abe40d2cdbdc45979c4566d6f2ba9dac3201c",
+        "p3": "d49741f81a2c7101181baff646929d4c2f18df075439e385aab540186c195705",
+        "v4": "d49741f81a2c7101181baff646929d4c2f18df075439e385aab540186c195705",
+        "catalog": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generation": "b17e355cac0afe1b918d96b0a1f558becc3030fb6df667249588d248ce28de98",
+        "generationHead": "95b385a5163d65a43bf4405fb98e2114e99b79b27189e696c5b906ca9e76e580",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "caseMetadata": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "tags": "1d1e55c3b82197f373b18fd035ddd5aed994e4d1ca64949aade51d4d4444c339",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "progress": "e9041d2ebb71cc000d934d31bd768f7648777d4f0b5473c15ca685c47f3036dc",
+        "outbox": "dea8af69dc5abf4177f35e6f97dfaa3b714dbeca0ba0ce0c47410d8d3c98449b",
+        "verification": "59e8e99b692cde539345ef18fe810dcd58c304a60ae48c9bdfc3fc4cd4fa66c1",
+        "approval": "bdc3179d88e3eb4435aa9585e4d3561bd558fad341e6e8beead25b1704b91d72",
+        "publicationHistory": "44442bb71be160a56ac3a6a29a3fc74a5b8a7057aa99e2a08c006ddc06c6f2a4"
+      },
+      "archives": [
+        {
+          "role": "public",
+          "ref": "artifacts/article_raw/de-bverfg/01d03f1739b51cab1f8401c0c6a96f9299719c92050a568f5fc8f16a65eda9d0.json",
+          "sha256": "01d03f1739b51cab1f8401c0c6a96f9299719c92050a568f5fc8f16a65eda9d0",
+          "size": 60425,
+          "textSha256": "4a30f3c393f9bfc0733feb55a968bc193b495396a982a6dede38db0c682e3e80"
+        }
+      ],
+      "replacement": {
+        "raw": {
+          "ref": "artifacts/article_raw/de-bverfg/31200ef7a095d3fcc7b22f0c0127433886caae885e92f6c84855d87a2acda083.json",
+          "sha256": "31200ef7a095d3fcc7b22f0c0127433886caae885e92f6c84855d87a2acda083",
+          "size": 67679,
+          "textSha256": "a3a35f39fae7e6b615e92293f30b9b8aa4a4e9fc9373e52e85e32d6bc69f09aa"
+        },
+        "capturedAt": "2026-12-07T21:43:34.307Z",
+        "contentHash": "012a9593232b5877a7ed1dbb7b469789",
+        "textPrefixHash": "4779c50681b87bb3",
+        "titleDateHash": "e7fec9c028f045c4",
+        "summary": {
+          "koreanTitle": "노르트라인-베스트팔렌주 연대분담금에 대한 지방자치단체 헌법소원 불수리 결정",
+          "originalTitle": "Beschluss vom 7. Mai 2026",
+          "summary": {
+            "coreSummary": [
+              "독일 연방헌법재판소는 지방자치단체 헌법소원이 부적법하다고 판단하여 심리에 회부하지 않았다.",
+              "폐지된 2021·2022년도 규정에 관해서는 청구인이 권리보호이익의 존속을 충분히 소명하지 못했다고 판단했다.",
+              "또한, 연방헌법재판소법상 보충성의 원칙에 따라 주(州) 헌법재판소의 구제 절차가 우선하며, 주 헌법상 지방자치 보장 수준이 연방기본법 제28조 제2항의 보장 수준보다 미달한다는 점이 증명되지 않아 소원이 부적법하다고 결정했습니다."
+            ],
+            "referencedProvisions": [
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Grundgesetz",
+                "article": "Art. 28 Abs. 2",
+                "description": "지방자치단체의 자치권 및 재정고권 보장",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Grundgesetz",
+                "article": "Art. 94 Abs. 1 Nr. 4b",
+                "description": "지방자치단체 헌법소원의 관할 및 보충성 원칙의 헌법적 근거",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Bundesverfassungsgerichtsgesetz",
+                "article": "§ 91",
+                "description": "지방자치단체 헌법소원의 제기 요건 및 주 헌법소원 우선 원칙",
+                "confidence": "high"
+              }
+            ],
+            "background": "노르트라인-베스트팔렌주는 2011년 재정 위기에 처한 지자체를 지원하기 위해 '재정강화협약법'을 제정하고, 재정 자립도가 높은 지자체(abundante Gemeinden)로부터 '연대분담금'을 징수하여 재정난을 겪는 지자체를 지원하도록 했습니다. 이에 재정 자립도가 높은 67개 시·군 지자체들이 해당 분담금 제도가 자신들의 재정고권과 자치권을 침해한다며 반발했습니다.",
+            "caseStructure": "청구인(지자체들)은 먼저 노르트라인-베스트팔렌주 헌법재판소에 주헌법소원을 제기했으나, 주 헌법재판소는 2016년 8월 30일 청구를 기각했습니다. 이에 청구인들은 연방기본법 제28조 제2항(지방자치권) 및 제106조(재정체계) 위반을 이유로 독일 연방헌법재판소에 지방자치단체 헌법소원을 제기했습니다.",
+            "implications": "이번 결정은 연방헌법재판소와 주 헌법재판소 간의 관할 분담 및 보충성 원칙을 재확인했습니다. 주 헌법재판소가 지방자치권을 심사할 수 있는 관할을 가지고 있고, 주 헌법의 보장 수준이 연방기본법에 비해 실질적으로 떨어지지 않는 한, 연방헌법재판소는 개입하지 않는다는 원칙을 엄격히 적용했습니다.",
+            "practicalNotes": "독일 연방헌법재판소 공식 공개 HTML에서 67개 청구 지방자치단체의 명단 및 표시, 비식별 처리된 대리인 표시, 재판부와 주문을 확인해 누락된 머리말 전체를 복원했다. 이유 70개 문단은 앞서 공식 NeuRIS 자료로 교정한 본문을 그대로 유지했으며, 기존 웹 수집본과 교정 전 버전은 보존한다. 공개 HTML 전체와 대조했으나 공식 PDF와의 바이트 단위 동일성은 확인하지 않았다."
+          },
+          "entities": [
+            {
+              "name": "Bundesverfassungsgericht",
+              "type": "court",
+              "normalizedName": "독일 연방헌법재판소"
+            },
+            {
+              "name": "Verfassungsgerichtshof für das Land Nordrhein-Westfalen",
+              "type": "court",
+              "normalizedName": "노르트라인-베스트팔렌주 헌법재판소"
+            },
+            {
+              "name": "Grundgesetz",
+              "type": "law",
+              "normalizedName": "독일 연방기본법"
+            },
+            {
+              "name": "Bundesverfassungsgerichtsgesetz",
+              "type": "law",
+              "normalizedName": "독일 연방헌법재판소법"
+            },
+            {
+              "name": "Stärkungspaktgesetz",
+              "type": "law",
+              "normalizedName": "재정강화협약법"
+            },
+            {
+              "name": "Art. 28 Abs. 2 GG",
+              "type": "article",
+              "normalizedName": "독일 연방기본법 제28조 제2항"
+            },
+            {
+              "name": "Art. 94 Abs. 1 Nr. 4b GG",
+              "type": "article",
+              "normalizedName": "독일 연방기본법 제94조 제1항 제4b호"
+            },
+            {
+              "name": "§ 91 BVerfGG",
+              "type": "article",
+              "normalizedName": "독일 연방헌법재판소법 제91조"
+            },
+            {
+              "name": "Kommunalverfassungsbeschwerde",
+              "type": "procedure",
+              "normalizedName": "지방자치단체 헌법소원"
+            },
+            {
+              "name": "Subsidiaritätsprinzip",
+              "type": "doctrine",
+              "normalizedName": "보충성의 원칙"
+            }
+          ],
+          "tags": [
+            "지방자치",
+            "재정고권",
+            "연대분담금",
+            "보충성원칙",
+            "지방자치단체헌법소원"
+          ],
+          "categories": [
+            "지방자치",
+            "헌법소송"
+          ],
+          "riskFlags": []
+        },
+        "editorial": {
+          "schema": "worldcons.bverfg-editorial-transcription.v1",
+          "priorGenerationId": "797f56d99b3f0dc15bb0fb71513110ecd6cd1c00d0c2ec2df6318547af68f400",
+          "priorGenerationPolicy": "worldcons.bverfg-complete-source-correction.v1",
+          "revisedCoreMetadataHash": "5a7109ee4d70b2a7488366a97437b11458490cea28fbea2676858c6a27f3ff54",
+          "supportingSource": {
+            "ref": "stages/bverfg-editorial-transcription-v1/d333a27d37bbbbf624fac2038d6ceae3b7efb56ee457fc5f3330c7c9c160a428.html",
+            "sha256": "d333a27d37bbbbf624fac2038d6ceae3b7efb56ee457fc5f3330c7c9c160a428",
+            "size": 173365,
+            "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/05/rk20260507_2bvr209716.html?nn=68112",
+            "kind": "official-court-html"
+          },
+          "edits": [
+            {
+              "at": 0,
+              "before": "BUNDESVERFASSUNGSGERICHT\n- 2 BvR 2097/16 -\nBeschluss vom 7. Mai 2026\n\n[Redaktioneller Hinweis: Das vollständige Rubrum mit der Liste der 67 Gemeinden und Vertretungsangaben liegt nicht vor. Die folgenden Identitätsangaben sind aus der veröffentlichten Gerichtsentscheidung ergänzt.]\n\nDritte Kammer des Zweiten Senats\nWallrabenstein, Frank, Emmenegger\n\n",
+              "after": "BUNDESVERFASSUNGSGERICHT\n- 2 BvR 2097/16 -\n\nIn dem Verfahren\nüber\ndie Verfassungsbeschwerde\n\n1. der Gemeinde Alpen,\nvertreten durch den Bürgermeister,\nRathausstraße 5, 46519 Alpen,\n\n2. der Gemeinde Altenberge,\nvertreten durch den Bürgermeister,\nKirchstraße 25, 48341 Altenberge,\n\n3. der Hansestadt Attendorn,\nvertreten durch den Bürgermeister,\nKölner Straße 12, 57439 Attendorn,\n\n4. der Stadt Bad Honnef,\nvertreten durch den Bürgermeister,\nRathausplatz 1, 53604 Bad Honnef,\n\n5. der Gemeinde Burbach,\nvertreten durch den Bürgermeister,\nEicher Weg 13, 57299 Burbach,\n\n6. der Stadt Drolshagen,\nvertreten durch den Bürgermeister,\nHagener Straße 9, 57489 Drolshagen,\n\n7. der Landeshauptstadt Düsseldorf,\nvertreten durch den Oberbürgermeister,\nMarktplatz 1 - 2, 40213 Düsseldorf,\n\n8. der Stadt Ennepetal,\nvertreten durch die Bürgermeisterin,\nBismarckstraße 21, 58256 Ennepetal,\n\n9. der Gemeinde Ense,\nvertreten durch den Bürgermeister,\nAm Spring 4, 59469 Ense,\n\n10. der Gemeinde Erndtebrück,\nvertreten durch den Bürgermeister,\nTalstraße 27, 57339 Erndtebrück,\n\n11. der Stadt Erwitte,\nvertreten durch den Bürgermeister,\nAm Markt 13, 59597 Erwitte,\n\n12. der Stadt Espelkamp,\nvertreten durch den Bürgermeister,\nWilhelm-Kern-Platz 1, 32339 Espelkamp,\n\n13. der Gemeinde Everswinkel,\nvertreten durch den Bürgermeister,\nAm Magnusplatz 30, 48351 Everswinkel,\n\n14. der Stadt Frechen,\nvertreten durch den Bürgermeister,\nJohann-Schmitz-Platz 1 - 3, 50226 Frechen,\n\n15. der Stadt Grevenbroich,\nvertreten durch den Bürgermeister,\nAm Markt 1, 41515 Grevenbroich,\n\n16. der Stadt Gronau (Westf.),\nvertreten durch den Bürgermeister,\nNeustraße 31, 48599 Gronau,\n\n17. der Stadt Haan,\nvertreten durch den Bürgermeister,\nKaiserstraße 85, 42781 Haan,\n\n18. der Stadt Harsewinkel,\nvertreten durch die Bürgermeisterin,\nMünsterstraße 14, 33428 Harsewinkel,\n\n19. der Gemeinde Heek,\nvertreten durch den Bürgermeister,\nBahnhofstraße 60, 48619 Heek,\n\n20. der Gemeinde Herzebrock-Clarholz,\nvertreten durch den Bürgermeister,\nAm Rathaus 1, 33442 Herzebrock-Clarholz,\n\n21. der Stadt Hilchenbach,\nvertreten durch den Bürgermeister,\nMarkt 13, 57271 Hilchenbach,\n\n22. der Stadt Hilden,\nvertreten durch den Bürgermeister,\nAm Rathaus 1, 40721 Hilden,\n\n23. der Stadt Kempen,\nvertreten durch den Bürgermeister,\nButtermarkt 1, 47906 Kempen,\n\n24. der Gemeinde Kirchhundem,\nvertreten durch den Bürgermeister,\nHundemstraße 35, 57399 Kirchhundem,\n\n25. der Gemeinde Kirchlengern,\nvertreten durch den Bürgermeister,\nRathausplatz 1, 32278 Kirchlengern,\n\n26. der Stadt Kreuztal,\nvertreten durch den Bürgermeister,\nSiegener Straße 5, 57223 Kreuztal,\n\n27. der Gemeinde Langenberg,\nvertreten durch den Bürgermeister,\nKlutenbrinkstraße 5, 33449 Langenberg,\n\n28. der Stadt Langenfeld Rhld.,\nvertreten durch den Bürgermeister,\nKonrad-Adenauer-Platz 1, 40764 Langenfeld,\n\n29. der Stadt Meckenheim,\nvertreten durch den Bürgermeister,\nSiebengebirgsring 4, 53340 Meckenheim,\n\n30. der Stadt Meerbusch,\nvertreten durch den Bürgermeister,\nDorfstraße 20, 40667 Meerbusch,\n\n31. der Stadt Meinerzhagen,\nvertreten durch den Bürgermeister,\nBahnhofstraße 9 - 15, 58540 Meinerzhagen,\n\n32. der Stadt Monheim am Rhein,\nvertreten durch die Bürgermeisterin,\nRathausplatz 2, 40789 Monheim am Rhein,\n\n33. der Stadt Neuenrade,\nvertreten durch den Bürgermeister,\nAlte Burg 1, 58809 Neuenrade,\n\n34. der Gemeinde Neunkirchen,\nKreis Siegen-Wittgenstein,\nvertreten durch den Bürgermeister,\nBahnhofstraße 3, 57290 Neunkirchen,\n\n35. der Gemeinde Odenthal,\nvertreten durch die Bürgermeisterin,\nAltenberger-Dom-Straße 31, 51519 Odenthal,\n\n36. der Stadt Oelde,\nvertreten durch die Bürgermeisterin,\nRatsstiege 1, 59302 Oelde,\n\n37. der Stadt Olsberg,\nvertreten durch den Bürgermeister,\nBigger Platz 6, 59939 Olsberg,\n\n38. der Stadt Plettenberg,\nvertreten durch den Bürgermeister,\nGrünestraße 12, 58840 Plettenberg,\n\n39. der Stadt Ratingen,\nvertreten durch den Bürgermeister,\nMinoritenstraße 2 - 6, 40878 Ratingen,\n\n40. der Stadt Rheda-Wiedenbrück,\nvertreten durch den Bürgermeister,\nRathausplatz 13, 33378 Rheda-Wiedenbrück,\n\n41. der Gemeinde Rödinghausen,\nvertreten durch den Bürgermeister,\nHeerstraße 2, 32289 Rödinghausen,\n\n42. der Gemeinde Roetgen,\nvertreten durch den Bürgermeister,\nHauptstraße 55, 52159 Roetgen,\n\n43. der Gemeinde Schalksmühle,\nvertreten durch den Bürgermeister,\nRathausplatz 1, 58579 Schalksmühle,\n\n44. der Stadt Schloß Holte-Stukenbrock,\nvertreten durch den Bürgermeister,\nRathausstraße 2, 33758 Schloß Holte-Stukenbrock,\n\n45. der Stadt Sendenhorst,\nvertreten durch die Bürgermeisterin,\nKirchstraße 1, 48324 Sendenhorst,\n\n46. der Gemeinde Steinhagen,\nvertreten durch die Bürgermeisterin,\nAm Pulverbach 25, 33803 Steinhagen,\n\n47. der Stadt Straelen,\nvertreten durch den Bürgermeister,\nRathausstraße 1, 47638 Straelen,\n\n48. der Stadt Verl,\nvertreten durch den Bürgermeister,\nPaderborner Straße 5, 33415 Verl,\n\n49. der Gemeinde Wachtendonk,\nvertreten durch den Bürgermeister,\nWeinstraße 1, 47669 Wachtendonk,\n\n50. der Gemeinde Wenden,\nvertreten durch den Bürgermeister,\nHauptstraße 75, 57482 Wenden,\n\n51. der Stadt Wermelskirchen,\nvertreten durch den Bürgermeister,\nTelegrafenstraße 29 - 33, 42929 Wermelskirchen,\n\n52. der Stadt Wetter,\nvertreten durch den Bürgermeister,\nKaiserstraße 170, 58300 Wetter (Ruhr),\n\n53. der Stadt Wiehl,\nvertreten durch den Bürgermeister,\nBahnhofstraße 1, 51674 Wiehl,\n\n54. der Stadt Willich,\nvertreten durch den Bürgermeister,\nHauptstraße 6, 47877 Willich-Neersen,\n\n55. der Gemeinde Wilnsdorf,\nvertreten durch den Bürgermeister,\nMarktplatz 1, 57234 Wilnsdorf,\n\n56. der Stadt Borgholzhausen,\nvertreten durch den Bürgermeister,\nSchulstraße 5, 33829 Borgholzhausen,\n\n57. der Stadt Elsdorf,\nvertreten durch den Bürgermeister,\nGladbacher Straße 111, 50189 Elsdorf,\n\n58. der Stadt Freudenberg,\nvertreten durch die Bürgermeisterin,\nMórer Platz 1, 57258 Freudenberg,\n\n59. der Gemeinde Hövelhof,\nvertreten durch den Bürgermeister,\nSchloßstraße 14, 33161 Hövelhof,\n\n60. der Gemeinde Inden,\nvertreten durch den Bürgermeister,\nRathausstraße 1, 52459 Inden,\n\n61. der Stadt Lennestadt,\nvertreten durch den Bürgermeister,\nThomas-Morus-Platz 1, 57368 Lennestadt-Altenhundem,\n\n62. der Stadt Linnich,\nvertreten durch die Bürgermeisterin,\nRurdorfer Straße 64, 52441 Linnich,\n\n63. der Stadt Rheinberg,\nvertreten durch den Bürgermeister,\nKirchplatz 10, 47495 Rheinberg,\n\n64. der Stadt Stadtlohn,\nvertreten durch den Bürgermeister,\nMarkt 3, 48703 Stadtlohn,\n\n65. der Gemeinde Wachtberg,\nvertreten durch den Bürgermeister,\nRathausstraße 34, 53343 Wachtberg,\n\n66. der Stadt Werther (Westf.),\nvertreten durch den Bürgermeister,\nMühlenstraße 2, 33824 Werther (Westf.),\n\n67. der Stadt Wülfrath,\nvertreten durch den Bürgermeister,\nAm Rathaus 1, 42489 Wülfrath,\n\n- Bevollmächtigte: (…) -\n\ngegen\ndas Zweite Gesetz zur Änderung des nordrhein-westfälischen Stärkungspaktgesetzes vom 3. Dezember 2013 (GV. NRW. 2013 S. 726, verkündet am 11. Dezember 2013)\n\nhat die 3. Kammer des Zweiten Senats des Bundesverfassungsgerichts durch\ndie Richterin Wallrabenstein,\nden Richter Frank\nund die Richterin Emmenegger\n\ngemäß § 93b in Verbindung mit § 93a BVerfGG in der Fassung der Bekanntmachung\nvom 11. August 1993 (BGBl I S. 1473)\n\nam 7. Mai 2026 einstimmig beschlossen:\n\n"
+            }
+          ],
+          "prefix": "",
+          "suffix": "",
+          "paragraphs": 70,
+          "reasonsAt": 418,
+          "reasonsEnd": 58862,
+          "signatures": [
+            "Wallrabenstein",
+            "Frank",
+            "Emmenegger"
+          ],
+          "editedReasonsSha256": "cd71639729e8f0a2b637bedd0573330beff63fc38459015d70407b783af7ba53",
+          "omittedRubrum": false,
+          "rubrumRecovery": {
+            "partyCount": 67,
+            "precedingPrefixSha256": "f094c0302e504590c5fc8f3e1fc347d85a29a015ebd8508987e569d6c53eee29",
+            "restoredPrefixSha256": "75e8dfdaf8fbec04b4d374a64fdc131891e8ba484bc9f1b70f2d5c070065a12b",
+            "retainedTailSha256": "1d6cb3f54e3e5ff337271658274f8cc397425782476ba64d369cd155eb2c37c1",
+            "officialReasonsSha256": "5db74598a22ff30b77d6edbe311a19dde8ec476da15442e9d6967fe46b3b2358",
+            "robotsSha256": "d938cabbb917aeb36d31ce73f683806a6f4487e9724d9bbb6cc6bb9762c6ba92",
+            "spacingMs": 30000
+          },
+          "reviewNote": "Official public court HTML includes all 67 numbered municipalities and redacted counsel; restore exact ordered rubric, retain prior verified NeuRIS reasons and footer. Official PDF not independently verified."
+        }
+      },
+      "evidence": {
+        "sourceCompletenessAudit": true,
+        "editorialTranscription": true,
+        "officialPdfVerified": false,
+        "officialPublicRubrumVerified": true,
+        "partyCount": 67,
+        "sourceUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/05/rk20260507_2bvr209716.html?nn=68112",
+        "officialHtmlSha256": "d333a27d37bbbbf624fac2038d6ceae3b7efb56ee457fc5f3330c7c9c160a428"
+      }
+    }
+  ]
+}

@@ -11,7 +11,7 @@ import { prepareGermanCorrection, readGermanReplay, type GermanCorrectionEvidenc
 import { GERMANY_LEGACY_POLICY, GERMANY_LEGACY_SOURCE, germanEditionHash, germanLegacyTarget, germanRequestKey, type GermanTarget } from "@/lib/ingest/germany-legacy-correction";
 import { germanJoinedTarget } from "@/lib/ingest/germany-legacy-correction";
 import { GERMANY_JOINED_POLICY } from "@/lib/ingest/germany-joined-dockets";
-import { GERMANY_COMPLETE_SOURCE_POLICY, germanCompleteTarget } from "@/lib/ingest/germany-complete-source";
+import { GERMANY_COMPLETE_SOURCE_POLICY, germanCompleteTarget, germanCompleteRubrumTarget } from "@/lib/ingest/germany-complete-source";
 import { GERMANY_ECLI_POLICY, germanEcliTarget } from "@/lib/ingest/germany-ecli-correction";
 import { GERMANY_DISSENT_SUMMARY_POLICY, germanDissentSummaryTarget } from "@/lib/ingest/germany-dissent-summary";
 import { GERMANY_SOURCE_FLAG_SUMMARY_POLICY, germanSourceFlagSummaryTarget } from "@/lib/ingest/germany-source-flag-summary";
@@ -733,6 +733,12 @@ export async function publishGermanLegacyCorrectionInD1(binding: D1RuntimeDataba
 export async function publishGermanCompleteSourceInD1(binding: D1RuntimeDatabase, evidence: GermanCorrectionEvidence, articleId: string) {
   const target = germanCompleteTarget(articleId);
   if (!target) throw Error("german_complete.target_not_allowed");
+  return publishExactGermanCorrection(binding, evidence, target);
+}
+
+export async function publishGermanCompleteRubrumInD1(binding: D1RuntimeDatabase, evidence: GermanCorrectionEvidence, articleId: string) {
+  const target = germanCompleteRubrumTarget(articleId);
+  if (!target) throw Error("german_rubrum.target_not_allowed");
   return publishExactGermanCorrection(binding, evidence, target);
 }
 

@@ -259,7 +259,7 @@ export async function verifySearchRepair(core:D1RuntimeDatabase,search:D1Runtime
     let germanLegacy: { target: GermanTarget; previous: GenerationRow } | null = null;
     if (g.approval_mode === "automatic" && g.expected_publication_state === "published") {
       const target = g.policy_version === GERMANY_LEGACY_POLICY ? germanLegacyTarget(g.article_id) :
-        g.policy_version === GERMANY_COMPLETE_SOURCE_POLICY ? germanCompleteTarget(g.article_id) :
+        g.policy_version === GERMANY_COMPLETE_SOURCE_POLICY ? germanCompleteTarget(g.article_id,Number(g.expected_publication_revision)) :
         g.policy_version === GERMANY_ECLI_POLICY ? germanEcliTarget(g.article_id) :
         g.policy_version === GERMANY_JOINED_POLICY ? germanJoinedTarget(g.article_id) :
         g.policy_version === GERMANY_DISSENT_SUMMARY_POLICY ? germanDissentSummaryTarget(g.article_id) :

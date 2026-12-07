@@ -5,9 +5,10 @@ import { bverfgDecisionIdentity, isOfficialHost } from "./official-source-verify
 import { adoptionDissent, peppSummary } from "./germany-legacy-correction-drafts";
 import manifest from "./germany-legacy-correction-targets.json";
 import {
-  GERMANY_COMPLETE_SOURCE_APPROVAL, GERMANY_COMPLETE_SOURCE_POLICY, germanCompleteManifest,
+  GERMANY_COMPLETE_SOURCE_APPROVAL, GERMANY_COMPLETE_SOURCE_POLICY, germanCompleteManifest, germanRubrumManifest,
   germanCompleteRaw, germanCompleteSummary, type GermanCompleteSource,
 } from "./germany-complete-source";
+import { germanOfficialRubrum } from "./germany-rubrum-recovery";
 import {
   GERMANY_ECLI_APPROVAL, GERMANY_ECLI_POLICY, germanEcliManifest, germanEcliSummary,
   type GermanEcliEvidence, type GermanEcliTagCorrection,
@@ -256,6 +257,7 @@ export function germanCaseMetadata(target: GermanTarget, metadata: unknown) {
         schema: target.replacement.editorial.schema, omittedRubrum: target.replacement.editorial.omittedRubrum,
         previousVersionId: target.versionId, source: target.replacement.editorial.supportingSource.url,
         reviewNote: target.replacement.editorial.reviewNote, officialPdfVerified: false,
+        ...(target.replacement.editorial.rubrumRecovery ? { officialHtmlVerified: true, partyCount: 67 } : {}),
       } } : {}),
       ...(target.dockets.length > 1 ? { caseNumber: target.dockets[0], docketNumber: target.dockets[1],
         bverfgJoinedDockets: { policy: GERMANY_JOINED_POLICY, dockets: target.dockets } } : {}),
@@ -279,7 +281,8 @@ export function germanJoinedIdentifier(target: Pick<GermanTarget, "dockets" | "u
   };
 }
 
-export const germanProofField = (target: GermanTarget) => target.kind === "source-flag-summary" ? "germanSourceFlagSummaryCorrection" :
+export const germanProofField = (target: GermanTarget) => isGermanEditorial(target)&&target.replacement.editorial.rubrumRecovery ? "germanRubrumRecovery" :
+  target.kind === "source-flag-summary" ? "germanSourceFlagSummaryCorrection" :
   target.kind === "dissent-summary" ? "germanDissentSummaryCorrection" :
   target.kind === "joined" ? "germanJoinedDocketCorrection" : "germanLegacyCorrection";
 
@@ -307,7 +310,8 @@ export function germanRawSnapshot(row: GermanRow) {
 }
 
 export async function germanProof(target: GermanTarget) {
-  const audit = target.kind === "source-flag-summary" ? germanSourceFlagSummaryManifest :
+  const audit = isGermanEditorial(target)&&target.replacement.editorial.rubrumRecovery ? germanRubrumManifest :
+    target.kind === "source-flag-summary" ? germanSourceFlagSummaryManifest :
     target.kind === "dissent-summary" ? germanDissentSummaryManifest : target.kind === "joined" ? germanJoinedManifest :
     target.kind === "ecli" ? germanEcliManifest : target.replacement ? germanCompleteManifest : germanManifest;
   return {
@@ -536,6 +540,37 @@ export async function verifyGermanArchives(
   }
   if(isGermanEditorial(target)){
     const e=target.replacement.editorial, original=String(previous.cleaned_text);
+    if(e.rubrumRecovery){
+      const r=e.rubrumRecovery,artifact=e.supportingSource,edit=e.edits[0];
+      if(target.id!=="07dfc3d3-f8ec-41ec-bd32-e522f09ccbbb"||
+        target.versionId!=="9b91061c-0801-5e1b-a6d3-21d16281e20d"||
+        target.versionRevision!==3||target.publicationRevision!==3||
+        e.priorGenerationId!=="797f56d99b3f0dc15bb0fb71513110ecd6cd1c00d0c2ec2df6318547af68f400"||
+        e.priorGenerationPolicy!==GERMANY_COMPLETE_SOURCE_POLICY||
+        e.schema!=="worldcons.bverfg-editorial-transcription.v1"||e.omittedRubrum||r.partyCount!==67||e.paragraphs!==70||
+        target.replacement.summary.riskFlags.includes("source_text_incomplete")||
+        artifact.kind!=="official-court-html"||!isOfficialHost(GERMANY_LEGACY_SOURCE,artifact.url)||
+        bverfgDecisionIdentity(artifact.url)?.ecli.toLowerCase()!==identity.ecli.toLowerCase()||
+        artifact.ref!=="stages/bverfg-editorial-transcription-v1/"+artifact.sha256+".html"||
+        !/^[a-f0-9]{64}$/u.test(r.robotsSha256)||r.spacingMs<30000||
+        e.prefix!==""||e.suffix!==""||e.edits.length!==1||edit.at!==0||
+        await germanSha(original)!==target.previousBodyHash||article.cleaned_text!==original||
+        !original.startsWith(edit.before)||!edit.before.includes("Das vollständige Rubrum")||
+        await germanSha(edit.before)!==r.precedingPrefixSha256)
+        throw Error("german_rubrum.source_scope");
+      const bytes=await read(artifact.ref);
+      if(!bytes||bytes.byteLength!==artifact.size||await germanSha(bytes)!==artifact.sha256)
+        throw Error("german_rubrum.source_integrity");
+      const official=germanOfficialRubrum(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+      const tail=original.slice(edit.before.length);
+      if(official.prefix!==edit.after||await germanSha(official.prefix)!==r.restoredPrefixSha256||
+        await germanSha(official.reasonText)!==r.officialReasonsSha256||
+        !tail.startsWith(official.tenor+"\n")||
+        await germanSha(tail)!==r.retainedTailSha256||
+        await germanSha(edit.after+tail)!==target.replacement.raw.textSha256)
+        throw Error("german_rubrum.reconstruction");
+      return;
+    }
     const expected:Record<string,{source:string;paragraphs:number;omitted:boolean;changes:number}>={
       "07dfc3d3-f8ec-41ec-bd32-e522f09ccbbb":{source:"https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE465722601",paragraphs:70,omitted:true,changes:7},
       "bd30fb13-7825-4335-9181-a0fdcf976653":{source:"https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE460092401",paragraphs:245,omitted:false,changes:6},

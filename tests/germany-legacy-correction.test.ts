@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { publishGermanCompleteSourceInD1, publishGermanEcliCorrectionInD1, publishGermanJoinedDocketsInD1, publishGermanLegacyCorrectionInD1, publishGermanDissentSummaryInD1, publishGermanSourceFlagSummaryInD1, transitionArticlePublicationInD1 } from "@/lib/cloudflare/core-write/authority";
+import { publishGermanCompleteSourceInD1, publishGermanCompleteRubrumInD1, publishGermanEcliCorrectionInD1, publishGermanJoinedDocketsInD1, publishGermanLegacyCorrectionInD1, publishGermanDissentSummaryInD1, publishGermanSourceFlagSummaryInD1, transitionArticlePublicationInD1 } from "@/lib/cloudflare/core-write/authority";
 import { consumeSearchRepair } from "@/lib/cloudflare/e2e/search-repair-consumer";
 import { verifySearchRepair } from "@/lib/cloudflare/e2e/search-verification";
 import { GERMANY_LEGACY_POLICY, germanJoinedManifest, germanManifest, germanSnapshotTables, isGermanSummaryOnly, isGermanEditorial, verifyGermanArchives, type GermanRow, type GermanTarget } from "@/lib/ingest/germany-legacy-correction";
 import { GERMANY_JOINED_POLICY } from "@/lib/ingest/germany-joined-dockets";
 import { caseNumberKey } from "@/lib/search/case-number";
-import { GERMANY_COMPLETE_SOURCE_POLICY, germanCompleteManifest } from "@/lib/ingest/germany-complete-source";
+import { GERMANY_COMPLETE_SOURCE_POLICY, germanCompleteManifest, germanRubrumManifest, germanCompleteTarget } from "@/lib/ingest/germany-complete-source";
+import { germanOfficialRubrum } from "@/lib/ingest/germany-rubrum-recovery";
 import { GERMANY_ECLI_POLICY, germanEcliManifest } from "@/lib/ingest/germany-ecli-correction";
 import { GERMANY_DISSENT_SUMMARY_POLICY, germanDissentSummaryManifest, germanDissentSection } from "@/lib/ingest/germany-dissent-summary";
 import { GERMANY_SOURCE_FLAG_SUMMARY_POLICY, germanSourceFlagSummaryManifest } from "@/lib/ingest/germany-source-flag-summary";
@@ -36,6 +37,8 @@ const citationVariantDir = ".wrangler/germany-citation-variant-summary";
 const hasCitationVariantCapture = existsSync(join(citationVariantDir, "rows.json"));
 const editorialDir = ".wrangler/germany-final-source";
 const hasEditorialCapture = existsSync(join(editorialDir,"rows.json"));
+const rubrumDir=".wrangler/germany-rubrum-recovery";
+const hasRubrumCapture=existsSync(join(rubrumDir,"rows.json"));
 const citationVariantIds = new Set(["c4006cb7-9317-4b6c-98ec-a18adf8e3a2c","d89e6bea-4f83-4540-bee4-b0516bbc6d55","eb7b55a8-09ac-43a9-a624-dd11e8a0bf08","ec7e8ddc-1ac6-4f2d-beb0-a2e8cc8e2e6e"]);
 const hasJoinedCapture = existsSync(join(joinedDir, "rows.json"));
 const joinedCapture = hasJoinedCapture
@@ -74,7 +77,7 @@ function insert(db: SqliteD1, table: string, row: GermanRow) {
 }
 
 function fixture(t: test.TestContext, target: GermanTarget) {
-  const captureDir = isGermanEditorial(target) ? editorialDir : target.kind === "source-flag-summary" ? (citationVariantIds.has(target.id) ? citationVariantDir : target.evidence.variant ? sourceVariantDir : sourceFlagDir) : target.kind === "dissent-summary" ? dissentDir : target.kind === "joined" ? joinedDir : target.kind === "ecli" ? ecliDir :
+  const captureDir = isGermanEditorial(target) ? (target.replacement.editorial.rubrumRecovery?rubrumDir:editorialDir) : target.kind === "source-flag-summary" ? (citationVariantIds.has(target.id) ? citationVariantDir : target.evidence.variant ? sourceVariantDir : sourceFlagDir) : target.kind === "dissent-summary" ? dissentDir : target.kind === "joined" ? joinedDir : target.kind === "ecli" ? ecliDir :
     target.replacement ? (target.evidence.sourceCompletenessAudit === true ? completenessDir : completeDir) : dir;
   const core = new SqliteD1(), search = new SqliteD1("search"), ingest = new SqliteD1("ingest");
   t.after(() => { core.close(); search.close(); ingest.close(); });
@@ -127,7 +130,7 @@ function fixture(t: test.TestContext, target: GermanTarget) {
   return { core, search, evidence, oldArticle, oldVersion, oldVersions, catalog: byTarget("catalog"),
     apply: () => (target.kind === "source-flag-summary" ? publishGermanSourceFlagSummaryInD1 : target.kind === "dissent-summary" ? publishGermanDissentSummaryInD1 : target.kind === "ecli" ? publishGermanEcliCorrectionInD1 :
       target.kind === "joined" ? publishGermanJoinedDocketsInD1 :
-      target.replacement ? publishGermanCompleteSourceInD1 : publishGermanLegacyCorrectionInD1)(core, evidence, target.id) };
+      target.replacement ? (isGermanEditorial(target)&&target.replacement.editorial.rubrumRecovery?publishGermanCompleteRubrumInD1:publishGermanCompleteSourceInD1) : publishGermanLegacyCorrectionInD1)(core, evidence, target.id) };
 }
 
 test("German source flag summary policy is private and pinned to reviewed decisions", async t=>{
@@ -752,5 +755,67 @@ test("German editorial transcriptions fail closed on a corrupted supporting sour
  await assert.rejects(verifyGermanArchives(warning,read,f.oldArticle,f.oldVersion),/source_scope/);
  const get=f.evidence.bucket.get;f.evidence.bucket.get=async ref=>ref===target.replacement.editorial.supportingSource.ref?null:get(ref);
  await assert.rejects(f.apply(),/source_integrity/);
+ assert.equal(f.core.rows("article_publications_p3").find(row=>row.article_id===target.id)?.version_id,target.versionId);
+});
+
+test("German rubrum recovery uses a revision-specific exact private target",async t=>{
+ const core=new SqliteD1();t.after(()=>core.close());
+ assert.equal(germanRubrumManifest.targets.length,1);
+ const [target]=germanRubrumManifest.targets;
+ assert.ok(isGermanEditorial(target));
+ assert.equal(germanCompleteTarget(target.id)?.publicationRevision,2);
+ assert.equal(germanCompleteTarget(target.id,3)?.publicationRevision,2);
+ assert.equal(germanCompleteTarget(target.id,4),target);
+ assert.equal(germanCompleteTarget(target.id,5),undefined);
+ await assert.rejects(publishGermanCompleteRubrumInD1(core,{} as never,"unknown"),/target_not_allowed/);
+ assert.equal(core.batches,0);
+});
+
+test("German rubrum recovery verifies all 67 public parties, immutable history, exact tail and E2E",{skip:!hasRubrumCapture},async t=>{
+ const target=germanRubrumManifest.targets[0];assert.ok(isGermanEditorial(target));
+ const f=fixture(t,target),e=target.replacement.editorial;
+ const originalApprovals=f.core.rows("e2e_approval_evidence_v1"),originalReceipts=f.core.rows("e2e_verification_evidence_v1"),originalOutbox=f.core.rows("e2e_search_repair_outbox_v1");
+ const result=await f.apply(),versions=f.core.rows("article_content_versions_p3"),v=versions.find(row=>row.id===result.versionId)!;
+ const a=f.core.rows("articles").find(row=>row.id===target.id)!;
+ const source=await f.evidence.bucket.get(e.supportingSource.ref);assert.ok(source);
+ const official=germanOfficialRubrum(new TextDecoder().decode(await source.arrayBuffer()));
+ assert.equal(official.parties.length,67);assert.equal(official.paragraphs,70);
+ assert.equal(result.publicationRevision,4);
+ assert.equal(v.parent_version_id,target.versionId);
+ assert.equal(String(v.cleaned_text),official.prefix+String(f.oldVersion.cleaned_text).slice(e.edits[0].before.length));
+ assert.equal(a.cleaned_text,v.cleaned_text);
+ assert.ok(!target.replacement.summary.riskFlags.includes("source_text_incomplete"));
+ assert.deepEqual(JSON.parse(String(v.summary_json)),target.replacement.summary);
+ assert.equal(a.content_hash,createContentHash(String(v.cleaned_text)));
+ const meta=JSON.parse(String(a.source_metadata));
+ assert.ok(meta.germanLegacyCorrection);assert.ok(meta.germanRubrumRecovery);
+ assert.equal(meta.bverfgEditorialTranscription.officialHtmlVerified,true);
+ assert.equal(meta.bverfgEditorialTranscription.partyCount,67);
+ for(const old of f.oldVersions)assert.deepEqual({...versions.find(row=>row.id===old.id)},old);
+ const message={schemaVersion:1,type:"e2e-search-repair",outboxId:result.outboxId};
+ assert.equal((await consumeSearchRepair(f.core,f.search,message)).status,"awaiting_verification");
+ const verified=await verifySearchRepair(f.core,f.search,message,verificationOptions(f.core,f.search));
+ assert.equal(verified.status,"completed_verified",JSON.stringify(verified));
+ assert.deepEqual(f.core.rows("e2e_approval_evidence_v1").slice(0,originalApprovals.length),originalApprovals);
+ assert.deepEqual(f.core.rows("e2e_verification_evidence_v1").slice(0,originalReceipts.length),originalReceipts);
+ assert.deepEqual(f.core.rows("e2e_search_repair_outbox_v1").slice(0,originalOutbox.length),originalOutbox);
+ assert.deepEqual(await f.apply(),{...result,replay:true});
+});
+
+test("German rubrum recovery rejects missing party, altered source, and tail mutation",{skip:!hasRubrumCapture},async t=>{
+ const target=germanRubrumManifest.targets[0];assert.ok(isGermanEditorial(target));
+ const f=fixture(t,target),e=target.replacement.editorial;
+ const source=await f.evidence.bucket.get(e.supportingSource.ref);assert.ok(source);
+ const html=new TextDecoder().decode(await source.arrayBuffer());
+ const broken=html.replace(/<li>\s*der Gemeinde Alpen,[\s\S]*?<\/li>/u,"");
+ assert.notEqual(broken,html);
+ assert.throws(()=>germanOfficialRubrum(broken),/german_rubrum/);
+ const read=async(ref:string)=>(await f.evidence.bucket.get(ref))?.arrayBuffer()??null;
+ const altered=structuredClone(target);altered.replacement.editorial.edits[0].after+="x";
+ await assert.rejects(verifyGermanArchives(altered,read,f.oldArticle,f.oldVersion),/german_rubrum\.reconstruction/);
+ const badTail=structuredClone(target);badTail.replacement.editorial.rubrumRecovery!.retainedTailSha256="0".repeat(64);
+ await assert.rejects(verifyGermanArchives(badTail,read,f.oldArticle,f.oldVersion),/german_rubrum\.reconstruction/);
+ const get=f.evidence.bucket.get;f.evidence.bucket.get=async ref=>ref===e.supportingSource.ref?null:get(ref);
+ await assert.rejects(f.apply(),/german_rubrum\.source_integrity/);
  assert.equal(f.core.rows("article_publications_p3").find(row=>row.article_id===target.id)?.version_id,target.versionId);
 });
