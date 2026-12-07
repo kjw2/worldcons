@@ -1,0 +1,190 @@
+{
+  "checkedAt": "2026-12-07T11:24:30.482Z",
+  "scope": 4,
+  "verified": 4,
+  "failed": 0,
+  "opinionParagraphs": 116,
+  "captureReads": 3241,
+  "finalProofReads": 40,
+  "fullOfficialDownload": "unavailable: robots_fetch_ECONNRESET (two attempts); official indexed passages independently reviewed, exact stored signed opinions pinned",
+  "implementationCommit": "18417c04b3d8917b70d9237b2520beb1473e5561",
+  "rootVersion": "7a267260-56ae-47bf-a904-b9f19f4919d5",
+  "ingestVersion": "a763ad0e-7b52-47a0-a5cf-401a721978cf",
+  "tests": 198,
+  "priorJoinedDocketVerified": 97,
+  "currentJoinedDocketHeads": 94,
+  "publicCount": 2480,
+  "records": [
+    {
+      "id": "12f76f0a-2008-4a05-ae58-7109596dff0d",
+      "dockets": [
+        "2 BvR 547/21",
+        "2 BvR 798/21"
+      ],
+      "paragraphs": 43,
+      "officialUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2022/12/rs20221206_2bvr054721.html",
+      "officialAnchors": [
+        "separate opinion Rn. 1–2: independent ultra-vires review and CJEU reference",
+        "majority Rn. 236–238: no reference, 6:1"
+      ],
+      "sourceSha256": "681650cd25da96e709353f795a94145f2df8b09c83e0701addb265ed039a8f02",
+      "oldSummarySha256": "9efaf5f0a57eda5f10a99a98f4ef87df0c0a3d1f9a04121a47c0399fa389959b",
+      "newSummarySha256": "1fff3519a3bcb6a44d6bd763251707d24e04ed319e0efcd30a289e91e0c916ea",
+      "previousVersion": "c543a344-3f15-50d9-abb0-e007bc4a65f6",
+      "priorGeneration": "85ab8dfa5af2b970b49d4d812687bf835b281426b574a6905ab9083f4fdb33d0",
+      "receipt": {
+        "id": "12f76f0a-2008-4a05-ae58-7109596dff0d",
+        "workflow": "german-dissent-summary-12f76f0a-20261207",
+        "output": {
+          "result": {
+            "articleId": "12f76f0a-2008-4a05-ae58-7109596dff0d",
+            "versionId": "028aeb57-7ab3-50e0-a9ee-78cfe10ad794",
+            "publicationRevision": 3,
+            "generationId": "835fb270a63d599c24654c8aeb073a50aaca93d4adbb5e692756aadf10148a92",
+            "outboxId": "2c14221981a7a327ff210388b1c87719cacad25d80aa3f54e1220d94fb27724c",
+            "replay": false
+          },
+          "projection": {
+            "status": "awaiting_verification"
+          },
+          "verification": {
+            "status": "completed_verified",
+            "evidenceId": "d40adffbd269ab6778510387c14c0cba2b536bc1c760bdafeac1eddad6f83977"
+          }
+        },
+        "detail": 200,
+        "search": 200,
+        "exact": true
+      },
+      "disposition": "completed_verified_dissent_summary"
+    },
+    {
+      "id": "511d48dc-c858-4d27-a4ca-f9ed19a4ff14",
+      "dockets": [
+        "1 BvR 1109/21",
+        "1 BvR 1422/23"
+      ],
+      "paragraphs": 11,
+      "officialUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/12/rs20241211_1bvr110921.html",
+      "officialAnchors": [
+        "operative items 1–3: partial success, remaining complaints inadmissible",
+        "separate opinion Rn. 1: concurs in arbitrariness standard, disagrees with direct fundamental-rights binding"
+      ],
+      "sourceSha256": "18654ca87de4fb51337668a6b053d4a184fc88a09a706b994e33c3435764d1ab",
+      "oldSummarySha256": "af3dda1a9857fcf93b623e191be1b9c97256c1ee5ef0675fde386a910fc5e300",
+      "newSummarySha256": "c4cca66d28a4dcda38b67955cda829f7ceaf6c602350361969b7fb9ac82e28d7",
+      "previousVersion": "2d8cdfde-4f38-59bf-acd1-2b1542359521",
+      "priorGeneration": "e804021ae72f5f3a72bb44cde3ac865fd6e9620cf275bc32b8640005ca3fa2de",
+      "receipt": {
+        "id": "511d48dc-c858-4d27-a4ca-f9ed19a4ff14",
+        "workflow": "german-dissent-summary-511d48dc-20261207",
+        "output": {
+          "result": {
+            "articleId": "511d48dc-c858-4d27-a4ca-f9ed19a4ff14",
+            "versionId": "39516f88-ee6a-53af-a95d-6b1ef1e22597",
+            "publicationRevision": 3,
+            "generationId": "ecb87cc278e929c84be90857e4c4f5381b5cd4c4b5f8870de2de0761f0b4ab66",
+            "outboxId": "76b9744eb92fd4ba6a5ab7e819308349ff0d95dc7286d925e6709945dfa1e066",
+            "replay": false
+          },
+          "projection": {
+            "status": "awaiting_verification"
+          },
+          "verification": {
+            "status": "completed_verified",
+            "evidenceId": "5aad4055749627b7de9f5f05fe8246a446cbb8776ac6c8e63add1285b69a8a30"
+          }
+        },
+        "detail": 200,
+        "search": 200,
+        "exact": true
+      },
+      "disposition": "completed_verified_dissent_summary"
+    },
+    {
+      "id": "83daa0e4-f5f1-4ca8-842d-64afb5c966c7",
+      "dockets": [
+        "2 BvE 4/20",
+        "2 BvE 5/20"
+      ],
+      "paragraphs": 24,
+      "officialUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2022/06/es20220615_2bve000420.html",
+      "officialAnchors": [
+        "majority Rn. 190: 5:3",
+        "separate opinion Rn. 1–8: no constitutional violation; disputes neutrality control over content"
+      ],
+      "sourceSha256": "18ab0abb74ad6a1e59bd3b9c1a1bbd55eca8f2821499acb972b9c88e472ee8bf",
+      "oldSummarySha256": "0cb1002f81d809af0407bd0a04068837e61152b7c404d3d6e8e0c849f6b28ab3",
+      "newSummarySha256": "223a67a08c73d3135b70ddb1a2d205146126e171fd83d49964b1b46474cbe4ff",
+      "previousVersion": "316d6066-841e-53c6-adcc-b66aabb9fd79",
+      "priorGeneration": "330b06df0b39d5f64ca0344fbc5801b096d79883995e6fcb5dcedca38256100c",
+      "receipt": {
+        "id": "83daa0e4-f5f1-4ca8-842d-64afb5c966c7",
+        "workflow": "german-dissent-summary-83daa0e4-20261207",
+        "output": {
+          "result": {
+            "articleId": "83daa0e4-f5f1-4ca8-842d-64afb5c966c7",
+            "versionId": "5deef8d0-9bf1-5344-ad0b-71a26c3f9be1",
+            "publicationRevision": 3,
+            "generationId": "41de51b6fb18288aa674f5ce3afc02cf538e90d85f8664833719cff1f89cfcee",
+            "outboxId": "3025062053dfa0ca225806580218e808e67a469d21c0115848ce840f3dc6d7fb",
+            "replay": false
+          },
+          "projection": {
+            "status": "awaiting_verification"
+          },
+          "verification": {
+            "status": "completed_verified",
+            "evidenceId": "20d6de09e16ab0484799713d77d12f9e5f320839e0413cd997e7c1f004e45241"
+          }
+        },
+        "detail": 200,
+        "search": 200,
+        "exact": true
+      },
+      "disposition": "completed_verified_dissent_summary"
+    },
+    {
+      "id": "eab107bc-235b-4df9-852c-91d7b6b7c4de",
+      "dockets": [
+        "2 BvR 900/22"
+      ],
+      "paragraphs": 38,
+      "officialUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2023/10/rs20231031_2bvr090022.html",
+      "officialAnchors": [
+        "official headnotes: majority treats finality as prioritised against material justice",
+        "separate opinion Rn. 1: balancing permissible in principle; concrete proportionality/clarity open; genuine retroactivity prohibited"
+      ],
+      "sourceSha256": "eabed02b311187a478117a9e41ca8135537565085926674104034af8e97cfbd3",
+      "oldSummarySha256": "63c2feb5f39e91d4d9b81eabc2b39ec6a06920fc8709e01de395d61231ee97af",
+      "newSummarySha256": "30048074dd09a7e7abca4cb343f41ffc2f98ae6c233e2ca561abedb894dd3434",
+      "previousVersion": "445814a6-584b-5b5f-a8ec-9712d5a3248d",
+      "priorGeneration": null,
+      "receipt": {
+        "id": "eab107bc-235b-4df9-852c-91d7b6b7c4de",
+        "workflow": "german-dissent-summary-eab107bc-20261207",
+        "output": {
+          "result": {
+            "articleId": "eab107bc-235b-4df9-852c-91d7b6b7c4de",
+            "versionId": "fe1d3756-e79c-5473-adc1-d3ba07b7476b",
+            "publicationRevision": 2,
+            "generationId": "688fdf017ea05845105a61284b2551c115cc44f9b1f01196fc425cd28d80831d",
+            "outboxId": "76b3936c5008c69921cb39c013023216db5069e8d3abe7f1bf446094722c38a2",
+            "replay": false
+          },
+          "projection": {
+            "status": "awaiting_verification"
+          },
+          "verification": {
+            "status": "completed_verified",
+            "evidenceId": "1a26f13e2d54b376d13bf75761360236a80cf716034b2cee1cd6d7b79814807c"
+          }
+        },
+        "detail": 200,
+        "search": 200,
+        "exact": true
+      },
+      "disposition": "completed_verified_dissent_summary"
+    }
+  ]
+}

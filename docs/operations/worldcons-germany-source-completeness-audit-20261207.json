@@ -5,7 +5,7 @@
   "scope": 38,
   "counts": {
     "official_fetch_retry": 1,
-    "own_dissent_summary_review": 4,
+    "completed_verified_dissent_summary": 4,
     "completed_verified": 4,
     "complete_format_flag_needs_official_comparison": 16,
     "short_form_official_review": 3,
@@ -23,7 +23,8 @@
     "Official comparison complete for four new repairs; one initial fetch reset.",
     "Reference-only classifications concern dissent mentions, not independent verification of complete source text.",
     "Pending cases are not deemed corrected.",
-    "Core analytics showed 3356/min idle baseline and a periodic 87525-row minute at 19:15 KST; 31843 reads and 191 writes at 19:20 during repair. No sustained return to former idle baseline established by latest available samples."
+    "Core analytics showed 3356/min idle baseline and a periodic 87525-row minute at 19:15 KST; 31843 reads and 191 writes at 19:20 during repair. No sustained return to former idle baseline established by latest available samples.",
+    "Four signed separate opinions (116 paragraphs) supplemented in Korean summary-only successor editions; all E2E verified. Independent full court HTML downloads failed twice at robots.txt, so editorial comparison relies on official indexed passages plus pinned immutable stored bodies; no raw source change."
   ],
   "records": [
     {
@@ -99,7 +100,16 @@
         "sequentialParagraphs": 238
       },
       "summaryMentionsDissent": false,
-      "disposition": "own_dissent_summary_review"
+      "disposition": "completed_verified_dissent_summary",
+      "priorDisposition": "own_dissent_summary_review",
+      "followup": {
+        "previousVersion": "c543a344-3f15-50d9-abb0-e007bc4a65f6",
+        "newVersion": "028aeb57-7ab3-50e0-a9ee-78cfe10ad794",
+        "verificationEvidenceId": "d40adffbd269ab6778510387c14c0cba2b536bc1c760bdafeac1eddad6f83977",
+        "opinionParagraphs": 43,
+        "sourceSha256": "681650cd25da96e709353f795a94145f2df8b09c83e0701addb265ed039a8f02",
+        "summarySha256": "1fff3519a3bcb6a44d6bd763251707d24e04ed319e0efcd30a289e91e0c916ea"
+      }
     },
     {
       "id": "14f2992d-2b99-46b8-9067-9acb165fe56d",
@@ -495,7 +505,16 @@
         "sequentialParagraphs": 234
       },
       "summaryMentionsDissent": false,
-      "disposition": "own_dissent_summary_review"
+      "disposition": "completed_verified_dissent_summary",
+      "priorDisposition": "own_dissent_summary_review",
+      "followup": {
+        "previousVersion": "2d8cdfde-4f38-59bf-acd1-2b1542359521",
+        "newVersion": "39516f88-ee6a-53af-a95d-6b1ef1e22597",
+        "verificationEvidenceId": "5aad4055749627b7de9f5f05fe8246a446cbb8776ac6c8e63add1285b69a8a30",
+        "opinionParagraphs": 11,
+        "sourceSha256": "18654ca87de4fb51337668a6b053d4a184fc88a09a706b994e33c3435764d1ab",
+        "summarySha256": "c4cca66d28a4dcda38b67955cda829f7ceaf6c602350361969b7fb9ac82e28d7"
+      }
     },
     {
       "id": "5158cf8a-1653-4ab0-b4fa-2013ff56676f",
@@ -694,7 +713,16 @@
         "sequentialParagraphs": 190
       },
       "summaryMentionsDissent": false,
-      "disposition": "own_dissent_summary_review"
+      "disposition": "completed_verified_dissent_summary",
+      "priorDisposition": "own_dissent_summary_review",
+      "followup": {
+        "previousVersion": "316d6066-841e-53c6-adcc-b66aabb9fd79",
+        "newVersion": "5deef8d0-9bf1-5344-ad0b-71a26c3f9be1",
+        "verificationEvidenceId": "20d6de09e16ab0484799713d77d12f9e5f320839e0413cd997e7c1f004e45241",
+        "opinionParagraphs": 24,
+        "sourceSha256": "18ab0abb74ad6a1e59bd3b9c1a1bbd55eca8f2821499acb972b9c88e472ee8bf",
+        "summarySha256": "223a67a08c73d3135b70ddb1a2d205146126e171fd83d49964b1b46474cbe4ff"
+      }
     },
     {
       "id": "8552cb50-aa6f-4a8f-899a-7a92ae03a161",
@@ -1484,7 +1512,16 @@
         "sequentialParagraphs": 164
       },
       "summaryMentionsDissent": false,
-      "disposition": "own_dissent_summary_review"
+      "disposition": "completed_verified_dissent_summary",
+      "priorDisposition": "own_dissent_summary_review",
+      "followup": {
+        "previousVersion": "445814a6-584b-5b5f-a8ec-9712d5a3248d",
+        "newVersion": "fe1d3756-e79c-5473-adc1-d3ba07b7476b",
+        "verificationEvidenceId": "1a26f13e2d54b376d13bf75761360236a80cf716034b2cee1cd6d7b79814807c",
+        "opinionParagraphs": 38,
+        "sourceSha256": "eabed02b311187a478117a9e41ca8135537565085926674104034af8e97cfbd3",
+        "summarySha256": "30048074dd09a7e7abca4cb343f41ffc2f98ae6c233e2ca561abedb894dd3434"
+      }
     },
     {
       "id": "eb7b55a8-09ac-43a9-a624-dd11e8a0bf08",
@@ -1691,5 +1728,7 @@
       "summaryMentionsDissent": false,
       "disposition": "reference_only_not_own_dissent"
     }
-  ]
+  ],
+  "followupAt": "2026-12-07T11:24:30.497Z",
+  "followupEvidence": "docs/operations/worldcons-germany-dissent-summary-completion-20261207.json"
 }
