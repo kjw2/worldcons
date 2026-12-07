@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { publishGermanCompleteSourceInD1, publishGermanEcliCorrectionInD1, publishGermanJoinedDocketsInD1, publishGermanLegacyCorrectionInD1, transitionArticlePublicationInD1 } from "@/lib/cloudflare/core-write/authority";
+import { publishGermanCompleteSourceInD1, publishGermanEcliCorrectionInD1, publishGermanJoinedDocketsInD1, publishGermanLegacyCorrectionInD1, publishGermanDissentSummaryInD1, transitionArticlePublicationInD1 } from "@/lib/cloudflare/core-write/authority";
 import { consumeSearchRepair } from "@/lib/cloudflare/e2e/search-repair-consumer";
 import { verifySearchRepair } from "@/lib/cloudflare/e2e/search-verification";
 import { GERMANY_LEGACY_POLICY, germanJoinedManifest, germanManifest, germanSnapshotTables, type GermanRow, type GermanTarget } from "@/lib/ingest/germany-legacy-correction";
@@ -10,6 +10,7 @@ import { GERMANY_JOINED_POLICY } from "@/lib/ingest/germany-joined-dockets";
 import { caseNumberKey } from "@/lib/search/case-number";
 import { GERMANY_COMPLETE_SOURCE_POLICY, germanCompleteManifest } from "@/lib/ingest/germany-complete-source";
 import { GERMANY_ECLI_POLICY, germanEcliManifest } from "@/lib/ingest/germany-ecli-correction";
+import { GERMANY_DISSENT_SUMMARY_POLICY, germanDissentSummaryManifest, germanDissentSection } from "@/lib/ingest/germany-dissent-summary";
 import { handleWorldconsSearchRequest } from "@/lib/integrations/cclrag2/provider-handler";
 import { runVectorRankedSearchPage } from "@/lib/cloudflare/search-vector/ranked";
 import { createContentHash } from "@/lib/utils/hash";
@@ -24,6 +25,8 @@ const hasCompletenessCapture = existsSync(join(completenessDir, "rows.json"));
 const ecliDir = ".wrangler/germany-ecli";
 const hasEcliCapture = existsSync(join(ecliDir, "rows.json"));
 const joinedDir = ".wrangler/germany-joined-dockets";
+const dissentDir = ".wrangler/germany-dissent-summary";
+const hasDissentCapture = existsSync(join(dissentDir, "rows.json"));
 const hasJoinedCapture = existsSync(join(joinedDir, "rows.json"));
 const joinedCapture = hasJoinedCapture
   ? JSON.parse(readFileSync(join(joinedDir, "rows.json"), "utf8")).rows as Record<string, GermanRow[]> : null;
@@ -61,7 +64,7 @@ function insert(db: SqliteD1, table: string, row: GermanRow) {
 }
 
 function fixture(t: test.TestContext, target: GermanTarget) {
-  const captureDir = target.kind === "joined" ? joinedDir : target.kind === "ecli" ? ecliDir :
+  const captureDir = target.kind === "dissent-summary" ? dissentDir : target.kind === "joined" ? joinedDir : target.kind === "ecli" ? ecliDir :
     target.replacement ? (target.evidence.sourceCompletenessAudit === true ? completenessDir : completeDir) : dir;
   const core = new SqliteD1(), search = new SqliteD1("search"), ingest = new SqliteD1("ingest");
   t.after(() => { core.close(); search.close(); ingest.close(); });
@@ -75,7 +78,7 @@ function fixture(t: test.TestContext, target: GermanTarget) {
   for (const [key, [table]] of Object.entries(germanSnapshotTables)) {
     for (const row of byTarget(key)) insert(core, table, row);
   }
-  if (target.kind === "joined") {
+  if (target.kind === "joined" || target.kind === "dissent-summary") {
     for (const [key, table] of [
       ["approval", "e2e_approval_evidence_v1"], ["publicationHistory", "article_publication_history_p3"],
       ["progress", "e2e_generation_progress_v1"], ["outbox", "e2e_search_repair_outbox_v1"], ["verification", "e2e_verification_evidence_v1"],
@@ -109,10 +112,81 @@ function fixture(t: test.TestContext, target: GermanTarget) {
     } },
   };
   return { core, search, evidence, oldArticle, oldVersion, oldVersions, catalog: byTarget("catalog"),
-    apply: () => (target.kind === "ecli" ? publishGermanEcliCorrectionInD1 :
+    apply: () => (target.kind === "dissent-summary" ? publishGermanDissentSummaryInD1 : target.kind === "ecli" ? publishGermanEcliCorrectionInD1 :
       target.kind === "joined" ? publishGermanJoinedDocketsInD1 :
       target.replacement ? publishGermanCompleteSourceInD1 : publishGermanLegacyCorrectionInD1)(core, evidence, target.id) };
 }
+
+test("German dissent summary policy is private and exact-target only",async t=>{
+  const core=new SqliteD1();t.after(()=>core.close());
+  assert.equal(germanDissentSummaryManifest.targets.length,4);
+  assert.equal(germanDissentSummaryManifest.targets.reduce((n,r)=>n+r.evidence.paragraphs,0),116);
+  assert.equal((await transitionArticlePublicationInD1(core,input(core,"dissent-unauthorized",{
+    e2eApproval:{...approval,policyVersion:GERMANY_DISSENT_SUMMARY_POLICY},
+  }))).ok,false);
+  assert.equal(core.batches,0);
+  await assert.rejects(publishGermanDissentSummaryInD1(core,{} as never,"unknown"),/target_not_allowed/);
+});
+
+test("four German dissent summaries preserve immutable source, identifiers and prior verified receipts", {skip:!hasDissentCapture},async t=>{
+  for(const target of germanDissentSummaryManifest.targets)await t.test(target.dockets[0],async t=>{
+    const f=fixture(t,target);
+    const identifiers=f.core.rows("case_identifiers_v1");
+    const approvals=f.core.rows("e2e_approval_evidence_v1");
+    const previousReceipts=f.core.rows("e2e_verification_evidence_v1");
+    const previousOutbox=f.core.rows("e2e_search_repair_outbox_v1");
+    const section=germanDissentSection(String(f.oldVersion.cleaned_text),target.evidence.offset,target.evidence.end);
+    assert.ok(section);assert.equal(section.paragraphs,target.evidence.paragraphs);
+    const result=await f.apply();
+    assert.equal(result.publicationRevision,target.publicationRevision+1);
+    const versions=f.core.rows("article_content_versions_p3");
+    for(const old of f.oldVersions)assert.deepEqual({...versions.find(r=>r.id===old.id)},old);
+    const v=versions.find(r=>r.id===result.versionId)!;
+    const a=f.core.rows("articles").find(r=>r.id===target.id)!;
+    for(const key of ["cleaned_text","raw_text_storage_ref","raw_text_blob_hash","original_published_at","case_identifiers_snapshot","case_metadata_snapshot","case_key","canonical_url","korean_title"]){
+      assert.equal(v[key],f.oldVersion[key],key);
+    }
+    assert.equal(a.cleaned_text,f.oldArticle.cleaned_text);
+    assert.equal(a.content_hash,f.oldArticle.content_hash);
+    assert.equal(v.parent_version_id,target.versionId);
+    assert.deepEqual(JSON.parse(String(v.summary_json)),target.summary);
+    assert.notEqual(v.summary_json,f.oldVersion.summary_json);
+    assert.equal(a.summary_json,v.summary_json);
+    assert.deepEqual(f.core.rows("case_identifiers_v1"),identifiers);
+    assert.deepEqual(f.core.rows("case_catalog_publications_v1").map(r=>({...r})),f.catalog);
+    const message={schemaVersion:1,type:"e2e-search-repair",outboxId:result.outboxId};
+    assert.equal((await consumeSearchRepair(f.core,f.search,message)).status,"awaiting_verification");
+    const verify=await verifySearchRepair(f.core,f.search,message,verificationOptions(f.core,f.search));
+    assert.equal(verify.status,"completed_verified",JSON.stringify(verify));
+    const options=verificationOptions(f.core,f.search);
+    const url=new URL(options.apiBaseUrl+"/search");
+    url.search=new URLSearchParams({q:target.dockets.at(-1)!,mode:"fulltext",source:"de-bverfg",pageSize:"20",count:"none"}).toString();
+    const response=await options.fetch(url);
+    assert.equal(response.status,200);
+    const {items}=await response.json() as {items:Array<{id:string;caseNumbers?:string[];caseNumber:string}>};
+    const match=items.find(r=>r.id===target.id);
+    assert.ok(match);assert.equal(match.caseNumber,target.dockets[0]);
+    if(target.dockets.length>1)assert.deepEqual(match.caseNumbers,target.dockets);
+    assert.deepEqual(f.core.rows("e2e_approval_evidence_v1").slice(0,approvals.length),approvals);
+    assert.deepEqual(f.core.rows("e2e_verification_evidence_v1").slice(0,previousReceipts.length),previousReceipts);
+    assert.deepEqual(f.core.rows("e2e_search_repair_outbox_v1").slice(0,previousOutbox.length),previousOutbox);
+    assert.deepEqual(await f.apply(),{...result,replay:true});
+  });
+});
+
+test("German dissent summary fails closed on predecessor drift and late transactional failure",{skip:!hasDissentCapture},async t=>{
+  const target=germanDissentSummaryManifest.targets[0];
+  for(const mutation of ["source","identifier","prior-verification","late"] as const)await t.test(mutation,async t=>{
+    const f=fixture(t,target);
+    if(mutation==="source")f.core.db.prepare("UPDATE articles SET cleaned_text='changed' WHERE id=?").run(target.id);
+    if(mutation==="identifier")f.core.db.prepare("UPDATE case_identifiers_v1 SET raw_value='changed' WHERE article_id=?").run(target.id);
+    if(mutation==="prior-verification")f.core.db.prepare("UPDATE e2e_generation_progress_v1 SET state='blocked' WHERE generation_id=?").run(target.priorGenerationId);
+    if(mutation==="late")f.core.failAtEnd=true;
+    await assert.rejects(f.apply());
+    assert.equal(f.core.rows("article_publications_p3").find(r=>r.article_id===target.id)?.version_id,target.versionId);
+    assert.equal(f.core.rows("article_content_versions_p3").length,f.oldVersions.length);
+  });
+});
 
 test("joined-docket publication requires the exact private correction policy", async t => {
   const core = new SqliteD1();

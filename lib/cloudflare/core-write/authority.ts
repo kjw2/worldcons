@@ -13,6 +13,7 @@ import { germanJoinedTarget } from "@/lib/ingest/germany-legacy-correction";
 import { GERMANY_JOINED_POLICY } from "@/lib/ingest/germany-joined-dockets";
 import { GERMANY_COMPLETE_SOURCE_POLICY, germanCompleteTarget } from "@/lib/ingest/germany-complete-source";
 import { GERMANY_ECLI_POLICY, germanEcliTarget } from "@/lib/ingest/germany-ecli-correction";
+import { GERMANY_DISSENT_SUMMARY_POLICY, germanDissentSummaryTarget } from "@/lib/ingest/germany-dissent-summary";
 import {NEURIS_DISSENT_SUPPLEMENT_POLICY,NEURIS_DISSENT_TARGET,verifyNeurisDissentSupplementSnapshot} from "@/lib/ingest/neuris-dissent-supplement";
 import {
   automaticPublicationCandidates,
@@ -746,6 +747,12 @@ export async function publishGermanJoinedDocketsInD1(binding: D1RuntimeDatabase,
   return publishExactGermanCorrection(binding, evidence, target);
 }
 
+export async function publishGermanDissentSummaryInD1(binding: D1RuntimeDatabase, evidence: GermanCorrectionEvidence, articleId: string) {
+  const target = germanDissentSummaryTarget(articleId);
+  if (!target) throw Error("german_dissent_summary.target_not_allowed");
+  return publishExactGermanCorrection(binding, evidence, target);
+}
+
 async function publishExactGermanCorrection(
   binding: D1RuntimeDatabase, evidence: GermanCorrectionEvidence,
   target: GermanTarget,
@@ -803,7 +810,7 @@ async function transitionArticlePublication(
       return { ok: false, error: articlePublicationError("invalid_input") };
     }
     if(input.e2eApproval!==undefined&&!validE2EApproval(input.e2eApproval))return {ok:false,error:articlePublicationError("invalid_input")};
-    if (input.e2eApproval && [GERMANY_LEGACY_POLICY, GERMANY_COMPLETE_SOURCE_POLICY, GERMANY_ECLI_POLICY, GERMANY_JOINED_POLICY].includes(input.e2eApproval.policyVersion) &&
+    if (input.e2eApproval && [GERMANY_LEGACY_POLICY, GERMANY_COMPLETE_SOURCE_POLICY, GERMANY_ECLI_POLICY, GERMANY_JOINED_POLICY, GERMANY_DISSENT_SUMMARY_POLICY].includes(input.e2eApproval.policyVersion) &&
       (!germanExact || germanExact.e2eApproval !== input.e2eApproval || input.e2eApproval.mode !== "automatic" || input.targetState !== "published" ||
         input.actorType !== "compatibility" || input.captureLegacy !== true || input.officialDateOnlyCorrection)) {
       return { ok: false, error: articlePublicationError("ineligible") };

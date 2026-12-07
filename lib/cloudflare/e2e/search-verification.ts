@@ -10,6 +10,7 @@ import { GERMANY_LEGACY_POLICY, germanJoinedTarget, germanLegacyTarget, type Ger
 import { GERMANY_JOINED_POLICY } from "@/lib/ingest/germany-joined-dockets";
 import { GERMANY_COMPLETE_SOURCE_POLICY, germanCompleteTarget } from "@/lib/ingest/germany-complete-source";
 import { GERMANY_ECLI_POLICY, germanEcliTarget } from "@/lib/ingest/germany-ecli-correction";
+import { GERMANY_DISSENT_SUMMARY_POLICY, germanDissentSummaryTarget } from "@/lib/ingest/germany-dissent-summary";
 import { verifyGermanApproval } from "../core-write/germany-legacy-correction";
 import { franceConstitUrlId, franceLegifranceEvidenceMatches } from "@/lib/ingest/france-legifrance-identity";
 import { SummarySchema, applicableSummaryRiskFlags, hasInstitutionalConstitutionalScope, INSTITUTIONAL_CONSTITUTIONAL_SCOPE_POLICY } from "@/lib/ai/schema";
@@ -259,7 +260,8 @@ export async function verifySearchRepair(core:D1RuntimeDatabase,search:D1Runtime
       const target = g.policy_version === GERMANY_LEGACY_POLICY ? germanLegacyTarget(g.article_id) :
         g.policy_version === GERMANY_COMPLETE_SOURCE_POLICY ? germanCompleteTarget(g.article_id) :
         g.policy_version === GERMANY_ECLI_POLICY ? germanEcliTarget(g.article_id) :
-        g.policy_version === GERMANY_JOINED_POLICY ? germanJoinedTarget(g.article_id) : undefined;
+        g.policy_version === GERMANY_JOINED_POLICY ? germanJoinedTarget(g.article_id) :
+        g.policy_version === GERMANY_DISSENT_SUMMARY_POLICY ? germanDissentSummaryTarget(g.article_id) : undefined;
       if (target && g.expected_publication_id === target.publicationId &&
           Number(g.expected_publication_revision) === target.publicationRevision + 1) {
         const [previous] = await e2eRows(core, "SELECT * FROM article_content_versions_p3 WHERE id=? AND article_id=?", target.versionId, target.id);
@@ -294,6 +296,7 @@ export async function verifySearchRepair(core:D1RuntimeDatabase,search:D1Runtime
           record(matches[0]).originalPublishedAt !== version.original_published_at ||
           projection.document?.original_published_at !== version.original_published_at)) throw Error("e2e.decision_date_mismatch");
       if ((germanLegacy?.target.kind === "joined" ||
+          (germanLegacy?.target.kind === "dissent-summary" && germanLegacy.target.dockets.length > 1) ||
           (germanLegacy?.target.kind === "complete" && germanLegacy.target.dockets.length > 1)) &&
           (canonicalJson(detail.body.caseNumbers) !== canonicalJson(germanLegacy.target.dockets) ||
            canonicalJson(record(matches[0]).caseNumbers) !== canonicalJson(germanLegacy.target.dockets))) {

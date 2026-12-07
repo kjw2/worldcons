@@ -1,0 +1,850 @@
+{
+  "auditHead": "18e618c58883cc9730eac142d55060d65e58a496",
+  "auditSha256": "6c554c3197b572c48504684c5acc395fd39657e31701e8a7dc8718e0aef22dc2",
+  "targets": [
+    {
+      "id": "12f76f0a-2008-4a05-ae58-7109596dff0d",
+      "kind": "dissent-summary",
+      "versionId": "c543a344-3f15-50d9-abb0-e007bc4a65f6",
+      "publicationId": "2a9d01b8-611b-4fd2-98a1-ba5906eb4e24",
+      "versionRevision": 3,
+      "publicationRevision": 2,
+      "previousDate": "2022-12-06",
+      "date": "2022-12-06",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2022/12/rs20221206_2bvr054721.html",
+      "ecli": "ECLI:DE:BVerfG:2022:rs20221206.2bvr054721",
+      "title": "Urteil vom 6. Dezember 2022",
+      "dockets": [
+        "2 BvR 547/21",
+        "2 BvR 798/21"
+      ],
+      "slug": "de-bverfg-dejure-2022-12-06-2bvr54721",
+      "coreHash": null,
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "681650cd25da96e709353f795a94145f2df8b09c83e0701addb265ed039a8f02",
+      "previousBodyHash": "681650cd25da96e709353f795a94145f2df8b09c83e0701addb265ed039a8f02",
+      "previousSummaryHash": "9efaf5f0a57eda5f10a99a98f4ef87df0c0a3d1f9a04121a47c0399fa389959b",
+      "revisedSummaryHash": "1fff3519a3bcb6a44d6bd763251707d24e04ed319e0efcd30a289e91e0c916ea",
+      "priorGenerationId": "85ab8dfa5af2b970b49d4d812687bf835b281426b574a6905ab9083f4fdb33d0",
+      "summary": {
+        "koreanTitle": "독일 연방헌법재판소: 유럽연합 자기조달결정 비준법에 대한 헌법소원 기각 판결",
+        "originalTitle": "Urteil vom 6. Dezember 2022",
+        "summary": {
+          "coreSummary": [
+            "독일 연방헌법재판소 제2재판부는 유럽연합의 차세대 EU(NGEU) 기금 조성을 위한 Eigenmittelbeschluss-Ratifizierungsgesetz(ERatG, 자기조달결정 비준법)에 대한 헌법소원을 기각했다.",
+            "다수의견은 2020년 EU 자체재원결정이 적어도 명백하게 통합 프로그램을 일탈한 권한유월 행위에 해당하거나 독일 기본법의 헌법적 정체성을 침해한다고 볼 수 없다고 판단했다.",
+            "유럽연합의 차입 권한은 코로나19 위기 대응을 위해 예외적이고, 목적이 특정되며, 시간적으로 제한되고 규모가 한정되어 있다는 점이 인정되었다.",
+            "별개의견: 뮐러(Müller) 재판관은 다수의견에 반대했다. EU 차입 권한에 관한 중대한 의문을 제기하면서도 다수의견이 권한 위반 여부에 대한 독자적인 판단과 유럽연합사법재판소에 대한 선결재판 회부를 하지 않은 점을 비판했다. 이러한 접근은 기본법 제38조 제1항 제1문에 따른 민주적 자기결정권의 실효적 보호와 권한유월 통제를 약화시킨다고 보았다(별개의견 제1~2, 42~43문단)."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz (GG)",
+              "article": "Art. 38 Abs. 1 Satz 1",
+              "description": "선거권 및 민주적 정당성에 관한 기본법 조항",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz (GG)",
+              "article": "Art. 20 Abs. 1 und Abs. 2",
+              "description": "민주주의 원칙과 국민주권 원칙",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz (GG)",
+              "article": "Art. 79 Abs. 3",
+              "description": "헌법개정의 한계(영원조항)",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "European Union",
+              "lawName": "Treaty on the Functioning of the European Union (TFEU)",
+              "article": "Art. 310 Abs. 4",
+              "description": "유럽연합 예산 및 재정 의무 이행 보장",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "European Union",
+              "lawName": "Treaty on the Functioning of the European Union (TFEU)",
+              "article": "Art. 311 Abs. 3",
+              "description": "유럽연합 자기조달 제도 관련 절차",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "European Union",
+              "lawName": "Treaty on the Functioning of the European Union (TFEU)",
+              "article": "Art. 323",
+              "description": "유럽연합의 재정적 의무 이행",
+              "confidence": "high"
+            }
+          ],
+          "background": "코로나19 팬데믹의 경제적 충격을 완화하기 위해 유럽연합은 '차세대 EU(NGEU)' 회복 기금을 도입하기로 하였고, 이를 위해 최대 7,500억 유로를 자본시장에서 차입할 수 있도록 하는 2020년 유럽연합 자기조달결정을 채택했다. 독일 연방의회는 이에 동의하는 자기조달결정 비준법(ERatG)을 통과시켰으며, 이에 대해 다수의 청구인들이 민주적 자기결정권 침해 등을 주장하며 헌법소원을 제기했다.",
+          "caseStructure": "본 사건은 2,275명 이상의 청구인들이 제기한 헌법소원 사건(2 BvR 547/21 및 2 BvR 798/21)으로, 연방헌법재판소 제2재판부가 이를 병합하여 심리하였고 2022년 7월 26일과 27일 구두변론을 거쳐 2022년 12월 6일 최종 기각 판결을 선고했다.",
+          "implications": "이 판결은 NGEU에 관한 한시적·목적 특정·규모 제한 차입 조치를 대상으로 한 권한유월 및 헌법정체성 심사의 결론이다. EU의 일반적 차입 권한이나 모든 미래 재정통합 조치의 적법성을 확정한 것은 아니다. 별개의견은 사법재판소와의 대화 및 실질적인 권한 통제를 강조했다.",
+          "practicalNotes": "청구인들은 기본법상 선거권 및 민주적 정당성 보장을 근거로 EU의 대규모 부채 공동화 조치에 제동을 걸고자 하였으나, 재판부는 해당 조치가 엄격한 요건(한시성, 목적 구속성, 규모 제한 등)을 갖추어 헌법적 한계를 넘지 않는다고 보았다."
+        },
+        "entities": [
+          {
+            "name": "Bundesverfassungsgericht",
+            "type": "court",
+            "normalizedName": "German Federal Constitutional Court"
+          },
+          {
+            "name": "Deutscher Bundestag",
+            "type": "institution",
+            "normalizedName": "German Bundestag"
+          },
+          {
+            "name": "European Commission",
+            "type": "institution",
+            "normalizedName": "European Commission"
+          },
+          {
+            "name": "Council of the European Union",
+            "type": "institution",
+            "normalizedName": "Council of the European Union"
+          },
+          {
+            "name": "European Council",
+            "type": "institution",
+            "normalizedName": "European Council"
+          },
+          {
+            "name": "Grundgesetz",
+            "type": "law",
+            "normalizedName": "German Basic Law"
+          },
+          {
+            "name": "Eigenmittelbeschluss-Ratifizierungsgesetz",
+            "type": "law",
+            "normalizedName": "Own Resources Decision Ratification Act"
+          },
+          {
+            "name": "Treaty on the Functioning of the European Union",
+            "type": "law",
+            "normalizedName": "TFEU"
+          }
+        ],
+        "tags": [
+          "유럽연합",
+          "자기조달결정",
+          "NGEU",
+          "독일 연방헌법재판소",
+          "헌법소원",
+          "재정통합",
+          "재판소원"
+        ],
+        "categories": [
+          "Constitutional Law",
+          "European Union Law",
+          "Financial Law"
+        ],
+        "riskFlags": []
+      },
+      "coreMetadataHash": "767413ea4c32367937534fc26b8b4aa393d9240facdcd700429df5ec0c8ba8f9",
+      "history": {
+        "8d629585-945a-5498-a197-8f5d65bdc57f": "5fcc28647a8fd3d5355500746928437d00978d9b41912e602454a01153219014",
+        "89d4a2d6-a4f5-515b-a669-7c6ce4693c90": "da1cfefd01f27dc626c9822b59df327896d0038cf4b4a73dcbaa42bab2844b88",
+        "c543a344-3f15-50d9-abb0-e007bc4a65f6": "9fd85e291a63843aaf4506326faef80d5f03bc75db8d0cf90f7c28238d099448"
+      },
+      "snapshots": {
+        "article": "05d77cf1c6711698e91982b0631f924c94ab366de127dd0eda4fa5544c3fb4c1",
+        "publication": "6343ba54ffc86bef5a81565b02e91fcf2e8c7ce856d241a64db2e5e8413468fd",
+        "version": "6ab6262328955d2dfb4ce78b18283f7fe68bd612d694acf24b0a94a0bc9a38a6",
+        "p3": "8e3aa4ba1ea591d8df394ffe013668d93ef017bebafd585380d057c0dc716cb3",
+        "v4": "8e3aa4ba1ea591d8df394ffe013668d93ef017bebafd585380d057c0dc716cb3",
+        "catalog": "cad5031366c330318d1f79f30a0f8114e835dbab432b4a7c0230c0e884d12519",
+        "generation": "1728562d00c8356aae46c45fa89ee60f05d7018cffc0c306265e64b3c76cd17f",
+        "generationHead": "8f63d321b55ae9cadfe63a827897faa74be824750313c77d7ba7af0b90c34479",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "2c468544bf518d977ce2c3fce4646b7e27f2e92e0db1b263e5794fc6a4a20f8f",
+        "caseMetadata": "8c12447c2a240f0a82bb60bfe0e4aa173252817db76d017b4d144ab955be0506",
+        "tags": "8519b0613841a426a5ac3b8b1db9526fa5c6e0885e621624adefb178d602ff42",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "progress": "75a9019edb0fc002e915aa73699b0513be14060814adb74372adf951e380947e",
+        "outbox": "d47dec94ddb187a029da8b2b1bb8e83271a98e17136df2ea9d177a22dba55157",
+        "verification": "6782c6c6958b5de8dfdb0b10c73ab08c0e2d6bf5a68d5e2210f6df8d704ceadc",
+        "approval": "ced97ca4d5ed647ca6ebb611eca93c71942a25fdede07facea22c34d5e79477c",
+        "publicationHistory": "e637ea95a880dab1c18c3d75d4d38874f96d8025634601d3b0b41bbda078eb45"
+      },
+      "archives": [],
+      "evidence": {
+        "scope": "immutable_signed_opinion_official_excerpt_review",
+        "officialUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2022/12/rs20221206_2bvr054721.html",
+        "officialReviewDate": "2026-12-07",
+        "directDownloadError": "robots_fetch_ECONNRESET",
+        "officialAnchors": [
+          "separate opinion Rn. 1–2: independent ultra-vires review and CJEU reference",
+          "majority Rn. 236–238: no reference, 6:1"
+        ],
+        "offset": 316144,
+        "end": 355169,
+        "heading": "Abweichende Meinung des Richters Müller zum Urteil des Zweiten Senats vom 6. Dezember 2022 - 2 BvR 547/21 - - 2 BvR 798/21 -",
+        "paragraphs": 43,
+        "opinionSha256": "3fb4a78288ede3e4657197fd16ddd7c4afd8c8c603ca3e6d53eaae3b5c8bd20c",
+        "signatures": [
+          "Müller"
+        ]
+      }
+    },
+    {
+      "id": "511d48dc-c858-4d27-a4ca-f9ed19a4ff14",
+      "kind": "dissent-summary",
+      "versionId": "2d8cdfde-4f38-59bf-acd1-2b1542359521",
+      "publicationId": "41e759ce-5d96-4cc0-8387-c3c4ff066dcc",
+      "versionRevision": 3,
+      "publicationRevision": 2,
+      "previousDate": "2024-12-11",
+      "date": "2024-12-11",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/12/rs20241211_1bvr110921.html",
+      "ecli": "ECLI:DE:BVerfG:2024:rs20241211.1bvr110921",
+      "title": "Beschluss vom 11. Dezember 2024",
+      "dockets": [
+        "1 BvR 1109/21",
+        "1 BvR 1422/23"
+      ],
+      "slug": "de-bverfg-dejure-2024-12-11-1bvr110921",
+      "coreHash": null,
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "18654ca87de4fb51337668a6b053d4a184fc88a09a706b994e33c3435764d1ab",
+      "previousBodyHash": "18654ca87de4fb51337668a6b053d4a184fc88a09a706b994e33c3435764d1ab",
+      "previousSummaryHash": "af3dda1a9857fcf93b623e191be1b9c97256c1ee5ef0675fde386a910fc5e300",
+      "revisedSummaryHash": "c4cca66d28a4dcda38b67955cda829f7ceaf6c602350361969b7fb9ac82e28d7",
+      "priorGenerationId": "e804021ae72f5f3a72bb44cde3ac865fd6e9620cf275bc32b8640005ca3fa2de",
+      "summary": {
+        "koreanTitle": "독일 연방헌법재판소, 단체협약 당사자의 평등원칙 준수 의무 및 사법적 통제 한계에 관한 결정",
+        "originalTitle": "Beschluss vom 11. Dezember 2024 (1 BvR 1109/21, 1 BvR 1422/23)",
+        "summary": {
+          "coreSummary": [
+            "독일 연방헌법재판소는 단체협약 당사자가 단체자치를 행사할 때 일반평등원칙(기본법 제3조 제1항)을 준수해야 하며, 이는 결사의 자유(기본법 제9조 제3항)에 내재된 한계라고 판단했다.",
+            "법원이 위헌적인 단체협약 규정의 법적 효과를 확정할 때는 단체협약 당사자의 형성 재량과 1차적 시정 권한을 존중하여야 한다.",
+            "연방노동법원이 단체협약상 야간근로와 야간교대근로의 수당 차등을 위헌으로 보면서 구체적 시정 방법을 단체자치의 재량을 고려하지 않은 채 일방적으로 상향 조정하도록 한 것은 결사의 자유를 침해한다.",
+            "별개의견: 볼프(Wolff) 재판관은 이 사건 단체협약 규정을 자의금지 기준으로 심사한다는 결론과 연방노동법원 판결의 위헌 판단에는 동의했다. 그러나 단체협약 당사자가 기본권에 직접 구속된다는 다수의견의 논거에는 반대하고, 사인 간 기본권의 간접적 제3자효를 통해 자의금지 심사를 정당화해야 한다고 보았다(별개의견 제1~11문단)."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz (GG)",
+              "article": "Art. 3 Abs. 1",
+              "description": "Allgemeiner Gleichheitssatz",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz (GG)",
+              "article": "Art. 9 Abs. 3",
+              "description": "Koalitionsfreiheit",
+              "confidence": "high"
+            }
+          ],
+          "background": "독일의 일부 고용주와 사용자단체는 연방노동법원이 야간근로와 야간교대근로의 수당 차등을 평등원칙 위반으로 판단하고 소급하여 상향 조정을 명한 판결에 대해 헌법소원을 제기하였다. 연방헌법재판소는 단체자치를 규율하는 기본법 제9조 제3항과 일반평등원칙인 기본법 제3조 제1항의 관계를 재정립할 필요가 있었다.",
+          "caseStructure": "독일 연방헌법재판소 제1재판부는 2024년 12월 11일 두 사용자 회사의 헌법소원을 인용하여 연방노동법원 판결을 취소·환송했다. 각 사건의 나머지 청구인들이 제기한 헌법소원은 부적법 각하했고, 인용된 두 청구인의 필요비용 상환을 명했다.",
+          "implications": "이번 판결은 단체협약 자율권과 평등원칙 간의 조화를 도모하면서, 사법부가 단체협약의 위헌성을 심사할 때 단체협약 당사자의 형성의 자유와 1차적 시정 권한을 폭넓게 보장해야 함을 명확히 한 중요한 선례이다.",
+          "practicalNotes": "노동법 및 단체협약 체결 실무에서 단체협약 당사자들은 근로조건 형성 시 평등원칙을 준수해야 하지만, 동시에 광범위한 자율적 형성 재량을 가지며, 법원 역시 그 재량을 존중하여 개입해야 한다는 점을 유의해야 한다."
+        },
+        "entities": [
+          {
+            "name": "Bundesverfassungsgericht",
+            "type": "court",
+            "normalizedName": "Federal Constitutional Court of Germany"
+          },
+          {
+            "name": "Bundesarbeitsgericht",
+            "type": "court",
+            "normalizedName": "Federal Labour Court of Germany"
+          },
+          {
+            "name": "Deutschland",
+            "type": "country",
+            "normalizedName": "Germany"
+          },
+          {
+            "name": "Grundgesetz",
+            "type": "law",
+            "normalizedName": "German Basic Law"
+          },
+          {
+            "name": "Art. 3 Abs. 1 GG",
+            "type": "article",
+            "normalizedName": "Article 3 Paragraph 1 Basic Law"
+          },
+          {
+            "name": "Art. 9 Abs. 3 GG",
+            "type": "article",
+            "normalizedName": "Article 9 Paragraph 3 Basic Law"
+          },
+          {
+            "name": "Tarifautonomie",
+            "type": "doctrine",
+            "normalizedName": "Collective Autonomy"
+          },
+          {
+            "name": "Allgemeiner Gleichheitssatz",
+            "type": "right",
+            "normalizedName": "General Principle of Equality"
+          },
+          {
+            "name": "Koalitionsfreiheit",
+            "type": "right",
+            "normalizedName": "Freedom of Association"
+          },
+          {
+            "name": "Verfassungsbeschwerde",
+            "type": "procedure",
+            "normalizedName": "Constitutional Complaint"
+          }
+        ],
+        "tags": [
+          "단체자치",
+          "평등원칙",
+          "결사의 자유",
+          "야간근로수당",
+          "독일 연방헌법재판소",
+          "헌법소원",
+          "재판소원"
+        ],
+        "categories": [
+          "Constitutional Law",
+          "Labour Law",
+          "Court Decisions"
+        ],
+        "riskFlags": []
+      },
+      "coreMetadataHash": "fa65443034b7ae8652ed8aba9d599192a40fd42292d2ee86d00f57da0f73414d",
+      "history": {
+        "658dbb6b-b5e8-5122-a704-5a88763b56f4": "9c48a2aa02c1909897574af6e0579aaa03fd3dd21bfbca29e2f0415fcc188e46",
+        "79656d97-2969-5e81-a261-0ac3d9f27c16": "facbfc00b3bde702a75e0777f538048e18ad8b51699f30422f07386aabeedae7",
+        "2d8cdfde-4f38-59bf-acd1-2b1542359521": "8cfb5ec6a7f98795e2f1945e8a2e6fd717e6d60ad521fa8cc098900190322db5"
+      },
+      "snapshots": {
+        "article": "d9e8f475b38e43230319ab73754c751be85d282b67c5e3161059e58d654ca9d6",
+        "publication": "80eff50f07f914b222334bb90a1e2655f867ce01566537d89bcc659e900849fd",
+        "version": "61774e175418f6100e553e8da93c289f2e3a8b03e46af2148d1287ebe5cbf1c1",
+        "p3": "56836b87082ce59ceeafc9023297973fe003ecf66bdc304041815a6e23cd539f",
+        "v4": "56836b87082ce59ceeafc9023297973fe003ecf66bdc304041815a6e23cd539f",
+        "catalog": "3ee386715f1e2065baaa2a81909303e0e62ce464b9a6448b0e483d5c6d6985cf",
+        "generation": "88bc412cdacfc58beee471718ac6217fcc28ca82f07dd1b24f095882d4e6ec35",
+        "generationHead": "662a68b2574db2af4dfde37a90e43d21c1372bd8c0ae48de7abc01ebe54e5dca",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "14fe06b2e4a0132c0f1341b8ad9602c647102dde8e9744637cf0e1dbd23a0115",
+        "caseMetadata": "8dcacac6d262af5b5547bbb8e081dcf21134526430d87ed9129e94d66d896455",
+        "tags": "be26edd6843f2bdeec6a51e77433e0019db0ede7dc6fd7291768ab936d94df48",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "progress": "292f718b25b9548fd9a315c7d6620e42d2636dca7b7a63a417dde23ee3fab69b",
+        "outbox": "031db57cbe8cd5282b8d5eebf31b280900ec7d76598071ec333d725b5381565f",
+        "verification": "a5aed13f376abfd5c46192f9af836600771f8315db7a28d5e71f7bc35dd76b2b",
+        "approval": "41de8763b45a873c87e8fdf2411e6f2ba85c00476dfd42dcdcb0d96a894a6625",
+        "publicationHistory": "5d3b75c90fc6a0377627b91f92b32a983f6e67a9ba3442a41765838d8d7b9ad4"
+      },
+      "archives": [],
+      "evidence": {
+        "scope": "immutable_signed_opinion_official_excerpt_review",
+        "officialUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/12/rs20241211_1bvr110921.html",
+        "officialReviewDate": "2026-12-07",
+        "directDownloadError": "robots_fetch_ECONNRESET",
+        "officialAnchors": [
+          "operative items 1–3: partial success, remaining complaints inadmissible",
+          "separate opinion Rn. 1: concurs in arbitrariness standard, disagrees with direct fundamental-rights binding"
+        ],
+        "offset": 214430,
+        "end": 227951,
+        "heading": "Abweichende Meinung des Richters Wolff zum Beschluss des Ersten Senats vom 11. Dezember 2024 - 1 BvR 1109/21 - - 1 BvR 1422/23 -",
+        "paragraphs": 11,
+        "opinionSha256": "44905519b222f50b7cf87682b7dcc89d6cb96870b82fd0f558b4a78adf900c83",
+        "signatures": [
+          "Wolff"
+        ]
+      }
+    },
+    {
+      "id": "83daa0e4-f5f1-4ca8-842d-64afb5c966c7",
+      "kind": "dissent-summary",
+      "versionId": "316d6066-841e-53c6-adcc-b66aabb9fd79",
+      "publicationId": "f53bb3be-3b2c-4422-94c4-46f6f26327fe",
+      "versionRevision": 3,
+      "publicationRevision": 2,
+      "previousDate": "2022-06-15",
+      "date": "2022-06-15",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2022/06/es20220615_2bve000420.html",
+      "ecli": "ECLI:DE:BVerfG:2022:es20220615.2bve000420",
+      "title": "Urteil vom 15. Juni 2022",
+      "dockets": [
+        "2 BvE 4/20",
+        "2 BvE 5/20"
+      ],
+      "slug": "de-bverfg-dejure-2022-06-15-2bve420",
+      "coreHash": null,
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "18ab0abb74ad6a1e59bd3b9c1a1bbd55eca8f2821499acb972b9c88e472ee8bf",
+      "previousBodyHash": "18ab0abb74ad6a1e59bd3b9c1a1bbd55eca8f2821499acb972b9c88e472ee8bf",
+      "previousSummaryHash": "0cb1002f81d809af0407bd0a04068837e61152b7c404d3d6e8e0c849f6b28ab3",
+      "revisedSummaryHash": "223a67a08c73d3135b70ddb1a2d205146126e171fd83d49964b1b46474cbe4ff",
+      "priorGenerationId": "330b06df0b39d5f64ca0344fbc5801b096d79883995e6fcb5dcedca38256100c",
+      "summary": {
+        "koreanTitle": "메르켈 전 총리의 AfD 관련 발언 및 정부 웹사이트 게재, 정당 기회균등 원칙 위반 판결",
+        "originalTitle": "Urteil vom 15. Juni 2022",
+        "summary": {
+          "coreSummary": [
+            "독일 연방헌법재판소는 앙겔라 메르켈 당시 총리가 2020년 2월 남아프리카 공화국에서 가진 기자회견 중 독일 튀링겐 주총리 선거와 관련하여 독일을 위한 대안(AfD)을 비판한 발언과 이를 연방정부 및 총리 웹사이트에 게재한 행위가 AfD의 정당 기회균등권을 침해했다고 판결했습니다.",
+            "재판부는 총리도 다른 연방정부 구성원과 마찬가지로 직무 수행 시 중립성 및 객관성 의무를 준수해야 하며, 비록 총리가 다른 각료에 비해 더 넓은 발언권을 가지더라도 이는 중립성 및 객관성 의무를 면제하지 않는다고 강조했습니다.",
+            "정당 간 불평등을 정당화하는 사유는 헌법에 근거해야 하며, 정당 기회균등 원칙과 균형을 이룰 만큼 중요해야 한다고 보았습니다.",
+            "연방헌법재판소는 메르켈 전 총리의 발언이 AfD와의 연정을 거부하고 선거 결과를 되돌려야 한다고 주장하며 AfD를 정치적 경쟁에서 배제하려는 의도를 가졌다고 판단했습니다.",
+            "별개의견: 발라벤슈타인(Wallrabenstein) 재판관은 당시 연방총리의 발언에 헌법 위반이 없다고 보았다. 정치적 질문에 대한 발언 내용 자체를 헌법재판소가 중립성 기준으로 통제하는 데 반대했고, 공직자와 당 정치인의 역할을 구별하는 다수의견의 기준을 비판했다. 정부의 경제적 자원 사용 제한과 직위의 권위 이용에 따른 발언 내용 제한을 동일시해서는 안 된다고 주장했다(별개의견 제1~8, 22~24문단)."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz",
+              "article": "Article 21(1) sentence 1",
+              "description": "정당의 설립, 활동 및 기회균등에 관한 권리",
+              "confidence": "high"
+            }
+          ],
+          "background": "2020년 2월 5일, 독일 튀링겐 주 의회에서 주총리 선거가 진행되었고, 자유민주당(FDP)의 토마스 케머리히 후보가 기독교민주연합(CDU)과 독일을 위한 대안(AfD) 의원들의 지지를 받아 당선되었습니다. 이는 AfD와의 협력을 배제하는 CDU의 기본 입장과 상충되어 큰 정치적 논란을 불러일으켰습니다. 다음 날인 2월 6일, 남아프리카 공화국을 공식 방문 중이던 앙겔라 메르켈 당시 연방총리는 시릴 라마포사 남아공 대통령과의 공동 기자회견에서 튀링겐 주총리 선거를 '용서할 수 없는 일'로 규정하며 AfD의 도움으로 다수를 확보해서는 안 된다는 CDU의 기본 신념을 어긴 것이라고 비판했습니다. 이 발언은 이후 총리실 및 연방정부의 공식 웹사이트에도 게재되었습니다. 이에 AfD는 메르켈 총리의 발언과 그 게재가 자신들의 정당 기회균등권을 침해했다며 연방헌법재판소에 기관쟁의 심판을 청구했습니다.",
+          "caseStructure": "이 사건은 독일 연방헌법재판소의 제2재판부에서 심리된 기관쟁의 심판(Organstreitverfahren)으로, 두 개의 관련 사건(2 BvE 4/20 및 2 BvE 5/20)이 병합되어 공동으로 결정되었습니다. 청구인은 독일을 위한 대안(AfD) 연방협회이며, 피청구인은 앙겔라 메르켈 당시 연방총리(구두 발언에 대해)와 연방정부(웹사이트 게재에 대해)였습니다. AfD는 메르켈 총리의 발언과 그 게재가 독일 기본법 제21조 제1항 제1문에 따른 정당 기회균등권을 침해했다고 주장하며 위헌 확인을 구했습니다. 임시 가처분 신청은 피청구인들이 해당 내용을 웹사이트에서 삭제한 후 종결되었으며, 재판부는 AfD의 본안 청구를 인용하여 권리 침해를 인정했습니다.",
+          "implications": "이번 판결은 연방총리를 포함한 정부 고위 관계자들이 공식적인 직무 수행 중 정치적 중립성 의무를 엄격히 준수해야 함을 재확인했습니다. 특히, 정부의 대외 활동 중에도 국내 정치 문제에 대한 발언이 정당 간의 공정한 경쟁에 영향을 미칠 수 있음을 명확히 했습니다. 또한, 정부의 홍보 활동 및 공식 웹사이트 운영에 있어서도 특정 정당에 대한 비판적 평가가 헌법상 정당 기회균등 원칙을 침해할 수 있음을 보여주며, 정부의 정보 제공 기능과 정치적 중립성 유지 사이의 균형점을 제시했습니다. 이는 정부가 비상 상황이나 외교적 고려를 이유로 정당 경쟁에 개입할 때에도 헌법적 정당성과 비례의 원칙을 엄격히 준수해야 한다는 중요한 선례를 남겼습니다. 위 결론은 5대 3으로 내려졌고, 별개의견은 정치적 의사형성 과정에서 정부 구성원의 발언 자유와 중립성 심사의 한계를 다르게 파악했다.",
+          "practicalNotes": "정부 고위 관계자는 공식적인 자리에서 발언할 때, 자신의 발언이 직무상 발언인지 아니면 사적인 또는 당파적 발언인지를 명확히 구분해야 합니다. 특히 국가 자원이나 공식 플랫폼(예: 정부 웹사이트)을 사용할 경우, 정치적 중립성 의무를 더욱 철저히 지켜야 합니다. 공식 기자회견 내용을 기록하고 보관하는 것은 정부의 일반적인 정보 공개 의무에 해당하지만, 헌법상 권리를 침해하는 내용이 포함된 경우 그 게재는 정당화될 수 없습니다. 이번 판결은 총리가 정부 수반으로서의 역할과 당 정치인으로서의 역할 사이에서 발생할 수 있는 갈등 상황에 대한 중요한 지침을 제공합니다."
+        },
+        "entities": [
+          {
+            "name": "독일 연방헌법재판소",
+            "type": "court",
+            "normalizedName": "독일 연방헌법재판소"
+          },
+          {
+            "name": "독일",
+            "type": "country",
+            "normalizedName": "독일"
+          },
+          {
+            "name": "남아프리카 공화국",
+            "type": "country",
+            "normalizedName": "남아프리카 공화국"
+          },
+          {
+            "name": "앙골라",
+            "type": "country",
+            "normalizedName": "앙골라"
+          },
+          {
+            "name": "기본법",
+            "type": "law",
+            "normalizedName": "독일 기본법"
+          },
+          {
+            "name": "제21조 제1항 제1문",
+            "type": "article",
+            "normalizedName": "독일 기본법 제21조 제1항 제1문"
+          },
+          {
+            "name": "정당 기회균등",
+            "type": "right",
+            "normalizedName": "정당 기회균등"
+          },
+          {
+            "name": "독일을 위한 대안",
+            "type": "party",
+            "normalizedName": "독일을 위한 대안"
+          },
+          {
+            "name": "AfD",
+            "type": "party",
+            "normalizedName": "AfD"
+          },
+          {
+            "name": "앙겔라 메르켈",
+            "type": "party",
+            "normalizedName": "앙겔라 메르켈"
+          },
+          {
+            "name": "기독교민주연합",
+            "type": "party",
+            "normalizedName": "기독교민주연합"
+          },
+          {
+            "name": "CDU",
+            "type": "party",
+            "normalizedName": "CDU"
+          },
+          {
+            "name": "자유민주당",
+            "type": "party",
+            "normalizedName": "자유민주당"
+          },
+          {
+            "name": "FDP",
+            "type": "party",
+            "normalizedName": "FDP"
+          },
+          {
+            "name": "사회민주당",
+            "type": "party",
+            "normalizedName": "사회민주당"
+          },
+          {
+            "name": "SPD",
+            "type": "party",
+            "normalizedName": "SPD"
+          },
+          {
+            "name": "좌파당",
+            "type": "party",
+            "normalizedName": "좌파당"
+          },
+          {
+            "name": "DIE LINKE",
+            "type": "party",
+            "normalizedName": "DIE LINKE"
+          },
+          {
+            "name": "동맹 90/녹색당",
+            "type": "party",
+            "normalizedName": "동맹 90/녹색당"
+          },
+          {
+            "name": "BÜNDNIS 90/DIE GRÜNEN",
+            "type": "party",
+            "normalizedName": "BÜNDNIS 90/DIE GRÜNEN"
+          },
+          {
+            "name": "바이에른 기독교사회연합",
+            "type": "party",
+            "normalizedName": "바이에른 기독교사회연합"
+          },
+          {
+            "name": "CSU",
+            "type": "party",
+            "normalizedName": "CSU"
+          },
+          {
+            "name": "연방정부",
+            "type": "institution",
+            "normalizedName": "독일 연방정부"
+          },
+          {
+            "name": "연방총리",
+            "type": "institution",
+            "normalizedName": "독일 연방총리"
+          },
+          {
+            "name": "튀링겐 주 의회",
+            "type": "institution",
+            "normalizedName": "튀링겐 주 의회"
+          },
+          {
+            "name": "보도 라멜로",
+            "type": "party",
+            "normalizedName": "보도 라멜로"
+          },
+          {
+            "name": "크리스토프 킨더파터",
+            "type": "party",
+            "normalizedName": "크리스토프 킨더파터"
+          },
+          {
+            "name": "토마스 케머리히",
+            "type": "party",
+            "normalizedName": "토마스 케머리히"
+          },
+          {
+            "name": "아네그레트 크람프-카렌바우어",
+            "type": "party",
+            "normalizedName": "아네그레트 크람프-카렌바우어"
+          },
+          {
+            "name": "티노 크루팔라",
+            "type": "party",
+            "normalizedName": "티노 크루팔라"
+          },
+          {
+            "name": "시릴 라마포사",
+            "type": "party",
+            "normalizedName": "시릴 라마포사"
+          },
+          {
+            "name": "올라프 숄츠",
+            "type": "party",
+            "normalizedName": "올라프 숄츠"
+          },
+          {
+            "name": "넬슨 만델라",
+            "type": "party",
+            "normalizedName": "넬슨 만델라"
+          },
+          {
+            "name": "기관쟁의 심판",
+            "type": "procedure",
+            "normalizedName": "기관쟁의 심판"
+          },
+          {
+            "name": "정당 기회균등",
+            "type": "topic",
+            "normalizedName": "정당 기회균등"
+          },
+          {
+            "name": "정치적 중립성",
+            "type": "topic",
+            "normalizedName": "정치적 중립성"
+          },
+          {
+            "name": "객관성 의무",
+            "type": "topic",
+            "normalizedName": "객관성 의무"
+          },
+          {
+            "name": "정부 홍보",
+            "type": "topic",
+            "normalizedName": "정부 홍보"
+          },
+          {
+            "name": "외교 정책",
+            "type": "topic",
+            "normalizedName": "외교 정책"
+          },
+          {
+            "name": "국내 정치",
+            "type": "topic",
+            "normalizedName": "국내 정치"
+          },
+          {
+            "name": "연정",
+            "type": "topic",
+            "normalizedName": "연정"
+          },
+          {
+            "name": "정부 안정성",
+            "type": "topic",
+            "normalizedName": "정부 안정성"
+          }
+        ],
+        "tags": [
+          "정당",
+          "중립성",
+          "총리",
+          "헌법재판소",
+          "독일",
+          "정부",
+          "정치적표현",
+          "기회균등"
+        ],
+        "categories": [
+          "헌법재판",
+          "정치",
+          "정당법"
+        ],
+        "riskFlags": []
+      },
+      "coreMetadataHash": "398a2d32e55b1ecb739d8e305e05a5264cea3c273b554d0f9d68fd2e9de56249",
+      "history": {
+        "c1f0a8f4-dc05-5077-ac3b-623e1423a602": "d8110343cf25fc8083cbea2d4962d1482d28c5fab4efeb90256a15738e84b6db",
+        "3d9a2841-3bb0-516c-a2f5-e8b5e82d9136": "490aee8e98b0f589e25c523c944fd6f69a0635b3c4261b230a97defdde2c69b8",
+        "316d6066-841e-53c6-adcc-b66aabb9fd79": "a1b25544c6b80e0b66170f3388a029eee33571af3fbb0d7bb26d0c1a424486dd"
+      },
+      "snapshots": {
+        "article": "9dec3a8f135ee8ccfd1579cbf78e3bd5c15df371a132adbd710ff686aa03f0b2",
+        "publication": "ee8685a343ab3d3fb61b0f8bce29b19ccfcffd3bc8c1942c2734f6f821889d34",
+        "version": "051fb9204586de0df860990ff25c1b1e9d122aa256e2d0b6d3734369cf4f83e1",
+        "p3": "5c8f8782619e7a8b406d9498b7b4a01730de064e8578b5f30e7c3165fdf4fe12",
+        "v4": "5c8f8782619e7a8b406d9498b7b4a01730de064e8578b5f30e7c3165fdf4fe12",
+        "catalog": "6a558ad96c8920a64a85d5e33798e5a05b0ac4af9073e0d7254ba70954ce55f1",
+        "generation": "fb9a791bddb4c059d663770c0730c6bfff8ee6942a1a6970d84da61c208a92af",
+        "generationHead": "f4b127dde7c85a448367fc485bd2e127011623dbddfbcd68599cac00bbd2cb1f",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "0cd00fb649c473ad90ce580824480a40704a36f1efcb7f9dfadc31210259ea64",
+        "caseMetadata": "3ad2df0ed4eb3e2ae6043c49b83fc7688bf51c8528a8ec6c666102b1d46c95c8",
+        "tags": "a5c7b1410e0ddb01701e28bfa25ae2664970cc1e013c644180e899ca0422046d",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "progress": "39c88d96100cbe65086e659ea7bdc135cbb32852467fbb98edba03a0b251de77",
+        "outbox": "00c2a68f486af7573599de3023695805a7cbe6814b90ab8ca2335bb0a3c9b9a6",
+        "verification": "7c6907caecdcbc1a3243142ba533af396afb533ff0bced33a90c15c927354d97",
+        "approval": "6927ace4f09211e4a1226ae4b1626806265d8f49f2b14d7fbbdc01f0852e0f98",
+        "publicationHistory": "8c76fdd73d33586261a34c136ec0ff7d1de09c8dd9ca4a08e677a4687cdd1d26"
+      },
+      "archives": [],
+      "evidence": {
+        "scope": "immutable_signed_opinion_official_excerpt_review",
+        "officialUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2022/06/es20220615_2bve000420.html",
+        "officialReviewDate": "2026-12-07",
+        "directDownloadError": "robots_fetch_ECONNRESET",
+        "officialAnchors": [
+          "majority Rn. 190: 5:3",
+          "separate opinion Rn. 1–8: no constitutional violation; disputes neutrality control over content"
+        ],
+        "offset": 145210,
+        "end": 158492,
+        "heading": "Abweichende Meinung der Richterin Wallrabenstein zum Urteil des Zweiten Senats vom 15. Juni 2022 - 2 BvE 4/20, 2 BvE 5/20 -",
+        "paragraphs": 24,
+        "opinionSha256": "5d98516a1fb04af154ad42951ccd8ccf6c5b9f95c2734235e640bf9fc7619c71",
+        "signatures": [
+          "Wallrabenstein"
+        ]
+      }
+    },
+    {
+      "id": "eab107bc-235b-4df9-852c-91d7b6b7c4de",
+      "kind": "dissent-summary",
+      "versionId": "445814a6-584b-5b5f-a8ec-9712d5a3248d",
+      "publicationId": "a92c8d5d-8e96-4365-980f-af0b839e7a6f",
+      "versionRevision": 2,
+      "publicationRevision": 1,
+      "previousDate": "2023-10-31",
+      "date": "2023-10-31",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2023/10/rs20231031_2bvr090022.html",
+      "ecli": "ECLI:DE:BVerfG:2023:rs20231031.2bvr090022",
+      "title": "Urteil vom 31. Oktober 2023",
+      "dockets": [
+        "2 BvR 900/22"
+      ],
+      "slug": "de-bverfg-dejure-2023-10-31-2bvr90022",
+      "coreHash": null,
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "eabed02b311187a478117a9e41ca8135537565085926674104034af8e97cfbd3",
+      "previousBodyHash": "eabed02b311187a478117a9e41ca8135537565085926674104034af8e97cfbd3",
+      "previousSummaryHash": "63c2feb5f39e91d4d9b81eabc2b39ec6a06920fc8709e01de395d61231ee97af",
+      "revisedSummaryHash": "30048074dd09a7e7abca4cb343f41ffc2f98ae6c233e2ca561abedb894dd3434",
+      "priorGenerationId": null,
+      "summary": {
+        "koreanTitle": "독일 연방헌법재판소, 무죄 확정판결을 받은 피고인에 대한 불이익 재심 허용하는 형사소송법 조항 위헌 선언",
+        "originalTitle": "Urteil vom 31. Oktober 2023",
+        "summary": {
+          "coreSummary": [
+            "독일 연방헌법재판소 제2부는 형사소송법(StPO) 제362조 제5호에 대해 기본법 제103조 제3항 및 법치국가적 신뢰보호원칙에 위배되어 위헌이자 무효라고 선고했다.",
+            "기본법 제103조 제3항이 보장하는 일사부재리(중복처벌 및 중복추소 금지) 원칙은 유죄 판결뿐만 아니라 무죄 판결을 받은 사람도 동일하게 보호하며, 새로운 사실이나 증거를 이유로 한 불이익 재심을 허용하지 않는다.",
+            "다수의견은 기본법 제103조 제3항이 실체적 정의보다 법적 안정성을 우선하는 결단을 포함하므로, 새로운 사실이나 증거를 이유로 한 불이익 재심에 관하여 다른 헌법적 법익과 형량하여 그 금지를 완화할 입법 재량이 없다고 보았다.",
+            "별개의견: 뮐러(Müller)·랑엔펠트(Langenfeld) 재판관은 일사부재리 원칙이 다른 헌법적 법익과의 형량을 원칙적으로 배제하지는 않으며, 극히 중대한 범죄에 대한 국가의 형벌청구권이 엄격한 요건 아래 예외적으로 우선할 수 있다고 보았다. 다만 신설 규정의 구체적 비례성과 명확성은 추가 심사가 필요하다고 유보했고, 이미 확정된 무죄판결에 적용하는 것은 진정소급효 금지에 위반된다는 결론에는 동의했다(별개의견 제1, 4~5, 38문단)."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz (GG)",
+              "article": "Art. 103 Abs. 3",
+              "description": "중복추소 및 중복처벌 금지(일사부재리 원칙)",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz (GG)",
+              "article": "Art. 20 Abs. 3",
+              "description": "법치국가원칙 및 신뢰보호원칙",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Strafprozessordnung (StPO)",
+              "article": "§ 362 Nr. 5",
+              "description": "새로운 사실이나 증거에 따른 무죄 확정 피고인에 대한 불이익 재심 규정",
+              "confidence": "high"
+            }
+          ],
+          "background": "2021년 독일 입법자는 소위 '실체적 진실 발견을 위한 법률(Gesetz zur Herstellung materieller Gerechtigkeit)'을 통해 형사소송법 제362조 제5호를 신설하였으며, 이는 살인, 제노사이드 등 중대 범죄에 대해 새로운 증거가 발견될 경우 확정된 무죄 판결에도 불구하고 재심을 허용하도록 규정하였다. 이에 대해 오랫동안 무죄가 확정되었던 피고인이 동 조항에 근거하여 재심 개시 및 구속 결정을 받게 되자 헌법소원을 제기하였다.",
+          "caseStructure": "본 사안은 형사소송법 제362조 제5호의 위헌성을 다투는 직접적 헌법소원 사건으로, 하급심 법원(베르덴 지방법원, 첼레 고등법원)의 재심 개시 및 구속 결정과 그 근거가 된 법률 조항에 대한 위헌 심판 청구이다. 연방헌법재판소 제2부는 해당 법률 조항이 기본법에 위반되어 무효라고 판시하고 하급심 결정들을 취소하였다.",
+          "implications": "독일 헌법상 일사부재리 원칙이 단순한 중복처벌 금지를 넘어 '중복추소 금지(Verfolgungsverbot)'까지 포괄한다는 점을 명확히 하였으며, 형사소송법상 확정된 무죄 판결의 법적 안정성과 신뢰 보호를 국가 형벌권 행사보다 우위에 두는 헌법적 원칙을 재확인하였다.",
+          "practicalNotes": "다수의견이 이 사건에서 신설된 형사소송법 제362조 제5호를 위헌·무효라고 판단했다는 점과, 별개의견이 예외적인 재심사유의 장래 입법 가능성을 인정하되 소급 적용에는 반대했다는 점을 구분해야 한다."
+        },
+        "entities": [
+          {
+            "name": "Bundesverfassungsgericht",
+            "type": "court",
+            "normalizedName": "Federal Constitutional Court of Germany"
+          },
+          {
+            "name": "Deutschland",
+            "type": "country",
+            "normalizedName": "Germany"
+          },
+          {
+            "name": "Grundgesetz",
+            "type": "law",
+            "normalizedName": "German Basic Law"
+          },
+          {
+            "name": "Strafprozessordnung",
+            "type": "law",
+            "normalizedName": "German Code of Criminal Procedure"
+          },
+          {
+            "name": "Art. 103 Abs. 3 GG",
+            "type": "article",
+            "normalizedName": "Article 103 Paragraph 3 Basic Law"
+          },
+          {
+            "name": "§ 362 Nr. 5 StPO",
+            "type": "article",
+            "normalizedName": "Section 362 Number 5 Code of Criminal Procedure"
+          },
+          {
+            "name": "ne bis in idem",
+            "type": "doctrine",
+            "normalizedName": "ne bis in idem"
+          }
+        ],
+        "tags": [
+          "재심",
+          "일사부재리",
+          "무죄판결",
+          "위헌",
+          "형사소송법",
+          "헌법소원",
+          "재판소원"
+        ],
+        "categories": [
+          "Constitutional Decision",
+          "Criminal Procedure",
+          "Fundamental Rights"
+        ],
+        "riskFlags": []
+      },
+      "coreMetadataHash": "7687c334be97b1941d2431ba03165a09a31144d7d5a32a723b68a25ecea07846",
+      "history": {
+        "8768bf8a-87c0-5db5-a969-fb911499f65f": "9656833c924ae263016e655beb3072004e49358d4afd07b2f2a75d0e68d97af0",
+        "445814a6-584b-5b5f-a8ec-9712d5a3248d": "14062ad75260b10a427f295aa20f10dfaaa11cb13d6dbf82daef005b4c2b0b9f"
+      },
+      "snapshots": {
+        "article": "aa4738d742ea39803657c31a1f0d78cf99a06601a4fb467b8ec75d67d08e4ae8",
+        "publication": "c857f772f050d85449e639347b69ad2dc5e3d0fcfd4acec583b86db36522e171",
+        "version": "34a07d3f4a96131177d0442748d5eb2e465f824350c46cd3340039751486a545",
+        "p3": "db24a9221c0a8659cfc3952e72e1ee82c13a9a88d5d2260fbf8576b48ca44e9b",
+        "v4": "db24a9221c0a8659cfc3952e72e1ee82c13a9a88d5d2260fbf8576b48ca44e9b",
+        "catalog": "b22e622f2513d62dd32ba42846c391522e8e390f767833bb486d7d43f3309df0",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "103ddec175bb7a2001b0a7ff4003879f28ea3a4de5825c7cb30018170e9f8a3a",
+        "caseMetadata": "0566dfe209683c7f845842799da2b1fc49152c2e0961857fe1de029b1f2ff751",
+        "tags": "bf1bfdb609a66b29af5709e828dbe1ec3a56ef0bacf7ce095acc0b3a8c1cb50e",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "progress": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "outbox": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "verification": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "approval": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "publicationHistory": "630e9931408a474e76a0ebdbf43c39114d436513e5f60aa1ecda534d071bc17c"
+      },
+      "archives": [],
+      "evidence": {
+        "scope": "immutable_signed_opinion_official_excerpt_review",
+        "officialUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2023/10/rs20231031_2bvr090022.html",
+        "officialReviewDate": "2026-12-07",
+        "directDownloadError": "robots_fetch_ECONNRESET",
+        "officialAnchors": [
+          "official headnotes: majority treats finality as prioritised against material justice",
+          "separate opinion Rn. 1: balancing permissible in principle; concrete proportionality/clarity open; genuine retroactivity prohibited"
+        ],
+        "offset": 130332,
+        "end": 183041,
+        "heading": "Abweichende Meinung des Richters Müller und der Richterin Langenfeld zum Urteil des Zweiten Senats vom 31. Oktober 2023 - 2 BvR 900/22 -",
+        "paragraphs": 38,
+        "opinionSha256": "c6c1acb73bb5e7bcdc5f21495ce9d408a589c07ec512eb92bb07848d6ff8b04b",
+        "signatures": [
+          "Müller",
+          "Langenfeld"
+        ]
+      }
+    }
+  ]
+}

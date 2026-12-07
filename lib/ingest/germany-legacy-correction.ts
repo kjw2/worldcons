@@ -14,6 +14,8 @@ import {
 } from "./germany-ecli-correction";
 import { GERMANY_JOINED_APPROVAL, GERMANY_JOINED_POLICY, germanJoinedAnchors } from "./germany-joined-dockets";
 import joinedManifest from "./germany-joined-docket-targets.json";
+import { GERMANY_DISSENT_SUMMARY_POLICY, GERMANY_DISSENT_SUMMARY_APPROVAL,
+  germanDissentSummaryManifest, germanDissentSummary, germanDissentSection } from "./germany-dissent-summary";
 
 export const GERMANY_LEGACY_SOURCE = "de-bverfg";
 export const GERMANY_LEGACY_POLICY = "worldcons.bverfg-legacy-source-correction.v1";
@@ -104,7 +106,27 @@ export type GermanJoinedTarget = GermanTargetSnapshot & {
     officialOrder?: { sha256: string; htmlSha256: string; robotsSha256: string; fetchedAt: string };
   };
 };
-export type GermanTarget = GermanLegacyTarget | GermanCompleteTarget | GermanEcliTarget | GermanJoinedTarget;
+export type GermanDissentSummaryTarget = GermanTargetSnapshot & {
+  kind: "dissent-summary";
+  ecli: string;
+  replacement?: never;
+  priorGenerationId: string | null;
+  summary: SummarySchemaOutput;
+  coreMetadataHash: string;
+  evidence: {
+    scope: "immutable_signed_opinion_official_excerpt_review";
+    officialUrl: string;
+    officialReviewDate: string;
+    directDownloadError: string;
+    officialAnchors: string[];
+    offset: number; end: number;
+    opinionSha256: string;
+    paragraphs: number;
+    heading: string;
+    signatures: string[];
+  };
+};
+export type GermanTarget = GermanLegacyTarget | GermanCompleteTarget | GermanEcliTarget | GermanJoinedTarget | GermanDissentSummaryTarget;
 
 export const germanJoinedManifest = joinedManifest as unknown as {
   auditSha256: string; auditHead: string; targets: GermanJoinedTarget[];
@@ -123,12 +145,14 @@ export function germanLegacyTarget(id: unknown) {
 }
 
 export function germanCorrectionPolicy(target: GermanTarget) {
+  if (target.kind === "dissent-summary") return GERMANY_DISSENT_SUMMARY_POLICY;
   if (target.kind === "joined") return GERMANY_JOINED_POLICY;
   if (target.kind === "ecli") return GERMANY_ECLI_POLICY;
   return target.replacement ? GERMANY_COMPLETE_SOURCE_POLICY : GERMANY_LEGACY_POLICY;
 }
 
 export function germanCorrectionApproval(target: GermanTarget) {
+  if (target.kind === "dissent-summary") return GERMANY_DISSENT_SUMMARY_APPROVAL;
   if (target.kind === "joined") return GERMANY_JOINED_APPROVAL;
   if (target.kind === "ecli") return GERMANY_ECLI_APPROVAL;
   return target.replacement ? GERMANY_COMPLETE_SOURCE_APPROVAL : GERMANY_LEGACY_APPROVAL;
@@ -213,7 +237,8 @@ export function germanJoinedIdentifier(target: Pick<GermanTarget, "dockets" | "u
   };
 }
 
-export const germanProofField = (target: GermanTarget) => target.kind === "joined" ? "germanJoinedDocketCorrection" : "germanLegacyCorrection";
+export const germanProofField = (target: GermanTarget) => target.kind === "dissent-summary" ? "germanDissentSummaryCorrection" :
+  target.kind === "joined" ? "germanJoinedDocketCorrection" : "germanLegacyCorrection";
 
 export function germanEcliIdentifiers(target: GermanEcliTarget) {
   return [
@@ -239,7 +264,7 @@ export function germanRawSnapshot(row: GermanRow) {
 }
 
 export async function germanProof(target: GermanTarget) {
-  const audit = target.kind === "joined" ? germanJoinedManifest :
+  const audit = target.kind === "dissent-summary" ? germanDissentSummaryManifest : target.kind === "joined" ? germanJoinedManifest :
     target.kind === "ecli" ? germanEcliManifest : target.replacement ? germanCompleteManifest : germanManifest;
   return {
     policy: germanCorrectionPolicy(target),
@@ -260,7 +285,7 @@ export async function germanProof(target: GermanTarget) {
 
 export async function germanVersionFields(target: GermanTarget, previous: GermanRow, coreRaw: GermanRow, completeBody?: string): Promise<GermanRow> {
   const replacement = target.replacement;
-  const summary = target.kind === "ecli" && target.summary ? germanEcliSummary(target.summary) :
+  const summary = target.kind === "dissent-summary" ? germanDissentSummary(target) : target.kind === "ecli" && target.summary ? germanEcliSummary(target.summary) :
     replacement ? germanCompleteSummary(replacement) : germanSummary(target.kind, String(previous.summary_json));
   const changedSummary = summary !== previous.summary_json;
   const body = replacement ? completeBody : target.kind === "pepp" ? coreRaw.cleaned_text : previous.cleaned_text;
@@ -279,7 +304,8 @@ export async function germanVersionFields(target: GermanTarget, previous: German
     ]) } : {}),
     cleaned_text: body,
     summary_json: summary,
-    korean_title: changedSummary ? SummarySchema.parse(JSON.parse(summary)).koreanTitle : previous.korean_title,
+    korean_title: target.kind === "dissent-summary" ? previous.korean_title :
+      changedSummary ? SummarySchema.parse(JSON.parse(summary)).koreanTitle : previous.korean_title,
     source_metadata: JSON.stringify({
       ...germanCaseMetadata(target, previous.source_metadata), [germanProofField(target)]: await germanProof(target),
     }),
@@ -336,6 +362,18 @@ export async function verifyGermanArchives(
           target.evidence.scope !== "archived_header_official_order" || !target.evidence.officialOrder)) {
       throw Error("german_joined.source_anchors");
     }
+  }
+  if (target.kind === "dissent-summary") {
+    const body = String(previous.cleaned_text);
+    const p = target.evidence;
+    const section = germanDissentSection(body,p.offset,p.end);
+    if (!section || p.scope !== "immutable_signed_opinion_official_excerpt_review" ||
+        bverfgDecisionIdentity(p.officialUrl)?.ecli.toLowerCase() !== identity.ecli.toLowerCase() ||
+        await germanSha(body) !== target.previousBodyHash || article.cleaned_text !== body ||
+        section.heading !== p.heading || section.paragraphs !== p.paragraphs ||
+        await germanSha(section.text) !== p.opinionSha256 ||
+        !p.signatures.length || section.lines.slice(-p.signatures.length).join("|") !== p.signatures.join("|"))
+      throw Error("german_dissent_summary.source_anchors");
   }
   for (const archive of target.archives) {
     const bytes = await read(archive.ref);
