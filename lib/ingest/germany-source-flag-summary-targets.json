@@ -1,0 +1,1085 @@
+{
+  "auditHead": "26cb96130cb80c568da60f74a967d7f043656e43",
+  "auditSha256": "6c554c3197b572c48504684c5acc395fd39657e31701e8a7dc8718e0aef22dc2",
+  "targets": [
+    {
+      "id": "1e1a1b42-51da-419c-a960-6eed6bd54956",
+      "kind": "source-flag-summary",
+      "versionId": "196f5ded-e2fb-5d3a-a21a-d9fc6d814139",
+      "publicationId": "8fba3ca1-bc22-4e75-acaa-39fb1bbd8fde",
+      "versionRevision": 2,
+      "publicationRevision": 1,
+      "previousDate": "2021-03-25",
+      "date": "2021-03-25",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2021/03/ls20210325_2bvl000111.html",
+      "ecli": "ECLI:DE:BVerfG:2021:ls20210325.2bvl000111",
+      "title": "Beschluss vom 25. März 2021",
+      "dockets": [
+        "2 BvL 1/11"
+      ],
+      "slug": "de-bverfg-dejure-2021-03-25-2bvl111",
+      "coreHash": null,
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "c46a4820cfe68382e367cb97ef8f1dc68269214d7fe8d016064d82b0627460c3",
+      "previousBodyHash": "c46a4820cfe68382e367cb97ef8f1dc68269214d7fe8d016064d82b0627460c3",
+      "previousSummaryHash": "36ce4cbc57c57eaf1c803982aae89167bc243c1eeb8bcce3733ab2af95fc07ed",
+      "revisedSummaryHash": "9e3881b515d1109a6bc0ae983ea15f80a9260b5a35deb6a9416b61cceefee5fe",
+      "priorGenerationId": null,
+      "summary": {
+        "koreanTitle": "지상권 사용료 선납액의 소급적 분할 공제 의무화에 대한 독일 연방헌법재판소의 위헌 결정",
+        "originalTitle": "Beschluss vom 25. März 2021 - 2 BvL 1/11",
+        "summary": {
+          "coreSummary": [
+            "독일 연방헌법재판소는 장기 지상권 사용료 선납액을 당해 연도 즉시 공제 대신 사용 기간에 걸쳐 균등 분할 공제하도록 한 소득세법(EStG) 소급 적용 규정이 헌법상 신뢰보호원칙에 위배되어 일부 무효라고 결정하였다.",
+            "개정안이 연방의회에 정식 제출된 2004년 10월 27일 이전에 구체적으로 약정 및 지급되었거나 2004년 이전 약정 후 공포일(2004년 12월 15일)까지 지급된 선납 사용료에 대한 납세자의 전액 즉시 공제 신뢰는 헌법상 보호 대상이다.",
+            "입법 권한이 있는 기관의 공식적 법률안 발의 없이 행정부 내부의 방침이나 행정 지침만으로는 기존 법률 및 최고재판소 판례에 대한 납세자의 정당한 신뢰를 박탈할 수 없다."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz",
+              "article": "Art. 2 Abs. 1, Art. 20 Abs. 3",
+              "description": "자기결정권 및 법치국가원칙에서 도출되는 소급입법 금지 및 신뢰보호원칙",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Einkommensteuergesetz",
+              "article": "§ 11 Abs. 2 Satz 3",
+              "description": "5년을 초과하는 장기 Nutzungsüberlassung에 관한 선납 필요경비의 균등 분할 공제 규정",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Einkommensteuergesetz",
+              "article": "§ 52 Abs. 30",
+              "description": "2003년 12월 31일 이후 지급된 선납 사용료에 대해 제11조 개정 규정을 소급 적용하도록 한 경과규정",
+              "confidence": "high"
+            }
+          ],
+          "background": "독일 연방재무법원(BFH)은 2003년 9월 판결에서 지상권 사용료를 일시불로 선납한 경우에도 해당 과세연도의 필요경비(Werbungskosten)로 전액 즉시 공제할 수 있다고 판시하였다. 이에 세수 감소와 절세 모델 확산을 우려한 독일 정부와 과세관청은 2004년 12월 소득세법을 개정하여 5년 초과 선납 사용료의 분할 공제를 의무화하고, 이를 2004 과세연도 전체에 소급 적용하도록 조치하였다.",
+          "caseStructure": "연방재무법원은 2004년 8월 99년 장기 지상권 지분을 매수하며 사용료 36,350유로를 선납한 납세자가 전액 경비 공제를 신청했으나 과세관청이 개정법을 소급 적용해 1/99만 인정한 사건을 심리하던 중, 해당 소급 경과규정의 신뢰보호원칙 위배 여부를 연방헌법재판소에 구체적 규범통제로 제청하였다.",
+          "implications": "연방헌법재판소는 과세관청의 내부 회의나 언론 발표 등의 행정적 조치만으로는 법률안 제출 이전 납세자의 신뢰 기초를 없앨 수 없음을 분명히 하였다. 세수 보전이나 일반적인 재정 필요성만으로는 납세자의 형성된 권리관계를 해치는 소급입법을 정당화할 수 없다는 기준을 재확인하였다.",
+          "practicalNotes": "이 결정은 2004년 10월 27일의 법률안 제출 전에 구속력 있게 약정하고, 약정에 따라 2004년 12월 15일 법률 공포일까지 지급한 지상권 사용료 선급금에 관한 소급적 분할 공제 규정을 위헌·무효로 판단했다. 법률 발의권자의 참여가 없는 행정부 내부의 조치만으로 납세자의 보호할 만한 신뢰가 소멸하지 않는다."
+        },
+        "entities": [
+          {
+            "name": "Bundesverfassungsgericht",
+            "type": "court",
+            "normalizedName": "Federal Constitutional Court of Germany"
+          },
+          {
+            "name": "Bundesfinanzhof",
+            "type": "court",
+            "normalizedName": "Federal Finance Court of Germany"
+          },
+          {
+            "name": "Grundgesetz",
+            "type": "law",
+            "normalizedName": "Basic Law for the Federal Republic of Germany"
+          },
+          {
+            "name": "Einkommensteuergesetz",
+            "type": "law",
+            "normalizedName": "Income Tax Act of Germany"
+          },
+          {
+            "name": "Vertrauensschutz",
+            "type": "doctrine",
+            "normalizedName": "Protection of Legitimate Expectations"
+          },
+          {
+            "name": "unechte Rückwirkung",
+            "type": "doctrine",
+            "normalizedName": "non-genuine retroactivity"
+          },
+          {
+            "name": "Deutschland",
+            "type": "country",
+            "normalizedName": "Germany"
+          },
+          {
+            "name": "konkrete Normenkontrolle",
+            "type": "procedure",
+            "normalizedName": "concrete norm control"
+          }
+        ],
+        "tags": [
+          "조세법",
+          "소급입법",
+          "신뢰보호원칙",
+          "독일 헌법재판소",
+          "지상권 사용료",
+          "소득세법"
+        ],
+        "categories": [
+          "조세법",
+          "헌법 재판"
+        ],
+        "riskFlags": []
+      },
+      "coreMetadataHash": "a5aaf47c12dd4bbee40fa6a82006f1391ba2c89a578277254a6e14ffc2e7fc33",
+      "history": {
+        "a19edafc-d187-5248-a151-aef599f52ec7": "e5f2a0c27523a7efdf2b1e95f14dad9a6a9e3e572bdb8c6a54201d7db598b751",
+        "196f5ded-e2fb-5d3a-a21a-d9fc6d814139": "7efd71c056f07c4e6f07cb5db56da4111e0d2d7b996262b4d0fbddd4de91ffda"
+      },
+      "snapshots": {
+        "article": "892f5668783944a0b999a3ea255220ee9e10a29d60cd8a801d635ee3ab10a0a6",
+        "publication": "463d657d26c84ea59c29ed30ab2cd9f514ceff4dc6324b059822950d35f39213",
+        "version": "2f7e60e6c08f1cbddaad018d9559897c2b3f35680da6b55962cd162b0eb29a2f",
+        "p3": "08f66a1a0f63f7ccef35bbd2d68678c085918acea6282ac1814bf915dc999164",
+        "v4": "08f66a1a0f63f7ccef35bbd2d68678c085918acea6282ac1814bf915dc999164",
+        "catalog": "c780f6de2896dd9de2a1be2dbea707558583530839c40e8970f3ea7ad20c39c5",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "5cf4330237e5321258ccbe507c65ea3f48358b8bfee249a69af4de1798413eab",
+        "caseMetadata": "9d511155d03fa812a23426ffcf0756fbde3e41998a960118178c3044cb3c7b65",
+        "tags": "99b0733599ae39f008c159434037192c1539f700ce57b1f5fd50686b23828e9a",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "progress": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "outbox": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "verification": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "approval": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "publicationHistory": "0b1635b5b01527929b6f530f05459b9b6039f4b0a916344f9662e6e9ac67c8f3"
+      },
+      "archives": [],
+      "evidence": {
+        "scope": "official_neuris_exact_order_reasons_headnotes",
+        "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE443072101",
+        "documentNumber": "KVRE443072101",
+        "fetchedAt": "2026-12-07T11:41:07.719Z",
+        "api": {
+          "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/4b0a7d982d5163f68c899adac128891834df8af25e51b55d8bb22746ba04ca68.json",
+          "sha256": "4b0a7d982d5163f68c899adac128891834df8af25e51b55d8bb22746ba04ca68",
+          "size": 101801
+        },
+        "normalizedOrderSha256": "eb39bd5e5a9d5eec48797521ee8ab4e054640cc8ac1db51b1a15fd854cd25737",
+        "normalizedReasonsSha256": "384051971d7e0d189f5754f5e18890404578a387aa997a3134bbdf166319becd",
+        "paragraphs": 98,
+        "orderMethod": "exact",
+        "headnoteMethod": "exact_with_api_pinpoints"
+      }
+    },
+    {
+      "id": "46177739-bc0c-4ca0-9d08-cdf51fedb216",
+      "kind": "source-flag-summary",
+      "versionId": "88399aec-0207-5032-a525-37d210234c9a",
+      "publicationId": "7936dccc-6c13-49a1-92d7-4ff2def5b956",
+      "versionRevision": 2,
+      "publicationRevision": 1,
+      "previousDate": "2021-10-27",
+      "date": "2021-10-27",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2021/10/ls20211027_2bvl001211.html",
+      "ecli": "ECLI:DE:BVerfG:2021:ls20211027.2bvl001211",
+      "title": "Beschluss vom 27. Oktober 2021",
+      "dockets": [
+        "2 BvL 12/11"
+      ],
+      "slug": "de-bverfg-dejure-2021-10-27-2bvl1211",
+      "coreHash": null,
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "3c44fab490546b46bb8b990fc671675c602a12ea5839199b86d6d172ff6f8fdb",
+      "previousBodyHash": "3c44fab490546b46bb8b990fc671675c602a12ea5839199b86d6d172ff6f8fdb",
+      "previousSummaryHash": "727fa070149e5f8c87e55bde371b366eb295133164728f115037b3bceaa75c34",
+      "revisedSummaryHash": "94c2117c8d2ec4c208b2b1c7c17c32ef6632df36b18101060854e3e8966b283a",
+      "priorGenerationId": null,
+      "summary": {
+        "koreanTitle": "독일 연방헌법재판소, 법인세 환급액의 연대특별세 감면 미반영 관련 규범통제 제청에 대해 부적법 결정",
+        "originalTitle": "Beschluss vom 27. Oktober 2021 (2 BvL 12/11)",
+        "summary": {
+          "coreSummary": [
+            "독일 연방재무법원(BFH)은 법인세 환급액 지급 시 연대특별세(Solidaritätszuschlag) 과세표준을 감액하지 않거나 별도의 연대특별세 환급청구권을 인정하지 않는 솔리다리테츠츠슐라크법(SolzG 1995) 제3조 등이 위헌이라며 구체적 규범통제를 제청함.",
+            "독일 연방헌법재판소 제2재판부는 해당 구체적 규범통제 제청(Vorlage)이 요건을 갖추지 못하여 부적법(unzulässig)하다고 결정함.",
+            "재판소는 연방재무법원의 제청이 관련 일반법의 체계와 합헌적 해석 가능성을 충분히 검토하지 않았다고 보았다. 특히 법인세 환급액 지급이 연대특별세 과세표준에 미칠 수 있는 영향에 관한 관련 규정의 체계적 분석이 부족했다(제84~87문단)."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Solidaritätszuschlaggesetz 1995",
+              "article": "§ 3 Abs. 1 Nr. 1",
+              "description": "연대특별세 과세표준 산정 기준 및 감액 조건",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Körperschaftsteuergesetz",
+              "article": "§ 37 Abs. 5",
+              "description": "법인세 환급액 분할 지급 청구권 규정",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz",
+              "article": "Art. 3 Abs. 1",
+              "description": "일반적 평등원칙 및 조세 평등 부담 원칙",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz",
+              "article": "Art. 100 Abs. 1",
+              "description": "법원의 위헌제청 및 구체적 규범통제 절차",
+              "confidence": "high"
+            }
+          ],
+          "background": "독일은 2001년 법인세 체계를 충당금/신용 정산 방식(Anrechnungsverfahren)에서 반액과세제도(Halbeinkünfteverfahren)로 전환하면서 과거 정산 방식으로 쌓여 있던 법인세 환급액(Körperschaftsteuerguthaben)을 처리하기 위한 경과규정을 두었습니다. 2006년 기업세제 개편(SEStEG)을 통해 기존 배당 연계식 감면 제도가 2008년부터 2017년까지 10년간 균등 분할 지급되는 청구권 방식(KStG 제37조 제5항)으로 개편되었으나, 이에 따른 법인세 환급이 연대특별세 과세표준 감액이나 별도의 연대특별세 환급 청구권으로 이어지지 않아 과세관청과 법인 간 분쟁이 발생했습니다.",
+          "caseStructure": "원고 법인이 법인세 환급액 결정 후 그에 대응하는 연대특별세 환급 청구권 확정을 신청했으나 과세관청과 1심 재무법원에서 거부되자 연방재무법원(BFH)에 상고했습니다. 연방재무법원은 연대특별세 감면 조항의 부재가 평등원칙(기본법 제3조 제1항) 및 신뢰보호원칙에 위배된다고 보아 연방헌법재판소에 구체적 규범통제를 제청하였으나, 연방헌법재판소는 해당 제청이 허용 가능성 요건을 충족하지 못했다며 부적법 각하 결정했습니다.",
+          "implications": "법인세 개편 과정에서 파생된 연대특별세 조정 조항의 부재에 대해 하급심 법원이 위헌성을 제기했으나, 연방헌법재판소는 제청 형식 및 사유의 요건 미비를 이유로 본안 판단에 들어가지 않고 제청을 부적법 처리함으로써 기존 법률 체계를 그대로 유지하게 했습니다.",
+          "practicalNotes": "구체적 규범통제 제청에서는 제청법원이 관련 일반법을 체계적으로 검토하고 합헌적 해석 가능성을 배제하는 이유를 충분히 설명해야 한다. 이 사건 주문은 제청의 부적법 판단이며 문제 된 조항의 실체적 합헌성 판단이 아니다."
+        },
+        "entities": [
+          {
+            "name": "Bundesverfassungsgericht",
+            "type": "court",
+            "normalizedName": "Bundesverfassungsgericht"
+          },
+          {
+            "name": "Bundesfinanzhof",
+            "type": "court",
+            "normalizedName": "Bundesfinanzhof"
+          },
+          {
+            "name": "Germany",
+            "type": "country",
+            "normalizedName": "Germany"
+          },
+          {
+            "name": "Solidaritätszuschlaggesetz 1995",
+            "type": "law",
+            "normalizedName": "Solidaritätszuschlaggesetz 1995"
+          },
+          {
+            "name": "Körperschaftsteuergesetz",
+            "type": "law",
+            "normalizedName": "Körperschaftsteuergesetz"
+          },
+          {
+            "name": "Grundgesetz",
+            "type": "law",
+            "normalizedName": "Grundgesetz"
+          },
+          {
+            "name": "Art. 3 Abs. 1 GG",
+            "type": "article",
+            "normalizedName": "Grundgesetz Art. 3 Abs. 1"
+          },
+          {
+            "name": "Art. 100 Abs. 1 GG",
+            "type": "article",
+            "normalizedName": "Grundgesetz Art. 100 Abs. 1"
+          },
+          {
+            "name": "Solidaritätszuschlag",
+            "type": "topic",
+            "normalizedName": "Solidaritätszuschlag"
+          },
+          {
+            "name": "konkrete Normenkontrolle",
+            "type": "procedure",
+            "normalizedName": "konkrete Normenkontrolle"
+          }
+        ],
+        "tags": [
+          "독일 연방헌법재판소",
+          "연대특별세",
+          "법인세",
+          "구체적 규범통제",
+          "부적법 결정"
+        ],
+        "categories": [
+          "조세법",
+          "헌법재판"
+        ],
+        "riskFlags": []
+      },
+      "coreMetadataHash": "407c58c7f89bef1250db3591a760a43d2a5469032d137866ed3e3bff07bde289",
+      "history": {
+        "5867aba7-b23d-54ec-ae05-3243f0a2e2b8": "ff5a3fd424782946746ffcd3a630ee3731bc213b6fec5ad517171548591c1352",
+        "88399aec-0207-5032-a525-37d210234c9a": "f5acfdb8f3c1ba243b143f165a203e958b275e048f588e9b7f9387ccdf92e109"
+      },
+      "snapshots": {
+        "article": "0104e78d5bca3678a32d08cc697480e6e3d90dab67719dc9933b87496e014a2b",
+        "publication": "93bbbf7c8a183139e6cf226bb6858424b52b73c56d33391d4d1c65af58c17014",
+        "version": "7e808a2861c5dd82a5446320b0127db70c56a9dc9d49e3d87fdd73ddab2354b5",
+        "p3": "11aadb00d791331f0017ff599e035df2a200de14d881805619aec6af5c1d3d2f",
+        "v4": "11aadb00d791331f0017ff599e035df2a200de14d881805619aec6af5c1d3d2f",
+        "catalog": "6de0a812a51939b22c1cae23b3d7e1978db4a31539c5a9fb11445780c175466b",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "5ecc89d92c1d287499b07659e85237dd50dc903e87f0935a6685e33cc76127c1",
+        "caseMetadata": "9896cf957954dba456c668a69907fdcc6940f8db9867df9a16af5da9a597bd7e",
+        "tags": "1ef90170c6b92ffa089369d9fdc9dec245635264f18a9a1c60ffe78cdaff5333",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "progress": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "outbox": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "verification": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "approval": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "publicationHistory": "68a651b5e8a5d62a481a086d0dbfe51cb87ad6beed4a0abac90004a5ad2b5b1b"
+      },
+      "archives": [],
+      "evidence": {
+        "scope": "official_neuris_exact_order_reasons_headnotes",
+        "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE445912101",
+        "documentNumber": "KVRE445912101",
+        "fetchedAt": "2026-12-07T11:42:07.701Z",
+        "api": {
+          "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/a0b29ce8b3f92faf6ab4f6d5b4c8132427c23742458878b5b1a6ee38afbc06ef.json",
+          "sha256": "a0b29ce8b3f92faf6ab4f6d5b4c8132427c23742458878b5b1a6ee38afbc06ef",
+          "size": 76993
+        },
+        "normalizedOrderSha256": "98506e488e006ab2139ac9963ea094d6259da4e7591c899438783a383c2003ca",
+        "normalizedReasonsSha256": "59f7c4763c05092d836ff93fb6b248d5afec690caeba145a6792d47e78c52337",
+        "paragraphs": 87,
+        "orderMethod": "exact",
+        "headnoteMethod": "not_present"
+      }
+    },
+    {
+      "id": "4c651ba2-9092-439d-ba0a-58413c9a711c",
+      "kind": "source-flag-summary",
+      "versionId": "13c169f1-75d1-5edd-a4c4-281ad1e1f7d5",
+      "publicationId": "0c4d780c-cc3c-4f90-93e9-bc21429fa31a",
+      "versionRevision": 2,
+      "publicationRevision": 2,
+      "previousDate": "2026-11-16",
+      "date": "2026-11-16",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/11/rs20261116_1bvr180322.html?nn=68112",
+      "ecli": "ECLI:DE:BVerfG:2026:rs20261116.1bvr180322",
+      "title": "Urteil vom 16. November 2026",
+      "dockets": [
+        "1 BvR 1803/22",
+        "1 BvR 2058/22",
+        "1 BvR 2234/22"
+      ],
+      "slug": "germany-de-bverfg-2026-11-16-urteil-vom-16-november-2026-50b828",
+      "coreHash": "beefd451d968ff00f2f97605c11fe58aeba0a94625eba51595e0802a98c408c4",
+      "coreRawHash": "bf291426f98661471d1ab414bc87ff8d808377eca3bdc11d16cede6f0c281edc",
+      "coreBodyHash": "21591dca83dde2a3e2106c50d8815482a746f50e3a604e383e6627e2e9521548",
+      "previousBodyHash": "21591dca83dde2a3e2106c50d8815482a746f50e3a604e383e6627e2e9521548",
+      "previousSummaryHash": "a788d344bbbb8f8d2f69c4218edef4c46de78a7394fa4a9bc4ed9e130cf46c1a",
+      "revisedSummaryHash": "080a6a30a9fd70bdd7944587472210484fbcdc27b33a33ca36a96c6a9ab5f0d2",
+      "priorGenerationId": "54a5a293f9e0b5dbdd63d41f7e0062526773fd7d2ae8b3ff9e3542185eb4d793",
+      "summary": {
+        "koreanTitle": "통신서비스 공급계약의 특별해지권 및 관리비 정산 제한에 관한 합헌 판결",
+        "originalTitle": "Urteil vom 16. November 2026",
+        "summary": {
+          "coreSummary": [
+            "독일 연방헌법재판소 제1부는 통신법(TKG) 제230조 제5항에 규정된 임대인의 통신서비스 공급계약 특별해지권이 케이블 및 통신망 사업자인 청구인들의 재산권 등 기본권을 침해하지 않는다고 판결하여 헌법소원을 기각했습니다.",
+            "재판부는 장래에 이행되어야 할 채권적 청구권이라도 계약을 통해 이미 확정된 법적 지위에 해당하는 한 독일 기본법 제14조 제1항의 재산권 보호대상에 포함된다고 명시했습니다.",
+            "다만 시장 경쟁 촉진과 임차인의 통신사 선택권 보장이라는 공익 목적을 위해 법제도를 전환하는 과정에서 입법자에게 광범위한 형성의 자율권이 인정되며, 이번 특별해지권 도입이 과도하거나 불합리한 신뢰 침해라 볼 수 없다고 판단했습니다."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz",
+              "article": "Art. 14 Abs. 1",
+              "description": "재산권 보장 및 내용과 한계 설정",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz",
+              "article": "Art. 12 Abs. 1",
+              "description": "직업의 자유",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Grundgesetz",
+              "article": "Art. 2 Abs. 1",
+              "description": "일반적 행동의 자유 및 사적 자치",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Telekommunikationsgesetz",
+              "article": "§ 230 Abs. 5",
+              "description": "관리비 정산 제한 조항에 따른 기존 통신서비스 공급계약의 특별해지권",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Betriebskostenverordnung",
+              "article": "§ 2 Satz 1 Nr. 15",
+              "description": "공동안테나 및 브로드밴드 분배장치 운영비용의 관리비 정산 가부 규정",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "Bürgerliches Gesetzbuch",
+              "article": "§ 313",
+              "description": "행위기초의 상실(사정변경의 원칙)",
+              "confidence": "medium"
+            }
+          ],
+          "background": "독일에서는 과거 임대인이 건물의 케이블 TV 및 브로드밴드 통신망 운영비용을 임차인의 관리비(Nebenkosten)로 일괄 부과할 수 있는 이른바 '관리비 특혜(Nebenkostenprivileg)'를 누려왔습니다. 이에 따라 케이블망 사업자들은 임대인과 장기 공급계약을 맺고 건물 내 분배망을 구축하여 서비스를 제공했습니다. 그러나 이러한 방식이 임차인의 통신사 선택 자유를 제한하고 시장 경쟁을 저해한다는 지적이 이어지자, 독일 입법자는 2021년 법 개정을 통해 관리비 전가를 금지하고 임대인에게 기존 장기 공급계약을 해지할 수 있는 특별해지권을 부여했습니다.",
+          "caseStructure": "케이블망 사업자인 청구인들은 통신법 제230조 제5항의 특별해지권 조항 등이 자신들의 기존 장기 계약 청구권과 설비 투자에 대한 보호받아야 할 신뢰를 침해하여 기본법 제14조 제1항(재산권), 제12조 제1항(직업의 자유), 제2조 제1항(사적 자치)에 위배된다고 주장하며 헌법소원을 제기했습니다. 연방헌법재판소 제1부는 관리비 정산 규정 직접 청구 부분(청구인 3)을 당사자 적격 미비로 부적법 각하하고, 특별해지권 본안 청구는 재산권 제약의 정당성을 인정하여 모두 기각했습니다.",
+          "implications": "연방헌법재판소는 장래 이행 청구권이라도 이미 합의되어 확정된 계약상 지위는 재산권 보호범위에 들어간다는 점을 확인하면서도, 신기술 도입과 소비자 선택권 확대를 위해 법제도를 전면 개혁할 때 입법자가 가지는 광범위한 정책 형성권을 정립했습니다. 장기 계약을 체결했다는 사정만으로 법률 개정에 대한 절대적인 신뢰보호가 인정되는 것은 아님을 분명히 했습니다.",
+          "practicalNotes": "기존에 임대인과 장기 통신서비스 공급계약을 체결해 온 통신망 사업자들은 관리비 전가 금지 및 특별해지권 행사에 대비해 개별 임차인과의 직접 계약 체결 모델 또는 초고속 광케이블망 등 신규 인프라에 기초한 유연한 사업 전략으로 전환할 필요가 있습니다."
+        },
+        "entities": [
+          {
+            "name": "Bundesverfassungsgericht",
+            "type": "court",
+            "normalizedName": "독일 연방헌법재판소"
+          },
+          {
+            "name": "Germany",
+            "type": "country",
+            "normalizedName": "독일"
+          },
+          {
+            "name": "Grundgesetz",
+            "type": "law",
+            "normalizedName": "독일 기본법"
+          },
+          {
+            "name": "Telekommunikationsgesetz",
+            "type": "law",
+            "normalizedName": "독일 통신법"
+          },
+          {
+            "name": "Betriebskostenverordnung",
+            "type": "law",
+            "normalizedName": "독일 관리비령"
+          },
+          {
+            "name": "Bürgerliches Gesetzbuch",
+            "type": "law",
+            "normalizedName": "독일 민법"
+          }
+        ],
+        "tags": [
+          "독일 연방헌법재판소",
+          "통신법",
+          "관리비 특혜",
+          "특별해지권",
+          "재산권",
+          "신뢰보호원칙"
+        ],
+        "categories": [
+          "헌법",
+          "재산권",
+          "통신법"
+        ],
+        "riskFlags": []
+      },
+      "coreMetadataHash": "514b03fc25b410618605599de9cd4a98be5cb603dfbef1062ed176e8ceb30e66",
+      "history": {
+        "2e2f35e4-8fb3-55ac-a26d-a39290fba8f0": "b2c2c8615c197e7b42c6b6f74d016bee09349b7fa02bc683255385368eac7d5b",
+        "13c169f1-75d1-5edd-a4c4-281ad1e1f7d5": "be33b672316e3f969e89a9136735c946a6fbd4bf5f4fe8a3037f7a9e4167ccb4"
+      },
+      "snapshots": {
+        "article": "8517b319a8fae4b07cfda1f168301fa3049945457a924e8afb34d08b6ac8ef3b",
+        "publication": "75fb0e5f5062fd11679b2e6a07f49dd4a32b3570dc89d0c4f4e1b00329e8c9d6",
+        "version": "da318c638b41fbadf1dc3ac4945255b69d23bf5527a54c8f3e9bbaf24b9f4d01",
+        "p3": "0e0869057db99698ec5bfca836c7b7b63bb63b011be526eb115eb27f24b31bd5",
+        "v4": "0e0869057db99698ec5bfca836c7b7b63bb63b011be526eb115eb27f24b31bd5",
+        "catalog": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generation": "08fe2e3dc1d213bc34fe3c01357eb2d092ffa1a7fb3a63fed309fb95b5dbab2f",
+        "generationHead": "4a94582328f107cce012716289ea5659e1844bedeb0d7960dc7b4df10414582d",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "48ede2d0dc50dfa7536d292d0638269221d15cd98faddd2941bdddc81047e40c",
+        "caseMetadata": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "tags": "32a6734c4cd2083121fd00f101b95a726c597e6bc4ef638206fe8a4edb3ee751",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "progress": "f34c2eac75441808520721c01cd45817c6c54bb6ccfaaa53aff2bddfae0fa060",
+        "outbox": "54edfe274bd8d6e765bd814a42958deea6b4938b932261812392e8aa7469786e",
+        "verification": "8b02682525807a155ba3d62548b6c69b2a3c6e7ae6cfb6d136af57ce80a8b481",
+        "approval": "6cda15e863aa639866cfc52d41902957e7623f966c2b36062794b785654e857b",
+        "publicationHistory": "95249a5b09a646a0e83de8eba7ef64bfd47ed32608cdc8d0c1c22cc06372d560"
+      },
+      "archives": [
+        {
+          "role": "public",
+          "ref": "artifacts/article_raw/de-bverfg/aa0668fba6b703733df46c997ac2b9c5365dc5a2baf27164366d6edbafde3aba.json",
+          "sha256": "aa0668fba6b703733df46c997ac2b9c5365dc5a2baf27164366d6edbafde3aba",
+          "size": 113003,
+          "textSha256": "c9f987ac772583e65baab7fd31f11ad0770d478e5f7deabc8852b6893275afc5"
+        }
+      ],
+      "evidence": {
+        "scope": "official_neuris_exact_order_reasons_headnotes",
+        "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE467482601",
+        "documentNumber": "KVRE467482601",
+        "fetchedAt": "2026-12-07T11:42:27.976Z",
+        "api": {
+          "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/58189d3a46afa68b2abde660f151b29c9b3ad60a394a8004679185dd70cbfa10.json",
+          "sha256": "58189d3a46afa68b2abde660f151b29c9b3ad60a394a8004679185dd70cbfa10",
+          "size": 112996
+        },
+        "normalizedOrderSha256": "2304115acb96fe1e50907ef8e7ad47e9bafd14837465878bc2b17183ace45613",
+        "normalizedReasonsSha256": "d7effa9d1652bee11b31f3fef160f88ffb6546fd98624d21b02ea62c8c8d5eba",
+        "paragraphs": 125,
+        "orderMethod": "separate_table_of_contents",
+        "headnoteMethod": "exact_with_api_pinpoints"
+      }
+    },
+    {
+      "id": "5f4a8bdc-eac5-4e15-853d-b3426800fdc5",
+      "kind": "source-flag-summary",
+      "versionId": "56d2a51d-511f-5b81-ac3b-920fd8544f61",
+      "publicationId": "fc4045a5-f429-4b91-aaa2-eefdd73568dc",
+      "versionRevision": 3,
+      "publicationRevision": 2,
+      "previousDate": "2021-04-13",
+      "date": "2021-04-13",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2021/04/es20210413_2bve000121.html",
+      "ecli": "ECLI:DE:BVerfG:2021:es20210413.2bve000121",
+      "title": "Beschluss vom 13. April 2021",
+      "dockets": [
+        "2 BvE 1/21",
+        "2 BvE 3/21"
+      ],
+      "slug": "de-bverfg-dejure-2021-04-13-2bve121",
+      "coreHash": null,
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "64cd1460e020fdae3ffc5a2a8e7695ac21c101c56a6a8810472144235ee109ce",
+      "previousBodyHash": "64cd1460e020fdae3ffc5a2a8e7695ac21c101c56a6a8810472144235ee109ce",
+      "previousSummaryHash": "f70479944c42870cc70e521e1c9f5817bd5c8c824af6592a0b74a52e16b3d2eb",
+      "revisedSummaryHash": "9f5eb7b7e0a4d93c8c41a331130b16a384ce4a87826a0a954b654f85793f9c62",
+      "priorGenerationId": "65b33a7434b8a7f67a111674c55a7832f0f25a4209e4c681d66a3c1c1c377cf5",
+      "summary": {
+        "koreanTitle": "독일 연방헌법재판소, 코로나19 팬데믹 관련 추천서명 요건 미수정에 대한 소수정당의 기관소송을 부적법 각하",
+        "originalTitle": "Beschluss vom 13. April 2021 (2 BvE 1/21, 2 BvE 3/21)",
+        "summary": {
+          "coreSummary": [
+            "독일 연방헌법재판소는 코로나19 팬데믹 상황 속에서 2021년 연방의회 선거의 추천서명 제출 요건을 수정하지 않은 연방의회의 불작위에 대해 소수정당들이 제기한 기관소송을 부적법 각하했습니다.",
+            "재판부는 입법자의 입법 형성 재량이 청구 정당들이 요구하는 특정 조치로 축소되었음을 청구인들이 충분히 소명하지 못했다고 판단했습니다.",
+            "본안 소송이 각하됨에 따라 청구인들이 함께 신청한 가처분 신청도 실효되었습니다."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Germany",
+              "lawName": "독일 기본법",
+              "article": "제21조 제1항",
+              "description": "정당의 설립 자유 및 기회균등의 원칙",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "독일 기본법",
+              "article": "제38조",
+              "description": "선거의 원칙 및 입법자의 선거제도 형성 재량",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "연방선거법",
+              "article": "제20조 제2항 제2문",
+              "description": "지역구 후보자 추천을 위한 유권자 추천서명 제출 요건",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "연방선거법",
+              "article": "제27조 제1항 제2문",
+              "description": "주 명부 제출을 위한 유권자 추천서명 제출 요건",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "연방헌법재판소법",
+              "article": "제23조 제1항 제2문",
+              "description": "헌법재판 청구서의 구체적 이유 기재 및 소명 의무",
+              "confidence": "high"
+            }
+          ],
+          "background": "독일 연방선거법에 따르면 의회에 의석이 없는 정당이 연방의회 선거에 참여하기 위해서는 지역구 및 주 명부 제출 시 일정 수 이상의 유권자 추천서명을 모아야 합니다. 코로나19 팬데믹에 따른 접촉 제한으로 거리 서명 수집이 어려워지자 독일 마르크스-레닌주의당(MLPD)과 바이에른당(Bayernpartei)은 연방의회가 관련 조항을 일시 정지하거나 완화하지 않은 것이 정당의 기회균등권을 침해한다고 주장하며 기관소송을 제기했습니다.",
+          "caseStructure": "독일 연방헌법재판소 제2재판부는 두 정당의 기관소송(2 BvE 1/21, 2 BvE 3/21)을 병합 심리했습니다. 재판부는 입법 불작위를 다투는 기관소송에서는 입법자의 광범위한 선거제도 형성 재량이 구체적으로 특정 법 개정 의무로 축소되었음을 엄격히 주장·입증해야 하지만 청구 정당들이 이를 충족하지 못해 소송요건을 갖추지 못했다고 판단하여 전원일치로 각하 결정했습니다.",
+          "implications": "선거법상 추천서명 제도가 팬데믹 등 특수상황에서 소수정당에 가중된 부담을 줄 수 있더라도, 입법 불작위에 대한 헌법재판 청구 시에는 입법 재량의 축소 및 특정 입법 의무의 존재를 엄격하게 소명해야 한다는 재판소의 기존 법리를 재확인했습니다.",
+          "practicalNotes": "기관쟁송에서 입법 불작위를 다투려면 구체적 입법 의무 및 입법자의 재량이 특정 조치로 축소되었음을 충분히 소명해야 한다. 본안 신청의 각하에 따라 가처분 신청은 판단 대상이 소멸했다."
+        },
+        "entities": [
+          {
+            "name": "Bundesverfassungsgericht",
+            "type": "court",
+            "normalizedName": "독일 연방헌법재판소"
+          },
+          {
+            "name": "Deutscher Bundestag",
+            "type": "institution",
+            "normalizedName": "독일 연방의회"
+          },
+          {
+            "name": "Marxistisch-Leninistische Partei Deutschlands",
+            "type": "party",
+            "normalizedName": "독일 마르크스-레닌주의당"
+          },
+          {
+            "name": "Bayernpartei e. V.",
+            "type": "party",
+            "normalizedName": "바이에른당"
+          },
+          {
+            "name": "Grundgesetz Art. 21 Abs. 1",
+            "type": "article",
+            "normalizedName": "독일 기본법 제21조 제1항"
+          },
+          {
+            "name": "Bundeswahlgesetz § 20 Abs. 2 Satz 2",
+            "type": "article",
+            "normalizedName": "독일 연방선거법 제20조 제2항 제2문"
+          },
+          {
+            "name": "Bundeswahlgesetz § 27 Abs. 1 Satz 2",
+            "type": "article",
+            "normalizedName": "독일 연방선거법 제27조 제1항 제2문"
+          },
+          {
+            "name": "Chancengleichheit der politischen Parteien",
+            "type": "right",
+            "normalizedName": "정당의 기회균등권"
+          },
+          {
+            "name": "Organstreitverfahren",
+            "type": "procedure",
+            "normalizedName": "기관소송"
+          },
+          {
+            "name": "Germany",
+            "type": "country",
+            "normalizedName": "독일"
+          }
+        ],
+        "tags": [
+          "독일 연방헌법재판소",
+          "기관소송",
+          "연방선거법",
+          "추천서명",
+          "정당 기회균등권",
+          "코로나19"
+        ],
+        "categories": [
+          "헌법재판",
+          "선거법"
+        ],
+        "riskFlags": []
+      },
+      "coreMetadataHash": "c2660fe232f94796df7216201d2f07a0b95cfd116a8b9a0580808665dce5af7b",
+      "history": {
+        "ac254f70-b400-548d-aa39-ea344884fa7e": "6c31ad33a4ea9a72196fc8e0e06701f935277a93640cfd79e2753f091d88f757",
+        "a25887eb-891b-54c8-a24e-a24d6290c308": "8c7ae7877b3466b573a2752a62bdc49ad5b5afc22634160a53901ae2ea3fac5d",
+        "56d2a51d-511f-5b81-ac3b-920fd8544f61": "bef63d8c87bd86f8e1038a9e9e45f1ce420c0a796aa3485b934a84db7ee16467"
+      },
+      "snapshots": {
+        "article": "a3e881780905aa8da41c01713be1b3aa9c5418ac5b94f69b964d529cc54deec8",
+        "publication": "9248104efca3ea2ff9594b9a36823ab1ce54bbae0d0305b65d153880da884246",
+        "version": "083f2a4b5407f1d4b7399459edd1f91d15ebc0eab7d610e32d1a102af0bd66d1",
+        "p3": "ad5dc017f8ba79f2380f27fd470ae83a847faf038538c12042f02a5102cbb2eb",
+        "v4": "ad5dc017f8ba79f2380f27fd470ae83a847faf038538c12042f02a5102cbb2eb",
+        "catalog": "d3bcf834eac0ec70949ba8de2665be49d90553a77e080213503055c9e373671b",
+        "generation": "309735f5eb2bed130c1b679b6ab3e24c6d4b74f29c21c38af19d2bbea1757191",
+        "generationHead": "2c7f4f66bc7a201abf9c4418c2176cec78668155acaea778083403789eb3d34c",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "6a3df75e7f81ac753a99856b170399a656d8c35407d2a70d4cc58d577a0f73eb",
+        "caseMetadata": "0e2c93d41e6af259317b4355f0a8cfe43ee7cf17695b910a68c00acf734ba616",
+        "tags": "607dc91a6ce64881740fcf085202f408d08cf2420ebb35e2bef3c03d41318ed5",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "progress": "7051836929191bdfb55989c48766115fdaa1024b0fbdbe2d90366f9c96013948",
+        "outbox": "7c681b9a2a5f5ecc3c0307477520fbc348fd3d403c94349fa5bdda384a88c774",
+        "verification": "73a7cf2058543c643d51a69b69eae0c39ba41e99e644c15a9fc69fabce7788ac",
+        "approval": "85db3626f5a92e88add918730b00e8d421d0794762e068894c217686d020a619",
+        "publicationHistory": "afc8b9e25582410b0590edafeaa621993699cb49cc835f416febaf3bd64658e9"
+      },
+      "archives": [],
+      "evidence": {
+        "scope": "official_neuris_exact_order_reasons_headnotes",
+        "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE443052101",
+        "documentNumber": "KVRE443052101",
+        "fetchedAt": "2026-12-07T11:42:47.729Z",
+        "api": {
+          "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/797ab2f7a66c3affa23e3dc117df4bbc4e804974783553da83e529eb1519670a.json",
+          "sha256": "797ab2f7a66c3affa23e3dc117df4bbc4e804974783553da83e529eb1519670a",
+          "size": 70268
+        },
+        "normalizedOrderSha256": "fdd34557044a6c772bffda7de2efd5fa6377f85a7299f79f42788ee47273c371",
+        "normalizedReasonsSha256": "a6d975ee0de8082c89da2f781b9382316a95167f839b61f413279ef82c8bacac",
+        "paragraphs": 71,
+        "orderMethod": "numbered_list_rendering",
+        "headnoteMethod": "not_present"
+      }
+    },
+    {
+      "id": "d83de82c-9263-47c7-ad8d-51f4e826e06b",
+      "kind": "source-flag-summary",
+      "versionId": "380f8219-9414-5e7a-a12b-96ebb10e56b0",
+      "publicationId": "9424dd34-d191-40ac-a688-5fa50e715d88",
+      "versionRevision": 2,
+      "publicationRevision": 1,
+      "previousDate": "2024-11-20",
+      "date": "2024-11-20",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/11/rk20241120_1bvr140424.html",
+      "ecli": "ECLI:DE:BVerfG:2024:rk20241120.1bvr140424",
+      "title": "Beschluss vom 20. November 2024",
+      "dockets": [
+        "1 BvR 1404/24"
+      ],
+      "slug": "de-bverfg-dejure-2024-11-20-1bvr140424",
+      "coreHash": null,
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "333475e6da55bd929b62dbaad92f2c82026d56867a83df94c831e01f5ca54fe7",
+      "previousBodyHash": "333475e6da55bd929b62dbaad92f2c82026d56867a83df94c831e01f5ca54fe7",
+      "previousSummaryHash": "7b304551edfbbd75edcf6e24f0a087fc093cab5dc10ad3aa9c8d808c5859d398",
+      "revisedSummaryHash": "275982e5024b406e7b0e3c4b23aad3060f1f3f2c580fa266fe183a8269f77435",
+      "priorGenerationId": null,
+      "summary": {
+        "koreanTitle": "독일 연방헌법재판소, 영아기 흔들린 아이 증후군 의심에도 부모의 조건부 친권 회복을 인정한 법원 결정이 아동의 기본권적 보호청구권을 침해하지 않는다고 판단",
+        "originalTitle": "Beschluss vom 20. November 2024",
+        "summary": {
+          "coreSummary": [
+            "독일 연방헌법재판소는 과거 부모의 가해로 의심되는 '흔들린 아이 증후군' 상해가 발생했더라도, 아동의 성장과 모자원(부모-자녀 시설) 입소 등 보완적 조치를 근거로 친권을 회복시킨 고등법원의 결정이 헌법상 아동의 보호청구권을 침해하지 않는다고 보아 절차보조인의 헌법소원을 심리에 회부하지 않았습니다.",
+            "헌법재판소는 과거의 중대한 학대 정황이 있는 경우 아동을 가정에 복귀시키기 위해 고도의 예측 확실성과 엄격한 이유 제시가 요구되지만, 하급심 법원이 전문가 감정과 아동의 연령 증가에 따른 위험 변화, 부모의 협조 태도 등을 종합적으로 심리·판단한 이상 헌법적 한계를 벗어나지 않았다고 판시했습니다.",
+            "아동의 절차보조인(Verfahrensbeistand)은 소송담당(Prozessstandschaft) 법리에 따라 예외적으로 아동 자신의 기본권을 근거로 헌법소원을 제기할 적격이 인정된다는 점도 재확인되었습니다."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Germany",
+              "lawName": "독일연방공화국 기본법 (Grundgesetz)",
+              "article": "Art. 2 Abs. 1, Abs. 2 Satz 1 i.V.m. Art. 6 Abs. 2 Satz 2",
+              "description": "국가의 후견적 보호 의무(Wächteramt des Staates)에 기인하여 부모가 양육 책임을 다하지 못할 때 아동이 가지는 생명·신체의 완전성 및 인격 발현에 관한 국가의 보호청구권",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "독일연방공화국 기본법 (Grundgesetz)",
+              "article": "Art. 6 Abs. 2 Satz 1",
+              "description": "자녀의 양육과 교육에 관한 부모의 1차적 자연적 권리이자 의무 규정",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "독일 민법 (BGB)",
+              "article": "§ 1666, § 1666a",
+              "description": "아동 복리 위험(Kindeswohlgefährdung) 발생 시 법원의 개입 및 자녀와 부모의 분리를 최후 수단으로 규율하는 비례성 원칙 조항",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "Germany",
+              "lawName": "연방헌법재판소법 (BVerfGG)",
+              "article": "§ 93a, § 93b",
+              "description": "헌법소원 심판 수리 요건 및 기각·각하 결정 절차",
+              "confidence": "high"
+            }
+          ],
+          "background": "2022년 10월 출생한 영아가 생후 수주 만에 경막하혈종 등 치명적인 뇌손상으로 병원에 후송되어 수술을 받았습니다. 법의학 검사 결과 고의에 의한 '흔들린 아이 증후군(Schütteltrauma)'이 강력히 의심되었으며, 청소년청과 가정법원은 즉시 부모의 거소지정권 등 친권을 박탈하고 위탁가정에 배치했습니다. 1심 법원은 재발 위험을 들어 친권 박탈을 유지했으나, 항고심인 브라운슈바이크 고등법원은 아동의 성장에 따라 격렬한 흔들림의 위험이 통계적·임상적으로 현저히 감소했고, 부모가 모자원(부모-자녀 시설)에 입소하여 전문가의 지도를 받는 조건부 명령을 이행한다면 완전한 친권 박탈 및 분리 양육은 불필요하다고 보아 1심을 취소했습니다. 이에 아동의 법정 절차보조인(소송특별대리인 격)이 법원의 결정이 아동의 생명 및 신체에 대한 국가 보호청구권을 침해했다며 헌법소원을 제기했습니다.",
+          "caseStructure": "청구인은 아동의 소송대리 격인 절차보조인이며, 피청구 대상은 브라운슈바이크 고등법원의 친권 반환 결정(1 UF 18/24)입니다. 핵심 쟁점은 중대한 영아 학대 혐의가 존재함에도 불구하고 부모의 부인(자백 부재) 상태에서 모자원 입소 조건부로 양육권을 전면 복원한 법원의 위험 예측 판단이 기본법상 아동의 생명·신체의 안전에 대한 국가 보호의무 기준을 위배했는지 여부였습니다.",
+          "implications": "아동의 중대한 학대 피해 전력이 의심되는 사안에서 가정 복귀 여부를 판단할 때 법관에게 요구되는 엄격한 위험 예측 심리 기준을 구체화했습니다. 헌법재판소는 부모와 자녀의 분리가 최후의 수단이어야 한다는 비례성 원칙을 전제로, 위험 예측은 단순한 과거 행위뿐만 아니라 아동의 발달 단계(영아기 울음 단계 경과), 스트레스 상황 완화 조치(시설 입소 및 상담), 지원 수용 태도 등을 정밀히 검토해 완화될 수 있음을 인정했습니다. 또한 법원이 전문가 감정 의견과 부분적으로 달리 판단하더라도 충분하고 합리적인 이유를 제시했다면 헌법상 재량 범위 내에 있음을 확인했습니다.",
+          "practicalNotes": "아동학대 의심 사안의 친권 분쟁에서 아동의 절차보조인은 아동의 기본권 침해를 직접 주장하며 헌법소원을 제기할 원고적격(소송담당)을 가집니다. 또한 위험 방지 처분 시 비례원칙에 따라 전면 분리 대신 모자원(Eltern-Kind-Einrichtung) 입소, 부모 교육, 외래 상담 등의 덜 침해적인 대안적 통제 장치를 통해 아동 복리 위협을 효과적으로 제거할 수 있다는 사실심 법원의 종합적 평가가 헌법적 정당성을 인정받았습니다."
+        },
+        "entities": [
+          {
+            "name": "Bundesverfassungsgericht",
+            "type": "court",
+            "normalizedName": "독일 연방헌법재판소"
+          },
+          {
+            "name": "Oberlandesgericht Braunschweig",
+            "type": "court",
+            "normalizedName": "브라운슈바이크 고등법원"
+          },
+          {
+            "name": "Deutschland",
+            "type": "country",
+            "normalizedName": "독일"
+          },
+          {
+            "name": "Grundgesetz",
+            "type": "law",
+            "normalizedName": "독일 기본법"
+          },
+          {
+            "name": "BGB",
+            "type": "law",
+            "normalizedName": "독일 민법"
+          },
+          {
+            "name": "Kindeswohlgefährdung",
+            "type": "doctrine",
+            "normalizedName": "아동복리 위험"
+          },
+          {
+            "name": "Verfahrensbeistand",
+            "type": "institution",
+            "normalizedName": "절차보조인"
+          },
+          {
+            "name": "Jugendamt",
+            "type": "institution",
+            "normalizedName": "청소년청"
+          },
+          {
+            "name": "Schütteltrauma",
+            "type": "topic",
+            "normalizedName": "흔들린 아이 증후군"
+          },
+          {
+            "name": "Wächteramt des Staates",
+            "type": "doctrine",
+            "normalizedName": "국가의 후견적 감독권"
+          },
+          {
+            "name": "Verfassungsbeschwerde",
+            "type": "procedure",
+            "normalizedName": "헌법소원"
+          }
+        ],
+        "tags": [
+          "친권박탈",
+          "아동보호청구권",
+          "흔들린아이증후군",
+          "아동학대",
+          "가정법원",
+          "독일연방헌법재판소",
+          "헌법소원",
+          "재판소원"
+        ],
+        "categories": [
+          "헌법",
+          "가족법",
+          "기본권"
+        ],
+        "riskFlags": []
+      },
+      "coreMetadataHash": "d48fd803a4e2297d1b84e3685c77723133289ba516450ef19d89a8b9652b6a2e",
+      "history": {
+        "6f42e2a0-0af0-5bbd-a7cf-e3b10ab42ab7": "ce672679f93fbab10ae1110d51293a29067f70384d8757411967a1631047cad0",
+        "380f8219-9414-5e7a-a12b-96ebb10e56b0": "67374f5615578e13aee15c29f53196a6508b4c4e386bb2330e95e981bde70913"
+      },
+      "snapshots": {
+        "article": "cf058a58bc0211fe817bb464241f07308873d36d7cecff6528a13a1a3af27fbe",
+        "publication": "be97359d69a8a0eb2d7493cdec5d180e441ea2c0eebda1865faf85c1b7200fba",
+        "version": "0da666deba9b1d88b288201ed375efd46646606d0fb661c221e485bd97f7ffb9",
+        "p3": "f3e4be4f6f837c2fc4795a9635f4fd338b9c6c161f05522eeab72bfcbfe873a4",
+        "v4": "f3e4be4f6f837c2fc4795a9635f4fd338b9c6c161f05522eeab72bfcbfe873a4",
+        "catalog": "daf27ae35a338ff6be82b51667d847c3f8900ae2363a86582a096ee35cc5e0bd",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "fdcc2471397c1310f7c9606ef550b30cab35dbcde305d4ac0423e62f81948c12",
+        "caseMetadata": "38a9242506927786b2a65e55c7400b5892b8aa8b8422c4a82ac1d966c41f0967",
+        "tags": "74af8820a4d2294dbb97ae2397706e3ef5703402b78e50adfb2d46a4a7ff97e3",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "progress": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "outbox": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "verification": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "approval": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "publicationHistory": "a723234d3e769c049e748bc71c52c5496175a9f8393f6ba42bdbb169663c8595"
+      },
+      "archives": [],
+      "evidence": {
+        "scope": "official_neuris_exact_order_reasons_headnotes",
+        "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE460452401",
+        "documentNumber": "KVRE460452401",
+        "fetchedAt": "2026-12-07T11:45:37.866Z",
+        "api": {
+          "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/804a76d3691e74eff9a9b6a290586f61f53a131544b8d36fccddc449b5f35539.json",
+          "sha256": "804a76d3691e74eff9a9b6a290586f61f53a131544b8d36fccddc449b5f35539",
+          "size": 50429
+        },
+        "normalizedOrderSha256": "1e779054975bde718d38a56f7ca46c0418252f3a3a99c145956b3360e41a083e",
+        "normalizedReasonsSha256": "637c2afd9f8e0b71be0244d4dee8995832b94b5c833462ad90c38f438c63cc41",
+        "paragraphs": 55,
+        "orderMethod": "exact",
+        "headnoteMethod": "not_present"
+      }
+    },
+    {
+      "id": "f1a7d30e-f7ec-463e-b748-d56f63e58da5",
+      "kind": "source-flag-summary",
+      "versionId": "ee1e9c17-4893-5d20-a9cb-1af997890b3a",
+      "publicationId": "0214f650-8d56-4771-b303-f73258de043a",
+      "versionRevision": 3,
+      "publicationRevision": 2,
+      "previousDate": "2022-02-09",
+      "date": "2022-02-09",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2022/02/rs20220209_2bvr136816.html",
+      "ecli": "ECLI:DE:BVerfG:2022:rs20220209.2bvr136816",
+      "title": "Beschluss vom 9. Februar 2022",
+      "dockets": [
+        "2 BvR 1368/16",
+        "2 BvR 1444/16",
+        "2 BvR 1482/16",
+        "2 BvR 1823/16",
+        "2 BvE 3/16"
+      ],
+      "slug": "de-bverfg-dejure-2022-02-09-2bvr136816",
+      "coreHash": null,
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "7149fc056f6d7e9ab4e6f810a6758d887ef888c79d1637628d4d54c7a478b3a6",
+      "previousBodyHash": "7149fc056f6d7e9ab4e6f810a6758d887ef888c79d1637628d4d54c7a478b3a6",
+      "previousSummaryHash": "882df3c76c3251245d1d4aefe184ae114021dc26657d29adf9602ad14ada2522",
+      "revisedSummaryHash": "9bf0692aaa3fe77050a63644c9c4125636d9338992fc30df01361c0af1dfeace",
+      "priorGenerationId": "abfd14849a6ef82aecbdbb57a4881d1de953c62a84725412a9138907fec386df",
+      "summary": {
+        "koreanTitle": "독일 연방헌법재판소, EU-캐나다 포괄적 경제무역협정(CETA) 서명 및 잠정적 적용에 대한 헌법소원 및 권한쟁의심판 각하 및 기각 결정",
+        "originalTitle": "Beschluss vom 9. Februar 2022",
+        "summary": {
+          "coreSummary": [
+            "독일 연방헌법재판소 제2재판부는 EU-캐나다 포괄적 경제무역협정(CETA)의 서명, 잠정 적용 및 체결과 관련된 독일 정부의 동의 행위 등을 다투는 여러 헌법소원과 연방하원 교섭단체의 권한쟁의심판 청구를 병합 심리하였다.",
+            "재판소는 EU 이사회의 CETA 서명 결정에 대한 독일 대표의 관여 및 향후 예정된 CETA 체결 결정에 대한 청구 부분은 각하(verworfen)하였다.",
+            "나머지 청구인 CETA의 잠정적 적용 등에 관한 헌법소원 및 권한쟁의심판 청구는 모두 이유 없어 기각(zurückgewiesen)하였다."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Germany",
+              "lawName": "연방헌법재판소법(BVerfGG)",
+              "article": "제24조",
+              "description": "헌법소원 및 권한쟁의심판 사건의 병합 결정 근거",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "European Union",
+              "lawName": "유럽연합 기능조약(TFEU)",
+              "article": "제218조",
+              "description": "국제협정의 협상, 서명, 잠정 적용 및 체결에 관한 유럽연합의 절차 규정",
+              "confidence": "high"
+            },
+            {
+              "jurisdiction": "International",
+              "lawName": "EU-캐나다 포괄적 경제무역협정(CETA)",
+              "article": "제30.7조",
+              "description": "협정의 발효 및 잠정적 적용(vorläufige Anwendung)에 관한 규정",
+              "confidence": "high"
+            }
+          ],
+          "background": "유럽연합과 캐나다는 2009년부터 자유무역협정 협상을 개시하여 포괄적 경제무역협정(CETA)을 타결하였다. 협정에는 상품·서비스 무역뿐 아니라 투자자-국가 분쟁해결을 위한 상설 투자법원체계(ICS) 도입 등이 포함되었다. 유럽연합 집행위원회는 CETA를 혼합협정(EU 및 회원국 공동 권한) 형식으로 제안하면서 서명 및 잠정 적용 승인을 EU 이사회에 요청하였고, 독일 내 다수 시민들과 연방하원 좌파당(Die Linke) 교섭단체는 독일 정부의 동의가 헌법상 기본권 및 연방하원의 권한을 침해한다며 헌법소원과 권한쟁의심판을 제기하였다.",
+          "caseStructure": "청구인들은 CETA 서명 및 잠정 적용 결의에 대한 독일 대표의 찬성 또는 거부권 불행사가 기본법상 민주주의 원리, 주권 침해 금지 원칙, 연방하원의 예산·입법 권한을 침해한다고 주장하였다. 연방헌법재판소는 병합 심리를 거쳐 협정 서명 관여 및 미완료된 최종 체결 결정에 대한 이의는 부적법하여 각하하고, 잠정 적용 결정 참여 등에 관한 실질적 청구는 기각하였다.",
+          "implications": "본 결정은 EU 차원의 대규모 통상협정 체결 및 잠정 적용 과정에서 회원국 정부의 대외적 관여 행위에 대한 사법심사의 한계와 적법 요건을 확인한 판결이다. 특히 투자법원체계 등 주권 및 사법권 이양과 밀접한 조항들이 비준 전 잠정 적용 범위에서 엄격히 통제되는 한 회원국 헌법상 민주적 정당성이 훼손되지 않는다는 기준을 재확인하였다.",
+          "practicalNotes": "주문에서 CETA 서명 및 최종 체결 관여에 관한 신청을 부적법 각하하고, 잠정 적용 관련 나머지 신청을 이유 없어 기각했다. 판단 범위와 구체적 법리는 이유 197개 문단에서 확인할 수 있다."
+        },
+        "entities": [
+          {
+            "name": "Bundesverfassungsgericht",
+            "type": "court",
+            "normalizedName": "독일 연방헌법재판소"
+          },
+          {
+            "name": "Bundesrepublik Deutschland",
+            "type": "country",
+            "normalizedName": "독일"
+          },
+          {
+            "name": "Kanada",
+            "type": "country",
+            "normalizedName": "캐나다"
+          },
+          {
+            "name": "Europäische Union",
+            "type": "institution",
+            "normalizedName": "유럽연합"
+          },
+          {
+            "name": "Bundesregierung",
+            "type": "party",
+            "normalizedName": "독일 연방정부"
+          },
+          {
+            "name": "Fraktion Die Linke im Deutschen Bundestag",
+            "type": "party",
+            "normalizedName": "독일 연방하원 좌파당 교섭단체"
+          },
+          {
+            "name": "Deutscher Bundestag",
+            "type": "institution",
+            "normalizedName": "독일 연방하원"
+          },
+          {
+            "name": "Rat der Europäischen Union",
+            "type": "institution",
+            "normalizedName": "유럽연합 이사회"
+          },
+          {
+            "name": "Comprehensive Economic and Trade Agreement",
+            "type": "law",
+            "normalizedName": "EU-캐나다 포괄적 경제무역협정"
+          },
+          {
+            "name": "Bundesverfassungsgerichtsgesetz",
+            "type": "law",
+            "normalizedName": "연방헌법재판소법"
+          },
+          {
+            "name": "Verfassungsbeschwerde",
+            "type": "procedure",
+            "normalizedName": "헌법소원"
+          },
+          {
+            "name": "Organstreitverfahren",
+            "type": "procedure",
+            "normalizedName": "권한쟁의심판"
+          }
+        ],
+        "tags": [
+          "CETA",
+          "포괄적경제무역협정",
+          "자유무역협정",
+          "잠정적용",
+          "투자자국가분쟁해결",
+          "혼합협정",
+          "유럽연합이사회",
+          "권한쟁의심판",
+          "헌법소원",
+          "재판소원"
+        ],
+        "categories": [
+          "국제통상법",
+          "헌법재판",
+          "유럽연합법"
+        ],
+        "riskFlags": []
+      },
+      "coreMetadataHash": "782b2b0c1745b850ea237eea7aafde737f37c87e4dfe6f629a4361a2c7b3957b",
+      "history": {
+        "903aabb7-7428-5e8f-a33e-f5722f133927": "cee9c97a7ee7123a30225dbe79afa1e4a49b40dda1f5ddc4938a37812835d0e2",
+        "5f114892-4ea3-5d64-adfa-40310dd6564d": "a4f08d93373a88034c2c3da3dfd98730a2b6118c5a0cc3ba076348c07ef5f4cc",
+        "ee1e9c17-4893-5d20-a9cb-1af997890b3a": "0500bbff84f9cae2a6f4f57bd83866626cbebfea53e888b6d2fb31ba6de6f6ed"
+      },
+      "snapshots": {
+        "article": "356972724f65b256030d9ae03487f290f4e859084960430d49e3959b118dcf0f",
+        "publication": "56f031f803cce18db5a8ce68a565a2205bc07f37976319292798f392c79d13a8",
+        "version": "c2fc36bc5aed9fe5b1b2ec7d27568ad4e414bbd151618a4e51397cb35562ba40",
+        "p3": "9ec6d3ce89a9a6fab398ccd567c6ffea25ef5332da6191403874422ba706d6a3",
+        "v4": "9ec6d3ce89a9a6fab398ccd567c6ffea25ef5332da6191403874422ba706d6a3",
+        "catalog": "35bab59a60509b81159eef754f6f4f723f92901481478f4d65a4aa1a1f60da6b",
+        "generation": "2d1165c6dd9ce0a0e76757884fa9e659b84f9aeb6fa5d83a839f371702354a14",
+        "generationHead": "f21ed355e590b36059dffb9dbd8c9836af849d5c30fefeaabba537701f9d1b0d",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "fcfd3363912fd259e2691162691f9372a95cde2ddb19a8d4def086b06a904caa",
+        "caseMetadata": "8ba490cb0923366bedf60e39bbecbb120ebe02e35c5a0b543aa5e2fc0bf4a8eb",
+        "tags": "c0b77fccbc0227d63d1fa07e720ef19e4b619329e1674500b446befea7fff291",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "progress": "6e1a58b92e739005d0a62af3f7084a43d72f86b4da59eaad16e64ac373b13616",
+        "outbox": "7d69f6d808ac08e864f3bf925afaf6b3eddbb07e46d67ef5044c0d2ab8132b27",
+        "verification": "eebf2a925379670fdd1b7fabc74e7bcc7f8d878caa9c7088164ac87441cf215c",
+        "approval": "5be1d639dd119f04cfc9b1a4ab17d1965a36257172b6ddb849ed6ec4da32fe1c",
+        "publicationHistory": "5b980b689173d6435e7bf08e2e9998e625cc28ee76ac6f2b974d5176dd024973"
+      },
+      "archives": [],
+      "evidence": {
+        "scope": "official_neuris_exact_order_reasons_headnotes",
+        "apiUrl": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE447372201",
+        "documentNumber": "KVRE447372201",
+        "fetchedAt": "2026-12-07T11:46:58.118Z",
+        "api": {
+          "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/cbb39821a06e9617fb04d05e579285d82c41ab9858ca1621e255229b06d20e9c.json",
+          "sha256": "cbb39821a06e9617fb04d05e579285d82c41ab9858ca1621e255229b06d20e9c",
+          "size": 163094
+        },
+        "normalizedOrderSha256": "040049900c9adcc7972db2bced5accd311640c0b1b24a70db31365c235f94107",
+        "normalizedReasonsSha256": "38f54cc610840c89afe22cc247c716f588f7309bf590756d4a59556981970255",
+        "paragraphs": 197,
+        "orderMethod": "numbered_list_rendering",
+        "headnoteMethod": "not_present"
+      }
+    }
+  ]
+}

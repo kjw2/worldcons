@@ -16,6 +16,8 @@ import { GERMANY_JOINED_APPROVAL, GERMANY_JOINED_POLICY, germanJoinedAnchors } f
 import joinedManifest from "./germany-joined-docket-targets.json";
 import { GERMANY_DISSENT_SUMMARY_POLICY, GERMANY_DISSENT_SUMMARY_APPROVAL,
   germanDissentSummaryManifest, germanDissentSummary, germanDissentSection } from "./germany-dissent-summary";
+import { GERMANY_SOURCE_FLAG_SUMMARY_POLICY, GERMANY_SOURCE_FLAG_SUMMARY_APPROVAL,
+  germanSourceFlagSummaryManifest, germanSourceFlagSummary } from "./germany-source-flag-summary";
 
 export const GERMANY_LEGACY_SOURCE = "de-bverfg";
 export const GERMANY_LEGACY_POLICY = "worldcons.bverfg-legacy-source-correction.v1";
@@ -126,7 +128,26 @@ export type GermanDissentSummaryTarget = GermanTargetSnapshot & {
     signatures: string[];
   };
 };
-export type GermanTarget = GermanLegacyTarget | GermanCompleteTarget | GermanEcliTarget | GermanJoinedTarget | GermanDissentSummaryTarget;
+export type GermanSourceFlagSummaryTarget = GermanTargetSnapshot & {
+  kind: "source-flag-summary";
+  ecli: string;
+  replacement?: never;
+  priorGenerationId: string | null;
+  summary: SummarySchemaOutput;
+  coreMetadataHash: string;
+  evidence: {
+    scope: "official_neuris_exact_order_reasons_headnotes";
+    apiUrl: string; documentNumber: string; fetchedAt: string;
+    api: { ref: string; sha256: string; size: number };
+    normalizedOrderSha256: string; normalizedReasonsSha256: string;
+    paragraphs: number; orderMethod: string;
+    headnoteMethod: "not_present" | "exact_with_api_pinpoints";
+  };
+};
+export type GermanTarget = GermanLegacyTarget | GermanCompleteTarget | GermanEcliTarget | GermanJoinedTarget | GermanDissentSummaryTarget | GermanSourceFlagSummaryTarget;
+export function isGermanSummaryOnly(target: GermanTarget): target is GermanDissentSummaryTarget | GermanSourceFlagSummaryTarget {
+  return target.kind === "dissent-summary" || target.kind === "source-flag-summary";
+}
 
 export const germanJoinedManifest = joinedManifest as unknown as {
   auditSha256: string; auditHead: string; targets: GermanJoinedTarget[];
@@ -145,6 +166,7 @@ export function germanLegacyTarget(id: unknown) {
 }
 
 export function germanCorrectionPolicy(target: GermanTarget) {
+  if (target.kind === "source-flag-summary") return GERMANY_SOURCE_FLAG_SUMMARY_POLICY;
   if (target.kind === "dissent-summary") return GERMANY_DISSENT_SUMMARY_POLICY;
   if (target.kind === "joined") return GERMANY_JOINED_POLICY;
   if (target.kind === "ecli") return GERMANY_ECLI_POLICY;
@@ -152,6 +174,7 @@ export function germanCorrectionPolicy(target: GermanTarget) {
 }
 
 export function germanCorrectionApproval(target: GermanTarget) {
+  if (target.kind === "source-flag-summary") return GERMANY_SOURCE_FLAG_SUMMARY_APPROVAL;
   if (target.kind === "dissent-summary") return GERMANY_DISSENT_SUMMARY_APPROVAL;
   if (target.kind === "joined") return GERMANY_JOINED_APPROVAL;
   if (target.kind === "ecli") return GERMANY_ECLI_APPROVAL;
@@ -237,7 +260,8 @@ export function germanJoinedIdentifier(target: Pick<GermanTarget, "dockets" | "u
   };
 }
 
-export const germanProofField = (target: GermanTarget) => target.kind === "dissent-summary" ? "germanDissentSummaryCorrection" :
+export const germanProofField = (target: GermanTarget) => target.kind === "source-flag-summary" ? "germanSourceFlagSummaryCorrection" :
+  target.kind === "dissent-summary" ? "germanDissentSummaryCorrection" :
   target.kind === "joined" ? "germanJoinedDocketCorrection" : "germanLegacyCorrection";
 
 export function germanEcliIdentifiers(target: GermanEcliTarget) {
@@ -264,7 +288,8 @@ export function germanRawSnapshot(row: GermanRow) {
 }
 
 export async function germanProof(target: GermanTarget) {
-  const audit = target.kind === "dissent-summary" ? germanDissentSummaryManifest : target.kind === "joined" ? germanJoinedManifest :
+  const audit = target.kind === "source-flag-summary" ? germanSourceFlagSummaryManifest :
+    target.kind === "dissent-summary" ? germanDissentSummaryManifest : target.kind === "joined" ? germanJoinedManifest :
     target.kind === "ecli" ? germanEcliManifest : target.replacement ? germanCompleteManifest : germanManifest;
   return {
     policy: germanCorrectionPolicy(target),
@@ -285,7 +310,8 @@ export async function germanProof(target: GermanTarget) {
 
 export async function germanVersionFields(target: GermanTarget, previous: GermanRow, coreRaw: GermanRow, completeBody?: string): Promise<GermanRow> {
   const replacement = target.replacement;
-  const summary = target.kind === "dissent-summary" ? germanDissentSummary(target) : target.kind === "ecli" && target.summary ? germanEcliSummary(target.summary) :
+  const summary = target.kind === "source-flag-summary" ? germanSourceFlagSummary(target) :
+    target.kind === "dissent-summary" ? germanDissentSummary(target) : target.kind === "ecli" && target.summary ? germanEcliSummary(target.summary) :
     replacement ? germanCompleteSummary(replacement) : germanSummary(target.kind, String(previous.summary_json));
   const changedSummary = summary !== previous.summary_json;
   const body = replacement ? completeBody : target.kind === "pepp" ? coreRaw.cleaned_text : previous.cleaned_text;
@@ -304,7 +330,7 @@ export async function germanVersionFields(target: GermanTarget, previous: German
     ]) } : {}),
     cleaned_text: body,
     summary_json: summary,
-    korean_title: target.kind === "dissent-summary" ? previous.korean_title :
+    korean_title: isGermanSummaryOnly(target) ? previous.korean_title :
       changedSummary ? SummarySchema.parse(JSON.parse(summary)).koreanTitle : previous.korean_title,
     source_metadata: JSON.stringify({
       ...germanCaseMetadata(target, previous.source_metadata), [germanProofField(target)]: await germanProof(target),
@@ -374,6 +400,34 @@ export async function verifyGermanArchives(
         await germanSha(section.text) !== p.opinionSha256 ||
         !p.signatures.length || section.lines.slice(-p.signatures.length).join("|") !== p.signatures.join("|"))
       throw Error("german_dissent_summary.source_anchors");
+  }
+  if (target.kind === "source-flag-summary") {
+    const p=target.evidence, body=String(previous.cleaned_text);
+    const apiRef="stages/private-neuris/bverfg-source-flag-audit-v1/"+p.api.sha256+".json";
+    if (p.scope !== "official_neuris_exact_order_reasons_headnotes" || p.api.ref!==apiRef ||
+        p.apiUrl!=="https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/"+p.documentNumber ||
+        !/^[A-Z]{4}[0-9]{9}$/u.test(p.documentNumber) ||
+        await germanSha(body)!==target.previousBodyHash || article.cleaned_text!==body ||
+        !p.paragraphs || !/^[a-f0-9]{64}$/u.test(p.normalizedOrderSha256) ||
+        !/^[a-f0-9]{64}$/u.test(p.normalizedReasonsSha256))
+      throw Error("german_source_flag_summary.source_anchors");
+    const bytes=await read(apiRef);
+    if (!bytes||bytes.byteLength!==p.api.size||await germanSha(bytes)!==p.api.sha256)
+      throw Error("german_source_flag_summary.api_integrity");
+    const raw=germanObject(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+    const key=(s:string)=>s.replace(/\s+/gu,"").toLowerCase();
+    const compact=(s:string)=>s.normalize("NFC").replace(/\u00ad/gu,"")
+      .replace(/[\u2010-\u2015\u2212]/gu,"-").replace(/[„“”«»]/gu,'"').replace(/[‘’‚]/gu,"'").replace(/\s+/gu,"");
+    if (raw.dokumentNummer!==p.documentNumber||raw.gericht!=="BVerfG"||raw.courtName!=="BVerfG"||
+        String(raw.ecli).toLowerCase()!==identity.ecli.toLowerCase()||raw.datum!==target.date||
+        (raw.vorabdokument!=null&&raw.vorabdokument!==false)||!Array.isArray(raw.aktenzeichenListe)||
+        await sha256Canonical(raw.aktenzeichenListe.map(x=>key(String(x))).sort())!==
+          await sha256Canonical(target.dockets.map(key).sort()) ||
+        !String(raw.tenor??"").trim()||!String(raw.gruende??raw.entscheidungsgruende??"").trim()||
+        await germanSha(compact(String(raw.tenor)))!==p.normalizedOrderSha256||
+        await germanSha(compact(String(raw.gruende??raw.entscheidungsgruende)))!==p.normalizedReasonsSha256||
+        Boolean(raw.abweichendeMeinung)||target.summary.riskFlags.includes("source_text_incomplete"))
+      throw Error("german_source_flag_summary.api_identity");
   }
   for (const archive of target.archives) {
     const bytes = await read(archive.ref);

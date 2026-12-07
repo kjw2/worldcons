@@ -8,7 +8,7 @@ import {
   GERMANY_LEGACY_SOURCE, germanCaseMetadata, germanCorrectionApproval, germanCorrectionPolicy, germanEcliIdentifiers,
   germanJoinedIdentifier, germanObject, germanProof, germanProofField,
   germanRawSnapshot, germanRequestKey, germanRowsHash, germanSnapshotTables, germanVersionFields,
-  readGermanCompleteBody, verifyGermanArchives, verifyGermanVersion, type GermanRow as Row, type GermanSnapshot, type GermanTarget,
+  readGermanCompleteBody, verifyGermanArchives, verifyGermanVersion, isGermanSummaryOnly, type GermanRow as Row, type GermanSnapshot, type GermanTarget,
 } from "@/lib/ingest/germany-legacy-correction";
 import { germanCompleteRaw } from "@/lib/ingest/germany-complete-source";
 import type { GermanEcliTag } from "@/lib/ingest/germany-ecli-correction";
@@ -27,7 +27,7 @@ export const joinedHistoryTables = {
 } as const;
 
 function snapshotTables(target: GermanTarget) {
-  return target.kind === "joined" || target.kind === "dissent-summary" ? {
+  return target.kind === "joined" || isGermanSummaryOnly(target) ? {
     ...germanSnapshotTables, ...joinedHistoryTables,
     approval: ["e2e_approval_evidence_v1", "article_id"] as const,
     publicationHistory: ["article_publication_history_p3", "article_id"] as const,
@@ -41,7 +41,7 @@ export async function readGermanSnapshot(core: D1RuntimeDatabase, target: German
 }
 
 function snapshotKey(key: string, target: GermanTarget) {
-  if ((target.kind === "joined" || target.kind === "dissent-summary") && Object.hasOwn(joinedHistoryTables, key)) return target.priorGenerationId;
+  if ((target.kind === "joined" || isGermanSummaryOnly(target)) && Object.hasOwn(joinedHistoryTables, key)) return target.priorGenerationId;
   return key === "sourcePolicy" ? GERMANY_LEGACY_SOURCE : target.id;
 }
 
@@ -56,7 +56,7 @@ export function germanOwnerConflictQuery(target: GermanTarget) {
   // No identity claims are added by this summary-only policy. The complete
   // predecessor and identifier/catalog snapshots are pinned transactionally.
   // Do not rerun expensive normalized identity scans for an unchanged owner.
-  if (target.kind === "dissent-summary") return {
+  if (isGermanSummaryOnly(target)) return {
     sql: "SELECT a.id FROM articles a WHERE a.id<>? AND (a.slug=? OR a.canonical_url=? OR a.original_url=?)",
     args: [target.id,target.slug,target.url,target.url],
   };
@@ -128,7 +128,7 @@ async function assertSnapshot(snapshot: GermanSnapshot, target: GermanTarget) {
   const metadata = germanObject(article?.source_metadata);
   const collection = germanObject(metadata.collection);
   const joined = target.kind === "joined" ? target : null;
-  const dissent = target.kind === "dissent-summary" ? target : null;
+  const dissent = isGermanSummaryOnly(target) ? target : null;
   if (!previous || !p3 || !v4 || !publication || !article || previous.version_role !== (joined?.predecessorRole ?? null) ||
       (previous.version_role === null && previous.version_document_schema !== "p3.article.v1") ||
       previous.source_key !== GERMANY_LEGACY_SOURCE ||
@@ -178,8 +178,10 @@ async function assertSnapshot(snapshot: GermanSnapshot, target: GermanTarget) {
     )) throw Error("german_joined.prior_generation");
   } else if (dissent) {
     const anchor = snapshot.version.find(row => row.id === catalog?.source_anchor_version_id);
-    if (!catalog || catalog.state !== "withdrawn" || anchor?.version_role !== "authoritative_source" ||
-        anchor.cleaned_text !== previous.cleaned_text || article.cleaned_text !== previous.cleaned_text ||
+    if ((catalog ? catalog.state !== "withdrawn" || anchor?.version_role !== "authoritative_source" ||
+        anchor.cleaned_text !== previous.cleaned_text :
+        target.kind === "dissent-summary" || (metadata.catalog && germanObject(metadata.catalog).sourceOnly === true)) ||
+        article.cleaned_text !== previous.cleaned_text ||
         article.summary_json !== previous.summary_json || article.korean_title !== previous.korean_title ||
         target.date !== target.previousDate || article.case_key !== previous.case_key ||
         await sha256Canonical(germanRawSnapshot(article)) !== target.coreRawHash ||
@@ -288,7 +290,7 @@ export async function verifyGermanCommittedContext(core: D1RuntimeDatabase, targ
     if (await germanRowsHash(priorGeneration) !== target.snapshots.generation ||
         await germanRowsHash(priorApproval) !== target.snapshots.approval ||
         await germanRowsHash(priorPublications) !== target.snapshots.publicationHistory) return false;
-  } else if (target.kind === "dissent-summary") {
+  } else if (isGermanSummaryOnly(target)) {
     const metadata = germanObject(article.source_metadata);
     delete metadata[germanProofField(target)];
     if (await sha256Canonical(metadata) !== target.coreMetadataHash ||
@@ -403,6 +405,11 @@ export async function verifyGermanApproval(core: D1RuntimeDatabase, target: Germ
 }
 
 function approvalChecks(target: GermanTarget) {
+  if (target.kind === "source-flag-summary") return {
+    exactHistoricalSnapshot: true, fixedDraft: true, unchangedOwner: true,
+    independentOfficialApiBytesVerified: true, officialOrderAndReasonsMatched: true,
+    officialHeadnotesChecked: true, fullNumberedReasonSequence: true,
+  };
   if (target.kind === "dissent-summary") return {
     exactHistoricalSnapshot: true, fixedDraft: true, unchangedOwner: true,
     immutableSignedOpinion: true, officialExcerptEditorialComparison: true,
@@ -447,7 +454,7 @@ export async function prepareGermanCorrection(core: D1RuntimeDatabase, evidence:
   };
   return {
     article, publication, previous, candidate, revised, now, e2eApproval, sourceArtifactHash,
-    priorGenerationId: target.kind === "joined" || target.kind === "dissent-summary" ? target.priorGenerationId : null,
+    priorGenerationId: target.kind === "joined" || isGermanSummaryOnly(target) ? target.priorGenerationId : null,
     async statements(version: Row) {
       if (!await verifyGermanVersion(target, version, previous) ||
           (await approvalIdentity(target.id, version, policy)).approvalKey !== identity.approvalKey) {
@@ -482,7 +489,7 @@ export async function prepareGermanCorrection(core: D1RuntimeDatabase, evidence:
         embedding_dimensions=NULL,embedding_input_hash=NULL,embedding_generated_at=NULL` : "";
       const completeValues = target.replacement ? [revised.cleaned_text, revised.content_hash, revised.raw_text_storage_ref,
         revised.raw_text_blob_hash, revised.raw_text_blob_size, revised.raw_text_externalized_at, revised.raw_text_blob_contract_version] : [];
-      const updates = target.kind === "dissent-summary"
+      const updates = isGermanSummaryOnly(target)
         ? [core.prepare("UPDATE articles SET summary_json=?,source_metadata=?,updated_at=? WHERE id=?")
             .bind(revised.summary_json,revised.source_metadata,now,target.id)]
         : target.kind === "joined"
