@@ -1494,6 +1494,725 @@
           "textSha256": "57542b514a9c13ca803236c5305748cc4d78d719d6b7ff9fdf44e17109dde429"
         }
       }
+    },
+    {
+      "id": "07dfc3d3-f8ec-41ec-bd32-e522f09ccbbb",
+      "kind": "complete",
+      "versionId": "d65ead1e-6189-5c0c-ab32-772b25f1d2fc",
+      "publicationId": "c4ed6e4a-1641-4a78-ba94-adb68414ef5b",
+      "versionRevision": 2,
+      "publicationRevision": 2,
+      "previousDate": "2026-05-07",
+      "date": "2026-05-07",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/05/rk20260507_2bvr209716.html",
+      "ecli": "ECLI:DE:BVerfG:2026:rk20260507.2bvr209716",
+      "title": "Beschluss vom 7. Mai 2026",
+      "dockets": [
+        "2 BvR 2097/16"
+      ],
+      "slug": "germany-de-bverfg-2026-05-07-beschluss-vom-7-mai-2026-9d1b5f",
+      "coreHash": "c110c579e8fb628f347b9c17ea121abe",
+      "coreRawHash": "bd1fd1818ca4c2719d0bbdd3a449ecd643c12f01dabdd4cb95a3549aa90a8a81",
+      "coreBodyHash": "f8687b7c12a038c8e4456f9512ccaeb1f261835cd71a94674e4bd0a12ede80df",
+      "previousBodyHash": "f8687b7c12a038c8e4456f9512ccaeb1f261835cd71a94674e4bd0a12ede80df",
+      "previousSummaryHash": "a7d2b19be0649b5a146e001ebe986d98894c0cd75896d4ac92432d28a2184b4b",
+      "revisedSummaryHash": "e7c400d272e7190416e4fc12d20b76d80c8a1880782b68eaeae6fc052068c823",
+      "history": {
+        "4721750a-234c-54be-a3bb-6c14f3b22bea": "095bfb30f11737415f8ba6e6f758cabff7f35817872a2f252ecad4b9024973ff",
+        "d65ead1e-6189-5c0c-ab32-772b25f1d2fc": "1e66c6f3ff0525cfed4b3a386bb86861de3ee00485da141c2c55723863959e3e"
+      },
+      "snapshots": {
+        "article": "db815082b51963333b6d7fde8b643655e2b97905afeb10a7263dd7c0c5ad5122",
+        "publication": "09a207021fb7e7656c2b8d08f3a87f592f0a4c45ee400ec0b788d6f1e7dff802",
+        "version": "b616afe0410413eb68776323b17591338785893a77d516d063225cc41f9d1577",
+        "p3": "3d652a58d63e6729182c5430e8998ed715bd4b74cb147e98a964714e90fe7608",
+        "v4": "4d02b798d710a0b1df991f9dc31b7ce98de9af7ada40bf5ea9186528e70c3572",
+        "catalog": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "caseMetadata": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "tags": "1d1e55c3b82197f373b18fd035ddd5aed994e4d1ca64949aade51d4d4444c339",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "progress": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "outbox": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "verification": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "approval": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "publicationHistory": "83d7f40636f93a8403e89df6f42f22521f5ed0a4cc8f2d8b34d20b854aec50fb"
+      },
+      "archives": [
+        {
+          "role": "public",
+          "ref": "artifacts/article_raw/de-bverfg/9cc3d624c167bdaf3963b84c4ff171936f597125adfa8e396c6bcadd8c35da48.json",
+          "sha256": "9cc3d624c167bdaf3963b84c4ff171936f597125adfa8e396c6bcadd8c35da48",
+          "size": 59748,
+          "textSha256": "f8687b7c12a038c8e4456f9512ccaeb1f261835cd71a94674e4bd0a12ede80df"
+        }
+      ],
+      "replacement": {
+        "raw": {
+          "ref": "artifacts/article_raw/de-bverfg/01d03f1739b51cab1f8401c0c6a96f9299719c92050a568f5fc8f16a65eda9d0.json",
+          "sha256": "01d03f1739b51cab1f8401c0c6a96f9299719c92050a568f5fc8f16a65eda9d0",
+          "size": 60425,
+          "textSha256": "4a30f3c393f9bfc0733feb55a968bc193b495396a982a6dede38db0c682e3e80"
+        },
+        "capturedAt": "2026-12-07T11:40:47.483Z",
+        "contentHash": "02ac7550a412159c415a367dbf22cdf7",
+        "textPrefixHash": "fd433f3ef142faf4",
+        "titleDateHash": "e7fec9c028f045c4",
+        "summary": {
+          "koreanTitle": "노르트라인-베스트팔렌주 연대분담금에 대한 지방자치단체 헌법소원 불수리 결정",
+          "originalTitle": "Beschluss vom 7. Mai 2026",
+          "summary": {
+            "coreSummary": [
+              "독일 연방헌법재판소는 지방자치단체 헌법소원이 부적법하다고 판단하여 심리에 회부하지 않았다.",
+              "폐지된 2021·2022년도 규정에 관해서는 청구인이 권리보호이익의 존속을 충분히 소명하지 못했다고 판단했다.",
+              "또한, 연방헌법재판소법상 보충성의 원칙에 따라 주(州) 헌법재판소의 구제 절차가 우선하며, 주 헌법상 지방자치 보장 수준이 연방기본법 제28조 제2항의 보장 수준보다 미달한다는 점이 증명되지 않아 소원이 부적법하다고 결정했습니다."
+            ],
+            "referencedProvisions": [
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Grundgesetz",
+                "article": "Art. 28 Abs. 2",
+                "description": "지방자치단체의 자치권 및 재정고권 보장",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Grundgesetz",
+                "article": "Art. 94 Abs. 1 Nr. 4b",
+                "description": "지방자치단체 헌법소원의 관할 및 보충성 원칙의 헌법적 근거",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Bundesverfassungsgerichtsgesetz",
+                "article": "§ 91",
+                "description": "지방자치단체 헌법소원의 제기 요건 및 주 헌법소원 우선 원칙",
+                "confidence": "high"
+              }
+            ],
+            "background": "노르트라인-베스트팔렌주는 2011년 재정 위기에 처한 지자체를 지원하기 위해 '재정강화협약법'을 제정하고, 재정 자립도가 높은 지자체(abundante Gemeinden)로부터 '연대분담금'을 징수하여 재정난을 겪는 지자체를 지원하도록 했습니다. 이에 재정 자립도가 높은 67개 시·군 지자체들이 해당 분담금 제도가 자신들의 재정고권과 자치권을 침해한다며 반발했습니다.",
+            "caseStructure": "청구인(지자체들)은 먼저 노르트라인-베스트팔렌주 헌법재판소에 주헌법소원을 제기했으나, 주 헌법재판소는 2016년 8월 30일 청구를 기각했습니다. 이에 청구인들은 연방기본법 제28조 제2항(지방자치권) 및 제106조(재정체계) 위반을 이유로 독일 연방헌법재판소에 지방자치단체 헌법소원을 제기했습니다.",
+            "implications": "이번 결정은 연방헌법재판소와 주 헌법재판소 간의 관할 분담 및 보충성 원칙을 재확인했습니다. 주 헌법재판소가 지방자치권을 심사할 수 있는 관할을 가지고 있고, 주 헌법의 보장 수준이 연방기본법에 비해 실질적으로 떨어지지 않는 한, 연방헌법재판소는 개입하지 않는다는 원칙을 엄격히 적용했습니다.",
+            "practicalNotes": "공식 NeuRIS와 대조하여 이유 70개 문단의 누락 표기를 보완하고, 재판소 공개 웹 자료에서 확인된 재판부·주문·서명·ECLI·인용 정보를 복원했다. 청구 지방자치단체 전체 명단과 대리인 주소를 포함한 원문의 머리말 전문은 확보하지 못해 편집본에 그 생략을 명시하고 원문 불완전 경고를 유지한다."
+          },
+          "entities": [
+            {
+              "name": "Bundesverfassungsgericht",
+              "type": "court",
+              "normalizedName": "독일 연방헌법재판소"
+            },
+            {
+              "name": "Verfassungsgerichtshof für das Land Nordrhein-Westfalen",
+              "type": "court",
+              "normalizedName": "노르트라인-베스트팔렌주 헌법재판소"
+            },
+            {
+              "name": "Grundgesetz",
+              "type": "law",
+              "normalizedName": "독일 연방기본법"
+            },
+            {
+              "name": "Bundesverfassungsgerichtsgesetz",
+              "type": "law",
+              "normalizedName": "독일 연방헌법재판소법"
+            },
+            {
+              "name": "Stärkungspaktgesetz",
+              "type": "law",
+              "normalizedName": "재정강화협약법"
+            },
+            {
+              "name": "Art. 28 Abs. 2 GG",
+              "type": "article",
+              "normalizedName": "독일 연방기본법 제28조 제2항"
+            },
+            {
+              "name": "Art. 94 Abs. 1 Nr. 4b GG",
+              "type": "article",
+              "normalizedName": "독일 연방기본법 제94조 제1항 제4b호"
+            },
+            {
+              "name": "§ 91 BVerfGG",
+              "type": "article",
+              "normalizedName": "독일 연방헌법재판소법 제91조"
+            },
+            {
+              "name": "Kommunalverfassungsbeschwerde",
+              "type": "procedure",
+              "normalizedName": "지방자치단체 헌법소원"
+            },
+            {
+              "name": "Subsidiaritätsprinzip",
+              "type": "doctrine",
+              "normalizedName": "보충성의 원칙"
+            }
+          ],
+          "tags": [
+            "지방자치",
+            "재정고권",
+            "연대분담금",
+            "보충성원칙",
+            "지방자치단체헌법소원"
+          ],
+          "categories": [
+            "지방자치",
+            "헌법소송"
+          ],
+          "riskFlags": [
+            "source_text_incomplete"
+          ]
+        },
+        "editorial": {
+          "schema": "worldcons.bverfg-editorial-transcription.v1",
+          "priorGenerationId": null,
+          "priorGenerationPolicy": null,
+          "revisedCoreMetadataHash": "3be0a0ba9bd26be5bc258bb3bf48fb21cb1d1f4aaea269d0dae67a7bfd2fb970",
+          "supportingSource": {
+            "ref": "stages/bverfg-editorial-transcription-v1/689d697431c4530058747dad0662996393fe63406b95e9dba8e02c405c6974a6.json",
+            "sha256": "689d697431c4530058747dad0662996393fe63406b95e9dba8e02c405c6974a6",
+            "size": 62317,
+            "url": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE465722601",
+            "kind": "official-neuris-json"
+          },
+          "edits": [
+            {
+              "at": 38318,
+              "before": "",
+              "after": "Art. "
+            },
+            {
+              "at": 41231,
+              "before": "",
+              "after": "gl."
+            },
+            {
+              "at": 47050,
+              "before": "",
+              "after": "Art. "
+            },
+            {
+              "at": 47578,
+              "before": "",
+              "after": "Art. "
+            },
+            {
+              "at": 49783,
+              "before": "",
+              "after": "Art. "
+            },
+            {
+              "at": 51648,
+              "before": "",
+              "after": "("
+            },
+            {
+              "at": 54446,
+              "before": "",
+              "after": "ert."
+            }
+          ],
+          "prefix": "BUNDESVERFASSUNGSGERICHT\n- 2 BvR 2097/16 -\nBeschluss vom 7. Mai 2026\n\n[Redaktioneller Hinweis: Das vollständige Rubrum mit der Liste der 67 Gemeinden und Vertretungsangaben liegt nicht vor. Die folgenden Identitätsangaben sind aus der veröffentlichten Gerichtsentscheidung ergänzt.]\n\nDritte Kammer des Zweiten Senats\nWallrabenstein, Frank, Emmenegger\n\n",
+          "suffix": "\n\nWallrabenstein\nFrank\nEmmenegger\n\nEuropean Case Law Identifier (ECLI):\nECLI:DE:BVerfG:2026:rk20260507.2bvr209716\n\nZitiervorschlag:\nBVerfG, Beschluss der 3. Kammer des Zweiten Senats vom 7. Mai 2026 - 2 BvR 2097/16 -, Rn. 1-70,\nhttps://www.bverfg.de/e/rk20260507_2bvr209716",
+          "paragraphs": 70,
+          "reasonsAt": 66,
+          "reasonsEnd": 58447,
+          "signatures": [],
+          "editedReasonsSha256": "cd71639729e8f0a2b637bedd0573330beff63fc38459015d70407b783af7ba53",
+          "omittedRubrum": true,
+          "reviewNote": "Court-published identity, signatures and citation; full party rubrum unavailable; reasons corrected against exact NeuRIS bytes."
+        }
+      },
+      "evidence": {
+        "sourceCompletenessAudit": true,
+        "editorialTranscription": true,
+        "officialPdfVerified": false,
+        "sourceUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/05/rk20260507_2bvr209716.html",
+        "independentSource": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE465722601"
+      }
+    },
+    {
+      "id": "bd30fb13-7825-4335-9181-a0fdcf976653",
+      "kind": "complete",
+      "versionId": "97f622b9-400a-5b89-a7d9-cb72967b51cd",
+      "publicationId": "a8f98661-956c-453e-933b-1df6896b9f07",
+      "versionRevision": 3,
+      "publicationRevision": 2,
+      "previousDate": "2024-07-17",
+      "date": "2024-07-17",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/07/rs20240717_1bvr213322.html",
+      "ecli": "ECLI:DE:BVerfG:2024:rs20240717.1bvr213322",
+      "title": "Beschluss vom 17. Juli 2024",
+      "dockets": [
+        "1 BvR 2133/22"
+      ],
+      "slug": "de-bverfg-dejure-2024-07-17-1bvr213322",
+      "coreHash": null,
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "8f0cb4617857e868223536c15f11fe791adcd4352a2c05dc6c106ef016ced5b9",
+      "previousBodyHash": "8f0cb4617857e868223536c15f11fe791adcd4352a2c05dc6c106ef016ced5b9",
+      "previousSummaryHash": "bce357327486e666c51e40a61f118087e5f453a2963d58df110b6a77b508b5c0",
+      "revisedSummaryHash": "41f2c6ed41a5c28737abba3cc80dcc6752dcd3d794af5e7d315149ad43b3a144",
+      "history": {
+        "860e239a-1be0-5f57-a92a-163a2bce8bdc": "ab153a54d25a9312dddf619b2c2253d6aaa3f1d996353b635012df6f97c35d44",
+        "e1cdccdd-dcc6-569e-ad5e-6525b9cb3d6c": "8e6058504ff482e9a8dbb93fe70687c46760e435990462111cf3e066351be8df",
+        "97f622b9-400a-5b89-a7d9-cb72967b51cd": "65feae8b01948243d7e2f94ca397e15494a2f81074a87ac51d78a5d4ab030b90"
+      },
+      "snapshots": {
+        "article": "b49109177df8c2237d888aa2b8ea2c8c8aefbca4cbd995f37cd5def97c78df04",
+        "publication": "6f0096542dc7e018b6b8651b52fcf4e6995ce5f4a6f0ddc7aca61a3db64378d8",
+        "version": "1545efc92ab95344db0a2f86bf2da18d0177e380068cc0cd61c2be0cfd1c1841",
+        "p3": "2f1d2837abd72e7170048f2fe81f29df8eb8012463d5476f0e794b9446d7bf0e",
+        "v4": "2f1d2837abd72e7170048f2fe81f29df8eb8012463d5476f0e794b9446d7bf0e",
+        "catalog": "3737521cfc125d8cd298413bd4311b4199f9b7354b901ad4f639235e15f1f413",
+        "generation": "a61e6f96c1fd794c5bbfef586670c53bbd83aaef38653b0039257cec2cbd3681",
+        "generationHead": "5dd1e4ff18d8f48e708e44f718d104005a23e8f469155a3b436b669f2903a6d6",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "e55d732a4a63a9baaccd94bf15e2bd32c666d162e3cee16bf9596ff908fb31a0",
+        "caseMetadata": "9e838b5438d21aed4021bf26ab62d1426adb2a7dd3912dee244489aa2d394651",
+        "tags": "de2371748affff827539db36067017bef3a852100a094a19d1e32e31f1bc0602",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "progress": "7a98e48339986af961f663f7bef86b870dc2d9aaa60ebf262777afd1a730a0d6",
+        "outbox": "2b857ab9435bb48e365ca0529f7597d51acfd9539b4d49280b13508c7e2d961f",
+        "verification": "a93812f091d979b8d35dccc34ffebf67c700282844b19bde0fa3630f7d6a3ea8",
+        "approval": "9d0fdf79e438e582e7f29e7876129c104b2f2b0c6cc8128c2e9a6e4e70451213",
+        "publicationHistory": "2ff2cd656413741cae91a8d42e3eed399c3d95ddeee03520e9d6e03d038f4cb7"
+      },
+      "archives": [],
+      "replacement": {
+        "raw": {
+          "ref": "artifacts/article_raw/de-bverfg/4c0a1790a35c367c843def44212034fea67d646173b611417be787477ee601b5.json",
+          "sha256": "4c0a1790a35c367c843def44212034fea67d646173b611417be787477ee601b5",
+          "size": 235669,
+          "textSha256": "e8b61c22d0aee21a3d012f45aa3cbf67ce01bfef078007ddf8a22d9ada1d406e"
+        },
+        "capturedAt": "2026-12-07T11:44:48.240Z",
+        "contentHash": "22a3daf4fc2ca855a4b0b4a596cee0c4",
+        "textPrefixHash": "e52206b018a6d506",
+        "titleDateHash": "e152d498eb9f15a7",
+        "summary": {
+          "koreanTitle": "독일 연방헌법재판소, 헤센주 헌법보호법의 휴대전화 위치추적 및 정보전송 권한 등에 대한 위헌 및 불합치 결정",
+          "originalTitle": "Beschluss vom 17. Juli 2024",
+          "summary": {
+            "coreSummary": [
+              "독일 연방헌법재판소 제1재판부는 헤센주 헌법보호법(HVSG) 중 수사기관 정보전송 조항의 일부를 무효로 선언하고, 휴대전화 위치추적 및 잠입요원 투입, 특별 정보조회 관련 조항들에 대해 헌법불합치 결정을 내렸다.",
+              "재판소는 휴대전화 위치추적을 통해 이동 프로파일(Bewegungsprofil)을 생성할 수 있는 경우 기본권 침해의 중대성이 가중되므로 엄격한 요건과 사법적 통제가 필요하다고 판시했다.",
+              "정보전송의 전제가 되는 특히 중대한 범죄는 법정형 등 객관적인 형벌법규상의 요소에 의해 정해져야 한다. 최고형이 5년을 초과하는 자유형인 경우에는 특별한 중대성이 인정되고, 최고형 5년 이상인 범죄도 보호법익 및 범행 방식·결과 등을 종합하여 예외적으로 특히 중대한 범죄로 분류될 수 있다(판시사항 제2항 및 이유 제203·205문단).",
+              "헌법불합치 결정된 규정들에 대해서는 법적 공백을 방지하기 위해 2025년 12월 31일을 시한으로 잠정 적용 기준(일시적·단기적 위치추적 한정, 구체화된 위험 요건 등)을 설정했다."
+            ],
+            "referencedProvisions": [
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Grundgesetz",
+                "article": "Art. 2 Abs. 1 i.V.m. Art. 1 Abs. 1",
+                "description": "일반적 인격권 및 인간의 존엄성(정보적 자기결정권)",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Hessisches Verfassungsschutzgesetz",
+                "article": "§ 9",
+                "description": "휴대전화 단말기 위치추적 권한 규정",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Hessisches Verfassungsschutzgesetz",
+                "article": "§ 10 Abs. 2",
+                "description": "교통 및 금융 관련 특별 정보요청 권한",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Hessisches Verfassungsschutzgesetz",
+                "article": "§ 12",
+                "description": "헌법보호청 잠입요원(Verdeckte Mitarbeiter) 투입 권한",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Hessisches Verfassungsschutzgesetz",
+                "article": "§ 20a",
+                "description": "헌법보호청의 형사소추기관에 대한 정보전송 권한",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Hessisches Verfassungsschutzgesetz",
+                "article": "§ 20b Abs. 2",
+                "description": "국내 기타 공공기관에 대한 정보전송 권한",
+                "confidence": "high"
+              }
+            ],
+            "background": "헤센주는 2018년 헌법보호법을 전면 개정하여 정보수집 및 타 기관 정보전송 권한을 확대했다. 이에 대해 활동가, 변호사, 언론인 등으로 구성된 청구인들이 2019년 헌법소원을 제기했다. 소송 계속 중 바이에른주 헌법보호법에 관한 연방헌법재판소의 위헌 판결(BVerfGE 162, 1)이 선고되었고, 헤센주가 2023년 법을 개정함에 따라 청구인들은 청구 취지를 변경·확장했다.",
+            "caseStructure": "연방헌법재판소 제1재판부는 헌법소원 중 형사소추기관 대상 정보전송 조항인 § 20a 제1문(제3문 참조 부분)에 대해 인종차별적 동기만으로 중대 범죄를 지나치게 불명확하게 확장하여 일반적 인격권을 침해한다고 보아 무효를 선언했다. 또한 위치추적 권한(§ 9), 특별 정보조회 권한(§ 10), 잠입요원 투입(§ 12) 및 기타 공공기관 정보전송(§ 20b) 관련 조항들은 과잉금지원칙 및 비례성 원칙에 반해 헌법불합치로 판단하고, 입법자가 2025년 12월 31일까지 개정할 때까지 적용될 잠정 운용 지침을 제시했다.",
+            "implications": "정보기관의 통신 및 위치정보 수집에 있어 이동 프로파일 구축 가능성을 중요한 기본권 침해 가중 요소로 확립했다. 또한 정보기관이 수집한 민감한 정보를 일반 경찰이나 검찰 등 집행·소추기관으로 넘길 때 요구되는 '구체화된 위험' 및 '특히 중대한 범죄' 기준을 법정형(최고형 5년 초과 또는 최소 5년)과 행위 불법성을 통해 객관화할 것을 요구함으로써 수사·정보기관 간의 기능 분리 및 기본권 보장 원칙을 한층 강화했다.",
+            "practicalNotes": "재판소의 웹 문서 제188문단에는 부정어 nicht가 빠져 있지만 공식 NeuRIS 및 독립 판례 전문은 이를 포함한다. 주문 제2항과 이유 제183·236문단도 제12조 제1항 제1문의 헌법불합치를 확인한다. 이번 편집 교정판은 NeuRIS에 맞추어 해당 부정어와 다섯 조문 기호를 복원했다. 기존 웹 수집본은 이전 버전에 보존되며, 공식 PDF와의 문자 단위 일치는 확인하지 못했다. 잠정 적용 시한 이후의 현행법은 별도로 확인해야 한다."
+          },
+          "entities": [
+            {
+              "name": "Bundesverfassungsgericht",
+              "type": "court",
+              "normalizedName": "독일 연방헌법재판소"
+            },
+            {
+              "name": "Deutschland",
+              "type": "country",
+              "normalizedName": "독일"
+            },
+            {
+              "name": "Hessisches Verfassungsschutzgesetz",
+              "type": "law",
+              "normalizedName": "헤센주 헌법보호법"
+            },
+            {
+              "name": "Grundgesetz",
+              "type": "law",
+              "normalizedName": "독일 기본법"
+            },
+            {
+              "name": "Landesamt für Verfassungsschutz Hessen",
+              "type": "institution",
+              "normalizedName": "헤센주 헌법보호청"
+            },
+            {
+              "name": "Standortermittlung",
+              "type": "procedure",
+              "normalizedName": "위치추적"
+            },
+            {
+              "name": "Bewegungsprofil",
+              "type": "doctrine",
+              "normalizedName": "이동 프로파일"
+            },
+            {
+              "name": "informationelle Selbstbestimmung",
+              "type": "right",
+              "normalizedName": "정보적 자기결정권"
+            },
+            {
+              "name": "Verfassungsbeschwerde",
+              "type": "case_type",
+              "normalizedName": "헌법소원"
+            }
+          ],
+          "tags": [
+            "독일 연방헌법재판소",
+            "헤센주 헌법보호법",
+            "위치추적",
+            "이동프로파일",
+            "정보전송",
+            "정보적 자기결정권",
+            "잠입요원",
+            "헌법불합치",
+            "헌법소원",
+            "재판소원"
+          ],
+          "categories": [
+            "통신비밀 및 프라이버시",
+            "공공안전 및 정보기관",
+            "기본권 제한 및 비례성 원칙"
+          ],
+          "riskFlags": []
+        },
+        "editorial": {
+          "schema": "worldcons.bverfg-editorial-transcription.v1",
+          "priorGenerationId": "9bd99a09610f02d90747edc02dec0cf07cf9d22e204b5cd33601c94784c97dd6",
+          "priorGenerationPolicy": "worldcons.bverfg-source-flag-summary-correction.v1",
+          "revisedCoreMetadataHash": "58372f04c48a299233f74adb05b0464194ffe288fbd8f8cce06bd438328459dc",
+          "supportingSource": {
+            "ref": "stages/bverfg-editorial-transcription-v1/73bf9e85c9c4302bd7c8402390d5f7883ae36507e1a64364a8c99fb98f197deb.json",
+            "sha256": "73bf9e85c9c4302bd7c8402390d5f7883ae36507e1a64364a8c99fb98f197deb",
+            "size": 234668,
+            "url": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE460092401",
+            "kind": "official-neuris-json"
+          },
+          "edits": [
+            {
+              "at": 39160,
+              "before": "",
+              "after": "§ "
+            },
+            {
+              "at": 40435,
+              "before": "",
+              "after": "§ "
+            },
+            {
+              "at": 42573,
+              "before": "",
+              "after": "§"
+            },
+            {
+              "at": 160082,
+              "before": "",
+              "after": "§ "
+            },
+            {
+              "at": 184118,
+              "before": "",
+              "after": "nicht. "
+            },
+            {
+              "at": 227152,
+              "before": "",
+              "after": "§ "
+            }
+          ],
+          "prefix": "",
+          "suffix": "",
+          "paragraphs": 245,
+          "reasonsAt": 6185,
+          "reasonsEnd": 229624,
+          "signatures": [
+            "Harbarth",
+            "Ott",
+            "Christ",
+            "Radtke",
+            "Härtel",
+            "Wolff",
+            "Eifert",
+            "Meßling"
+          ],
+          "editedReasonsSha256": "0ce4c5e732f21d58a1baebe7599b26f71395e906b4ef18e149d10eaad527f93c",
+          "omittedRubrum": false,
+          "reviewNote": "Rn. 188 negation and five section symbols restored from exact NeuRIS reasons, negation corroborated by anwalt24 and nulegal; official PDF not verified."
+        }
+      },
+      "evidence": {
+        "sourceCompletenessAudit": true,
+        "editorialTranscription": true,
+        "officialPdfVerified": false,
+        "sourceUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/07/rs20240717_1bvr213322.html",
+        "independentSource": "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE460092401"
+      }
+    },
+    {
+      "id": "c7b91f03-e835-489e-b2f9-1a646214d227",
+      "kind": "complete",
+      "versionId": "2b347c02-26ef-598e-af3e-eec75d295c37",
+      "publicationId": "36542903-c5e2-4264-80da-b77c2ef58fb5",
+      "versionRevision": 2,
+      "publicationRevision": 1,
+      "previousDate": "2024-07-23",
+      "date": "2024-07-23",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/07/rk20240723_2bvr161423.html",
+      "ecli": "ECLI:DE:BVerfG:2024:rk20240723.2bvr161423",
+      "title": "Beschluss vom 23. Juli 2024",
+      "dockets": [
+        "2 BvR 1614/23"
+      ],
+      "slug": "de-bverfg-dejure-2024-07-23-2bvr161423",
+      "coreHash": null,
+      "coreRawHash": "8f2276dd1f533d0a9f41d535752c12492a4cea9ae74126246798594f3057ab40",
+      "coreBodyHash": "0f0da7140a39e285af01705fd41a76982010fb27886a08dbc9678568d2dfbd18",
+      "previousBodyHash": "0f0da7140a39e285af01705fd41a76982010fb27886a08dbc9678568d2dfbd18",
+      "previousSummaryHash": "03fa2b168cb21f0098de6c9669455406bc227e473c3aaa8c68deb555658281ba",
+      "revisedSummaryHash": "9e68ad1bc437a59dad6cf0575f8c0b573a7dd294b4d53d5bf215f970a370a444",
+      "history": {
+        "15137724-a604-5633-a833-e092950f994e": "34b166c45996caa56120b5fea51196943791ce2875affdf577ae8a0aa2a3273c",
+        "2b347c02-26ef-598e-af3e-eec75d295c37": "cf9dfa30f493113ceb566a22823c83ea48cb007e108cdd72cff6f81248923d4a"
+      },
+      "snapshots": {
+        "article": "a4bca3f2c31677b65fad8f810299e377c7fa7b2e232bc44c207013f3e443f617",
+        "publication": "5a7f85f83fd031d09c02e4c6f5fe61c83304682225a9b1204b753b0c42db0729",
+        "version": "5e23c657eec920b4dbae0500c0df406cfe255e144450bbdbcca49b9001aacc05",
+        "p3": "9a0815d6bc7fa6702bf9756c40427e2f40d4d68c1b2913fb9d13fe9fd83673e1",
+        "v4": "9a0815d6bc7fa6702bf9756c40427e2f40d4d68c1b2913fb9d13fe9fd83673e1",
+        "catalog": "6dfd44083e5bcb6d33d12681892b5af6edff1bdb85fc591e449788c238f98a9a",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "4ba53eceb9975732b3b991816f6847d92dfa6e231537df3ce4e5c43c63da2771",
+        "caseMetadata": "48fab168facd9cddc0b4daed64b19a7e0c8fe260d6a33caa9810441710d69bd6",
+        "tags": "d84476d42483a4a9e4776ec57090dd85b2381a762d61543de3cfc1a9ba5af36d",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "progress": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "outbox": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "verification": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "approval": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "publicationHistory": "79a59800c09a51eff4f7d2a43993e683c15e1643347f3b07cc93ae95442750e2"
+      },
+      "archives": [],
+      "replacement": {
+        "raw": {
+          "ref": "artifacts/article_raw/de-bverfg/069a25bed913cd8aa69647f6603774069c061fe14c0682dde743955eea60ab8b.json",
+          "sha256": "069a25bed913cd8aa69647f6603774069c061fe14c0682dde743955eea60ab8b",
+          "size": 44260,
+          "textSha256": "46a1609d264e270498a6c8926921a4c4bb59189d81aec208732063e955f16c4c"
+        },
+        "capturedAt": "2026-12-07T13:27:31.977Z",
+        "contentHash": "1544c30414f358c49bec6fe8ce639a1d",
+        "textPrefixHash": "58c0d1db031f9464",
+        "titleDateHash": "e898129890cbfa39",
+        "summary": {
+          "koreanTitle": "독일 연방헌법재판소, 상충하는 감정 의견에 대한 독자적 위험성 평가와 이유 기재를 누락한 정신병원 수용 연장 결정 위헌 확인",
+          "originalTitle": "Beschluss vom 23. Juli 2024 (2 BvR 1614/23)",
+          "summary": {
+            "coreSummary": [
+              "독일 연방헌법재판소는 치료감호시설(정신병원) 수용 연장을 명령한 주법원 및 고등법원의 결정이 청구인의 신체의 자유를 침해했다고 판단하여 파기환송했습니다.",
+              "법원은 서로 모순되는 병원 측 소견과 외부 전문가의 위험성 예측 감정을 독자적으로 평가하지 않은 채 모순되는 두 판단을 동시에 채택하는 논리적 흠결을 범했습니다.",
+              "수용 기간이 6년 이상 지속된 장기 수용의 경우 법관의 독자적인 구체적 재범 위험성 판단과 엄격한 비례성 심사 및 그 이유 명시가 헌법상 필수적임을 재확인했습니다."
+            ],
+            "referencedProvisions": [
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Grundgesetz",
+                "article": "Art. 2 Abs. 2 Satz 2",
+                "description": "신체의 자유 보장",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Grundgesetz",
+                "article": "Art. 104 Abs. 1 Satz 1",
+                "description": "법률에 의한 자유 제한 및 적법절차 원칙",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Grundgesetz",
+                "article": "Art. 20 Abs. 3",
+                "description": "법치국가 원리",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Strafgesetzbuch",
+                "article": "§ 63",
+                "description": "정신병원 수용 처분",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Strafgesetzbuch",
+                "article": "§ 67d",
+                "description": "보안처분의 집행 계속 및 집행정지 심사",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Bundesverfassungsgerichtsgesetz",
+                "article": "§ 93c Abs. 1 Satz 1",
+                "description": "헌법소원 심판부 인용 결정 요건",
+                "confidence": "high"
+              }
+            ],
+            "background": "청구인은 2017년 협박 및 고의 상해죄로 징역 1년 6개월과 함께 형법 제63조에 따른 정신병원 수용(치료감호) 처분을 확정받고 6년 이상 수용되어 있었습니다. 뤼베크 지방법원과 슐레스비히홀슈타인 고등법원은 청구인이 병원 내에서 치료와 접촉을 완강히 거부하고 있다는 등의 사정을 들어 재범 위험성이 지속된다고 보고 수용 연장(Fortdauer der Unterbringung) 결정을 내렸습니다. 이에 청구인은 법원의 위험성 예측이 막연하고 비례성 심사가 결여되어 신체의 자유를 침해당했다고 주장하며 헌법소원을 제기했습니다.",
+            "caseStructure": "사건은 제2재판부 제2지정재판부(Kammer)에서 심리되었습니다. 뤼베크 지방법원은 병원 측의 부정적 소견(높은 위험성)과 외부 감정인의 소견(위험성이 상대적으로 희박하며 현재 구체적 위험성 근거 부족)을 요약한 뒤 두 의견을 모두 공유한다고 결론지었습니다. 상소법원인 고등법원 또한 지방법원의 이유 기재 부족을 인정하면서도 독자적 분석 없이 항고를 기각했습니다. 연방헌법재판소는 법원이 상반되는 감정 결과를 합리적으로 검토하지 않고 단순히 두 입장을 모두 지지한다고 한 것은 논리적으로 불가능하며 독자적 사법적 판단 의무를 위배한 것이라고 지적했습니다.",
+            "implications": "본 결정은 장기화된 정신병원 치료감호(보안처분)의 계속 여부를 판단할 때, 단순한 병리적 진단이나 환자의 치료 거부 태도만을 근거로 재범 위험성과 수용의 비례성을 기계적으로 단정할 수 없음을 명확히 하였습니다. 기간이 길어질수록 헌법재판소의 심사 밀도가 높아지며, 법원은 장래 발생할 구체적 범죄 유형과 발생 확률의 정도를 명백히 특정하고 모순되는 전문가 감정 의견에 대해 독립적인 사법적 평가와 충실한 이유 설시를 해야 한다는 헌법적 요구사항을 강조했습니다.",
+            "practicalNotes": "주문과 이유 1~58문단을 재판소 공개 자료 및 독립 재게시 전문과 대조했다. 제53문단은 온전히 존재하며, 제40문단에서 재판소 웹 문서에 빠진 Bedeutung.을 독립 판례 전문에서 확인해 편집 교정판에 복원했다. 기존 원문 버전은 보존한다. 공식 PDF 자체와의 문자 단위 일치는 확인하지 못했다. 정신병원 수용 계속 심사에서는 독자적인 구체적 위험성 예측과 비례성 판단 및 그 이유 기재가 필요하다."
+          },
+          "entities": [
+            {
+              "name": "Bundesverfassungsgericht",
+              "type": "court",
+              "normalizedName": "독일 연방헌법재판소"
+            },
+            {
+              "name": "Landgericht Lübeck",
+              "type": "court",
+              "normalizedName": "뤼베크 지방법원"
+            },
+            {
+              "name": "Schleswig-Holsteinisches Oberlandesgericht",
+              "type": "court",
+              "normalizedName": "슐레스비히홀슈타인 고등법원"
+            },
+            {
+              "name": "Deutschland",
+              "type": "country",
+              "normalizedName": "독일"
+            },
+            {
+              "name": "Grundgesetz",
+              "type": "law",
+              "normalizedName": "독일 기본법"
+            },
+            {
+              "name": "Strafgesetzbuch",
+              "type": "law",
+              "normalizedName": "독일 형법"
+            },
+            {
+              "name": "Unterbringung in einem psychiatrischen Krankenhaus",
+              "type": "topic",
+              "normalizedName": "정신병원 수용"
+            },
+            {
+              "name": "Verhältnismäßigkeitsgrundsatz",
+              "type": "doctrine",
+              "normalizedName": "비례의 원칙"
+            },
+            {
+              "name": "Verfassungsbeschwerde",
+              "type": "case_type",
+              "normalizedName": "헌법소원"
+            }
+          ],
+          "tags": [
+            "정신병원수용",
+            "치료감호",
+            "신체의자유",
+            "위험성예측",
+            "비례의원칙",
+            "이유기재의무",
+            "헌법소원",
+            "재판소원"
+          ],
+          "categories": [
+            "헌법",
+            "형사소송법",
+            "기본권"
+          ],
+          "riskFlags": []
+        },
+        "editorial": {
+          "schema": "worldcons.bverfg-editorial-transcription.v1",
+          "priorGenerationId": null,
+          "priorGenerationPolicy": null,
+          "revisedCoreMetadataHash": "9363cc0ff6c8edaa4be738e9bb372aeecdc613d221c9209051f66f6edcb5da24",
+          "supportingSource": {
+            "ref": "stages/bverfg-editorial-transcription-v1/f92394d501cfe64a6ef53faca910fe4da804350882f0fa2212f974ff52c847d1.html",
+            "sha256": "f92394d501cfe64a6ef53faca910fe4da804350882f0fa2212f974ff52c847d1",
+            "size": 93296,
+            "url": "https://de.openlegaldata.io/case/bverfg-2024-07-23-2-bvr-161423",
+            "kind": "independent-mirror-html"
+          },
+          "edits": [
+            {
+              "at": 28128,
+              "before": "",
+              "after": "Bedeutung. "
+            }
+          ],
+          "prefix": "",
+          "suffix": "",
+          "paragraphs": 58,
+          "reasonsAt": 1394,
+          "reasonsEnd": 42631,
+          "signatures": [
+            "Maidowski",
+            "Wallrabenstein",
+            "Frank"
+          ],
+          "editedReasonsSha256": "f332681fd1f1ac4e6d858935acfc9859034446ece9d8b767c3238e3fe09738a2",
+          "omittedRubrum": false,
+          "reviewNote": "Rn. 40 word corroborated by Open Legal Data, NWB and nulegal; paragraph 53 intact; full official PDF not verified."
+        }
+      },
+      "evidence": {
+        "sourceCompletenessAudit": true,
+        "editorialTranscription": true,
+        "officialPdfVerified": false,
+        "sourceUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/07/rk20240723_2bvr161423.html",
+        "independentSource": "https://de.openlegaldata.io/case/bverfg-2024-07-23-2-bvr-161423"
+      }
     }
   ]
 }

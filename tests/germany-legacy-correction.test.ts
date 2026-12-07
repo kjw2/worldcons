@@ -5,7 +5,7 @@ import test from "node:test";
 import { publishGermanCompleteSourceInD1, publishGermanEcliCorrectionInD1, publishGermanJoinedDocketsInD1, publishGermanLegacyCorrectionInD1, publishGermanDissentSummaryInD1, publishGermanSourceFlagSummaryInD1, transitionArticlePublicationInD1 } from "@/lib/cloudflare/core-write/authority";
 import { consumeSearchRepair } from "@/lib/cloudflare/e2e/search-repair-consumer";
 import { verifySearchRepair } from "@/lib/cloudflare/e2e/search-verification";
-import { GERMANY_LEGACY_POLICY, germanJoinedManifest, germanManifest, germanSnapshotTables, isGermanSummaryOnly, verifyGermanArchives, type GermanRow, type GermanTarget } from "@/lib/ingest/germany-legacy-correction";
+import { GERMANY_LEGACY_POLICY, germanJoinedManifest, germanManifest, germanSnapshotTables, isGermanSummaryOnly, isGermanEditorial, verifyGermanArchives, type GermanRow, type GermanTarget } from "@/lib/ingest/germany-legacy-correction";
 import { GERMANY_JOINED_POLICY } from "@/lib/ingest/germany-joined-dockets";
 import { caseNumberKey } from "@/lib/search/case-number";
 import { GERMANY_COMPLETE_SOURCE_POLICY, germanCompleteManifest } from "@/lib/ingest/germany-complete-source";
@@ -34,6 +34,8 @@ const sourceVariantDir = ".wrangler/germany-source-variant-summary";
 const hasSourceVariantCapture = existsSync(join(sourceVariantDir, "rows.json"));
 const citationVariantDir = ".wrangler/germany-citation-variant-summary";
 const hasCitationVariantCapture = existsSync(join(citationVariantDir, "rows.json"));
+const editorialDir = ".wrangler/germany-final-source";
+const hasEditorialCapture = existsSync(join(editorialDir,"rows.json"));
 const citationVariantIds = new Set(["c4006cb7-9317-4b6c-98ec-a18adf8e3a2c","d89e6bea-4f83-4540-bee4-b0516bbc6d55","eb7b55a8-09ac-43a9-a624-dd11e8a0bf08","ec7e8ddc-1ac6-4f2d-beb0-a2e8cc8e2e6e"]);
 const hasJoinedCapture = existsSync(join(joinedDir, "rows.json"));
 const joinedCapture = hasJoinedCapture
@@ -72,7 +74,7 @@ function insert(db: SqliteD1, table: string, row: GermanRow) {
 }
 
 function fixture(t: test.TestContext, target: GermanTarget) {
-  const captureDir = target.kind === "source-flag-summary" ? (citationVariantIds.has(target.id) ? citationVariantDir : target.evidence.variant ? sourceVariantDir : sourceFlagDir) : target.kind === "dissent-summary" ? dissentDir : target.kind === "joined" ? joinedDir : target.kind === "ecli" ? ecliDir :
+  const captureDir = isGermanEditorial(target) ? editorialDir : target.kind === "source-flag-summary" ? (citationVariantIds.has(target.id) ? citationVariantDir : target.evidence.variant ? sourceVariantDir : sourceFlagDir) : target.kind === "dissent-summary" ? dissentDir : target.kind === "joined" ? joinedDir : target.kind === "ecli" ? ecliDir :
     target.replacement ? (target.evidence.sourceCompletenessAudit === true ? completenessDir : completeDir) : dir;
   const core = new SqliteD1(), search = new SqliteD1("search"), ingest = new SqliteD1("ingest");
   t.after(() => { core.close(); search.close(); ingest.close(); });
@@ -86,13 +88,14 @@ function fixture(t: test.TestContext, target: GermanTarget) {
   for (const [key, [table]] of Object.entries(germanSnapshotTables)) {
     for (const row of byTarget(key)) insert(core, table, row);
   }
-  if (target.kind === "joined" || isGermanSummaryOnly(target)) {
+  if (target.kind === "joined" || isGermanSummaryOnly(target) || isGermanEditorial(target)) {
+    const priorGenerationId=isGermanEditorial(target)?target.replacement.editorial.priorGenerationId:target.priorGenerationId;
     for (const [key, table] of [
       ["approval", "e2e_approval_evidence_v1"], ["publicationHistory", "article_publication_history_p3"],
       ["progress", "e2e_generation_progress_v1"], ["outbox", "e2e_search_repair_outbox_v1"], ["verification", "e2e_verification_evidence_v1"],
     ]) {
       for (const row of rows[key].filter(row => row.article_id === target.id ||
-        (target.priorGenerationId && row.generation_id === target.priorGenerationId))) insert(core, table, row);
+        (priorGenerationId && row.generation_id === priorGenerationId))) insert(core, table, row);
     }
     for (const [key, table] of [["search", "search_documents"], ["searchFts", "search_fts"], ["searchGuard", "e2e_search_generation_guards_v1"]]) {
       for (const row of byTarget(key)) insert(search, table, row);
@@ -113,7 +116,9 @@ function fixture(t: test.TestContext, target: GermanTarget) {
     ingest, bucket: { async get(key: string) {
       const expected = [...target.archives, target.replacement?.raw, target.kind==="source-flag-summary"?target.evidence.api:undefined].find(row => row?.ref === key);
       const html = target.kind === "ecli" ? target.evidence.html : target.replacement?.html;
-      const file = expected ? expected.sha256 + ".json" : key === html?.ref ? target.id + ".html" :
+      const supporting=isGermanEditorial(target)?target.replacement.editorial.supportingSource:undefined;
+      const file = supporting&&key===supporting.ref ? supporting.sha256+(supporting.kind==="official-neuris-json"?".json":".html") :
+        expected ? expected.sha256 + ".json" : key === html?.ref ? target.id + ".html" :
         target.kind === "ecli" && key === target.evidence.pdf?.ref ? target.id + ".pdf" : null;
       if (!file) return null;
       return { async arrayBuffer() { return new Uint8Array(readFileSync(join(captureDir, file))).buffer; } };
@@ -577,13 +582,14 @@ test("concurrent German commands create one successor and one search outbox", { 
   assert.equal(f.core.rows("e2e_search_repair_outbox_v1").length, 1);
 });
 
-test("the complete-source policy is private and limited to its three disjoint targets", async t => {
+test("the complete-source policy is private and limited to pinned targets", async t => {
   const core = new SqliteD1();
   t.after(() => core.close());
   assert.deepEqual(germanCompleteManifest.targets.map(row => row.id), [
     "1d3437dd-7523-4279-b478-c156bbe0409a", "6d6a9c09-95f1-4dc3-a996-9f51c45a615f", "c6fe7795-1d90-4155-a82d-56c28761dc59",
     "14f2992d-2b99-46b8-9067-9acb165fe56d", "2cce580d-5c01-4d4a-bbfe-467fe33b6fe7",
     "982fd010-1d1a-4327-aef9-8dbe3015ef02", "df55ba31-ce5b-4fb2-8822-19cae23e27d1",
+    "07dfc3d3-f8ec-41ec-bd32-e522f09ccbbb", "bd30fb13-7825-4335-9181-a0fdcf976653", "c7b91f03-e835-489e-b2f9-1a646214d227",
   ]);
   assert.equal((await transitionArticlePublicationInD1(core, input(core, "german-complete-unauthorized", {
     e2eApproval: { ...approval, policyVersion: GERMANY_COMPLETE_SOURCE_POLICY },
@@ -598,7 +604,7 @@ test("the complete-source policy is private and limited to its three disjoint ta
 });
 
 test("captured full decisions replace incomplete bodies through Search and E2E", async t => {
-  for (const target of germanCompleteManifest.targets) await t.test(target.dockets[0], {
+  for (const target of germanCompleteManifest.targets.filter(row=>!isGermanEditorial(row))) await t.test(target.dockets[0], {
     skip: target.evidence.sourceCompletenessAudit === true ? !hasCompletenessCapture : !hasCompleteCapture,
   }, async t => {
     const f = fixture(t, target), replacement = target.replacement;
@@ -671,7 +677,7 @@ test("complete-source publication rejects source drift, snapshot drift and owner
     };
   };
   const cases = [
-    ["official HTML changed", /source_integrity/, (f: ReturnType<typeof fixture>) => changeR2(f, target.replacement.html.ref)],
+    ["official HTML changed", /source_integrity/, (f: ReturnType<typeof fixture>) => changeR2(f, target.replacement.html!.ref)],
     ["complete raw changed", /source_integrity/, (f: ReturnType<typeof fixture>) => changeR2(f, target.replacement.raw.ref)],
     ["historical raw changed", /archive_integrity/, (f: ReturnType<typeof fixture>) => changeR2(f, target.archives[0].ref)],
     ["snapshot changed", /snapshot_changed:article/, (f: ReturnType<typeof fixture>) =>
@@ -703,9 +709,48 @@ test("complete-source publication rejects source drift, snapshot drift and owner
   await t.test("replay rechecks R2 bytes and ownership", async t => {
     const f = fixture(t, target);
     await f.apply();
-    changeR2(f, target.replacement.html.ref);
+    changeR2(f, target.replacement.html!.ref);
     await assert.rejects(f.apply(), /source_integrity/);
     f.core.db.prepare("UPDATE articles SET original_url=? WHERE slug='m1-fixture'").run(target.url);
     await assert.rejects(f.apply(), /owner_conflict/);
   });
+});
+
+test("German editorial transcriptions preserve source history, prove repairs and retain the missing-rubrum warning",{skip:!hasEditorialCapture},async t=>{
+ for(const target of germanCompleteManifest.targets.filter(isGermanEditorial))await t.test(target.dockets[0],async t=>{
+  const f=fixture(t,target),e=target.replacement.editorial;
+  const ids=f.core.rows("case_identifiers_v1"),oldApprovals=f.core.rows("e2e_approval_evidence_v1"),
+    oldReceipts=f.core.rows("e2e_verification_evidence_v1"),oldOutbox=f.core.rows("e2e_search_repair_outbox_v1");
+  const r=await f.apply(),versions=f.core.rows("article_content_versions_p3");
+  const v=versions.find(row=>row.id===r.versionId)!,a=f.core.rows("articles").find(row=>row.id===target.id)!;
+  assert.equal(v.parent_version_id,target.versionId);
+  for(const old of f.oldVersions)assert.deepEqual({...versions.find(row=>row.id===old.id)},old);
+  assert.equal(a.content_hash,createContentHash(String(a.cleaned_text)));
+  assert.equal(a.cleaned_text,v.cleaned_text);assert.notEqual(v.cleaned_text,f.oldVersion.cleaned_text);
+  assert.deepEqual(JSON.parse(String(v.summary_json)),target.replacement.summary);
+  assert.equal(target.replacement.summary.riskFlags.includes("source_text_incomplete"),e.omittedRubrum);
+  assert.equal(JSON.parse(String(a.source_metadata)).bverfgEditorialTranscription.officialPdfVerified,false);
+  assert.deepEqual(f.core.rows("case_identifiers_v1"),ids);
+  assert.deepEqual(f.core.rows("case_catalog_publications_v1").map(row=>({...row})),f.catalog);
+  const message={schemaVersion:1,type:"e2e-search-repair",outboxId:r.outboxId};
+  assert.equal((await consumeSearchRepair(f.core,f.search,message)).status,"awaiting_verification");
+  const result=await verifySearchRepair(f.core,f.search,message,verificationOptions(f.core,f.search));
+  assert.equal(result.status,"completed_verified",JSON.stringify(result));
+  assert.deepEqual(f.core.rows("e2e_approval_evidence_v1").slice(0,oldApprovals.length),oldApprovals);
+  assert.deepEqual(f.core.rows("e2e_verification_evidence_v1").slice(0,oldReceipts.length),oldReceipts);
+  assert.deepEqual(f.core.rows("e2e_search_repair_outbox_v1").slice(0,oldOutbox.length),oldOutbox);
+  assert.deepEqual(await f.apply(),{...r,replay:true});
+ });
+});
+test("German editorial transcriptions fail closed on a corrupted supporting source and missing-rubrum warning removal",{skip:!hasEditorialCapture},async t=>{
+ const target=germanCompleteManifest.targets.filter(isGermanEditorial).find(row=>row.replacement.editorial.omittedRubrum)!;
+ const f=fixture(t,target),read=async(ref:string)=>(await f.evidence.bucket.get(ref))?.arrayBuffer()??null;
+ await verifyGermanArchives(target,read,f.oldArticle,f.oldVersion);
+ const corrupted=structuredClone(target);corrupted.replacement.editorial.edits[0].at++;
+ await assert.rejects(verifyGermanArchives(corrupted,read,f.oldArticle,f.oldVersion),/german_editorial\./);
+ const warning=structuredClone(target);warning.replacement.summary.riskFlags=warning.replacement.summary.riskFlags.filter(x=>x!=="source_text_incomplete");
+ await assert.rejects(verifyGermanArchives(warning,read,f.oldArticle,f.oldVersion),/source_scope/);
+ const get=f.evidence.bucket.get;f.evidence.bucket.get=async ref=>ref===target.replacement.editorial.supportingSource.ref?null:get(ref);
+ await assert.rejects(f.apply(),/source_integrity/);
+ assert.equal(f.core.rows("article_publications_p3").find(row=>row.article_id===target.id)?.version_id,target.versionId);
 });

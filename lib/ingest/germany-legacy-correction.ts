@@ -80,6 +80,12 @@ type GermanLegacyTarget = GermanTargetSnapshot & {
   replacement?: never;
 };
 export type GermanCompleteTarget = GermanTargetSnapshot & { kind: "complete"; ecli: string; replacement: GermanCompleteSource };
+export type GermanEditorialTarget = GermanCompleteTarget & {
+  replacement: GermanCompleteSource & { editorial: NonNullable<GermanCompleteSource["editorial"]> };
+};
+export function isGermanEditorial(target: GermanTarget): target is GermanEditorialTarget {
+  return target.kind === "complete" && Boolean(target.replacement.editorial);
+}
 export type GermanEcliTarget = GermanTargetSnapshot & {
   kind: "ecli";
   urlCandidateEcli: string;
@@ -246,6 +252,11 @@ export function germanCaseMetadata(target: GermanTarget, metadata: unknown) {
   if (target.replacement) {
     const { textPrefixHash, titleDateHash } = target.replacement;
     return { ...revised, ecli: target.ecli,
+      ...(target.replacement.editorial ? { bverfgEditorialTranscription: {
+        schema: target.replacement.editorial.schema, omittedRubrum: target.replacement.editorial.omittedRubrum,
+        previousVersionId: target.versionId, source: target.replacement.editorial.supportingSource.url,
+        reviewNote: target.replacement.editorial.reviewNote, officialPdfVerified: false,
+      } } : {}),
       ...(target.dockets.length > 1 ? { caseNumber: target.dockets[0], docketNumber: target.dockets[1],
         bverfgJoinedDockets: { policy: GERMANY_JOINED_POLICY, dockets: target.dockets } } : {}),
       ...(revised.dedupKeys ? { dedupKeys: { ...germanObject(revised.dedupKeys), textPrefixHash, titleDateHash } } : {}) };
@@ -309,7 +320,8 @@ export async function germanProof(target: GermanTarget) {
     evidence: target.evidence,
     archives: target.archives,
     ...(target.kind === "ecli" && target.tagCorrection ? { tagCorrection: target.tagCorrection } : {}),
-    ...(target.replacement ? { completeRaw: target.replacement.raw, officialHtml: target.replacement.html,
+    ...(target.replacement ? { completeRaw: target.replacement.raw,
+      ...(target.replacement.editorial ? { editorialTranscription: target.replacement.editorial } : { officialHtml: target.replacement.html }),
       replacementContentHash: target.replacement.contentHash } : {}),
     humanApproval: false,
     legalAccuracyVerified: false,
@@ -522,6 +534,73 @@ export async function verifyGermanArchives(
       }
     }
   }
+  if(isGermanEditorial(target)){
+    const e=target.replacement.editorial, original=String(previous.cleaned_text);
+    const expected:Record<string,{source:string;paragraphs:number;omitted:boolean;changes:number}>={
+      "07dfc3d3-f8ec-41ec-bd32-e522f09ccbbb":{source:"https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE465722601",paragraphs:70,omitted:true,changes:7},
+      "bd30fb13-7825-4335-9181-a0fdcf976653":{source:"https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/KVRE460092401",paragraphs:245,omitted:false,changes:6},
+      "c7b91f03-e835-489e-b2f9-1a646214d227":{source:"https://de.openlegaldata.io/case/bverfg-2024-07-23-2-bvr-161423",paragraphs:58,omitted:false,changes:1},
+    };
+    const x=expected[target.id];
+    if(!x||e.schema!=="worldcons.bverfg-editorial-transcription.v1"||
+      e.supportingSource.url!==x.source||e.paragraphs!==x.paragraphs||e.omittedRubrum!==x.omitted||
+      (e.omittedRubrum!==target.replacement.summary.riskFlags.includes("source_text_incomplete"))||
+      await germanSha(original)!==target.previousBodyHash||
+      article.cleaned_text!==original||!e.reviewNote||
+      (!x.omitted&&(e.prefix!==""||e.suffix!==""))||e.edits.length!==x.changes)
+      throw Error("german_editorial.source_scope");
+    const artifact=e.supportingSource;
+    const extension=artifact.kind==="official-neuris-json"?"json":"html";
+    if(artifact.ref!=="stages/bverfg-editorial-transcription-v1/"+artifact.sha256+"."+extension)
+      throw Error("german_editorial.source_ref");
+    const source=await read(artifact.ref);
+    if(!source||source.byteLength!==artifact.size||await germanSha(source)!==artifact.sha256)
+      throw Error("german_editorial.source_integrity");
+    const sourceText=new TextDecoder("utf-8",{fatal:true}).decode(source);
+    if(artifact.kind==="official-neuris-json"){
+      const j=germanObject(sourceText);
+      if(String(j.ecli).toLowerCase()!==identity.ecli.toLowerCase()||j.datum!==target.date||
+          j.gericht!=="BVerfG"||j.courtName!=="BVerfG"||!Array.isArray(j.aktenzeichenListe)||
+          await sha256Canonical(j.aktenzeichenListe)!==await sha256Canonical(target.dockets))
+        throw Error("german_editorial.api_identity");
+    }else if(!sourceText.replace(/\s+/gu," ").includes("verfahrensrechtliche Bedeutung.")||!sourceText.replace(/\s+/gu," ").includes("2 BvR 1614/23"))
+      throw Error("german_editorial.mirror_identity");
+    let at=0,edited=e.prefix;
+    for(const edit of e.edits){
+      if(!Number.isSafeInteger(edit.at)||edit.at<at||edit.at>original.length||
+          original.slice(edit.at,edit.at+edit.before.length)!==edit.before)
+        throw Error("german_editorial.edit_anchor");
+      edited+=original.slice(at,edit.at)+edit.after;
+      at=edit.at+edit.before.length;
+    }
+    edited+=original.slice(at)+e.suffix;
+    if(await germanSha(edited)!==target.replacement.raw.textSha256)
+      throw Error("german_editorial.reconstructed_hash");
+    const compact=(s:string)=>s.normalize("NFC").replace(/\u00ad/gu,"")
+      .replace(/[\u2010-\u2015\u2212]/gu,"-").replace(/[„“”«»]/gu,'"').replace(/[‘’‚]/gu,"'").replace(/\s+/gu,"");
+    if(!Number.isSafeInteger(e.reasonsAt)||!Number.isSafeInteger(e.reasonsEnd)||e.reasonsAt<0||
+        e.reasonsEnd<=e.reasonsAt||e.reasonsEnd>original.length||
+        e.edits.some(z=>z.at<e.reasonsAt||z.at+z.before.length>e.reasonsEnd))
+      throw Error("german_editorial.reasons_scope");
+    const delta=e.edits.reduce((n,z)=>n+z.after.length-z.before.length,0);
+    const reasons=edited.slice(e.prefix.length+e.reasonsAt,e.prefix.length+e.reasonsEnd+delta)
+      .split(/\r?\n/u).map(s=>s.trim()).filter(Boolean);
+    if(!/^G\s*r\s*ü\s*n\s*d\s*e\s*:?$/iu.test(reasons.shift()??""))
+      throw Error("german_editorial.reasons_heading");
+    const nums=reasons.filter(s=>/^\d+$/u.test(s)).map(Number);
+    if(nums.length!==e.paragraphs||nums.some((n,i)=>n!==i+1)||
+        (e.signatures.length&&await sha256Canonical(reasons.slice(-e.signatures.length))!==await sha256Canonical(e.signatures)))
+      throw Error("german_editorial.reasons_sequence");
+    const reasonText=compact((e.signatures.length?reasons.slice(0,-e.signatures.length):reasons)
+      .filter(s=>!/^\d+$/u.test(s)).join(" "));
+    if(await germanSha(reasonText)!==e.editedReasonsSha256)
+      throw Error("german_editorial.reasons_hash");
+    if(artifact.kind==="official-neuris-json"){
+      const j=germanObject(sourceText);
+      if(compact(String(j.gruende??j.entscheidungsgruende??""))!==reasonText)
+        throw Error("german_editorial.api_reasons");
+    }
+  }
 }
 
 export async function readGermanCompleteBody(
@@ -530,12 +609,12 @@ export async function readGermanCompleteBody(
 ) {
   const { raw, html } = replacement;
   if (raw.ref !== `artifacts/article_raw/de-bverfg/${raw.sha256}.json` ||
-      html.ref !== `stages/bverfg-complete-source-v1/html/${html.sha256}.html`) {
+      (html ? html.ref !== `stages/bverfg-complete-source-v1/html/${html.sha256}.html` : !replacement.editorial)) {
     throw Error("german_complete.source_ref");
   }
-  const [rawBytes, htmlBytes] = await Promise.all([read(raw.ref), read(html.ref)]);
+  const [rawBytes, htmlBytes] = await Promise.all([read(raw.ref), html ? read(html.ref) : Promise.resolve(null)]);
   if (!rawBytes || rawBytes.byteLength !== raw.size || await germanSha(rawBytes) !== raw.sha256 ||
-      !htmlBytes || htmlBytes.byteLength !== html.size || await germanSha(htmlBytes) !== html.sha256) {
+      (html && (!htmlBytes || htmlBytes.byteLength !== html.size || await germanSha(htmlBytes) !== html.sha256))) {
     throw Error("german_complete.source_integrity");
   }
   const body: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(rawBytes));

@@ -8,7 +8,7 @@ import {
   GERMANY_LEGACY_SOURCE, germanCaseMetadata, germanCorrectionApproval, germanCorrectionPolicy, germanEcliIdentifiers,
   germanJoinedIdentifier, germanObject, germanProof, germanProofField,
   germanRawSnapshot, germanRequestKey, germanRowsHash, germanSnapshotTables, germanVersionFields,
-  readGermanCompleteBody, verifyGermanArchives, verifyGermanVersion, isGermanSummaryOnly, type GermanRow as Row, type GermanSnapshot, type GermanTarget,
+  readGermanCompleteBody, verifyGermanArchives, verifyGermanVersion, isGermanSummaryOnly, isGermanEditorial, type GermanRow as Row, type GermanSnapshot, type GermanTarget,
 } from "@/lib/ingest/germany-legacy-correction";
 import { germanCompleteRaw } from "@/lib/ingest/germany-complete-source";
 import type { GermanEcliTag } from "@/lib/ingest/germany-ecli-correction";
@@ -27,7 +27,7 @@ export const joinedHistoryTables = {
 } as const;
 
 function snapshotTables(target: GermanTarget) {
-  return target.kind === "joined" || isGermanSummaryOnly(target) ? {
+  return target.kind === "joined" || isGermanSummaryOnly(target) || isGermanEditorial(target) ? {
     ...germanSnapshotTables, ...joinedHistoryTables,
     approval: ["e2e_approval_evidence_v1", "article_id"] as const,
     publicationHistory: ["article_publication_history_p3", "article_id"] as const,
@@ -41,6 +41,7 @@ export async function readGermanSnapshot(core: D1RuntimeDatabase, target: German
 }
 
 function snapshotKey(key: string, target: GermanTarget) {
+  if (isGermanEditorial(target) && Object.hasOwn(joinedHistoryTables,key)) return target.replacement.editorial.priorGenerationId;
   if ((target.kind === "joined" || isGermanSummaryOnly(target)) && Object.hasOwn(joinedHistoryTables, key)) return target.priorGenerationId;
   return key === "sourcePolicy" ? GERMANY_LEGACY_SOURCE : target.id;
 }
@@ -60,6 +61,7 @@ export function germanOwnerConflictQuery(target: GermanTarget) {
     sql: "SELECT a.id FROM articles a WHERE a.id<>? AND (a.slug=? OR a.canonical_url=? OR a.original_url=?)",
     args: [target.id,target.slug,target.url,target.url],
   };
+  if (isGermanEditorial(target)) return germanJoinedOwnerConflict({ ...target, urlCandidateEcli: target.ecli });
   if (target.kind === "joined") return germanJoinedOwnerConflict(target);
   if (target.kind === "complete" && target.dockets.length > 1)
     return germanJoinedOwnerConflict({ ...target, urlCandidateEcli: target.ecli });
@@ -129,6 +131,7 @@ async function assertSnapshot(snapshot: GermanSnapshot, target: GermanTarget) {
   const collection = germanObject(metadata.collection);
   const joined = target.kind === "joined" ? target : null;
   const dissent = isGermanSummaryOnly(target) ? target : null;
+  const editorial = isGermanEditorial(target) ? target.replacement.editorial : null;
   if (!previous || !p3 || !v4 || !publication || !article || previous.version_role !== (joined?.predecessorRole ?? null) ||
       (previous.version_role === null && previous.version_document_schema !== "p3.article.v1") ||
       previous.source_key !== GERMANY_LEGACY_SOURCE ||
@@ -141,7 +144,7 @@ async function assertSnapshot(snapshot: GermanSnapshot, target: GermanTarget) {
       collection.publishable !== true || collection.sourceTextAvailable !== true || collection.sourceUrlVerified !== true ||
       collection.robotsDisallowed === true || metadata.sourceTextStatus === "not_available" ||
       (metadata.collectionSafety && germanObject(metadata.collectionSafety).publishable === false) ||
-      (!(joined?.priorGenerationId || dissent?.priorGenerationId) && (snapshot.generation.length || snapshot.generationHead.length)) ||
+      (!(joined?.priorGenerationId || dissent?.priorGenerationId || editorial?.priorGenerationId) && (snapshot.generation.length || snapshot.generationHead.length)) ||
       snapshot.neuris.length || snapshot.release.length ||
       snapshot.sourcePolicy.length || publication.state !== "published" || publication.id !== target.publicationId ||
       publication.version_id !== previous.id || Number(publication.revision) !== target.publicationRevision ||
@@ -199,6 +202,31 @@ async function assertSnapshot(snapshot: GermanSnapshot, target: GermanTarget) {
       snapshot.verification.length !== 1 || snapshot.verification[0].result !== "completed_verified" ||
       snapshot.approval.length !== 1 || snapshot.approval[0].approval_key !== snapshot.generation[0].approval_key
     )) throw Error("german_dissent_summary.prior_generation");
+  } else if (editorial) {
+    const anchor=snapshot.version.find(row=>row.id===catalog?.source_anchor_version_id);
+    if ((catalog && (catalog.state!=="withdrawn" || anchor?.version_role!=="authoritative_source" ||
+        anchor.cleaned_text!==previous.cleaned_text)) ||
+        article.cleaned_text!==previous.cleaned_text || article.summary_json!==previous.summary_json ||
+        article.case_key!==previous.case_key || target.date!==target.previousDate ||
+        await sha256Canonical(germanRawSnapshot(article))!==target.coreRawHash ||
+        // Legacy Core and public copies can have different externalization
+        // timestamps for the same immutable R2 bytes. Both complete rows
+        // are independently pinned by snapshot hashes; payload must match.
+        Object.entries(germanRawSnapshot(previous)).some(([key,value])=>
+          key!=="raw_text_externalized_at" && article[key]!==value) ||
+        await sha256Canonical(germanCaseMetadata(target,article.source_metadata))!==editorial.revisedCoreMetadataHash)
+      throw Error("german_editorial.predecessor");
+    if(editorial.priorGenerationId && (
+      snapshot.generation.length!==1 || snapshot.generationHead.length!==1 ||
+      snapshot.generationHead[0].generation_id!==editorial.priorGenerationId ||
+      snapshot.generation[0].generation_id!==editorial.priorGenerationId ||
+      snapshot.generation[0].expected_version_id!==previous.id ||
+      snapshot.generation[0].policy_version!==editorial.priorGenerationPolicy ||
+      snapshot.progress.length!==1 || snapshot.progress[0].state!=="completed_verified" ||
+      snapshot.outbox.length!==1 || snapshot.outbox[0].status!=="verified" ||
+      snapshot.verification.length!==1 || snapshot.verification[0].result!=="completed_verified" ||
+      snapshot.approval.length!==1 || snapshot.approval[0].approval_key!==snapshot.generation[0].approval_key))
+      throw Error("german_editorial.prior_generation");
   } else if (target.kind === "dissent" || target.kind === "ecli") {
     const anchor = snapshot.version.find(row => row.id === catalog?.source_anchor_version_id);
     if (!catalog || catalog.state !== "withdrawn" || catalog.revision !== "2" || anchor?.version_role !== "authoritative_source" ||
@@ -307,6 +335,23 @@ export async function verifyGermanCommittedContext(core: D1RuntimeDatabase, targ
     if (await germanRowsHash(priorGeneration) !== target.snapshots.generation ||
         await germanRowsHash(priorApproval) !== target.snapshots.approval ||
         await germanRowsHash(priorPublications) !== target.snapshots.publicationHistory) return false;
+  } else if (isGermanEditorial(target)) {
+    const editorial=target.replacement.editorial;
+    const metadata=germanObject(article.source_metadata);
+    delete metadata[germanProofField(target)];
+    if(await sha256Canonical(metadata)!==editorial.revisedCoreMetadataHash ||
+      article.case_key!==previous.case_key || version.case_key!==previous.case_key ||
+      await germanRowsHash(snapshot.identifiers)!==target.snapshots.identifiers ||
+      await germanRowsHash(snapshot.tags)!==target.snapshots.tags) return false;
+    for(const key of Object.keys(joinedHistoryTables)){
+      if(await germanRowsHash(snapshot[key])!==target.snapshots[key])return false;
+    }
+    const prior=snapshot.generation.filter(row=>row.generation_id===editorial.priorGenerationId);
+    const approval=snapshot.approval.filter(row=>prior.some(g=>g.approval_key===row.approval_key));
+    const history=snapshot.publicationHistory.filter(row=>Number(row.publication_revision)<=target.publicationRevision);
+    if(await germanRowsHash(prior)!==target.snapshots.generation ||
+       await germanRowsHash(approval)!==target.snapshots.approval ||
+       await germanRowsHash(history)!==target.snapshots.publicationHistory) return false;
   } else if (target.kind === "ecli") {
     const metadata = germanObject(article.source_metadata);
     const expected = germanEcliIdentifiers(target);
@@ -405,6 +450,12 @@ export async function verifyGermanApproval(core: D1RuntimeDatabase, target: Germ
 }
 
 function approvalChecks(target: GermanTarget) {
+  if(isGermanEditorial(target))return {
+    exactHistoricalSnapshot:true, fixedDraft:true, ownershipChecked:true,
+    supportingSourceBytesVerified:true, editorialEditsPinned:true,
+    originalVersionPreserved:true, independentFullCourtPdfVerified:false,
+    omittedRubrum:target.replacement.editorial.omittedRubrum,
+  };
   if (target.kind === "source-flag-summary" && target.evidence.scope==="official_neuris_reviewed_text_variant") return {
     exactHistoricalSnapshot: true, fixedDraft: true, unchangedOwner: true,
     independentOfficialApiBytesVerified: true, officialOrderMatched: true,
@@ -461,7 +512,8 @@ export async function prepareGermanCorrection(core: D1RuntimeDatabase, evidence:
   };
   return {
     article, publication, previous, candidate, revised, now, e2eApproval, sourceArtifactHash,
-    priorGenerationId: target.kind === "joined" || isGermanSummaryOnly(target) ? target.priorGenerationId : null,
+    priorGenerationId: isGermanEditorial(target) ? target.replacement.editorial.priorGenerationId :
+      target.kind === "joined" || isGermanSummaryOnly(target) ? target.priorGenerationId : null,
     async statements(version: Row) {
       if (!await verifyGermanVersion(target, version, previous) ||
           (await approvalIdentity(target.id, version, policy)).approvalKey !== identity.approvalKey) {
