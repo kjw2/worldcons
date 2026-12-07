@@ -1,0 +1,179 @@
+{
+  "observedAt": "2026-12-07T01:15:38.595Z",
+  "coreCount": 3,
+  "historyCount": 9,
+  "coreOk": 3,
+  "searchOk": 3,
+  "e2e": 3,
+  "rows": [
+    {
+      "id": "1d3437dd-7523-4279-b478-c156bbe0409a",
+      "dockets": [
+        "1 BvR 1473/25"
+      ],
+      "date": "2025-08-27T00:00:00.000Z",
+      "bodyChars": 19826,
+      "previousVersionId": "1ace5481-4576-5b64-a18c-755f67a8873b",
+      "versionId": "18b56e8a-c2e9-5fdd-a14e-e8f06978b7fe",
+      "publicationRevision": "4",
+      "versionRevision": "4",
+      "generationId": "2e9105318dba128b100e70625914e9daf075727ef88fad5cc10ef04e2d94f87f",
+      "outboxId": "2d05add9602403245ea29dbbe5fbfe3df3040c7f205b82e012abac76b10b5b37",
+      "verificationEvidenceId": "bc297a641af18c2a73f9d39f1cf13df2111a3ee25c76db0515aca8440dcec970",
+      "verifiedAt": "2026-12-07T01:10:34.348Z",
+      "state": "completed_verified",
+      "outbox": "verified",
+      "lastError": null,
+      "failedChecks": [],
+      "coreOk": true,
+      "searchOk": true,
+      "e2e": true,
+      "documentFingerprint": "a35639e1c4bf2e0b200a525a7729099b8699cd0f3d64dfb52b4d5fc02f687e82",
+      "ftsFingerprint": "452fc110b443d5411fc6914aaa0053205032a5565b6a8fa5b33a7b44069b9f70",
+      "rawRef": "artifacts/article_raw/de-bverfg/683fc11b999d46aa5c4ea9921d8b8b431bfc1d5c1318b325771fee36cc8050be.json",
+      "rawSha256": "683fc11b999d46aa5c4ea9921d8b8b431bfc1d5c1318b325771fee36cc8050be",
+      "htmlRef": "stages/bverfg-complete-source-v1/html/e30b1603fc2bdea8a94231365e4f3b808806f6bbc2d021047fe0b75bc9e94011.html",
+      "htmlSha256": "e30b1603fc2bdea8a94231365e4f3b808806f6bbc2d021047fe0b75bc9e94011",
+      "bodySha256": "e0047ac0138c5bcaf922afc5d8e3ee31254c9522cb21dac29eb8538ac573d6eb",
+      "summarySha256": "e3a7c16e3d1d908e08c4c08258c4f19244efe4cc4164165645ccb9b5eb5671ed"
+    },
+    {
+      "id": "6d6a9c09-95f1-4dc3-a996-9f51c45a615f",
+      "dockets": [
+        "1 BvR 573/25"
+      ],
+      "date": "2025-11-03T00:00:00.000Z",
+      "bodyChars": 55064,
+      "previousVersionId": "ed2bd586-5c6c-5a4d-a62b-aa5eed5dd2d5",
+      "versionId": "c5244e47-b605-5d5a-a050-b50a2dc94376",
+      "publicationRevision": "4",
+      "versionRevision": "4",
+      "generationId": "a29cd470f6a5bc86d5ad1841b830a43319dc40b818a497614827ec2575129985",
+      "outboxId": "05773f92c2581978f6b684a63bae2dd9e87647a9bc2d1019ccfd80b8b5709c30",
+      "verificationEvidenceId": "83d90bcf475d08b27cf2c46c02b2dad4aba4cacaa08b508072d0bcb376a59b20",
+      "verifiedAt": "2026-12-07T01:12:31.344Z",
+      "state": "completed_verified",
+      "outbox": "verified",
+      "lastError": null,
+      "failedChecks": [],
+      "coreOk": true,
+      "searchOk": true,
+      "e2e": true,
+      "documentFingerprint": "0162a4f18bc7aef06c93dea35fac8f8031d98c28bbd755754e1b410a7c3a3c8c",
+      "ftsFingerprint": "0d3af5de553d22b67f06303f98f7290ad3370141262f5bfcadb56ea7981bbbdf",
+      "rawRef": "artifacts/article_raw/de-bverfg/c289fce08b768efb49d7a7033c339033014f3db87043a1a66618db33698c9362.json",
+      "rawSha256": "c289fce08b768efb49d7a7033c339033014f3db87043a1a66618db33698c9362",
+      "htmlRef": "stages/bverfg-complete-source-v1/html/7daae2019e8482974f97ba556ede792d7a24854aebed5ea4b33314786739f09b.html",
+      "htmlSha256": "7daae2019e8482974f97ba556ede792d7a24854aebed5ea4b33314786739f09b",
+      "bodySha256": "ff1f2170a14326c9941b05e2d606b3b0e46f1085f6d56eef3096f1e1cc2db8d6",
+      "summarySha256": "b366f133a48d5a33d44c0be83ae71b7b339501fe8bf21b83b23c0e5252c2fbbe"
+    },
+    {
+      "id": "c6fe7795-1d90-4155-a82d-56c28761dc59",
+      "dockets": [
+        "2 BvR 2270/22"
+      ],
+      "date": "2025-12-17T00:00:00.000Z",
+      "bodyChars": 31081,
+      "previousVersionId": "c983c4f0-56a8-5c13-ae9b-c88a3f3bd794",
+      "versionId": "090c5b91-9ce1-5ae2-a349-53b64fa8d1b8",
+      "publicationRevision": "4",
+      "versionRevision": "4",
+      "generationId": "25dc5551b59c84f1be32771fccdf925f3a7f3ece95ed0bdd390b1666ac304c8a",
+      "outboxId": "c85db6490ec1daffe6b7516f722be7e1566f802181ecf675d06a329a463f04b1",
+      "verificationEvidenceId": "16308885f3813931d1465854b6cfab98bf45c870c1006fbea99f3803f896ab5f",
+      "verifiedAt": "2026-12-07T01:14:31.219Z",
+      "state": "completed_verified",
+      "outbox": "verified",
+      "lastError": null,
+      "failedChecks": [],
+      "coreOk": true,
+      "searchOk": true,
+      "e2e": true,
+      "documentFingerprint": "3504c3af5e42211fd94747aab4a60ae68af885fe08193f6aec15f9c7f7f58a37",
+      "ftsFingerprint": "80cd1fe866a15112c35e86df0f55deb46986bad86274818d09e4c9e97710636c",
+      "rawRef": "artifacts/article_raw/de-bverfg/1724f4830e8ba22ae4109f47379e7df3750e6ff9cb614d179150d0df642a5316.json",
+      "rawSha256": "1724f4830e8ba22ae4109f47379e7df3750e6ff9cb614d179150d0df642a5316",
+      "htmlRef": "stages/bverfg-complete-source-v1/html/e5e07cffdcc0c9ed031de2781471b3989ad103c8fae68919c800f22a13fef7da.html",
+      "htmlSha256": "e5e07cffdcc0c9ed031de2781471b3989ad103c8fae68919c800f22a13fef7da",
+      "bodySha256": "07271f93969fe31b714f199cacc88d05370d08c251649ccfc92302df95413bb4",
+      "summarySha256": "7848d33264984a605885a5fb496047da20247a016a2e8cad2cb3e93f10d6d24e"
+    }
+  ],
+  "baseline": [
+    {
+      "policy_version": "worldcons.bverfg-legacy-source-correction.v1",
+      "state": "completed_verified",
+      "n": 10
+    },
+    {
+      "policy_version": "worldcons.spain-p3-3-remaining-review.v1",
+      "state": "completed_verified",
+      "n": 114
+    },
+    {
+      "policy_version": "worldcons.spain-p3-3-snapshot-correction.v1",
+      "state": "completed_verified",
+      "n": 6
+    },
+    {
+      "policy_version": "worldcons.spain-published-summary-correction.v1",
+      "state": "completed_verified",
+      "n": 52
+    }
+  ],
+  "neuris": [
+    {
+      "n": 15,
+      "verified": 15
+    }
+  ],
+  "counts": [
+    {
+      "source_key": "de-bverfg",
+      "registered": 1464,
+      "published": 1464
+    },
+    {
+      "source_key": "es-tribunal-constitucional",
+      "registered": 478,
+      "published": 458
+    },
+    {
+      "source_key": "fr-conseil-constitutionnel",
+      "registered": 420,
+      "published": 420
+    },
+    {
+      "source_key": "us-scotus",
+      "registered": 138,
+      "published": 138
+    }
+  ],
+  "search": [
+    {
+      "docs": 2480,
+      "fts": 2480
+    }
+  ],
+  "implementationCommit": "ea4cefd6c28350a114cc09b8f12f35f2861787b3",
+  "verifierCommit": "0f1a407b36ae6d9ad0846375bffc1d278b5cfc16",
+  "deployment": {
+    "rootVersion": 171,
+    "root": "89616ace-8e8b-4df4-b9ba-b01579af561e",
+    "ingestVersion": 187,
+    "ingest": "4711dee5-50fe-401c-8c06-dd4c94c1968d"
+  },
+  "tests": {
+    "focusedPassed": 35,
+    "focusedFailed": 0,
+    "regressionPassed": 51,
+    "regressionFailed": 0,
+    "optionalSkipped": 9,
+    "independentControllerPassed": 35
+  },
+  "r2VerifiedObjects": 6,
+  "humanApproval": false,
+  "legalAccuracyVerified": false,
+  "vectorRegenerationVerified": false
+}
