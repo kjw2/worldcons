@@ -1,0 +1,70 @@
+{
+  "checkedAt": "2026-12-07T21:58:47.490Z",
+  "id": "07dfc3d3-f8ec-41ec-bd32-e522f09ccbbb",
+  "docket": "2 BvR 2097/16",
+  "officialHtml": {
+    "ref": "stages/bverfg-editorial-transcription-v1/d333a27d37bbbbf624fac2038d6ceae3b7efb56ee457fc5f3330c7c9c160a428.html",
+    "sha256": "d333a27d37bbbbf624fac2038d6ceae3b7efb56ee457fc5f3330c7c9c160a428",
+    "size": 173365,
+    "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/05/rk20260507_2bvr209716.html?nn=68112",
+    "kind": "official-court-html"
+  },
+  "officialPdfVerified": false,
+  "parties": 67,
+  "reasonParagraphs": 70,
+  "oldChars": 59100,
+  "newChars": 65937,
+  "priorVersion": "9b91061c-0801-5e1b-a6d3-21d16281e20d",
+  "newVersion": "06226661-10b5-58cb-ae1a-2a10e9088635",
+  "generationId": "0591e8a1377d9954c9b7c3944684cf50a25fd162f333825d3a998027c177a61b",
+  "bodySha256": "a3a35f39fae7e6b615e92293f30b9b8aa4a4e9fc9373e52e85e32d6bc69f09aa",
+  "summarySha256": "c63aa9af5abd854e55f6ad172da20799ff12c740288bb8edc90d98813da0c56f",
+  "retainedTailSha256": "1d6cb3f54e3e5ff337271658274f8cc397425782476ba64d369cd155eb2c37c1",
+  "state": "completed_verified",
+  "outboxStatus": "verified",
+  "riskFlags": [],
+  "previousVersionPreserved": true,
+  "receipt": {
+    "id": "07dfc3d3-f8ec-41ec-bd32-e522f09ccbbb",
+    "workflow": "german-rubrum-recovery-07dfc3d3-20261208",
+    "output": {
+      "result": {
+        "articleId": "07dfc3d3-f8ec-41ec-bd32-e522f09ccbbb",
+        "versionId": "06226661-10b5-58cb-ae1a-2a10e9088635",
+        "publicationRevision": 4,
+        "generationId": "0591e8a1377d9954c9b7c3944684cf50a25fd162f333825d3a998027c177a61b",
+        "outboxId": "d0a752e6d01d1828fdce58490c1cd5cd45dc0cddff4071563a00ee12ac5acc89",
+        "replay": false
+      },
+      "projection": {
+        "status": "awaiting_verification"
+      },
+      "verification": {
+        "status": "completed_verified",
+        "evidenceId": "5949f25c5606cab8779b3f18e25c81f16991ac1d0c6fe6317dd82450a7d9e979"
+      }
+    },
+    "detail": 200,
+    "search": 200,
+    "exact": true
+  },
+  "captureReads": 3023,
+  "finalReads": 9,
+  "rootDeployment": "c4814f2f-784b-4055-a7fc-92cbb4f2fd0f",
+  "ingestDeployment": "09d1ce66-63f9-4777-a438-e30dcd80dbfc",
+  "implementationCommit": "157e9374db16cb0d50b6880ad8db2b061f98bc8d",
+  "tests": {
+    "passed": 228,
+    "failed": 0,
+    "typechecks": "passed",
+    "build": "passed",
+    "dryRuns": "passed"
+  },
+  "scope": 38,
+  "resolved": 38,
+  "remaining": 0,
+  "notes": [
+    "Official public HTML verified: all 67 ordered municipalities and official anonymized counsel notation; previous NeuRIS-corrected order/reasons/footer tail retained byte-for-byte.",
+    "Official PDF not independently verified; no claim of exact PDF byte equality. Previous source and editorial versions retained."
+  ]
+}

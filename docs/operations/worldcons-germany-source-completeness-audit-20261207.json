@@ -4,7 +4,7 @@
   "captureReads": 340,
   "scope": 38,
   "counts": {
-    "editorial_source_verified_incomplete_rubrum": 1,
+    "completed_verified_official_public_rubrum": 1,
     "completed_verified_dissent_summary": 4,
     "completed_verified": 4,
     "completed_verified_source_flag_summary": 6,
@@ -30,7 +30,8 @@
     "Four signed separate opinions (116 paragraphs) supplemented in Korean summary-only successor editions; all E2E verified. Independent full court HTML downloads failed twice at robots.txt, so editorial comparison relies on official indexed passages plus pinned immutable stored bodies; no raw source change.",
     "Five source-variant summary successors verified; four minor differences resolved without changing originals, one material negation discrepancy explicitly annotated and warning retained pending official PDF verification. Seven unresolved completeness cases remain.",
     "Four citation-variant summary successors verified; originals preserved and citation differences disclosed. The 2 BvR 1614/23 identity and paragraph 53 were corroborated by court indexed text and independent full mirror, but the paragraph 40 word difference remains. Three unresolved completeness cases remain.",
-    "Three final editorial versions published and E2E verified; 37 of 38 source completeness cases resolved. 2 BvR 2097/16 retains missing-party-rubrum warning; official PDFs not independently retrieved for the three editorial cases."
+    "Three final editorial versions published and E2E verified; 37 of 38 source completeness cases resolved. 2 BvR 2097/16 retains missing-party-rubrum warning; official PDFs not independently retrieved for the three editorial cases.",
+    "Final 2 BvR 2097/16 official public HTML recovered and all 67 listed parties restored; final 38/38 reviewed cases resolved on public-source completeness criteria. Official PDF bytes not independently verified."
   ],
   "records": [
     {
@@ -65,7 +66,7 @@
         "sequentialParagraphs": 70
       },
       "summaryMentionsDissent": false,
-      "disposition": "editorial_source_verified_incomplete_rubrum",
+      "disposition": "completed_verified_official_public_rubrum",
       "neurisComparison": {
         "apiDocument": "KVRE465722601",
         "apiSha256": "689d697431c4530058747dad0662996393fe63406b95e9dba8e02c405c6974a6",
@@ -96,6 +97,22 @@
           "evidenceId": "19b788322078aed3c8fafb593512dcd5e03230588fdfcc5b8ddb45e66554bf92"
         },
         "officialPdfVerified": false
+      },
+      "rubrumFollowup": {
+        "previousDisposition": "editorial_source_verified_incomplete_rubrum",
+        "evidence": "docs/operations/worldcons-germany-rubrum-recovery-completion-20261208.json",
+        "versionId": "06226661-10b5-58cb-ae1a-2a10e9088635",
+        "generationId": "0591e8a1377d9954c9b7c3944684cf50a25fd162f333825d3a998027c177a61b",
+        "partyCount": 67,
+        "reasonParagraphs": 70,
+        "bodySha256": "a3a35f39fae7e6b615e92293f30b9b8aa4a4e9fc9373e52e85e32d6bc69f09aa",
+        "summarySha256": "c63aa9af5abd854e55f6ad172da20799ff12c740288bb8edc90d98813da0c56f",
+        "officialHtmlSha256": "d333a27d37bbbbf624fac2038d6ceae3b7efb56ee457fc5f3330c7c9c160a428",
+        "officialPdfVerified": false,
+        "verification": {
+          "status": "completed_verified",
+          "evidenceId": "5949f25c5606cab8779b3f18e25c81f16991ac1d0c6fe6317dd82450a7d9e979"
+        }
       }
     },
     {
@@ -2033,5 +2050,7 @@
   "variantFollowupEvidence": "docs/operations/worldcons-germany-source-variant-completion-20261207.json",
   "citationFollowupEvidence": "docs/operations/worldcons-germany-citation-variant-completion-20261207.json",
   "editorialFollowupEvidence": "docs/operations/worldcons-germany-editorial-source-completion-20261208.json",
-  "editorialFollowupAt": "2026-12-07T20:48:19.881Z"
+  "editorialFollowupAt": "2026-12-07T20:48:19.881Z",
+  "rubrumFollowupEvidence": "docs/operations/worldcons-germany-rubrum-recovery-completion-20261208.json",
+  "rubrumFollowupAt": "2026-12-07T21:58:47.490Z"
 }
