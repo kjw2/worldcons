@@ -1,11 +1,13 @@
 /** Compare the bound production ownership predicate without changing any state. */
 import { germanOwnerConflictQuery } from "@/lib/cloudflare/core-write/germany-legacy-correction";
 import { germanManifest } from "@/lib/ingest/germany-legacy-correction";
+import { germanCompleteManifest } from "@/lib/ingest/germany-complete-source";
 import { select } from "./audit-germany-published-sources";
 
 async function main() {
+  const targets = process.argv.includes("--complete-source") ? germanCompleteManifest.targets : germanManifest.targets;
   let conflicts = 0;
-  for (const target of germanManifest.targets) {
+  for (const target of targets) {
     const { sql, args } = germanOwnerConflictQuery(target);
     let index = 0;
     // Preserve '?' literals inside SQL strings. Bind only the static manifest values.
@@ -22,7 +24,7 @@ async function main() {
       console.error(JSON.stringify({ target: target.id, owners: owners.map(row => row.id) }));
     }
   }
-  console.log(JSON.stringify({ targets: germanManifest.targets.length, conflicts }));
+  console.log(JSON.stringify({ targets: targets.length, conflicts }));
   if (conflicts) process.exitCode = 1;
 }
 

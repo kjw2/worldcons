@@ -1,0 +1,610 @@
+{
+  "auditHead": "1721235b054cd8746c074e23949cd2594127b384",
+  "auditSha256": "6c554c3197b572c48504684c5acc395fd39657e31701e8a7dc8718e0aef22dc2",
+  "targets": [
+    {
+      "id": "1d3437dd-7523-4279-b478-c156bbe0409a",
+      "kind": "complete",
+      "versionId": "1ace5481-4576-5b64-a18c-755f67a8873b",
+      "publicationId": "8ab727c8-0fbe-49bc-90c8-970043686817",
+      "versionRevision": 3,
+      "publicationRevision": 3,
+      "previousDate": "2025-05-01",
+      "date": "2025-08-27",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2025/08/rk20250827_1bvr147325.html",
+      "ecli": "ECLI:DE:BVerfG:2025:rk20250827.1bvr147325",
+      "title": "Beschluss vom 27. August 2025",
+      "dockets": [
+        "1 BvR 1473/25"
+      ],
+      "slug": "germany-de-bverfg-2025-05-01-beschluss-vom-27-august-2025-ff62d5",
+      "coreHash": "e03792ea8fa93158fef02f2f16c3c494",
+      "coreRawHash": "5e91d68d6d476318d4ed37fb6ccde88da6742e9079ddd9e902d0e54765c142f9",
+      "coreBodyHash": "f75ee099de29039753e1cebe5b0da9f1acaf7f50f3104b5b4435735b108e80f2",
+      "previousBodyHash": "f75ee099de29039753e1cebe5b0da9f1acaf7f50f3104b5b4435735b108e80f2",
+      "previousSummaryHash": "7b403a7316328adcb0f0a4a6c6b8db4ee1b68014e948d839563086f0db42c278",
+      "revisedSummaryHash": "e3a7c16e3d1d908e08c4c08258c4f19244efe4cc4164165645ccb9b5eb5671ed",
+      "history": {
+        "9cf5c645-591c-5335-a3cd-c76d52694a46": "82cc9a87cebaa4447046bdfce5b507f7086e41c959103cf27683887d0302eef9",
+        "5c2b26ac-3bd6-5972-a822-26100426d887": "f66ac7c9efee7596d424167c3639d6be2c791c518ab24663542fff61bec784e7",
+        "1ace5481-4576-5b64-a18c-755f67a8873b": "3fea2e2933e24341d8628e476223b4a7084c5fd013d9b50eb9318b260fecbc22"
+      },
+      "snapshots": {
+        "article": "460bbc500e5d17b39cfa826875854cc7710266003f715a16757ccd1786f3ccf4",
+        "publication": "86a806e8d0bc971e0290f27c6c74a28d31defa092834422081593729427fa22a",
+        "version": "85b345d86a82952c6bfc5e3a9c5d418cb0c119d636362211612fe254224e6346",
+        "p3": "477898c8ce200b26fa92879a46fa229700fd91bcf968b1e65a93ee6006219dcd",
+        "v4": "2a99aca331162807428bbb77d7578d9ea754fe626a13bfec35021cc39b9b134a",
+        "catalog": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "caseMetadata": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "tags": "184edad250c2835cbedac55e720d62aa4b48227aa8a6f042a4e522628da19138",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "archives": [
+        {
+          "role": "public",
+          "ref": "artifacts/article_raw/de-bverfg/0ea34fc8ec164507702a42fdaa7074883f0660eb46c16afa8bdc2cf0428afa4b.json",
+          "sha256": "0ea34fc8ec164507702a42fdaa7074883f0660eb46c16afa8bdc2cf0428afa4b",
+          "size": 19061,
+          "textSha256": "f75ee099de29039753e1cebe5b0da9f1acaf7f50f3104b5b4435735b108e80f2"
+        }
+      ],
+      "replacement": {
+        "raw": {
+          "ref": "artifacts/article_raw/de-bverfg/683fc11b999d46aa5c4ea9921d8b8b431bfc1d5c1318b325771fee36cc8050be.json",
+          "sha256": "683fc11b999d46aa5c4ea9921d8b8b431bfc1d5c1318b325771fee36cc8050be",
+          "size": 20438,
+          "textSha256": "e0047ac0138c5bcaf922afc5d8e3ee31254c9522cb21dac29eb8538ac573d6eb"
+        },
+        "html": {
+          "ref": "stages/bverfg-complete-source-v1/html/e30b1603fc2bdea8a94231365e4f3b808806f6bbc2d021047fe0b75bc9e94011.html",
+          "sha256": "e30b1603fc2bdea8a94231365e4f3b808806f6bbc2d021047fe0b75bc9e94011",
+          "size": 122473
+        },
+        "capturedAt": "2026-12-07T00:48:36.288Z",
+        "contentHash": "f9139d249e1560d2ce580cac26a56382",
+        "textPrefixHash": "db2fe805f8af5a54",
+        "titleDateHash": "35e8003d1fec05ad",
+        "summary": {
+          "koreanTitle": "독일 연방헌법재판소, 거주지 지정권 임시처분에 대한 헌법소원 심리 불수리",
+          "originalTitle": "Beschluss vom 27. August 2025",
+          "summary": {
+            "coreSummary": [
+              "연방헌법재판소는 청구 이유가 기본권 침해 가능성을 충분히 소명하지 못해 헌법소원을 심리에 회부하지 않음. 이에 따라 임시명령 신청은 판단 대상이 없어짐(연방헌법재판소 사무규칙 제40조 제3항).",
+              "청구인은 부모권(기본법 제6조 제2항)과 법적 청문권(제103조 제1항) 침해를 주장했으나, 연방헌법재판소는 그 침해 가능성이 헌법소원의 적법요건에 맞게 소명되지 않았다고 판단함.",
+              "재판소는 임시처분에 관한 부모권 침해 가능성이 구체적으로 소명되지 않았다고 보았으며, 별도로 진행 중인 양육권 본안에서는 감정 방법과 판단 자료의 신뢰성에 의문을 제기함."
+            ],
+            "referencedProvisions": [
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Grundgesetz (GG)",
+                "article": "Art. 6 Abs. 2",
+                "description": "부모의 자녀 양육 및 교육권",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Grundgesetz (GG)",
+                "article": "Art. 103 Abs. 1",
+                "description": "법원에서 청문될 권리(적법절차)",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Bürgerliches Gesetzbuch (BGB)",
+                "article": "§ 1671 Abs. 1 Satz 2 Nr. 2",
+                "description": "부모의 양육권 분리 및 거주지 지정권 결정 기준",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Gesetz über das Verfahren in Familiensachen und in den Angelegenheiten der freiwilligen Gerichtsbarkeit (FamFG)",
+                "article": "§ 49 Abs. 1",
+                "description": "가사 사건에서의 임시 처분 요건",
+                "confidence": "high"
+              }
+            ],
+            "background": "청구인(어머니)과 아버지는 혼인하지 않은 상태에서 태어난 자녀의 양육권을 공동으로 행사해 왔으나, 별거 후 교섭권과 양육권을 둘러싼 가사소송이 이어짐. 가정법원은 임시처분으로 아버지에게 거주지 지정권을 단독 부여했고, 이후 심리를 거쳐 아버지가 자녀와 상대 부모의 유대를 더 잘 존중할 수 있다고 보아 임시 이전을 유지함.",
+            "caseStructure": "가정법원의 임시 처분 결정에 대해 청구인이 항고하였으나 고등법원이 기각함. 이후 청구인이 제기한 심문권 침해 주장(Anhörungsrüge)도 기각되자, 청구인은 헌법소원을 제기하고 임시 처분 효력 정지를 신청함.",
+            "implications": "헌법재판소는 하급심의 사실인정 및 법리 적용에 대한 광범위한 재량을 인정하면서도, 특히 '부모 소외 증후군(PAS)'과 관련된 감정평가의 과학적 근거가 부족할 경우 본안 소송에서 문제가 될 수 있음을 시사함.",
+            "practicalNotes": "헌법소원 제기 시 하급심 결정의 어떤 부분이 헌법적 권리를 구체적으로 침해했는지에 대한 상세한 논증이 필수적임. 단순히 하급심의 사실인정이나 법률 적용의 부당함을 주장하는 것만으로는 부족함."
+          },
+          "entities": [
+            {
+              "name": "독일 연방헌법재판소",
+              "type": "court",
+              "normalizedName": "Bundesverfassungsgericht"
+            },
+            {
+              "name": "독일 기본법",
+              "type": "law",
+              "normalizedName": "Grundgesetz"
+            },
+            {
+              "name": "독일 민법",
+              "type": "law",
+              "normalizedName": "Bürgerliches Gesetzbuch"
+            },
+            {
+              "name": "부모권",
+              "type": "right",
+              "normalizedName": "Elternrecht"
+            },
+            {
+              "name": "부모 소외 증후군",
+              "type": "doctrine",
+              "normalizedName": "Parental Alienation Syndrome"
+            }
+          ],
+          "tags": [
+            "양육권",
+            "거주지 지정권",
+            "헌법소원",
+            "가사소송",
+            "부모권",
+            "독일법",
+            "재판소원"
+          ],
+          "categories": [
+            "헌법재판",
+            "가족법"
+          ],
+          "riskFlags": []
+        }
+      },
+      "evidence": {
+        "independentOfficial": {
+          "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2025/08/rk20250827_1bvr147325.html",
+          "robotsSha256": "d938cabbb917aeb36d31ce73f683806a6f4487e9724d9bbb6cc6bb9762c6ba92",
+          "spacingMs": 30000,
+          "fetchedAt": "2026-12-07T00:48:36.288Z",
+          "markers": {
+            "decisionHash": "e4a005e8392efda2854961c423fcd620de67e38fd1f45945b32c9eac3409b040",
+            "tailHash": "7ac9cbf34555b763a9183c25ac3dfdc8a0d20c9bf29db9289a6a527bd825dc54",
+            "ecli": "ecli:de:bverfg:2025:rk20250827.1bvr147325",
+            "unlabeledEcli": null,
+            "headerDockets": [
+              "1bvr1473/25"
+            ],
+            "citationDockets": [
+              "1bvr1473/25"
+            ],
+            "dates": [
+              "2025-08-27"
+            ],
+            "announcedDate": "2025-08-27",
+            "orderAt": 681,
+            "orderHash": "057f1753bc24dc69e55c08bcff471ddc707609ed077f8ff730fdcf3877a86841",
+            "reasonsAt": 906,
+            "dissentAt": [],
+            "dissentMention": false,
+            "footer": true,
+            "citedLastParagraph": 27,
+            "sequentialParagraphs": 27
+          },
+          "sections": {
+            "orderHash": "057f1753bc24dc69e55c08bcff471ddc707609ed077f8ff730fdcf3877a86841",
+            "ordersProceduralDismissal": false,
+            "opinionCount": 0,
+            "reasonAnchors": 27,
+            "opinionAnchors": []
+          },
+          "orderBlocks": 2
+        },
+        "archivedReasons": {
+          "paragraphs": 27,
+          "normalization": "NFC and whitespace",
+          "differences": [],
+          "textSha256": "e03792ea8fa93158fef02f2f16c3c494c3150d36ad3d786b92c78181930ee179",
+          "numberedParagraphsSha256": "f00e2a11472ddd05090dbbd702a4f2f0401527579fc90622abc48b165b702dee"
+        }
+      }
+    },
+    {
+      "id": "6d6a9c09-95f1-4dc3-a996-9f51c45a615f",
+      "kind": "complete",
+      "versionId": "ed2bd586-5c6c-5a4d-a62b-aa5eed5dd2d5",
+      "publicationId": "6e2b1914-5bb0-42fb-9ce0-c54fc45ec156",
+      "versionRevision": 3,
+      "publicationRevision": 3,
+      "previousDate": "2025-12-03",
+      "date": "2025-11-03",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2025/11/rk20251103_1bvr057325.html",
+      "ecli": "ECLI:DE:BVerfG:2025:rk20251103.1bvr057325",
+      "title": "Beschluss vom 3. November 2025",
+      "dockets": [
+        "1 BvR 573/25"
+      ],
+      "slug": "germany-de-bverfg-2025-12-03-beschluss-vom-3-november-2025-1cdbe0",
+      "coreHash": "2da61e9976ca03699b19e964248c989f",
+      "coreRawHash": "e07a9080b5b9a776599dfd62fd4a8b21d8d08a65d58fa902c03ac4a7b1f24c24",
+      "coreBodyHash": "67e62176c1b5660826ce0c793afe5b9bd148b8ab5de79e8c7b543eef578b562c",
+      "previousBodyHash": "67e62176c1b5660826ce0c793afe5b9bd148b8ab5de79e8c7b543eef578b562c",
+      "previousSummaryHash": "6419d74dd056549bea6555e394852ec1cfd432390ea3efcdfa8c37be24436890",
+      "revisedSummaryHash": "b366f133a48d5a33d44c0be83ae71b7b339501fe8bf21b83b23c0e5252c2fbbe",
+      "history": {
+        "9f991523-0003-58f2-a692-7e7ce030b5cd": "a5ed23408c6052fb56a995d19c36735d88afa0fee8df6dcf3722d630f1afd86c",
+        "e9d8478e-2528-584e-af45-739c8d135b95": "a042e9fea43d507957a8b06a6e54c03c3adaba5cb828b90469a4c06f0486f27e",
+        "ed2bd586-5c6c-5a4d-a62b-aa5eed5dd2d5": "ba62c7951db85e83719f9f276fe88da529bc75c70ea694459471a7b581025e9a"
+      },
+      "snapshots": {
+        "article": "b6b981f919d5adba22a433ff2a4db4d3b452c4baaa38ce6d3811c76b2f5e8dea",
+        "publication": "77f125e7c1f1f9512172501a63d8fc697dfb8cacdcc24984f32065b1de044d26",
+        "version": "80db9c9a1450fcc672d442172dd356c39b5da0e3fa38776cb418ea8abbea2671",
+        "p3": "4fbcc2de373c4d0c67ff2843075cb5184ade4e0aec995c67c384718c03e41b8c",
+        "v4": "151ea02a96a5df94016d1d2a7d2eddcfea13b48b336fcc1bedaa18d374aa4e96",
+        "catalog": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "caseMetadata": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "tags": "d372b405bec49d60784c316d75c5e19c47b29e6b395f7991f728c590a6c6f459",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "archives": [
+        {
+          "role": "public",
+          "ref": "artifacts/article_raw/de-bverfg/6047650d969e6f52006735ab8a72e2be7815af494ec43b5082c3a39604214e09.json",
+          "sha256": "6047650d969e6f52006735ab8a72e2be7815af494ec43b5082c3a39604214e09",
+          "size": 54470,
+          "textSha256": "67e62176c1b5660826ce0c793afe5b9bd148b8ab5de79e8c7b543eef578b562c"
+        }
+      ],
+      "replacement": {
+        "raw": {
+          "ref": "artifacts/article_raw/de-bverfg/c289fce08b768efb49d7a7033c339033014f3db87043a1a66618db33698c9362.json",
+          "sha256": "c289fce08b768efb49d7a7033c339033014f3db87043a1a66618db33698c9362",
+          "size": 56604,
+          "textSha256": "ff1f2170a14326c9941b05e2d606b3b0e46f1085f6d56eef3096f1e1cc2db8d6"
+        },
+        "html": {
+          "ref": "stages/bverfg-complete-source-v1/html/7daae2019e8482974f97ba556ede792d7a24854aebed5ea4b33314786739f09b.html",
+          "sha256": "7daae2019e8482974f97ba556ede792d7a24854aebed5ea4b33314786739f09b",
+          "size": 162004
+        },
+        "capturedAt": "2026-12-07T00:49:06.629Z",
+        "contentHash": "4c8564b8c72df52a1f47de02baeec879",
+        "textPrefixHash": "a6e22b7ddcc21ca3",
+        "titleDateHash": "5ffe7e7104c19ece",
+        "summary": {
+          "koreanTitle": "독일 연방헌법재판소: 와이어카드 스캔들 관련 언론 보도에 대한 인격권 보호와 언론의 자유 간의 균형 결정",
+          "originalTitle": "Beschluss vom 3. November 2025",
+          "summary": {
+            "coreSummary": [
+              "연방헌법재판소는 뮌헨 고등법원의 기사·사진 보도 금지 관련 결정이 슈피겔 발행사의 표현의 자유와 언론의 자유(기본법 제5조 제1항 제1문 및 제2문)를 침해했다고 판단함.",
+              "첫 기사에 대해서는 의혹을 뒷받침할 최소한의 사실이 필요하지만, 취재 결과를 종합하고 공적 관심과 인격권 침해의 정도를 형량해야 한다고 봄. 둘째 기사에 대해서는 문맥을 고려하면 문제 된 표현이 전체적으로 가치판단이라고 봄. 사진 보도에서는 촬영·묘사 맥락에 관한 형량이 빠졌다고 지적함.",
+              "바이에른 자유주는 헌법소원 절차의 필요비용을 상환해야 하며, 변호사 보수 산정의 기준이 되는 사건가액은 2만 5천 유로로 정해짐."
+            ],
+            "referencedProvisions": [
+              {
+                "jurisdiction": "독일",
+                "lawName": "독일 기본법 (Grundgesetz)",
+                "article": "제5조 제1항",
+                "description": "표현의 자유 및 언론의 자유",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "독일",
+                "lawName": "독일 민법 (BGB)",
+                "article": "제823조, 제1004조",
+                "description": "불법행위에 의한 손해배상 및 방해배제청구권(인격권 침해 관련)",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "독일",
+                "lawName": "독일 예술저작권법 (KunstUrhG)",
+                "article": "제22조, 제23조",
+                "description": "초상권 보호 및 예외적 보도 허용 범위",
+                "confidence": "high"
+              }
+            ],
+            "background": "와이어카드(Wirecard AG) 스캔들은 독일 역사상 최대 규모의 회계 부정 및 사기 사건으로, 해당 기업의 전 임원 및 관계자들이 수사 대상이 됨. 본 사건의 원고는 와이어카드 자회사의 경영진으로 근무했던 인물로, 언론사(슈피겔)가 그를 스캔들의 핵심 인물 중 하나로 지목하며 보도하자 인격권 침해를 이유로 보도 금지 소송을 제기함.",
+            "caseStructure": "원고(와이어카드 관계자)가 언론사를 상대로 보도 금지 소송을 제기하여 뮌헨 제1지방법원에서 승소했고 뮌헨 고등법원은 언론사의 항소를 기각함. 연방헌법재판소는 뮌헨 고등법원의 2023년 1월 30일 결정만 취소하여 같은 법원에 환송함. 연방대법원의 2025년 2월 11일 결정은 판단 대상이 없어졌고, 나머지 헌법소원은 심리에 회부되지 않음.",
+            "implications": "경제범죄 의혹 보도에 필요한 사실적 근거의 정도는 인격권 침해의 강도와 공적 관심을 함께 고려해 정해야 함. 형사절차상 혐의 단계만으로 보도의 허용 여부를 결정할 수 없으며, 일반에 잘 알려지지 않은 인물도 직업상 지위와 사건과의 관련성에 따라 공적 관심의 대상이 될 수 있음.",
+            "practicalNotes": "의혹 보도는 취재 결과를 종합해 최소한의 사실적 근거를 갖춰야 하며, 사진 보도에서는 촬영·묘사의 맥락, 보도의 공익적 가치와 인격권 침해 정도를 개별적으로 비교 형량해야 함."
+          },
+          "entities": [
+            {
+              "name": "독일 연방헌법재판소",
+              "type": "court",
+              "normalizedName": "Bundesverfassungsgericht"
+            },
+            {
+              "name": "와이어카드",
+              "type": "institution",
+              "normalizedName": "Wirecard AG"
+            },
+            {
+              "name": "슈피겔",
+              "type": "institution",
+              "normalizedName": "DER SPIEGEL"
+            },
+            {
+              "name": "독일 기본법",
+              "type": "law",
+              "normalizedName": "Grundgesetz"
+            },
+            {
+              "name": "언론의 자유",
+              "type": "right",
+              "normalizedName": "Pressefreiheit"
+            },
+            {
+              "name": "인격권",
+              "type": "right",
+              "normalizedName": "Allgemeines Persönlichkeitsrecht"
+            }
+          ],
+          "tags": [
+            "언론의 자유",
+            "인격권",
+            "와이어카드",
+            "의혹 보도",
+            "초상권",
+            "헌법소원",
+            "재판소원"
+          ],
+          "categories": [
+            "헌법재판",
+            "언론법",
+            "인격권 보호"
+          ],
+          "riskFlags": []
+        }
+      },
+      "evidence": {
+        "independentOfficial": {
+          "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2025/11/rk20251103_1bvr057325.html",
+          "robotsSha256": "d938cabbb917aeb36d31ce73f683806a6f4487e9724d9bbb6cc6bb9762c6ba92",
+          "spacingMs": 30000,
+          "fetchedAt": "2026-12-07T00:49:06.629Z",
+          "markers": {
+            "decisionHash": "65ebcdb08cccd837d60045b3fbcd64aa6e3419780575f99856f65a53f176d980",
+            "tailHash": "4ca0669c009bb53bb5116ee4db20b4d4d5c46d7e051dc05400616bb39d6f24de",
+            "ecli": "ecli:de:bverfg:2025:rk20251103.1bvr057325",
+            "unlabeledEcli": null,
+            "headerDockets": [
+              "1bvr573/25"
+            ],
+            "citationDockets": [
+              "1bvr573/25"
+            ],
+            "dates": [
+              "2025-11-03"
+            ],
+            "announcedDate": "2025-11-03",
+            "orderAt": 845,
+            "orderHash": "3f7e07f906a01d8bf827b1767f068ac42f9da438f0a431017eff41edbf983e95",
+            "reasonsAt": 1671,
+            "dissentAt": [],
+            "dissentMention": false,
+            "footer": true,
+            "citedLastParagraph": 64,
+            "sequentialParagraphs": 64
+          },
+          "sections": {
+            "orderHash": "3f7e07f906a01d8bf827b1767f068ac42f9da438f0a431017eff41edbf983e95",
+            "ordersProceduralDismissal": false,
+            "opinionCount": 0,
+            "reasonAnchors": 64,
+            "opinionAnchors": []
+          },
+          "orderBlocks": 5
+        },
+        "archivedReasons": {
+          "paragraphs": 64,
+          "normalization": "NFC and whitespace",
+          "differences": [],
+          "textSha256": "2da61e9976ca03699b19e964248c989f8ca82345a1d2c26388cadf7748bc4795",
+          "numberedParagraphsSha256": "1937e9cce117e00f50eef95b756d9af405d84e9a2a73289a3f27cc705b85ab4f"
+        }
+      }
+    },
+    {
+      "id": "c6fe7795-1d90-4155-a82d-56c28761dc59",
+      "kind": "complete",
+      "versionId": "c983c4f0-56a8-5c13-ae9b-c88a3f3bd794",
+      "publicationId": "28636c68-351e-4fb5-b116-8510c9863978",
+      "versionRevision": 3,
+      "publicationRevision": 3,
+      "previousDate": "2025-08-01",
+      "date": "2025-12-17",
+      "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2025/12/rk20251217_2bvr227022.html",
+      "ecli": "ECLI:DE:BVerfG:2025:rk20251217.2bvr227022",
+      "title": "Beschluss vom 17. Dezember 2025",
+      "dockets": [
+        "2 BvR 2270/22"
+      ],
+      "slug": "germany-de-bverfg-2025-08-01-beschluss-vom-17-dezember-2025-7508b7",
+      "coreHash": "807dcadfe22aecd88ede0ff8d85a9af0",
+      "coreRawHash": "dbaf240b1fdcdf02562a84a0892c5c05cc3b5dade94b3e47da83d9d3ada66582",
+      "coreBodyHash": "36e92bce048514562ee3940e482fa066123ccc0020812c411a3e13bff19a1a44",
+      "previousBodyHash": "36e92bce048514562ee3940e482fa066123ccc0020812c411a3e13bff19a1a44",
+      "previousSummaryHash": "6d88f6ae4cf1da6d058bca6a91458e6bde2779086e4aa44fe4b22fd5c09ed2b9",
+      "revisedSummaryHash": "7848d33264984a605885a5fb496047da20247a016a2e8cad2cb3e93f10d6d24e",
+      "history": {
+        "632c8456-f004-5597-a4bf-db89b2099f4b": "aaee324b73d86e47f6051ad5e32eadfed03897804781ca6991957ae87f59f242",
+        "67402eaa-6c94-580f-ac74-c6a4da00dd58": "d6a036e9e9fff68215af4a516f1fb28a7a0c1e4b609e8d719057169e9972c888",
+        "c983c4f0-56a8-5c13-ae9b-c88a3f3bd794": "0f3966d48bd3442a41e976e7349d512a99b1434c049dfcd5b59e0935fc9c3cab"
+      },
+      "snapshots": {
+        "article": "5a0f1ab5aea8028a9d5c11d8f030f2bce1ff96f45b3cb316fb5d98eb23077f0e",
+        "publication": "f5743fbfd2464a8066aa31249871e8539cab5b2b9fcda353478bd7135a76db9e",
+        "version": "dffeeb85d12817751cc8875053ecb96323078974099d395bccda0b16e73a497d",
+        "p3": "e95e731c43f86b7ac6b61022ed5222de6e11a66408aba6f1dde98716fffcb60f",
+        "v4": "305833769baa10077f7148f5b29119c32629b48d78a60d1293986ec94b94434f",
+        "catalog": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generation": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "generationHead": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "neuris": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "release": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "identifiers": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "caseMetadata": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "tags": "8c493e8c323751fe537b1abe93cf43d6e28081426006be44ffe58aaa71d321c1",
+        "sourcePolicy": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "archives": [
+        {
+          "role": "public",
+          "ref": "artifacts/article_raw/de-bverfg/fd2a8be09fed8d9710d9946ac82d3bb885bbf5f3e0728af55b33d9bac8565c6c.json",
+          "sha256": "fd2a8be09fed8d9710d9946ac82d3bb885bbf5f3e0728af55b33d9bac8565c6c",
+          "size": 30239,
+          "textSha256": "36e92bce048514562ee3940e482fa066123ccc0020812c411a3e13bff19a1a44"
+        }
+      ],
+      "replacement": {
+        "raw": {
+          "ref": "artifacts/article_raw/de-bverfg/1724f4830e8ba22ae4109f47379e7df3750e6ff9cb614d179150d0df642a5316.json",
+          "sha256": "1724f4830e8ba22ae4109f47379e7df3750e6ff9cb614d179150d0df642a5316",
+          "size": 32406,
+          "textSha256": "07271f93969fe31b714f199cacc88d05370d08c251649ccfc92302df95413bb4"
+        },
+        "html": {
+          "ref": "stages/bverfg-complete-source-v1/html/e5e07cffdcc0c9ed031de2781471b3989ad103c8fae68919c800f22a13fef7da.html",
+          "sha256": "e5e07cffdcc0c9ed031de2781471b3989ad103c8fae68919c800f22a13fef7da",
+          "size": 135350
+        },
+        "capturedAt": "2026-12-07T00:49:36.268Z",
+        "contentHash": "b68aa759dab53adcb71ae3188e25f300",
+        "textPrefixHash": "645059e4695a12ca",
+        "titleDateHash": "ef8c57b3a54e3e44",
+        "summary": {
+          "koreanTitle": "독일 연방헌법재판소: Sonderinsolvenzverwalter(특별파산관재인) 선임 신청 기각에 대한 채권자의 즉시항고 사건에서 법관의 사건 이송 의무 위반에 관한 결정",
+          "originalTitle": "Beschluss vom 17. Dezember 2025",
+          "summary": {
+            "coreSummary": [
+              "단독판사가 근본적 의미가 있는 사건을 합의부에 이송하지 않은 것은 법정법관에게 재판받을 권리(기본법 제101조 제1항 제2문, 제19조 제3항과 결합)를 침해함.",
+              "해당 사건은 채권자집회에서 결의된 특별파산관재인 선임 신청이 기각되었을 때, 개별 채권자가 파산법상 규정을 유추 적용하여 즉시항고를 제기할 수 있는지 여부라는 법리적 쟁점을 포함하고 있음.",
+              "연방헌법재판소는 해당 쟁점이 최고법원의 판례가 확립되지 않은 중요 사안임에도 불구하고, 단독판사가 이를 합의부로 이송하지 않고 직접 각하 결정을 내린 것은 객관적으로 자의적인 법 적용에 해당한다고 판단함.",
+              "환송받은 단독판사는 합의부 이송을 검토해야 함. 재판소는 개별 채권자의 즉시항고 적법 여부를 판단하지 않았고, 별도로 주장된 실효적 권리구제 침해 여부는 열어 둠."
+            ],
+            "referencedProvisions": [
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Grundgesetz (기본법)",
+                "article": "Art. 101 Abs. 1 Satz 2",
+                "description": "법정법관의 원칙(누구도 법률에 의해 정해진 판사를 박탈당하지 아니한다)",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Zivilprozessordnung (민사소송법)",
+                "article": "§ 568 Satz 2 Nr. 2",
+                "description": "사건에 근본적 의미가 있는 경우 단독판사가 합의부로 이송해야 하는 규정",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Insolvenzordnung (파산법)",
+                "article": "§ 4",
+                "description": "파산 절차에서 민사소송법의 준용 규정",
+                "confidence": "high"
+              },
+              {
+                "jurisdiction": "Germany",
+                "lawName": "Grundgesetz (기본법)",
+                "article": "Art. 19 Abs. 3",
+                "description": "성질상 적용 가능한 기본권을 국내 법인에도 적용",
+                "confidence": "high"
+              }
+            ],
+            "background": "파산법원이 채권자집회의 특별파산관재인 선임 신청을 기각하자, 개별 채권자가 즉시항고를 제기함. 올덴부르크 지방법원 단독판사는 해당 항고를 부적법하다고 각하하고 재항고를 허가하지 않았으며, 근본적 의미가 있는 법률문제를 합의부에 이송하지 않았음.",
+            "caseStructure": "연방헌법재판소는 올덴부르크 지방법원 단독판사의 2022년 12월 1일 결정을 취소하고 같은 법원의 단독판사에게 환송함. 2023년 1월 5일 결정은 연방대법원이 이미 취소한 부분을 제외한 범위에서 효력을 잃었고, 니더작센주는 청구인의 필요비용을 상환해야 함.",
+            "implications": "본 결정은 파산 절차와 같은 특수 절차에서도 법률이 정한 사건 배당 및 이송 규정(특히 합의부 이송 의무)을 준수하는 것이 헌법적 권리인 '법정법관의 원칙'과 직결됨을 재확인함.",
+            "practicalNotes": "법률문제가 근본적 의미를 갖거나 특별한 사실적·법률적 난점이 있는 경우 단독판사는 합의부로 이송해야 함. 이 사건에서는 최고법원이 명시적으로 유보한 쟁점에 관해 학설이 나뉘고 그 답이 사건의 결론을 좌우한다는 점이 중요했음."
+          },
+          "entities": [
+            {
+              "name": "독일 연방헌법재판소",
+              "type": "court",
+              "normalizedName": "Bundesverfassungsgericht"
+            },
+            {
+              "name": "법정법관의 원칙",
+              "type": "right",
+              "normalizedName": "Recht auf den gesetzlichen Richter"
+            },
+            {
+              "name": "파산법",
+              "type": "law",
+              "normalizedName": "Insolvenzordnung"
+            },
+            {
+              "name": "민사소송법",
+              "type": "law",
+              "normalizedName": "Zivilprozessordnung"
+            }
+          ],
+          "tags": [
+            "법정법관",
+            "파산법",
+            "사건이송",
+            "단독판사",
+            "헌법소원",
+            "재판소원"
+          ],
+          "categories": [
+            "헌법재판",
+            "파산법",
+            "절차법"
+          ],
+          "riskFlags": []
+        }
+      },
+      "evidence": {
+        "independentOfficial": {
+          "url": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2025/12/rk20251217_2bvr227022.html",
+          "robotsSha256": "d938cabbb917aeb36d31ce73f683806a6f4487e9724d9bbb6cc6bb9762c6ba92",
+          "spacingMs": 30000,
+          "fetchedAt": "2026-12-07T00:49:36.268Z",
+          "markers": {
+            "decisionHash": "b039b4f51d675a7e48911a425cb0fb5805e352dfc9939141a6eec6af9b013e7f",
+            "tailHash": "9046e4b3d68387a4ae11bdb7a81fa4b201ab9c4d47c350293206eef9d3e0a89c",
+            "ecli": "ecli:de:bverfg:2025:rk20251217.2bvr227022",
+            "unlabeledEcli": null,
+            "headerDockets": [
+              "2bvr2270/22"
+            ],
+            "citationDockets": [
+              "2bvr2270/22"
+            ],
+            "dates": [
+              "2025-12-17"
+            ],
+            "announcedDate": "2025-12-17",
+            "orderAt": 643,
+            "orderHash": "ec51fef7d497540d6fb0ab2275b3c285148f40bda4d4d9a548173ec9fb24d82c",
+            "reasonsAt": 1267,
+            "dissentAt": [],
+            "dissentMention": false,
+            "footer": true,
+            "citedLastParagraph": 40,
+            "sequentialParagraphs": 40
+          },
+          "sections": {
+            "orderHash": "ec51fef7d497540d6fb0ab2275b3c285148f40bda4d4d9a548173ec9fb24d82c",
+            "ordersProceduralDismissal": false,
+            "opinionCount": 0,
+            "reasonAnchors": 40,
+            "opinionAnchors": []
+          },
+          "orderBlocks": 3
+        },
+        "archivedReasons": {
+          "paragraphs": 40,
+          "normalization": "NFC and whitespace",
+          "differences": [],
+          "textSha256": "807dcadfe22aecd88ede0ff8d85a9af064562fcfba33351fb984c88b5a0aa9d8",
+          "numberedParagraphsSha256": "822881bf341948652fc785be5265dcbc89892663a23d7210965be3bd01646b98"
+        }
+      }
+    }
+  ]
+}

@@ -2,15 +2,19 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
-import { publishGermanLegacyCorrectionInD1, transitionArticlePublicationInD1 } from "@/lib/cloudflare/core-write/authority";
+import { publishGermanCompleteSourceInD1, publishGermanLegacyCorrectionInD1, transitionArticlePublicationInD1 } from "@/lib/cloudflare/core-write/authority";
 import { consumeSearchRepair } from "@/lib/cloudflare/e2e/search-repair-consumer";
 import { verifySearchRepair } from "@/lib/cloudflare/e2e/search-verification";
 import { GERMANY_LEGACY_POLICY, germanManifest, germanSnapshotTables, type GermanRow, type GermanTarget } from "@/lib/ingest/germany-legacy-correction";
+import { GERMANY_COMPLETE_SOURCE_POLICY, germanCompleteManifest } from "@/lib/ingest/germany-complete-source";
 import { handleWorldconsSearchRequest } from "@/lib/integrations/cclrag2/provider-handler";
+import { createContentHash } from "@/lib/utils/hash";
 import { approval, input, SqliteD1 } from "./helpers/e2e-core-fixture";
 
 const dir = ".wrangler/germany-legacy-corrections";
 const hasCapture = existsSync(join(dir, "rows.json"));
+const completeDir = ".wrangler/germany-complete-decisions";
+const hasCompleteCapture = existsSync(join(completeDir, "rows.json"));
 
 test("the fixed German website policy is private and carries ten exact targets", async t => {
   const core = new SqliteD1();
@@ -44,13 +48,14 @@ function insert(db: SqliteD1, table: string, row: GermanRow) {
 }
 
 function fixture(t: test.TestContext, target: GermanTarget) {
+  const captureDir = target.replacement ? completeDir : dir;
   const core = new SqliteD1(), search = new SqliteD1("search"), ingest = new SqliteD1("ingest");
   t.after(() => { core.close(); search.close(); ingest.close(); });
   core.db.exec("ALTER TABLE articles ADD COLUMN raw_text TEXT");
   core.db.exec("ALTER TABLE article_content_versions_p3 ADD COLUMN raw_text TEXT");
   applyMigrations(core, "core", migrations);
   applyMigrations(search, "search", ["0003_metadata_projection_guards.sql"]);
-  const { rows } = JSON.parse(readFileSync(join(dir, "rows.json"), "utf8")) as { rows: Record<string, GermanRow[]> };
+  const { rows } = JSON.parse(readFileSync(join(captureDir, "rows.json"), "utf8")) as { rows: Record<string, GermanRow[]> };
   const byTarget = (key: string) => rows[key].filter(row => (key === "article" ? row.id : row.article_id) === target.id);
   for (const [key, [table]] of Object.entries(germanSnapshotTables)) {
     for (const row of byTarget(key)) insert(core, table, row);
@@ -61,13 +66,15 @@ function fixture(t: test.TestContext, target: GermanTarget) {
   for (const job of rows.stage.filter(row => row.id === target.stage?.id)) insert(ingest, "ingest_stage_jobs", job);
   const evidence = {
     ingest, bucket: { async get(key: string) {
-      const expected = target.archives.find(row => row.ref === key);
-      if (!expected) return null;
-      return { async arrayBuffer() { return new Uint8Array(readFileSync(join(dir, expected.sha256 + ".json"))).buffer; } };
+      const expected = [...target.archives, target.replacement?.raw].find(row => row?.ref === key);
+      const file = expected ? expected.sha256 + ".json" :
+        key === target.replacement?.html.ref ? target.id + ".html" : null;
+      if (!file) return null;
+      return { async arrayBuffer() { return new Uint8Array(readFileSync(join(captureDir, file))).buffer; } };
     } },
   };
   return { core, search, evidence, oldArticle, oldVersion, oldVersions, catalog: byTarget("catalog"),
-    apply: () => publishGermanLegacyCorrectionInD1(core, evidence, target.id) };
+    apply: () => (target.replacement ? publishGermanCompleteSourceInD1 : publishGermanLegacyCorrectionInD1)(core, evidence, target.id) };
 }
 
 function verificationOptions(core: SqliteD1, search: SqliteD1) {
@@ -178,4 +185,122 @@ test("concurrent German commands create one successor and one search outbox", { 
   assert.equal(results[0].outboxId, results[1].outboxId);
   assert.equal(f.core.rows("article_content_versions_p3").length, f.oldVersions.length + 1);
   assert.equal(f.core.rows("e2e_search_repair_outbox_v1").length, 1);
+});
+
+test("the complete-source policy is private and limited to its three disjoint targets", async t => {
+  const core = new SqliteD1();
+  t.after(() => core.close());
+  assert.deepEqual(germanCompleteManifest.targets.map(row => row.id), [
+    "1d3437dd-7523-4279-b478-c156bbe0409a", "6d6a9c09-95f1-4dc3-a996-9f51c45a615f", "c6fe7795-1d90-4155-a82d-56c28761dc59",
+  ]);
+  assert.equal((await transitionArticlePublicationInD1(core, input(core, "german-complete-unauthorized", {
+    e2eApproval: { ...approval, policyVersion: GERMANY_COMPLETE_SOURCE_POLICY },
+  }))).ok, false);
+  assert.equal(core.batches, 0);
+  for (const target of germanManifest.targets) {
+    await assert.rejects(publishGermanCompleteSourceInD1(core, {} as never, target.id), /target_not_allowed/);
+  }
+  for (const target of germanCompleteManifest.targets) {
+    await assert.rejects(publishGermanLegacyCorrectionInD1(core, {} as never, target.id), /target_not_allowed/);
+  }
+});
+
+test("three captured full decisions replace incomplete bodies through Search and E2E", { skip: !hasCompleteCapture }, async t => {
+  for (const target of germanCompleteManifest.targets) await t.test(target.dockets[0], async t => {
+    const f = fixture(t, target), replacement = target.replacement;
+    const result = await f.apply();
+    assert.equal(result.replay, false);
+    assert.equal(result.publicationRevision, 4);
+    const a = f.core.rows("articles").find(row => row.id === target.id)!;
+    const versions = f.core.rows("article_content_versions_p3");
+    const v = versions.find(row => row.id === result.versionId)!;
+    for (const old of f.oldVersions) assert.deepEqual({ ...versions.find(row => row.id === old.id) }, old);
+    assert.equal(v.revision, "4");
+    assert.equal(v.parent_version_id, target.versionId);
+    assert.notEqual(a.content_hash, f.oldArticle.content_hash);
+    assert.equal(a.content_hash, createContentHash(String(a.cleaned_text)));
+    assert.equal(a.lifecycle_review_state, "unreviewed");
+    assert.equal(a.lifecycle_attention_state, "clear");
+    assert.equal(a.translation_provider, null);
+    assert.equal(a.translation_model, null);
+    assert.equal(a.embedding_input_hash, null);
+    assert.equal(v.cleaned_text, a.cleaned_text);
+    assert.match(String(v.cleaned_text), /BUNDESVERFASSUNGSGERICHT/u);
+    assert.ok(String(v.cleaned_text).includes(target.ecli));
+    assert.equal(v.raw_text_storage_ref, replacement.raw.ref);
+    assert.equal(v.raw_text_storage_ref, a.raw_text_storage_ref);
+    assert.equal(v.raw_text_blob_hash, replacement.raw.sha256);
+    assert.equal(v.raw_text_blob_size, String(replacement.raw.size));
+    assert.equal(v.original_published_at, target.date + "T00:00:00.000Z");
+    assert.equal(a.original_published_at, v.original_published_at);
+    assert.deepEqual(JSON.parse(String(v.summary_json)), replacement.summary);
+    assert.equal(v.summary_json, a.summary_json);
+    const [approval] = f.core.rows("e2e_approval_evidence_v1");
+    const proof = JSON.parse(String(approval.evidence_document));
+    assert.equal(proof.policyVersion, GERMANY_COMPLETE_SOURCE_POLICY);
+    assert.equal(proof.humanApproval, false);
+    assert.equal(proof.legalAccuracyVerified, false);
+    assert.deepEqual(proof.sourceArtifact.officialHtml, replacement.html);
+    assert.deepEqual(proof.sourceArtifact.completeRaw, replacement.raw);
+    assert.deepEqual(await f.apply(), { ...result, replay: true });
+    const message = { schemaVersion: 1, type: "e2e-search-repair", outboxId: result.outboxId };
+    assert.equal((await consumeSearchRepair(f.core, f.search, message)).status, "awaiting_verification");
+    const verified = await verifySearchRepair(f.core, f.search, message, verificationOptions(f.core, f.search));
+    assert.equal(verified.status, "completed_verified", JSON.stringify(verified));
+    assert.equal(f.search.rows("search_documents").find(row => row.article_id === target.id)!.original_published_at, v.original_published_at);
+    assert.equal(f.search.rows("search_fts").filter(row => row.article_id === target.id).length, 1);
+    assert.deepEqual(await f.apply(), { ...result, replay: true });
+  });
+});
+
+test("complete-source publication rejects source drift, snapshot drift and owner races, and rolls back", { skip: !hasCompleteCapture }, async t => {
+  const [target] = germanCompleteManifest.targets;
+  const changeR2 = (f: ReturnType<typeof fixture>, ref: string) => {
+    const get = f.evidence.bucket.get;
+    f.evidence.bucket.get = async key => {
+      const object = await get(key);
+      if (!object || key !== ref) return object;
+      const data = new Uint8Array(await object.arrayBuffer());
+      data[0] ^= 1;
+      return { arrayBuffer: async () => data.buffer };
+    };
+  };
+  const cases = [
+    ["official HTML changed", /source_integrity/, (f: ReturnType<typeof fixture>) => changeR2(f, target.replacement.html.ref)],
+    ["complete raw changed", /source_integrity/, (f: ReturnType<typeof fixture>) => changeR2(f, target.replacement.raw.ref)],
+    ["historical raw changed", /archive_integrity/, (f: ReturnType<typeof fixture>) => changeR2(f, target.archives[0].ref)],
+    ["snapshot changed", /snapshot_changed:article/, (f: ReturnType<typeof fixture>) =>
+      f.core.db.prepare("UPDATE articles SET updated_at='changed' WHERE id=?").run(target.id)],
+    ["raced snapshot", /stale_revision/, (f: ReturnType<typeof fixture>) => {
+      f.core.beforeBatch = () => { f.core.db.prepare("UPDATE articles SET updated_at='changed' WHERE id=?").run(target.id); };
+    }],
+    ["raced owner", /stale_revision/, (f: ReturnType<typeof fixture>) => {
+      f.core.beforeBatch = () => { f.core.db.prepare("UPDATE articles SET original_url=? WHERE slug='m1-fixture'").run(target.url); };
+    }],
+    ["batch rollback", /stale_revision/, (f: ReturnType<typeof fixture>) => { f.core.failAtEnd = true; }],
+  ] as const;
+  for (const [name, error, mutate] of cases) await t.test(name, async t => {
+    const f = fixture(t, target);
+    mutate(f);
+    await assert.rejects(f.apply(), error);
+    const [publication] = f.core.rows("article_publications_p3");
+    const article = f.core.rows("articles").find(row => row.id === target.id)!;
+    assert.equal(publication.version_id, target.versionId);
+    assert.equal(article.raw_text_storage_ref, f.oldArticle.raw_text_storage_ref);
+    assert.equal(article.cleaned_text, f.oldArticle.cleaned_text);
+    assert.equal(article.summary_json, f.oldArticle.summary_json);
+    assert.equal(article.content_hash, f.oldArticle.content_hash);
+    assert.equal(f.core.rows("article_content_versions_p3").length, f.oldVersions.length);
+    for (const table of ["e2e_approval_evidence_v1", "e2e_generations_v1", "e2e_search_repair_outbox_v1"]) {
+      assert.equal(f.core.rows(table).length, 0);
+    }
+  });
+  await t.test("replay rechecks R2 bytes and ownership", async t => {
+    const f = fixture(t, target);
+    await f.apply();
+    changeR2(f, target.replacement.html.ref);
+    await assert.rejects(f.apply(), /source_integrity/);
+    f.core.db.prepare("UPDATE articles SET original_url=? WHERE slug='m1-fixture'").run(target.url);
+    await assert.rejects(f.apply(), /owner_conflict/);
+  });
 });

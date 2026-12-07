@@ -8,7 +8,8 @@ import { SPAIN_REMAINING_POLICY } from "@/lib/ingest/spain-remaining-review";
 import { spainRemainingTarget } from "@/lib/ingest/spain-remaining-manifest";
 import { prepareSpainRemainingCorrection, readSpainRemainingReplay, spainRemainingRequestKey } from "./spain-remaining-correction";
 import { prepareGermanCorrection, readGermanReplay, type GermanCorrectionEvidence } from "./germany-legacy-correction";
-import { GERMANY_LEGACY_POLICY, GERMANY_LEGACY_SOURCE, germanEditionHash, germanLegacyTarget, germanRequestKey } from "@/lib/ingest/germany-legacy-correction";
+import { GERMANY_LEGACY_POLICY, GERMANY_LEGACY_SOURCE, germanEditionHash, germanLegacyTarget, germanRequestKey, type GermanTarget } from "@/lib/ingest/germany-legacy-correction";
+import { GERMANY_COMPLETE_SOURCE_POLICY, germanCompleteTarget } from "@/lib/ingest/germany-complete-source";
 import {NEURIS_DISSENT_SUPPLEMENT_POLICY,NEURIS_DISSENT_TARGET,verifyNeurisDissentSupplementSnapshot} from "@/lib/ingest/neuris-dissent-supplement";
 import {
   automaticPublicationCandidates,
@@ -721,6 +722,20 @@ export function transitionArticlePublicationInD1(
 export async function publishGermanLegacyCorrectionInD1(binding: D1RuntimeDatabase, evidence: GermanCorrectionEvidence, articleId: string) {
   const target = germanLegacyTarget(articleId);
   if (!target) throw Error("german_legacy.target_not_allowed");
+  return publishExactGermanCorrection(binding, evidence, target);
+}
+
+export async function publishGermanCompleteSourceInD1(binding: D1RuntimeDatabase, evidence: GermanCorrectionEvidence, articleId: string) {
+  const target = germanCompleteTarget(articleId);
+  if (!target) throw Error("german_complete.target_not_allowed");
+  return publishExactGermanCorrection(binding, evidence, target);
+}
+
+async function publishExactGermanCorrection(
+  binding: D1RuntimeDatabase, evidence: GermanCorrectionEvidence,
+  target: GermanTarget,
+) {
+  const articleId = target.id;
   const replay = await readGermanReplay(binding, evidence, target);
   if (replay) return replay;
   let plan;
@@ -731,11 +746,12 @@ export async function publishGermanLegacyCorrectionInD1(binding: D1RuntimeDataba
     if (raced) return raced;
     throw error;
   }
+  const policy = plan.e2eApproval.policyVersion;
   const result = await transitionArticlePublication(binding, {
     articleId, expectedVersionRevision: target.versionRevision, expectedPublicationRevision: target.publicationRevision,
     expectedLegacyUpdatedAt: String(plan.article.updated_at), idempotencyKey: germanRequestKey(target),
-    targetState: "published", captureLegacy: true, actorType: "compatibility", actorId: GERMANY_LEGACY_POLICY,
-    provenanceActorType: "import", provenanceActorId: GERMANY_LEGACY_POLICY, promptRef: GERMANY_LEGACY_POLICY,
+    targetState: "published", captureLegacy: true, actorType: "compatibility", actorId: policy,
+    provenanceActorType: "import", provenanceActorId: policy, promptRef: policy,
     reason: "Apply the source-bound German legacy correction while preserving immutable publication history.",
     safeMetadata: { previousVersionId: target.versionId, sourceArtifactHash: plan.sourceArtifactHash, humanApproval: false },
     e2eApproval: plan.e2eApproval,
@@ -771,8 +787,8 @@ async function transitionArticlePublication(
       return { ok: false, error: articlePublicationError("invalid_input") };
     }
     if(input.e2eApproval!==undefined&&!validE2EApproval(input.e2eApproval))return {ok:false,error:articlePublicationError("invalid_input")};
-    if (input.e2eApproval?.policyVersion === GERMANY_LEGACY_POLICY &&
-      (!germanExact || input.e2eApproval.mode !== "automatic" || input.targetState !== "published" ||
+    if (input.e2eApproval && [GERMANY_LEGACY_POLICY, GERMANY_COMPLETE_SOURCE_POLICY].includes(input.e2eApproval.policyVersion) &&
+      (!germanExact || germanExact.e2eApproval !== input.e2eApproval || input.e2eApproval.mode !== "automatic" || input.targetState !== "published" ||
         input.actorType !== "compatibility" || input.captureLegacy !== true || input.officialDateOnlyCorrection)) {
       return { ok: false, error: articlePublicationError("ineligible") };
     }
@@ -932,12 +948,13 @@ async function transitionArticlePublication(
       }
       const candidate = germanExact.candidate;
       const revision = currentVersionRevision + 1;
-      const contentHash = await germanEditionHash(candidate, String(candidate.id), revision);
+      const policy = germanExact.e2eApproval.policyVersion;
+      const contentHash = await germanEditionHash(candidate, String(candidate.id), revision, policy);
       versionId = await deterministicVersionId(input.articleId, contentHash);
       versionRevision = revision;
       versionCreated = true;
       version = { ...candidate, id: versionId, revision: String(revision), parent_version_id: candidate.id, content_hash: contentHash,
-        provenance_actor_type: "import", provenance_actor_id: GERMANY_LEGACY_POLICY, prompt_ref: GERMANY_LEGACY_POLICY,
+        provenance_actor_type: "import", provenance_actor_id: policy, prompt_ref: policy,
         model_ref: null, created_at: now };
       const columns = Object.keys(version);
       if (columns.length >= 100 || columns.some(column => !/^[a-z_][a-z0-9_]*$/u.test(column))) {

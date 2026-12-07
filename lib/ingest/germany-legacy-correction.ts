@@ -4,6 +4,10 @@ import { caseNumberKey } from "@/lib/search/case-number";
 import { bverfgDecisionIdentity, isOfficialHost } from "./official-source-verify";
 import { adoptionDissent, peppSummary } from "./germany-legacy-correction-drafts";
 import manifest from "./germany-legacy-correction-targets.json";
+import {
+  GERMANY_COMPLETE_SOURCE_APPROVAL, GERMANY_COMPLETE_SOURCE_POLICY, germanCompleteManifest,
+  germanCompleteRaw, germanCompleteSummary, type GermanCompleteSource,
+} from "./germany-complete-source";
 
 export const GERMANY_LEGACY_SOURCE = "de-bverfg";
 export const GERMANY_LEGACY_POLICY = "worldcons.bverfg-legacy-source-correction.v1";
@@ -35,9 +39,8 @@ export interface GermanArchive {
   role: "public" | "core" | "staged";
 }
 
-export interface GermanTarget {
+interface GermanTargetSnapshot {
   id: string;
-  kind: "date" | "pepp" | "docket" | "dissent";
   versionId: string;
   publicationId: string;
   versionRevision: number;
@@ -62,12 +65,27 @@ export interface GermanTarget {
   evidence: GermanRow;
 }
 
+type GermanLegacyTarget = GermanTargetSnapshot & {
+  kind: "date" | "pepp" | "docket" | "dissent";
+  replacement?: never;
+};
+export type GermanCompleteTarget = GermanTargetSnapshot & { kind: "complete"; replacement: GermanCompleteSource };
+export type GermanTarget = GermanLegacyTarget | GermanCompleteTarget;
+
 export const germanManifest = manifest as unknown as {
-  auditSha256: string; auditHead: string; targets: GermanTarget[];
+  auditSha256: string; auditHead: string; targets: GermanLegacyTarget[];
 };
 
 export function germanLegacyTarget(id: unknown) {
   return germanManifest.targets.find(target => target.id === id);
+}
+
+export function germanCorrectionPolicy(target: GermanTarget) {
+  return target.replacement ? GERMANY_COMPLETE_SOURCE_POLICY : GERMANY_LEGACY_POLICY;
+}
+
+export function germanCorrectionApproval(target: GermanTarget) {
+  return target.replacement ? GERMANY_COMPLETE_SOURCE_APPROVAL : GERMANY_LEGACY_APPROVAL;
 }
 
 export function germanObject(value: unknown): GermanRow {
@@ -86,7 +104,7 @@ export async function germanRowsHash(rows: GermanRow[]) {
 }
 
 export function germanRequestKey(target: GermanTarget) {
-  return `${GERMANY_LEGACY_POLICY}:${target.id}:${target.versionId}`;
+  return `${germanCorrectionPolicy(target)}:${target.id}:${target.versionId}`;
 }
 
 export function germanSummary(kind: GermanTarget["kind"], previous: string) {
@@ -103,6 +121,11 @@ export function germanSummary(kind: GermanTarget["kind"], previous: string) {
 
 export function germanCaseMetadata(target: GermanTarget, metadata: unknown) {
   const revised = germanObject(metadata);
+  if (target.replacement) {
+    const { textPrefixHash, titleDateHash } = target.replacement;
+    return { ...revised, ecli: target.ecli,
+      ...(revised.dedupKeys ? { dedupKeys: { ...germanObject(revised.dedupKeys), textPrefixHash, titleDateHash } } : {}) };
+  }
   if (target.kind === "docket") return { ...revised, caseNumber: target.dockets[0], ecli: target.ecli };
   if (target.kind === "pepp") return { ...revised, caseNumber: target.dockets[0], docketNumber: target.dockets[1], ecli: target.ecli };
   return revised;
@@ -121,25 +144,29 @@ export function germanRawSnapshot(row: GermanRow) {
 }
 
 export async function germanProof(target: GermanTarget) {
+  const audit = target.replacement ? germanCompleteManifest : germanManifest;
   return {
-    policy: GERMANY_LEGACY_POLICY,
-    auditHead: germanManifest.auditHead,
-    auditSha256: germanManifest.auditSha256,
+    policy: germanCorrectionPolicy(target),
+    auditHead: audit.auditHead,
+    auditSha256: audit.auditSha256,
     articleId: target.id,
     previousVersionId: target.versionId,
     targetHash: await sha256Canonical(target),
     evidence: target.evidence,
     archives: target.archives,
+    ...(target.replacement ? { completeRaw: target.replacement.raw, officialHtml: target.replacement.html,
+      replacementContentHash: target.replacement.contentHash } : {}),
     humanApproval: false,
     legalAccuracyVerified: false,
   };
 }
 
-export async function germanVersionFields(target: GermanTarget, previous: GermanRow, coreRaw: GermanRow): Promise<GermanRow> {
-  const summary = germanSummary(target.kind, String(previous.summary_json));
+export async function germanVersionFields(target: GermanTarget, previous: GermanRow, coreRaw: GermanRow, completeBody?: string): Promise<GermanRow> {
+  const replacement = target.replacement;
+  const summary = replacement ? germanCompleteSummary(replacement) : germanSummary(target.kind, String(previous.summary_json));
   const changedSummary = summary !== previous.summary_json;
-  const body = target.kind === "pepp" ? coreRaw.cleaned_text : previous.cleaned_text;
-  const raw = target.kind === "pepp" ? germanRawSnapshot(coreRaw) : {};
+  const body = replacement ? completeBody : target.kind === "pepp" ? coreRaw.cleaned_text : previous.cleaned_text;
+  const raw = replacement ? germanCompleteRaw(replacement) : target.kind === "pepp" ? germanRawSnapshot(coreRaw) : {};
   return {
     ...previous, ...raw,
     original_published_at: target.date + "T00:00:00.000Z",
@@ -160,24 +187,26 @@ export async function germanVersionFields(target: GermanTarget, previous: German
 const editionFields = ["id", "parent_version_id", "revision", "content_hash", "provenance_actor_type", "provenance_actor_id",
   "model_ref", "prompt_ref", "created_at"];
 
-export async function germanEditionHash(version: GermanRow, parentId: string, revision: number) {
-  return sha256Canonical({ policy: GERMANY_LEGACY_POLICY, parentId, revision,
+export async function germanEditionHash(version: GermanRow, parentId: string, revision: number, policy = GERMANY_LEGACY_POLICY) {
+  return sha256Canonical({ policy, parentId, revision,
     content: Object.fromEntries(Object.entries(version).filter(([key]) => !editionFields.includes(key))) });
 }
 
 export async function verifyGermanVersion(target: GermanTarget, version: GermanRow, previous: GermanRow) {
+  const policy = germanCorrectionPolicy(target);
+  const replacement = target.replacement;
   if (await sha256Canonical(previous) !== target.history[target.versionId] ||
       version.parent_version_id !== target.versionId || version.revision !== String(target.versionRevision + 1) ||
-      version.provenance_actor_type !== "import" || version.provenance_actor_id !== GERMANY_LEGACY_POLICY ||
-      version.prompt_ref !== GERMANY_LEGACY_POLICY || version.model_ref !== null ||
-      version.content_hash !== await germanEditionHash(version, target.versionId, target.versionRevision + 1) ||
-      await germanSha(String(version.cleaned_text)) !== target.coreBodyHash ||
+      version.provenance_actor_type !== "import" || version.provenance_actor_id !== policy ||
+      version.prompt_ref !== policy || version.model_ref !== null ||
+      version.content_hash !== await germanEditionHash(version, target.versionId, target.versionRevision + 1, policy) ||
+      await germanSha(String(version.cleaned_text)) !== (replacement?.raw.textSha256 ?? target.coreBodyHash) ||
       await germanSha(String(version.summary_json)) !== target.revisedSummaryHash) return false;
-  const raw = target.archives.find(artifact => artifact.role === (target.kind === "pepp" ? "core" : "public"));
+  const raw = replacement?.raw ?? target.archives.find(artifact => artifact.role === (target.kind === "pepp" ? "core" : "public"));
   if (raw && (version.raw_text_storage_ref !== raw.ref || version.raw_text_blob_hash !== raw.sha256 ||
       Number(version.raw_text_blob_size) !== raw.size)) return false;
   if (target.kind === "pepp" && await sha256Canonical(germanRawSnapshot(version)) !== target.coreRawHash) return false;
-  const expected = await germanVersionFields(target, previous, version);
+  const expected = await germanVersionFields(target, previous, version, String(version.cleaned_text));
   for (const key of editionFields) delete expected[key];
   return Object.entries(expected).every(([key, value]) => version[key] === value);
 }
@@ -206,9 +235,31 @@ export async function verifyGermanArchives(
       if (row.raw_text_storage_ref !== archive.ref || row.raw_text_blob_hash !== archive.sha256 ||
           Number(row.raw_text_blob_size) !== archive.size ||
           (row.raw_text !== null && row.raw_text !== raw) ||
-          (target.kind === "date" && (raw !== row.cleaned_text || raw !== article.cleaned_text))) {
+          ((target.kind === "date" || target.kind === "complete") && (raw !== row.cleaned_text || raw !== article.cleaned_text))) {
         throw Error("german_legacy.raw_linkage");
       }
     }
   }
+}
+
+export async function readGermanCompleteBody(
+  replacement: GermanCompleteSource,
+  read: (ref: string) => Promise<ArrayBuffer | null>,
+) {
+  const { raw, html } = replacement;
+  if (raw.ref !== `artifacts/article_raw/de-bverfg/${raw.sha256}.json` ||
+      html.ref !== `stages/bverfg-complete-source-v1/html/${html.sha256}.html`) {
+    throw Error("german_complete.source_ref");
+  }
+  const [rawBytes, htmlBytes] = await Promise.all([read(raw.ref), read(html.ref)]);
+  if (!rawBytes || rawBytes.byteLength !== raw.size || await germanSha(rawBytes) !== raw.sha256 ||
+      !htmlBytes || htmlBytes.byteLength !== html.size || await germanSha(htmlBytes) !== html.sha256) {
+    throw Error("german_complete.source_integrity");
+  }
+  const body: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(rawBytes));
+  if (typeof body !== "string" || await germanSha(body) !== raw.textSha256 ||
+      (await germanSha(body.replace(/\s+/gu, " ").trim())).slice(0, 32) !== replacement.contentHash) {
+    throw Error("german_complete.source_text");
+  }
+  return body;
 }

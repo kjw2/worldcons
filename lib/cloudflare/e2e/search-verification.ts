@@ -6,7 +6,8 @@ import { SPAIN_REMAINING_APPROVAL_SCHEMA, SPAIN_REMAINING_CHECKS, SPAIN_REMAININ
 import { spainRemainingTarget, verifySpainRemainingVersion } from "@/lib/ingest/spain-remaining-manifest";
 import { checkSpainRemainingOwners } from "../core-write/spain-remaining-correction";
 import { NEURIS_DISSENT_SUPPLEMENT_POLICY,NEURIS_DISSENT_TARGET,verifyNeurisDissentSupplementSnapshot } from "@/lib/ingest/neuris-dissent-supplement";
-import { GERMANY_LEGACY_POLICY, germanLegacyTarget } from "@/lib/ingest/germany-legacy-correction";
+import { GERMANY_LEGACY_POLICY, germanLegacyTarget, type GermanTarget } from "@/lib/ingest/germany-legacy-correction";
+import { GERMANY_COMPLETE_SOURCE_POLICY, germanCompleteTarget } from "@/lib/ingest/germany-complete-source";
 import { verifyGermanApproval } from "../core-write/germany-legacy-correction";
 import { franceConstitUrlId, franceLegifranceEvidenceMatches } from "@/lib/ingest/france-legifrance-identity";
 import { SummarySchema, applicableSummaryRiskFlags, hasInstitutionalConstitutionalScope, INSTITUTIONAL_CONSTITUTIONAL_SCOPE_POLICY } from "@/lib/ai/schema";
@@ -251,9 +252,10 @@ export async function verifySearchRepair(core:D1RuntimeDatabase,search:D1Runtime
         await sha256Canonical(artifact.proof)===await sha256Canonical(verified.proof)&&artifact.appendix===verified.appendix&&
         artifact.summaryJson===version.summary_json&&artifact.versionMetadata===version.source_metadata);
     }
-    let germanLegacy: { target: NonNullable<ReturnType<typeof germanLegacyTarget>>; previous: GenerationRow } | null = null;
-    if (g.policy_version === GERMANY_LEGACY_POLICY && g.approval_mode === "automatic" && g.expected_publication_state === "published") {
-      const target = germanLegacyTarget(g.article_id);
+    let germanLegacy: { target: GermanTarget; previous: GenerationRow } | null = null;
+    if (g.approval_mode === "automatic" && g.expected_publication_state === "published") {
+      const target = g.policy_version === GERMANY_LEGACY_POLICY ? germanLegacyTarget(g.article_id) :
+        g.policy_version === GERMANY_COMPLETE_SOURCE_POLICY ? germanCompleteTarget(g.article_id) : undefined;
       if (target && g.expected_publication_id === target.publicationId &&
           Number(g.expected_publication_revision) === target.publicationRevision + 1) {
         const [previous] = await e2eRows(core, "SELECT * FROM article_content_versions_p3 WHERE id=? AND article_id=?", target.versionId, target.id);
