@@ -1,0 +1,580 @@
+{
+  "checkedAt": "2026-12-07T13:40:18.161Z",
+  "scope": 4,
+  "publicationVerified": 4,
+  "reasonParagraphs": 407,
+  "captureReads": 3204,
+  "finalProofReads": 40,
+  "source": "Pinned NeuRIS bytes and stored court text; indexed official court pages reviewed. Differences documented, not rewritten. Source completeness refers to the coverage of the decision and reasons, not verbatim identity of citations.",
+  "implementationCommit": "6d17d07cde18a9a0add9714b0857a31650ba9257",
+  "rootDeployment": "5916e3be-e792-4699-a41f-96d0cbb2a6f8",
+  "ingestDeployment": "40dfa5dc-cb69-49ef-8c34-573a5da7e8b2",
+  "tests": {
+    "passed": 220,
+    "failed": 0
+  },
+  "records": [
+    {
+      "id": "c4006cb7-9317-4b6c-98ec-a18adf8e3a2c",
+      "dockets": [
+        "1 BvR 1726/23"
+      ],
+      "paragraphs": 77,
+      "sourceSha256": "e4a6a55c94dc8a1e804a52eef1944531b9eaccd829c748cc3d35a571d99a5b7f",
+      "summarySha256": "157ca07a573915f2ddd1d6657bb6083ce6442c82520eb0b2693eaef3f90cbd20",
+      "api": {
+        "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/bc56852aab6262e874f16bb2bb06f88716176179f39e759f45b6dd8c6227cedb.json",
+        "sha256": "bc56852aab6262e874f16bb2bb06f88716176179f39e759f45b6dd8c6227cedb",
+        "size": 68574
+      },
+      "variant": {
+        "disposition": "minor_text_variant",
+        "storedReasonsSha256": "fa230cb8aeb3a67971dbc678e4ed3a377d35bfd2b401165f55d5188a36281aef",
+        "reasonsAt": 2851,
+        "footerAt": 64702,
+        "signatures": [
+          "Harbarth",
+          "Ott",
+          "Christ",
+          "Radtke",
+          "Härtel",
+          "Wolff",
+          "Eifert",
+          "Meßling"
+        ],
+        "edits": [
+          {
+            "offset": 52,
+            "official": "...",
+            "stored": "…"
+          },
+          {
+            "offset": 2634,
+            "official": "Euro",
+            "stored": "€"
+          },
+          {
+            "offset": 2710,
+            "official": "Euro",
+            "stored": "€"
+          },
+          {
+            "offset": 2744,
+            "official": "Euro",
+            "stored": "€"
+          },
+          {
+            "offset": 23821,
+            "official": "Art.",
+            "stored": ""
+          },
+          {
+            "offset": 52113,
+            "official": "...",
+            "stored": "…"
+          }
+        ],
+        "courtUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/11/rs20241127_1bvr172623.html",
+        "reviewedAt": "2026-12-07",
+        "note": "Full 77 reasons and order; currency/ellipsis renderings and missing Art. label in court web Rn. 33. Preserve web version, cite Art. 105 and 106 GG as in NeuRIS."
+      },
+      "version": "d0794d65-2a17-5cd5-a65b-1b89336d6b86",
+      "generation": "6b041b43d8f0317e591b68d938eb1d6d82ddfda90ed85ddf39cf1370ed7f3465",
+      "state": "completed_verified",
+      "outboxStatus": "verified",
+      "receipt": {
+        "id": "c4006cb7-9317-4b6c-98ec-a18adf8e3a2c",
+        "workflow": "german-citation-variant-summary-c4006cb7-20261207",
+        "output": {
+          "result": {
+            "articleId": "c4006cb7-9317-4b6c-98ec-a18adf8e3a2c",
+            "versionId": "d0794d65-2a17-5cd5-a65b-1b89336d6b86",
+            "publicationRevision": 2,
+            "generationId": "6b041b43d8f0317e591b68d938eb1d6d82ddfda90ed85ddf39cf1370ed7f3465",
+            "outboxId": "620abf80b0b9259cbf7fb48dff0ba71d7e8208999688364e315590cf550428c5",
+            "replay": false
+          },
+          "projection": {
+            "status": "awaiting_verification"
+          },
+          "verification": {
+            "status": "completed_verified",
+            "evidenceId": "e8774d2d029df80febbdd33d8a01f7a7038a1fb324ed09481cd92e541a5584be"
+          }
+        },
+        "detail": 200,
+        "search": 200,
+        "exact": true
+      },
+      "disposition": "completed_verified_citation_source_variant"
+    },
+    {
+      "id": "d89e6bea-4f83-4540-bee4-b0516bbc6d55",
+      "dockets": [
+        "1 BvR 460/23",
+        "1 BvR 611/23"
+      ],
+      "paragraphs": 125,
+      "sourceSha256": "b63721c9f4a7deecc390d6403d4044f460266f17731929c058a81227f481e358",
+      "summarySha256": "17bfed1bac606c1f4eb9947556f9cae7eb39d8588d8242414fcf6f8b01996608",
+      "api": {
+        "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/81443452983b88e83f94f89b8ccd4dddf7f249224d93c8e864f72f2472f984f8.json",
+        "sha256": "81443452983b88e83f94f89b8ccd4dddf7f249224d93c8e864f72f2472f984f8",
+        "size": 122595
+      },
+      "variant": {
+        "disposition": "minor_text_variant",
+        "storedReasonsSha256": "1c97c7d5f99d122334bd9978fa77059c5c20f1fdd7517c570a93255ccfe28ff8",
+        "reasonsAt": 4957,
+        "footerAt": 119544,
+        "signatures": [
+          "Harbarth",
+          "Ott",
+          "Christ",
+          "Radtke",
+          "Härtel",
+          "Wolff",
+          "Eifert",
+          "Meßling"
+        ],
+        "edits": [
+          {
+            "offset": 46132,
+            "official": "Abs.",
+            "stored": ""
+          },
+          {
+            "offset": 57545,
+            "official": "vgl.",
+            "stored": ""
+          },
+          {
+            "offset": 95510,
+            "official": "(",
+            "stored": ""
+          },
+          {
+            "offset": 97782,
+            "official": "(",
+            "stored": ""
+          }
+        ],
+        "courtUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/11/rs20241128_1bvr046023.html",
+        "reviewedAt": "2026-12-07",
+        "note": "Full 125 reasons, order and headnotes; section-level qualifier Abs., citation abbreviation and two parentheses differ. Preserve original, disclose citation variation."
+      },
+      "version": "57ab6503-b13a-58dc-a16d-fa93400ca007",
+      "generation": "f1a26e8d6163c037fbe80807b525a57544a314515dbde90d27b712cd9bc88a41",
+      "state": "completed_verified",
+      "outboxStatus": "verified",
+      "receipt": {
+        "id": "d89e6bea-4f83-4540-bee4-b0516bbc6d55",
+        "workflow": "german-citation-variant-summary-d89e6bea-20261207",
+        "output": {
+          "result": {
+            "articleId": "d89e6bea-4f83-4540-bee4-b0516bbc6d55",
+            "versionId": "57ab6503-b13a-58dc-a16d-fa93400ca007",
+            "publicationRevision": 3,
+            "generationId": "f1a26e8d6163c037fbe80807b525a57544a314515dbde90d27b712cd9bc88a41",
+            "outboxId": "72abc119a294e1e36347dcb388b057537e0d6364c720581abfd7c32d10e539fe",
+            "replay": false
+          },
+          "projection": {
+            "status": "awaiting_verification"
+          },
+          "verification": {
+            "status": "completed_verified",
+            "evidenceId": "2179ad3071ea00006d17fbeb0fc9095403802c38f39b278d1857cb7ccf2629c7"
+          }
+        },
+        "detail": 200,
+        "search": 200,
+        "exact": true
+      },
+      "disposition": "completed_verified_citation_source_variant"
+    },
+    {
+      "id": "eb7b55a8-09ac-43a9-a624-dd11e8a0bf08",
+      "dockets": [
+        "2 BvR 557/19"
+      ],
+      "paragraphs": 93,
+      "sourceSha256": "498126e881a533fb265b8ed47df5c47c15eaffa3741046adb8a6a0bafcc35763",
+      "summarySha256": "7bbfde73365d158f5b8f3ee03f0097be56af70b463a47362ee3429df8fd3359e",
+      "api": {
+        "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/5696725eeca99e26d999e91de666b660ace68e3a906cf62b0afec40166a4c88d.json",
+        "sha256": "5696725eeca99e26d999e91de666b660ace68e3a906cf62b0afec40166a4c88d",
+        "size": 123366
+      },
+      "variant": {
+        "disposition": "minor_text_variant",
+        "storedReasonsSha256": "b857835a62c4683a608457c67c30ab8400226cb97a722c6b5ffcab47d0cfd160",
+        "reasonsAt": 831,
+        "footerAt": 117934,
+        "signatures": [
+          "Langenfeld",
+          "Fetzer",
+          "Offenloch"
+        ],
+        "edits": [
+          {
+            "offset": 2017,
+            "official": "",
+            "stored": "-"
+          },
+          {
+            "offset": 2062,
+            "official": "",
+            "stored": "-"
+          },
+          {
+            "offset": 2149,
+            "official": "",
+            "stored": "-"
+          },
+          {
+            "offset": 2213,
+            "official": "",
+            "stored": "-"
+          },
+          {
+            "offset": 11763,
+            "official": "23.",
+            "stored": ""
+          },
+          {
+            "offset": 35711,
+            "official": "",
+            "stored": "<Juli2024>"
+          },
+          {
+            "offset": 35964,
+            "official": "",
+            "stored": "<Juli2024>"
+          },
+          {
+            "offset": 36518,
+            "official": "",
+            "stored": "<Juli2024>"
+          },
+          {
+            "offset": 36857,
+            "official": "",
+            "stored": "<Juli2024>"
+          },
+          {
+            "offset": 51616,
+            "official": "Rn.",
+            "stored": ""
+          },
+          {
+            "offset": 80797,
+            "official": "",
+            "stored": "<GK>"
+          },
+          {
+            "offset": 81414,
+            "official": ",J.A.Pye",
+            "stored": "<GK>,J.A.Pye<Oxford>"
+          },
+          {
+            "offset": 90141,
+            "official": "bs.1inVerbindungmit(vgl.<345>;",
+            "stored": "rt.2Abs.1inVerbindungmitArt.20Abs.3GG(vgl.BVerfGE85,337<345>;97,169"
+          },
+          {
+            "offset": 90387,
+            "official": "",
+            "stored": "BVerfGE54,277"
+          },
+          {
+            "offset": 90723,
+            "official": "",
+            "stored": "<Sept.2022>"
+          },
+          {
+            "offset": 90972,
+            "official": "",
+            "stored": "<Sept.2022>"
+          },
+          {
+            "offset": 91052,
+            "official": "",
+            "stored": "<Sept.2022>"
+          },
+          {
+            "offset": 92441,
+            "official": "",
+            "stored": "Art.101Abs.1Satz2GG"
+          },
+          {
+            "offset": 93531,
+            "official": "<195f.>;<316f.>;<187f.>;<106f.>;",
+            "stored": "BVerfGE82,159<195f.>;126,286<316f.>;128,157<187f.>;129,78<106f.>;135,155"
+          }
+        ],
+        "courtUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/07/rk20240723_2bvr055719.html",
+        "reviewedAt": "2026-12-07",
+        "note": "Full 93 reasons and order. Court indexed Rn. 82 and 85 corroborate longer citations in stored web text; Rn. 12 lacks day 23. in web vs NeuRIS. The completeness flag concerns missing substantive text, not exact citation fidelity. Keep source variant note."
+      },
+      "version": "d0a8c846-22e8-5f47-a2b9-eb609fdb7d81",
+      "generation": "e0b059fe954a0fcd51b93316313a83a2365587b9c95aa7348e7210dee64112c7",
+      "state": "completed_verified",
+      "outboxStatus": "verified",
+      "receipt": {
+        "id": "eb7b55a8-09ac-43a9-a624-dd11e8a0bf08",
+        "workflow": "german-citation-variant-summary-eb7b55a8-20261207",
+        "output": {
+          "result": {
+            "articleId": "eb7b55a8-09ac-43a9-a624-dd11e8a0bf08",
+            "versionId": "d0a8c846-22e8-5f47-a2b9-eb609fdb7d81",
+            "publicationRevision": 2,
+            "generationId": "e0b059fe954a0fcd51b93316313a83a2365587b9c95aa7348e7210dee64112c7",
+            "outboxId": "c143a888a6a237510e10259f2e33bcae7d05b5f27a390b0f1b563c92e383694f",
+            "replay": false
+          },
+          "projection": {
+            "status": "awaiting_verification"
+          },
+          "verification": {
+            "status": "completed_verified",
+            "evidenceId": "a0bdc4b650cb8da953344149ca68af94fec96f56dee1f2d772c247ebe58ed0f8"
+          }
+        },
+        "detail": 200,
+        "search": 200,
+        "exact": true
+      },
+      "disposition": "completed_verified_citation_source_variant"
+    },
+    {
+      "id": "ec7e8ddc-1ac6-4f2d-beb0-a2e8cc8e2e6e",
+      "dockets": [
+        "1 BvL 3/22"
+      ],
+      "paragraphs": 112,
+      "sourceSha256": "d98cad96ee863d17cd6490e5e3dfdbb19b553af96c8765fc706b016e07b01c5e",
+      "summarySha256": "4f38a75bcb92cabc184ed5b62f13d32ccb215162012094741b64641960270e6e",
+      "api": {
+        "ref": "stages/private-neuris/bverfg-source-flag-audit-v1/38bfa29059c34b32034d9bcd8e9f4be484b00a406360181982cb1d53486254c2.json",
+        "sha256": "38bfa29059c34b32034d9bcd8e9f4be484b00a406360181982cb1d53486254c2",
+        "size": 93001
+      },
+      "variant": {
+        "disposition": "minor_text_variant",
+        "storedReasonsSha256": "67c28457568e1b2be93fbf47f29e4317b0da99ff0e4708256a9e53ad132f704c",
+        "reasonsAt": 3551,
+        "footerAt": 90052,
+        "signatures": [
+          "Harbarth",
+          "Ott",
+          "Christ",
+          "Radtke",
+          "Härtel",
+          "Wolff",
+          "Eifert",
+          "Meßling"
+        ],
+        "edits": [
+          {
+            "offset": 918,
+            "official": "",
+            "stored": "<GVNRWS.441>"
+          },
+          {
+            "offset": 1037,
+            "official": "",
+            "stored": "<GVNRWS.1394>"
+          },
+          {
+            "offset": 3688,
+            "official": "",
+            "stored": "1."
+          },
+          {
+            "offset": 3869,
+            "official": "",
+            "stored": "2."
+          },
+          {
+            "offset": 5487,
+            "official": "",
+            "stored": "1."
+          },
+          {
+            "offset": 5687,
+            "official": "",
+            "stored": "2."
+          },
+          {
+            "offset": 7746,
+            "official": "",
+            "stored": "1."
+          },
+          {
+            "offset": 7833,
+            "official": "",
+            "stored": "2."
+          },
+          {
+            "offset": 7885,
+            "official": "",
+            "stored": "3."
+          },
+          {
+            "offset": 7947,
+            "official": "",
+            "stored": "4."
+          },
+          {
+            "offset": 33501,
+            "official": "n.",
+            "stored": ""
+          },
+          {
+            "offset": 37002,
+            "official": "",
+            "stored": "<EU>"
+          },
+          {
+            "offset": 37057,
+            "official": "",
+            "stored": "<EU>"
+          },
+          {
+            "offset": 41113,
+            "official": "",
+            "stored": "<Feb.2024>"
+          },
+          {
+            "offset": 41642,
+            "official": "",
+            "stored": "<Feb.2024>"
+          },
+          {
+            "offset": 44422,
+            "official": "",
+            "stored": "<VVPolGNRW>"
+          }
+        ],
+        "courtUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/11/ls20241114_1bvl000322.html",
+        "reviewedAt": "2026-12-07",
+        "note": "Full 112 reasons, order and headnotes. Court web retains gazette and list labels; remaining differences are citation labels. Preserve original with citation warning."
+      },
+      "version": "81851ef0-9136-59c0-a495-e6329f50b5c0",
+      "generation": "217ef8a90fbd0610b8a5317dfb8276b82769dad1c2ee018d36ba0a4d7de22445",
+      "state": "completed_verified",
+      "outboxStatus": "verified",
+      "receipt": {
+        "id": "ec7e8ddc-1ac6-4f2d-beb0-a2e8cc8e2e6e",
+        "workflow": "german-citation-variant-summary-ec7e8ddc-20261207",
+        "output": {
+          "result": {
+            "articleId": "ec7e8ddc-1ac6-4f2d-beb0-a2e8cc8e2e6e",
+            "versionId": "81851ef0-9136-59c0-a495-e6329f50b5c0",
+            "publicationRevision": 2,
+            "generationId": "217ef8a90fbd0610b8a5317dfb8276b82769dad1c2ee018d36ba0a4d7de22445",
+            "outboxId": "d756d92903735d04637dfa36d71a7cc64675637b722a60382544e63f49510109",
+            "replay": false
+          },
+          "projection": {
+            "status": "awaiting_verification"
+          },
+          "verification": {
+            "status": "completed_verified",
+            "evidenceId": "e693f0df43bb6d32129d16c1e7864ee5d3e978f5478fe67af4b434b57c875732"
+          }
+        },
+        "detail": 200,
+        "search": 200,
+        "exact": true
+      },
+      "disposition": "completed_verified_citation_source_variant"
+    }
+  ],
+  "independentMirrorReview": {
+    "id": "c7b91f03-e835-489e-b2f9-1a646214d227",
+    "version": "2b347c02-26ef-598e-af3e-eec75d295c37",
+    "bodySha256": "0f0da7140a39e285af01705fd41a76982010fb27886a08dbc9678568d2dfbd18",
+    "summarySha256": "03fa2b168cb21f0098de6c9669455406bc227e473c3aaa8c68deb555658281ba",
+    "mirrorUrl": "https://de.openlegaldata.io/case/bverfg-2024-07-23-2-bvr-161423",
+    "mirrorSha256": "f92394d501cfe64a6ef53faca910fe4da804350882f0fa2212f974ff52c847d1",
+    "mirrorBytes": 93296,
+    "courtUrl": "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2024/07/rk20240723_2bvr161423.html",
+    "ecli": "ecli:de:bverfg:2024:rk20240723.2bvr161423",
+    "paragraphs": 58,
+    "signatures": [
+      "Maidowski",
+      "Wallrabenstein",
+      "Frank"
+    ],
+    "orderEdits": [
+      {
+        "offset": 0,
+        "official": "",
+        "stored": "1.",
+        "left": "",
+        "right": "DerBeschlussdesLandgeric"
+      },
+      {
+        "offset": 290,
+        "official": "",
+        "stored": "2.",
+        "left": "Absatz3desGrundgesetzes.",
+        "right": "DerBeschlussdesSchleswig"
+      },
+      {
+        "offset": 484,
+        "official": "",
+        "stored": "3.",
+        "left": "sgerichtzurückverwiesen.",
+        "right": "DasLandSchleswig-Holstei"
+      },
+      {
+        "offset": 567,
+        "official": "",
+        "stored": "4.",
+        "left": "igenAuslagenzuerstatten.",
+        "right": "DerWertdesGegenstandsder"
+      }
+    ],
+    "reasonEdits": [
+      {
+        "offset": 2555,
+        "official": "...",
+        "stored": "…",
+        "left": "xternenSachverständigen(",
+        "right": ")vom29.April2023undseine"
+      },
+      {
+        "offset": 23107,
+        "official": "Bedeutung.",
+        "stored": "",
+        "left": "auchverfahrensrechtliche",
+        "right": "UnverzichtbareVoraussetz"
+      },
+      {
+        "offset": 31864,
+        "official": "",
+        "stored": "<Mai2024>",
+        "left": "lich,BeckOKStGB,§67dRn.8",
+        "right": ").VordemHintergrunddiese"
+      }
+    ],
+    "mirrorOrderSha256": "dfecc117d76a1e27bbb9cde78ea741296c046a830810d32b91e7868ca588a04a",
+    "storedOrderSha256": "8337c0c8b8d528c6b559ede9c21b43483bc06552b0cd9b7cbbfbb44f28879d95",
+    "mirrorReasonsSha256": "7ac4d73a709ad47bb170d40e8c7b50b84bd7114d02679f9375b1f597ca3e6dbf",
+    "storedReasonsSha256": "a5e7ff5ec940e93b7f6f1beb1ea0e41e75295552b61d43c1b4de319973e5431b",
+    "p53Exact": true,
+    "reasonsAt": 1394,
+    "footerAt": 42631,
+    "checkedAt": "2026-12-07T13:27:31.977Z",
+    "authority": "independent republication, not an official PDF",
+    "status": "identified_and_58_paragraphs_verified_but_word_difference_unresolved"
+  },
+  "remaining": [
+    "2 BvR 2097/16 - header/footer missing",
+    "1 BvR 2133/22 - authoritative PDF negation verification",
+    "2 BvR 1614/23 - word difference Rn. 40; Rn. 53 intact; summary warning not yet changed"
+  ]
+}

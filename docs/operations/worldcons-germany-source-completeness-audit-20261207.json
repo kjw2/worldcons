@@ -4,7 +4,7 @@
   "captureReads": 340,
   "scope": 38,
   "counts": {
-    "neuris_text_difference_needs_court_review": 5,
+    "neuris_text_difference_needs_court_review": 1,
     "completed_verified_dissent_summary": 4,
     "completed_verified": 4,
     "completed_verified_source_flag_summary": 6,
@@ -12,8 +12,9 @@
     "completed_verified_minor_source_variant": 4,
     "reference_only_not_own_dissent": 8,
     "material_source_difference_warning_verified_needs_pdf": 1,
+    "completed_verified_citation_source_variant": 4,
     "previously_resolved": 2,
-    "neuris_no_exact_identity_needs_court_review": 1
+    "independent_mirror_confirmed_text_variant_needs_court_review": 1
   },
   "rootDeployment": "10decc65-7253-4888-b50e-24b7fb8f4a94",
   "ingestDeployment": "51d49bb5-b6b9-4f15-bca5-6bcddfaebbe5",
@@ -28,7 +29,8 @@
     "Pending cases are not deemed corrected.",
     "Core analytics showed 3356/min idle baseline and a periodic 87525-row minute at 19:15 KST; 31843 reads and 191 writes at 19:20 during repair. No sustained return to former idle baseline established by latest available samples.",
     "Four signed separate opinions (116 paragraphs) supplemented in Korean summary-only successor editions; all E2E verified. Independent full court HTML downloads failed twice at robots.txt, so editorial comparison relies on official indexed passages plus pinned immutable stored bodies; no raw source change.",
-    "Five source-variant summary successors verified; four minor differences resolved without changing originals, one material negation discrepancy explicitly annotated and warning retained pending official PDF verification. Seven unresolved completeness cases remain."
+    "Five source-variant summary successors verified; four minor differences resolved without changing originals, one material negation discrepancy explicitly annotated and warning retained pending official PDF verification. Seven unresolved completeness cases remain.",
+    "Four citation-variant summary successors verified; originals preserved and citation differences disclosed. The 2 BvR 1614/23 identity and paragraph 53 were corroborated by court indexed text and independent full mirror, but the paragraph 40 word difference remains. Three unresolved completeness cases remain."
   ],
   "records": [
     {
@@ -1255,11 +1257,20 @@
         "sequentialParagraphs": 77
       },
       "summaryMentionsDissent": false,
-      "disposition": "neuris_text_difference_needs_court_review",
+      "disposition": "completed_verified_citation_source_variant",
       "neurisComparison": {
         "apiDocument": "KVRE460502401",
         "apiSha256": "bc56852aab6262e874f16bb2bb06f88716176179f39e759f45b6dd8c6227cedb",
         "reviewNote": "ellipsis, currency and article reference differences"
+      },
+      "priorDisposition": "neuris_text_difference_needs_court_review",
+      "citationFollowup": {
+        "file": "docs/operations/worldcons-germany-citation-variant-completion-20261207.json",
+        "version": "d0794d65-2a17-5cd5-a65b-1b89336d6b86",
+        "generation": "6b041b43d8f0317e591b68d938eb1d6d82ddfda90ed85ddf39cf1370ed7f3465",
+        "state": "completed_verified",
+        "sourceSha256": "e4a6a55c94dc8a1e804a52eef1944531b9eaccd829c748cc3d35a571d99a5b7f",
+        "summarySha256": "157ca07a573915f2ddd1d6657bb6083ce6442c82520eb0b2693eaef3f90cbd20"
       }
     },
     {
@@ -1341,8 +1352,17 @@
         "sequentialParagraphs": 58
       },
       "summaryMentionsDissent": false,
-      "disposition": "neuris_no_exact_identity_needs_court_review",
-      "neurisComparison": {}
+      "disposition": "independent_mirror_confirmed_text_variant_needs_court_review",
+      "neurisComparison": {},
+      "priorDisposition": "neuris_no_exact_identity_needs_court_review",
+      "independentMirrorReview": {
+        "file": "docs/operations/worldcons-germany-citation-variant-completion-20261207.json",
+        "paragraphs": 58,
+        "p53Exact": true,
+        "mirrorSha256": "f92394d501cfe64a6ef53faca910fe4da804350882f0fa2212f974ff52c847d1",
+        "wordDifference": "Rn. 40 Bedeutung.",
+        "officialEcli": "ecli:de:bverfg:2024:rk20240723.2bvr161423"
+      }
     },
     {
       "id": "c8816dfc-b30e-4e40-9238-986c55bae068",
@@ -1512,11 +1532,20 @@
         "sequentialParagraphs": 125
       },
       "summaryMentionsDissent": false,
-      "disposition": "neuris_text_difference_needs_court_review",
+      "disposition": "completed_verified_citation_source_variant",
       "neurisComparison": {
         "apiDocument": "KVRE460382401",
         "apiSha256": "81443452983b88e83f94f89b8ccd4dddf7f249224d93c8e864f72f2472f984f8",
         "reviewNote": "legal reference and other text differences"
+      },
+      "priorDisposition": "neuris_text_difference_needs_court_review",
+      "citationFollowup": {
+        "file": "docs/operations/worldcons-germany-citation-variant-completion-20261207.json",
+        "version": "57ab6503-b13a-58dc-a16d-fa93400ca007",
+        "generation": "f1a26e8d6163c037fbe80807b525a57544a314515dbde90d27b712cd9bc88a41",
+        "state": "completed_verified",
+        "sourceSha256": "b63721c9f4a7deecc390d6403d4044f460266f17731929c058a81227f481e358",
+        "summarySha256": "17bfed1bac606c1f4eb9947556f9cae7eb39d8588d8242414fcf6f8b01996608"
       }
     },
     {
@@ -1719,11 +1748,20 @@
         "sequentialParagraphs": 93
       },
       "summaryMentionsDissent": false,
-      "disposition": "neuris_text_difference_needs_court_review",
+      "disposition": "completed_verified_citation_source_variant",
       "neurisComparison": {
         "apiDocument": "KVRE000822442",
         "apiSha256": "5696725eeca99e26d999e91de666b660ace68e3a906cf62b0afec40166a4c88d",
         "reviewNote": "legal reference and further text differences"
+      },
+      "priorDisposition": "neuris_text_difference_needs_court_review",
+      "citationFollowup": {
+        "file": "docs/operations/worldcons-germany-citation-variant-completion-20261207.json",
+        "version": "d0a8c846-22e8-5f47-a2b9-eb609fdb7d81",
+        "generation": "e0b059fe954a0fcd51b93316313a83a2365587b9c95aa7348e7210dee64112c7",
+        "state": "completed_verified",
+        "sourceSha256": "498126e881a533fb265b8ed47df5c47c15eaffa3741046adb8a6a0bafcc35763",
+        "summarySha256": "7bbfde73365d158f5b8f3ee03f0097be56af70b463a47362ee3429df8fd3359e"
       }
     },
     {
@@ -1765,11 +1803,20 @@
         "sequentialParagraphs": 112
       },
       "summaryMentionsDissent": false,
-      "disposition": "neuris_text_difference_needs_court_review",
+      "disposition": "completed_verified_citation_source_variant",
       "neurisComparison": {
         "apiDocument": "KVRE001492442",
         "apiSha256": "38bfa29059c34b32034d9bcd8e9f4be484b00a406360181982cb1d53486254c2",
         "reviewNote": "references and list labels differ"
+      },
+      "priorDisposition": "neuris_text_difference_needs_court_review",
+      "citationFollowup": {
+        "file": "docs/operations/worldcons-germany-citation-variant-completion-20261207.json",
+        "version": "81851ef0-9136-59c0-a495-e6329f50b5c0",
+        "generation": "217ef8a90fbd0610b8a5317dfb8276b82769dad1c2ee018d36ba0a4d7de22445",
+        "state": "completed_verified",
+        "sourceSha256": "d98cad96ee863d17cd6490e5e3dfdbb19b553af96c8765fc706b016e07b01c5e",
+        "summarySha256": "4f38a75bcb92cabc184ed5b62f13d32ccb215162012094741b64641960270e6e"
       }
     },
     {
@@ -1906,8 +1953,9 @@
       "disposition": "reference_only_not_own_dissent"
     }
   ],
-  "followupAt": "2026-12-07T12:40:11.266Z",
+  "followupAt": "2026-12-07T13:40:18.162Z",
   "followupEvidence": "docs/operations/worldcons-germany-dissent-summary-completion-20261207.json",
   "neurisFollowupEvidence": "docs/operations/worldcons-germany-neuris-comparison-20261207.json",
-  "variantFollowupEvidence": "docs/operations/worldcons-germany-source-variant-completion-20261207.json"
+  "variantFollowupEvidence": "docs/operations/worldcons-germany-source-variant-completion-20261207.json",
+  "citationFollowupEvidence": "docs/operations/worldcons-germany-citation-variant-completion-20261207.json"
 }
