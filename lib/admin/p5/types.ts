@@ -59,6 +59,16 @@ export interface P5HealthEvidence {
     backlogCount: number;
     oldestReviewAgeSeconds: number | null;
     unresolvedAnomalyCount: number;
+    /** Operational-only classification of verified external source waits.
+     * Raw backlog and review age remain visible and full retirement ignores it. */
+    sourceWaiting?: {
+      policy: "verified-hj-body-wait-v1";
+      count: number;
+      oldestWaitAgeSeconds: number | null;
+      oldestRecheckAgeSeconds: number | null;
+      actionableCount: number;
+      oldestActionableReviewAgeSeconds: number | null;
+    };
   };
   publication: {
     legacyPublicCount: number;

@@ -951,9 +951,15 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
     const targetedSpainRefresh = candidate.sourceKey === "es-tribunal-constitucional"
       && (candidate.metadata.sourceRefresh as { policy?: unknown } | undefined)?.policy === "spain-short-source-refresh-v1"
       && context.job.source_version.startsWith("spain-short-source-refresh-v1:");
+    // The body may remain identical (even the metadata-only placeholder)
+    // while the newly verified official observation changes. Deduplicate
+    // retries of THIS daily observation, not all prior dates of normalization.
+    const trackedSpainBodyRecheck = candidate.sourceKey === "es-tribunal-constitucional"
+      && /^discovery-snapshot-v1:[a-f0-9]{64}:body-recheck:\d{4}-\d{2}-\d{2}$/u.test(context.job.source_version)
+      && candidate.metadata.discoveryIndex === "tracked-pending-body";
     // Preserve approval and targeted-request artifacts across equal-body crawls.
     const artifactKey = nativeStageCrawlArtifactKey(candidate.sourceKey,
-      carriesApprovalArtifact(candidate.sourceKey) || targetedSpainRefresh ? await sha256Canonical(artifact) : contentHash);
+      carriesApprovalArtifact(candidate.sourceKey) || targetedSpainRefresh || trackedSpainBodyRecheck ? await sha256Canonical(artifact) : contentHash);
     await deps.rawBucket.put(artifactKey, new TextEncoder().encode(JSON.stringify(artifact)), { httpMetadata: { contentType: "application/json" } });
     return {
       status: "succeeded",
@@ -962,7 +968,7 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
       // A targeted recovery must keep its immutable request artifact until
       // normalize rechecks the selected Core snapshot. Downstream stages still
       // deduplicate using the actual persisted content hash.
-      nextSourceVersion: targetedSpainRefresh ? context.job.source_version : candidate.publishedAt ?? "crawl-v1",
+      nextSourceVersion: targetedSpainRefresh || trackedSpainBodyRecheck ? context.job.source_version : candidate.publishedAt ?? "crawl-v1",
       nextContentHash: contentHash,
     };
   };

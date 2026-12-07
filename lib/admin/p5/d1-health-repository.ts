@@ -2,6 +2,7 @@ import { getRuntimeD1Binding, type D1RuntimeDatabase } from "@/lib/cloudflare/d1
 import { resolveP5OperationalPolicy, type P5OperationalPolicy } from "@/lib/admin/p5/policy";
 import type { P5HealthEvidence, P5HealthEvidenceScope } from "@/lib/admin/p5/types";
 import { publicationParitySql, parsePublicationExclusions } from "@/lib/admin/p5/publication-parity";
+import { classifyP5Lifecycle,P5_OPERATIONAL_LIFECYCLE_SQL,P5_RAW_LIFECYCLE_SQL } from "./lifecycle-evidence";
 import { INCREMENTAL_SOURCE_KEYS } from "@/lib/ingest/incremental";
 import { discoverySuccessful, readNativeScheduledCollection, readWatchdogDiscovery, resolveCollectionOwners } from "@/lib/ops/watchdog-staged";
 
@@ -83,6 +84,18 @@ export async function getP5HealthEvidenceFromD1(input: {
     const deadLetterOutboxBefore = new Date(now.getTime() - policy.retention.deadLetterOutboxDays * 86_400_000).toISOString();
     const observationBucketStart = new Date(Date.UTC(observationStart.getUTCFullYear(), observationStart.getUTCMonth(), observationStart.getUTCDate(), observationStart.getUTCHours())).toISOString();
     const observationBucketEnd = new Date(Date.UTC(observationEnd.getUTCFullYear(), observationEnd.getUTCMonth(), observationEnd.getUTCDate(), observationEnd.getUTCHours())).toISOString();
+    const readLifecycle=async()=>{
+      if(!full&&classifyPublication){
+        try{
+          const [row]=await query(core,P5_OPERATIONAL_LIFECYCLE_SQL,[nowIso]);
+          if(row){
+            const classified=await classifyP5Lifecycle(row,now);
+            if(classified)return [{...row,classified}];
+          }
+        }catch{/* A missing classification never excuses a raw SLA violation. */}
+      }
+      return query(core,P5_RAW_LIFECYCLE_SQL,[nowIso]);
+    };
     const [opsRows, lifecycleRows, publicationRows, outboxRows, sourceRows, runSources] = await Promise.all([
       query(ops, `SELECT
         (SELECT COALESCE(json_group_object(status, state_count), '{}') FROM (SELECT status, COUNT(*) AS state_count FROM admin_command_runs GROUP BY status)) AS queue_states,
@@ -95,11 +108,7 @@ export async function getP5HealthEvidenceFromD1(input: {
         (SELECT (julianday(?) - julianday(MIN(created_at))) * 86400 FROM admin_command_runs WHERE status = 'retry_wait') AS oldest_retry_age,
         (SELECT COUNT(*) FROM admin_jobs WHERE status IN ('queued', 'running', 'cancel_requested')) AS legacy_in_flight,
         (SELECT COUNT(*) FROM admin_command_runs WHERE status IN ('queued', 'running', 'retry_wait')) AS new_in_flight`, [nowIso, nowIso, nowIso, nowIso, nowIso]),
-      query(core, `SELECT
-        COUNT(*) AS backlog_count,
-        (julianday(?) - julianday(MIN(COALESCE(lifecycle_attention_raised_at, lifecycle_review_changed_at)))) * 86400 AS oldest_review_age,
-        (SELECT COUNT(*) FROM article_lifecycle_anomalies_p2 WHERE resolved_at IS NULL) AS unresolved_anomaly_count
-        FROM articles WHERE lifecycle_attention_state IN ('active', 'anomaly') OR lifecycle_review_state = 'needs_review'`, [nowIso]),
+      readLifecycle(),
       query(core, publicationParitySql(full, classifyPublication)),
       query(core, `SELECT
         (SELECT COUNT(*) FROM article_cache_outbox_p3 WHERE status = 'pending') AS pending_count,
@@ -241,7 +250,8 @@ export async function getP5HealthEvidenceFromD1(input: {
         retryWaitingCount: numberValue(opsRow.retry_waiting_count),
         oldestRetryAgeSeconds: countAge(opsRow, "oldest_retry_age"),
       },
-      lifecycle: { backlogCount: numberValue(lifecycleRow.backlog_count), oldestReviewAgeSeconds: countAge(lifecycleRow, "oldest_review_age"), unresolvedAnomalyCount: numberValue(lifecycleRow.unresolved_anomaly_count) },
+      lifecycle: ("classified" in lifecycleRow ? lifecycleRow.classified as P5HealthEvidence["lifecycle"] : undefined) ??
+        { backlogCount: numberValue(lifecycleRow.backlog_count), oldestReviewAgeSeconds: countAge(lifecycleRow, "oldest_review_age"), unresolvedAnomalyCount: numberValue(lifecycleRow.unresolved_anomaly_count) },
       publication: {
         legacyPublicCount: numberValue(publicationRow.legacy_public_count),
         explicitPublicCount: numberValue(publicationRow.explicit_public_count),

@@ -67,6 +67,7 @@ import { handleStageCanary } from "./stage-canary-route";
 import type { NativeCrawlerBindings, NativeCrawlerSource } from "./native-crawler";
 import { createFranceLegifranceClient, franceApiConfigured, franceCollectionMode, matchFranceLegifranceOwner, franceLegifranceOwners, type FranceLegifranceEnvironment } from "./france-legifrance";
 import { FranceApiRequestError } from "./france-legifrance-governor";
+import { seedSpainBodyArchiveRecovery,spainBodyArchiveTarget } from "./spain-body-archive-recovery";
 import { parseFranceRecoveryCommand, seedFranceRecovery, advanceFranceRecovery, type FranceRecoveryProgress } from "./france-legifrance-recovery";
 import { parseFranceAuditRetryCommand, prepareFranceAuditRetry, applyFranceAuditRetry } from "./france-enfance-audit-retry";
 import { parseGermanyRecoveryCommand, recoverGermanLegacySummary } from "./germany-legacy-recovery";
@@ -1312,6 +1313,20 @@ export class WorldconsSpainIncrementalRecoveryWorkflow extends WorkflowEntrypoin
         dateConflicts:details.filter(x=>x.dateConflict).length,
         redriven:accepted,results:details,
         note:"A no-new-doctrine advisory never excludes cases. Missing official bodies and independent summary risks remain explicitly labeled without changing stored text or summaries. Only fully verified risk-free items are redriven through ordinary fenced approval, publish and search stages."};
+    }
+    if (payload && typeof payload === "object" && !Array.isArray(payload)
+      && (payload as Record<string, unknown>).mode === "recover-body-recheck-archive") {
+      const p=payload as Record<string,unknown>,target=spainBodyArchiveTarget(p.hjId);
+      const flags=ingestStageGateFromEnvironment(this.env as unknown as Record<string,string|undefined>);
+      if(Object.keys(p).sort().join(",")!=="hjId,mode,schemaVersion"||p.schemaVersion!==1||!target||
+        !isIngestStageEnabled(flags,"normalize")||!pairedSpainStagedOwnership(this.env.WORLDCONS_INGEST_STAGE_SOURCE_ALLOWLIST,this.env.M8_CRAWLER_SOURCE_EXCLUDE))
+        throw new NonRetryableError("spain_body_archive.invalid_command_or_ownership");
+      const seed=await step.do("seed-verified-existing-crawl-artifact",{timeout:"2 minutes",retries:{limit:0,delay:"1 second"}},()=>
+        seedSpainBodyArchiveRecovery({core:this.env.WORLDCONS_CORE,ingest:this.env.WORLDCONS_INGEST,bucket:this.env.WORLDCONS_RAW,target,now:event.timestamp.toISOString()}));
+      const dispatch=await step.do("dispatch-exact-body-observation-normalize",{timeout:"1 minute",retries:{limit:0,delay:"1 second"}},()=>dispatchIngestStagePass({
+        ingestDb:this.env.WORLDCONS_INGEST,queue:stageQueueSender(this.env,"normalize"),stage:"normalize",
+        workerId:"spain-body-archive:"+event.instanceId,limit:1,leaseSeconds:300,now:new Date().toISOString(),jobId:seed.jobId}));
+      return {mode:p.mode,seed,dispatch};
     }
     if (payload && typeof payload === "object" && !Array.isArray(payload)
       && (payload as Record<string, unknown>).mode === "refresh-short-source") {

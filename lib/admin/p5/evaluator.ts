@@ -16,17 +16,35 @@ export function evaluateP5Slas(evidence: P5HealthEvidence, policy: P5Operational
     && Number.isSafeInteger(explained) && Number.isSafeInteger(unexplained) && explained >= 0 && unexplained >= 0
     && explained + unexplained === publication.parityMismatchCount
     && !!parsePublicationExclusions(JSON.stringify(publication.exclusionReasons), explained, publication.parityMismatchCount);
+  const wait=evidence.lifecycle.sourceWaiting;
+  const nonnegative=(n:unknown)=>typeof n==="number"&&Number.isFinite(n)&&n>=0;
+  const split=evidence.scope==="operational"&&wait?.policy==="verified-hj-body-wait-v1"&&
+    Number.isSafeInteger(wait.count)&&Number.isSafeInteger(wait.actionableCount)&&wait.count>=0&&wait.actionableCount>=0&&
+    wait.count+wait.actionableCount===evidence.lifecycle.backlogCount&&
+    (wait.count===0?wait.oldestWaitAgeSeconds===null&&wait.oldestRecheckAgeSeconds===null:
+      nonnegative(wait.oldestWaitAgeSeconds)&&nonnegative(wait.oldestRecheckAgeSeconds))&&
+    (wait.actionableCount===0?wait.oldestActionableReviewAgeSeconds===null:
+      wait.oldestActionableReviewAgeSeconds===null||nonnegative(wait.oldestActionableReviewAgeSeconds));
+  const reviewAge=split&&wait?(wait.oldestActionableReviewAgeSeconds??(wait.actionableCount===0?0:null)):
+    evidence.lifecycle.oldestReviewAgeSeconds??(evidence.lifecycle.backlogCount===0?0:null);
   const results = [
     metric("queue.latency", "명령 큐 대기 시간", evidence.queue.oldestQueuedAgeSeconds ?? ((evidence.queue.states.queued ?? 0) === 0 ? 0 : null), policy.queueLatencySeconds, "seconds"),
     metric("queue.heartbeat", "실행 임대 상태 신호 경과 시간", evidence.queue.oldestHeartbeatAgeSeconds ?? ((evidence.queue.states.running ?? 0) === 0 ? 0 : null), policy.leaseHeartbeatAgeSeconds, "seconds"),
     metric("queue.abort", "중단 완료 시간", evidence.queue.oldestAbortAgeSeconds ?? (evidence.queue.abortPendingCount === 0 ? 0 : null), policy.abortCompletionSeconds, "seconds"),
     metric("queue.retry", "재시도 대기 시간", evidence.queue.oldestRetryAgeSeconds ?? (evidence.queue.retryWaitingCount === 0 ? 0 : null), policy.retryAgeSeconds, "seconds"),
     metric("lifecycle.backlog", "기사 처리 주의 대기 건수", evidence.lifecycle.backlogCount, policy.lifecycleBacklogCount, "count"),
-    metric("lifecycle.review", "최장 검토 대기 시간", evidence.lifecycle.oldestReviewAgeSeconds ?? (evidence.lifecycle.backlogCount === 0 ? 0 : null), policy.lifecycleReviewAgeSeconds, "seconds"),
+    metric("lifecycle.review", split?"내부 처리·검토 최장 대기 시간":"최장 검토 대기 시간", reviewAge, policy.lifecycleReviewAgeSeconds, "seconds"),
     metric("publication.parity", "공개 데이터 일치 (미설명 불일치·격리)", (classified ? unexplained : publication.parityMismatchCount) + publication.quarantineCount, policy.publicationParityCount, "count"),
     metric("outbox.delivery", "캐시 전달 지연", evidence.outbox.oldestUndeliveredAgeSeconds ?? (evidence.outbox.pendingCount + evidence.outbox.processingCount === 0 ? 0 : null), policy.outboxDeliveryAgeSeconds, "seconds"),
     metric("outbox.dead_letter", "캐시 전달 영구 실패", evidence.outbox.deadLetterCount, policy.outboxDeadLetterCount, "count"),
   ];
+  if(split&&wait){
+    // The external backlog never disappears: total and oldest wait stay in
+    // evidence; fresh official observations are required on the source SLA.
+    const threshold=policy.sourceFreshnessOverrides["es-tribunal-constitucional"]??policy.sourceFreshnessSeconds;
+    results.push(metric("lifecycle.source_recheck","공식 원문 미제공 건 최장 재확인 경과 시간",
+      wait.oldestRecheckAgeSeconds??(wait.count===0?0:null),{...threshold,owner:"operations"},"seconds"));
+  }
   for (const source of evidence.sources) {
     if (!source.active) continue;
     const configured = policy.sourceFreshnessOverrides[source.sourceKey] ?? policy.sourceFreshnessSeconds;
