@@ -18,13 +18,15 @@ import { handleWorldconsSearchRequest } from "@/lib/integrations/cclrag2/provide
 import { SqliteD1, articleId, publish } from "./helpers/e2e-core-fixture";
 import { validSummary } from "./helpers/e2e-m4-summary";
 import { parseFranceRecoveryCommand, seedFranceRecovery, advanceFranceRecovery, type FranceRecoveryCommand } from "../workers/async-pipeline/src/france-legifrance-recovery";
-import { createIngestStageHandlers, type IngestStageRawBucket } from "../workers/async-pipeline/src/ingest-stage-handlers";
+import { createIngestStageHandlers, enqueueIngestStageDiscovery, type IngestStageRawBucket } from "../workers/async-pipeline/src/ingest-stage-handlers";
 import { consumeIngestStageBatch } from "../workers/async-pipeline/src/ingest-stage-consumer";
-import { INGEST_STAGE_NAMES, INGEST_STAGE_QUEUES, type IngestStageQueueMessage } from "@/lib/cloudflare/ingest-stages/contracts";
+import { INGEST_STAGE_NAMES, INGEST_STAGE_QUEUES, buildIngestStageQueueMessage, type IngestStageQueueMessage } from "@/lib/cloudflare/ingest-stages/contracts";
 import { resolveIngestStageRolloutGate } from "@/lib/cloudflare/ingest-stages/flags";
 import { prepareFranceAuditRetry, applyFranceAuditRetry } from "../workers/async-pipeline/src/france-enfance-audit-retry";
 import { transitionArticleLifecycleInD1 } from "@/lib/cloudflare/core-write/authority";
-import { registerIngestStageJob } from "@/lib/cloudflare/ingest-stages/repository";
+import { registerIngestStageJob,claimIngestStageJobs } from "@/lib/cloudflare/ingest-stages/repository";
+import { createFranceRequestGovernor,FranceApiRequestError,franceRetryAfter,franceApiFailure,franceResponseError,
+  FRANCE_API_GOVERNOR_KEY,FRANCE_API_SPACING_MS,FRANCE_API_RATE_LIMIT_FALLBACK_MS } from "../workers/async-pipeline/src/france-legifrance-governor";
 
 const source = "fr-conseil-constitutionnel" as const;
 const date = "2026-12-03";
@@ -100,6 +102,136 @@ test("Secrets Store bindings are resolved only inside the OAuth request; failure
     LEGIFRANCE_CLIENT_SECRET:{get:async()=>config.LEGIFRANCE_CLIENT_SECRET},
   },async()=>{throw Error("must not request");},async()=>{});
   await assert.rejects(unavailable.discover(date,date),/^Error: legifrance.secret_binding_unavailable$/);
+});
+test("PISTE Retry-After uses seconds or HTTP date and preserves a conservative 429 minimum",()=>{
+  const at=Date.parse(now),hour=FRANCE_API_RATE_LIMIT_FALLBACK_MS;
+  assert.equal(franceRetryAfter("7200",at),at+2*hour);
+  assert.equal(franceRetryAfter(new Date(at+3*hour).toUTCString(),at),at+3*hour);
+  assert.equal(franceRetryAfter("nonsense",at),undefined);
+  assert.equal(franceRetryAfter(null,at),undefined);
+  assert.equal(franceResponseError(429,"search","1",at).retryAt,at+hour);
+  assert.equal(franceResponseError(429,"oauth","7200",at).retryAt,at+2*hour);
+  assert.equal(franceResponseError(503,"detail","120",at).retryAt,at+120000);
+  assert.equal(franceApiFailure(franceResponseError(401,"oauth",null,at),"discovery",3,at)?.retryNotBefore,at+4*hour);
+  assert.equal(franceApiFailure(franceResponseError(403,"detail",null,at),"crawl",1,at)?.errorCode,"legifrance.auth_rejected");
+  assert.deepEqual(franceApiFailure(franceResponseError(429,"search",null,at),"discovery",3,at),{
+    status:"retry",errorCode:"legifrance.rate_limited",errorSummary:"legifrance.http_429 endpoint=search",retryNotBefore:at+4*hour,
+  });
+  assert.equal(franceApiFailure(franceResponseError(429,"detail","172800",at),"crawl",8,at)?.retryNotBefore,at+48*hour);
+});
+test("PISTE 429 halts inventory and shares durable cooldown with OAuth/detail and separate clients",async(t)=>{
+  const f=fixture(t);let at=Date.parse(now),calls:string[]=[];
+  const options={db:f.ingest,clock:()=>at,sleep:async(ms:number)=>{at+=ms;}};
+  const fetcher:typeof fetch=async(input)=>{
+    calls.push(String(input));
+    if(String(input)===FRANCE_LEGIFRANCE_TOKEN)return Response.json({access_token:"fixture-token"});
+    return new Response("untrusted provider error",{status:429,headers:{"retry-after":"7200"}});
+  };
+  const client=createFranceLegifranceClient(config,fetcher,undefined,options);
+  await assert.rejects(client.discover(date,date),e=>e instanceof FranceApiRequestError&&e.endpoint==="search"&&e.message==="legifrance.http_429");
+  assert.equal(calls.length,2);
+  const until=at+7200000;
+  assert.equal(f.ingest.rows("source_request_governor_states")[0].next_request_not_before,new Date(until).toISOString());
+  const second=createFranceLegifranceClient(config,fetcher,undefined,options);
+  await assert.rejects(second.detail(identity(343),x=>x),e=>e instanceof FranceApiRequestError&&e.endpoint==="oauth"&&e.retryAt===until&&e.message==="legifrance.request_deferred");
+  assert.equal(calls.length,2);
+  at=until-1;
+  const good=createFranceLegifranceClient(config,async(input,init)=>{
+    assert.ok(at>=until);return transport([hit(343)],calls)(input,init);
+  },undefined,options);
+  assert.equal((await good.discover(date,date)).total,1);
+  assert.equal(calls.length,4);
+  assert.ok(at>=until+FRANCE_API_SPACING_MS);
+});
+test("PISTE token 429 prevents search and concurrent governors cannot shorten active request hold",async(t)=>{
+  const f=fixture(t);let at=Date.parse(now),calls=0;
+  const options={db:f.ingest,clock:()=>at,sleep:async(ms:number)=>{at+=ms;}};
+  const client=createFranceLegifranceClient(config,async()=>{
+    calls++;return new Response(null,{status:429});
+  },undefined,options);
+  await assert.rejects(client.discover(date,date),e=>e instanceof FranceApiRequestError&&e.endpoint==="oauth");
+  assert.equal(calls,1);
+  at+=FRANCE_API_RATE_LIMIT_FALLBACK_MS;
+  const one=createFranceRequestGovernor(f.ingest,options),two=createFranceRequestGovernor(f.ingest,options);
+  let release!:()=>void,entered!:()=>void;
+  const started=new Promise<void>(r=>{entered=r;});
+  const first=one("detail",async()=>{entered();await new Promise<void>(r=>{release=r;});return "done";});
+  await started;
+  await assert.rejects(two("search",async()=>{throw Error("must not send");}),e=>e instanceof FranceApiRequestError&&e.message==="legifrance.request_deferred");
+  release();assert.equal(await first,"done");
+  assert.equal(f.ingest.rows("source_request_governor_states")[0].next_request_not_before,new Date(at+FRANCE_API_SPACING_MS).toISOString());
+});
+test("scheduled claims skip France cooldown and old 429 but never other countries or downstream work",async(t)=>{
+  const f=fixture(t);const at=Date.parse(now),hour=FRANCE_API_RATE_LIMIT_FALLBACK_MS;
+  const add=async(stage:"discovery"|"crawl"|"normalize",sourceKey:string,key:string)=>{
+    return (await registerIngestStageJob(f.ingest,{stage,articleId:key,sourceKey,sourceVersion:key,contentHash:key,now})).job;
+  };
+  const fr=await add("discovery",source,"fr-discovery"),es=await add("discovery","es-tribunal-constitucional","es-discovery");
+  const frCrawl=await add("crawl",source,"fr-crawl"),deCrawl=await add("crawl","de-bverfg","de-crawl"),normal=await add("normalize",source,"fr-normalize");
+  const claim=(stage:"discovery"|"crawl"|"normalize",time=now,jobId?:string)=>claimIngestStageJobs(f.ingest,{
+    stage,workerId:"fixture",limit:10,leaseSeconds:300,now:time,respectFranceApiCooldown:true,...(jobId?{jobId}:{})});
+  f.ingest.db.prepare("INSERT INTO source_request_governor_states(source_key,last_request_started_at,next_request_not_before,updated_at) VALUES(?,?,?,?)")
+    .run(FRANCE_API_GOVERNOR_KEY,now,new Date(at+2*hour).toISOString(),now);
+  assert.deepEqual((await claim("discovery")).map(x=>x.id),[es.id]);
+  assert.deepEqual((await claim("crawl")).map(x=>x.id),[deCrawl.id]);
+  assert.deepEqual((await claim("normalize")).map(x=>x.id),[normal.id]);
+  assert.equal(f.ingest.rows("ingest_stage_jobs").find(x=>x.id===fr.id)?.attempt_count,0);
+  assert.equal(f.ingest.rows("ingest_stage_jobs").find(x=>x.id===frCrawl.id)?.attempt_count,0);
+  assert.equal((await claim("discovery",now,fr.id)).length,0);
+  f.ingest.db.prepare("UPDATE source_request_governor_states SET next_request_not_before=?").run(now);
+  f.ingest.db.prepare("UPDATE ingest_stage_jobs SET last_error_summary='legifrance.http_429',attempt_count=2 WHERE id=?").run(fr.id);
+  assert.equal((await claim("discovery",new Date(at+hour-1).toISOString(),fr.id)).length,0);
+  assert.equal((await claim("crawl",new Date(at+hour-1).toISOString(),frCrawl.id)).length,0);
+  assert.equal((await claim("discovery",new Date(at+hour).toISOString(),fr.id))[0]?.attempt_count,3);
+});
+test("PISTE legacy auth rejection initializes shared cooldown before any request",async(t)=>{
+  const f=fixture(t),at=Date.parse(now);
+  const {job}=await registerIngestStageJob(f.ingest,{stage:"discovery",articleId:"legacy-fr",sourceKey:source,sourceVersion:"legacy",contentHash:"legacy",now});
+  f.ingest.db.prepare("UPDATE ingest_stage_jobs SET last_error_summary='legifrance.http_401',attempt_count=3 WHERE id=?").run(job.id);
+  const governor=createFranceRequestGovernor(f.ingest,{clock:()=>at+1000,sleep:async()=>{}});
+  await assert.rejects(governor("oauth",async()=>{throw Error("must not call provider");}),
+    e=>e instanceof FranceApiRequestError&&e.message==="legifrance.request_deferred"&&e.retryAt===at+FRANCE_API_RATE_LIMIT_FALLBACK_MS);
+  const state=f.ingest.rows("source_request_governor_states")[0];
+  assert.equal(state.last_request_started_at,null);
+  assert.equal(state.next_request_not_before,new Date(at+FRANCE_API_RATE_LIMIT_FALLBACK_MS).toISOString());
+  assert.equal(f.ingest.rows("ingest_stage_jobs")[0].attempt_count,3);
+});
+test("PISTE governor database failure never sends a provider request",async(t)=>{
+  const f=fixture(t);
+  f.ingest.beforeStatement=()=>{throw Error("fixture storage unavailable");};
+  let calls=0;
+  const client=createFranceLegifranceClient(config,async()=>{calls++;return Response.json({});},undefined,{db:f.ingest});
+  await assert.rejects(client.discover(date,date),/fixture storage unavailable/);
+  assert.equal(calls,0);
+});
+test("PISTE provider rejection is persisted as a fenced delayed retry, not a successful empty discovery",async t=>{
+  for(const status of [429,401]){
+    const f=fixture(t),started=new Date().toISOString();
+    const bucket:IngestStageRawBucket={async put(key,value){f.raw.set(key,value);},async get(key){
+      const value=f.raw.get(key);return value?{arrayBuffer:async()=>new Uint8Array(value).buffer}:null;
+    }};
+    await enqueueIngestStageDiscovery(f.ingest,bucket,{sourceKey:source,limit:1,now:started});
+    const [job]=await claimIngestStageJobs(f.ingest,{stage:"discovery",workerId:"fixture",limit:1,leaseSeconds:300,now:started});
+    assert.ok(job);
+    let calls=0,acks=0,retries=0;
+    const handlers=createIngestStageHandlers({crawlerBindings:f.bindings,rawBucket:bucket,
+      fetch:async(input)=>{calls++;assert.equal(String(input),FRANCE_LEGIFRANCE_TOKEN);return new Response(null,{status,headers:{"retry-after":"7200"}});},
+      e2e:{sources:[source],search:f.search,verification:{apiBaseUrl:"https://fixture.example/api",deploymentRef:"fixture:rate-limit"}}});
+    const message=buildIngestStageQueueMessage({stage:job.stage,jobId:job.id,articleId:job.article_id,sourceVersion:job.source_version,
+      contentHash:job.content_hash,fencingToken:job.claimed_fencing_token!,enqueuedAt:started});
+    const result=await consumeIngestStageBatch({queue:INGEST_STAGE_QUEUES.discovery,messages:[{body:message,ack:()=>{acks++;},retry:()=>{retries++;}}]},
+      {gate:resolveIngestStageRolloutGate(true,"production",INGEST_STAGE_NAMES.join(",")),ingestDb:f.ingest,coreDb:f.core,
+        handlers,now:started,clock:()=>new Date().toISOString(),env:{},invalidRetryDelaySeconds:60});
+    assert.equal(result.retried,1);assert.equal(result.completed,0);assert.equal(calls,1);assert.equal(acks,1);assert.equal(retries,0);
+    const row=f.ingest.rows("ingest_stage_jobs")[0];
+    assert.equal(row.status,"pending");assert.equal(row.attempt_count,1);
+    assert.equal(row.last_failure_retryable,1);assert.equal(row.result_ref,null);
+    assert.equal(row.last_error_code,status===429?"legifrance.rate_limited":"legifrance.auth_rejected");
+    assert.equal(row.last_error_summary,"legifrance.http_"+status+" endpoint=oauth");
+    assert.ok(Date.parse(String(row.next_attempt_at))>=Date.parse(started)+7200000);
+    assert.equal(f.ingest.rows("ingest_stage_jobs").length,1);
+    assert.equal(f.ingest.rows("ingest_discovery_items_v1").length,0);
+  }
 });
 test("partition multi-date inventories before unstable equal-date pagination",async()=>{
   const days=["2026-12-02","2026-12-03"];

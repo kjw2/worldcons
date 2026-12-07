@@ -66,6 +66,7 @@ import { planCanaryCase, seedCanaryCase, dispatchCanaryCase, advanceCanaryCase }
 import { handleStageCanary } from "./stage-canary-route";
 import type { NativeCrawlerBindings, NativeCrawlerSource } from "./native-crawler";
 import { createFranceLegifranceClient, franceApiConfigured, franceCollectionMode, matchFranceLegifranceOwner, franceLegifranceOwners, type FranceLegifranceEnvironment } from "./france-legifrance";
+import { FranceApiRequestError } from "./france-legifrance-governor";
 import { parseFranceRecoveryCommand, seedFranceRecovery, advanceFranceRecovery, type FranceRecoveryProgress } from "./france-legifrance-recovery";
 import { parseFranceAuditRetryCommand, prepareFranceAuditRetry, applyFranceAuditRetry } from "./france-enfance-audit-retry";
 import { parseGermanyRecoveryCommand, recoverGermanLegacySummary } from "./germany-legacy-recovery";
@@ -1420,7 +1421,8 @@ function stageCrawlerBindings(env: Env): NativeCrawlerBindings {
   };
 }
 
-/** One-time read-only IAM Workflow for the real production API contract.
+/** One-time corpus-read-only IAM Workflow for the real production API contract.
+ * Uses the shared durable request governor; only request pacing state may change.
  * No secret, token, response body, or full judgment text is returned.
  * This is a smoke test, never an approval prerequisite per document. */
 export class WorldconsFranceLegifranceProbeWorkflow extends WorkflowEntrypoint<Env,unknown> {
@@ -1437,7 +1439,8 @@ export class WorldconsFranceLegifranceProbeWorkflow extends WorkflowEntrypoint<E
       const bindings=stageCrawlerBindings(this.env);
       const mode=franceCollectionMode(bindings);
       if(!franceApiConfigured(bindings))return {state:"credentials_missing",mode,source:"CONSTIT",mutated:false};
-      const client=createFranceLegifranceClient(bindings);
+      const client=createFranceLegifranceClient(bindings,undefined,undefined,{db:this.env.WORLDCONS_INGEST});
+      try {
       if(p.inspect===true)return {state:"contract_observed",mode,source:"CONSTIT",mutated:false,contractJson:JSON.stringify(await client.inspectContract(from,to))};
       const inventory=await client.discover(from,to);
       const owners=await franceLegifranceOwners(bindings);
@@ -1451,6 +1454,13 @@ export class WorldconsFranceLegifranceProbeWorkflow extends WorkflowEntrypoint<E
       const latestDecisionDate=inventory.items.reduce((latest,item)=>item.date>latest?item.date:latest,"");
       return {state:detail?"verified_search_and_detail":"verified_empty_inventory",mode,source:"CONSTIT",total:inventory.total,pages:inventory.pages,matched,missingCount:missing.length,missing:missing.slice(0,100),latestDecisionDate,
         detail:detail?{id:detail.identity.id,caseNumber:detail.identity.caseNumber,date:detail.identity.date,bodyChars:detail.text.length}:null,mutated:false};
+      } catch(error) {
+        if(!(error instanceof FranceApiRequestError))throw error;
+        return {state:error.message==="legifrance.request_deferred"?"request_deferred":"provider_request_failed",
+          mode,source:"CONSTIT",error:error.message,endpoint:error.endpoint,
+          retryNotBefore:error.retryAt===undefined?null:new Date(error.retryAt).toISOString(),
+          mutated:false,requestGovernorManaged:true};
+      }
     });
   }
 }
@@ -1645,6 +1655,7 @@ async function runIngestStageScheduled(controller: ScheduledController, env: Env
         limit,
         leaseSeconds,
         now,
+        respectFranceApiCooldown:stageCrawlerBindings(env).WORLDCONS_FRANCE_LEGIFRANCE_MODE==="api",
       }));
     }
     const [dispatchOutboxDeadLetters, bridgeOutboxDeadLetters] = await Promise.all([

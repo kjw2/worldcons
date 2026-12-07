@@ -4,6 +4,8 @@ import {
   franceTitleDecisionDate, franceConseilPath, franceConstitEcliMatches, franceLegifranceTextHash,
 } from "../../../lib/ingest/france-legifrance-identity";
 import type { NativeCrawlerBindings, NativeStageCandidate } from "./native-crawler";
+import type { D1RuntimeDatabase } from "../../../lib/cloudflare/d1/runtime-binding";
+import { createFranceRequestGovernor, FranceApiRequestError, franceResponseError, FRANCE_API_SPACING_MS, type FranceGovernorOptions, type FranceRequestEndpoint } from "./france-legifrance-governor";
 
 type FranceSecretBinding = string | { get(): Promise<string> };
 export interface FranceLegifranceEnvironment {
@@ -37,23 +39,28 @@ const MAX_BYTES=8*1024*1024;
 const sleep=(ms:number)=>new Promise<void>(resolve=>setTimeout(resolve,ms));
 type Row=Record<string,unknown>;
 
-async function boundedJson(fetcher:typeof fetch,url:string,init:RequestInit) {
+async function boundedJson(fetcher:typeof fetch,url:string,init:RequestInit,endpoint:FranceRequestEndpoint,clock:()=>number) {
+  const signal=AbortSignal.timeout(20_000);
   let response:Response;
-  try { response=await fetcher(url,{...init,redirect:"manual",signal:AbortSignal.timeout(20_000)}); }
-  catch { throw Error("legifrance.transport_unavailable"); }
+  try { response=await fetcher(url,{...init,redirect:"manual",signal}); }
+  catch { throw new FranceApiRequestError("legifrance.transport_unavailable",endpoint,clock()+60_000); }
   if (!response.ok) {
     const status=response.status;
     await response.body?.cancel().catch(()=>undefined);
-    throw Error("legifrance.http_"+status);
+    throw franceResponseError(status,endpoint,response.headers.get("retry-after"),clock());
   }
   if (!response.body) throw Error("legifrance.invalid_response");
   const len=response.headers.get("content-length");
   if(len!==null&&(!/^\d+$/u.test(len)||Number(len)>MAX_BYTES)) { await response.body.cancel().catch(()=>undefined);throw Error("legifrance.response_limit"); }
   const reader=response.body.getReader(),decoder=new TextDecoder("utf-8",{fatal:true});
+  const cancel=()=>{void reader.cancel().catch(()=>undefined);};
+  signal.addEventListener("abort",cancel,{once:true});
   let bytes=0,raw="";
   try {
     for (;;) {
+      signal.throwIfAborted();
       const next=await reader.read();
+      signal.throwIfAborted();
       if(next.done)break;
       bytes+=next.value.byteLength;
       if(bytes>MAX_BYTES)throw Error("legifrance.response_limit");
@@ -64,9 +71,10 @@ async function boundedJson(fetcher:typeof fetch,url:string,init:RequestInit) {
     if (!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw Error("legifrance.invalid_response");
     return parsed as Row;
   } catch(error) {
+    if(signal.aborted)throw new FranceApiRequestError("legifrance.transport_unavailable",endpoint,clock()+60_000);
     if(error instanceof Error&&error.message==="legifrance.response_limit")throw error;
     throw Error("legifrance.invalid_response");
-  } finally { await reader.cancel().catch(()=>undefined); }
+  } finally { signal.removeEventListener("abort",cancel);await reader.cancel().catch(()=>undefined);reader.releaseLock(); }
 }
 
 export function buildFranceConstitSearch(from:string,to:string,page:number) {
@@ -136,25 +144,35 @@ export function parseFranceConstitDetail(payload:unknown,expected:FranceLegifran
     ...(typeof text.nature==="string"?{nature:text.nature}:{}),
     ...(typeof text.nor==="string"&&text.nor?{nor:text.nor}:{})};
 }
-export function createFranceLegifranceClient(env:FranceLegifranceEnvironment,fetcher:typeof fetch=fetch,pace:()=>Promise<void>=()=>sleep(1000)) {
+export function createFranceLegifranceClient(env:FranceLegifranceEnvironment,fetcher:typeof fetch=fetch,pace?:()=>Promise<void>,
+  governor?:FranceGovernorOptions&{db:D1RuntimeDatabase}) {
   if(!franceApiConfigured(env))throw Error("legifrance.credentials_missing");
+  const clock=governor?.clock??Date.now;
+  const governed=governor?createFranceRequestGovernor(governor.db,governor):null;
+  const request=async(url:string,init:RequestInit,endpoint:FranceRequestEndpoint)=>{
+    const run=()=>boundedJson(fetcher,url,init,endpoint,clock);
+    if(governed)return governed(endpoint,run);
+    // Only standalone parser fixtures use an injected pace without a D1
+    // binding. All production entry points pass the shared governor.
+    await (pace??(()=>sleep(FRANCE_API_SPACING_MS)))();
+    return run();
+  };
   let token:string|null=null;
   async function getToken(){
     if(token)return token;
     const clientId=await readFranceSecret(env.LEGIFRANCE_CLIENT_ID);
     const clientSecret=await readFranceSecret(env.LEGIFRANCE_CLIENT_SECRET);
-    const data=await boundedJson(fetcher,FRANCE_LEGIFRANCE_TOKEN,{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded","accept":"application/json","user-agent":"WorldCons/1.0"},
-      body:new URLSearchParams({grant_type:"client_credentials",client_id:clientId,client_secret:clientSecret,scope:"openid"})});
+    const data=await request(FRANCE_LEGIFRANCE_TOKEN,{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded","accept":"application/json","user-agent":"WorldCons/1.0"},
+      body:new URLSearchParams({grant_type:"client_credentials",client_id:clientId,client_secret:clientSecret,scope:"openid"})},"oauth");
     if(typeof data.access_token!=="string"||!data.access_token||/[\r\n]/u.test(data.access_token)||
         (typeof data.token_type==="string"&&data.token_type.toLowerCase()!=="bearer"))throw Error("legifrance.invalid_token");
     token=data.access_token;return token;
   }
   async function post(path:"/search"|"/consult/juri",body:unknown){
     const auth=await getToken();
-    await pace();
-    return boundedJson(fetcher,FRANCE_LEGIFRANCE_ROOT+path,{method:"POST",
+    return request(FRANCE_LEGIFRANCE_ROOT+path,{method:"POST",
       headers:{authorization:"Bearer "+auth,"content-type":"application/json","accept":"application/json","user-agent":"WorldCons/1.0"},
-      body:JSON.stringify(body)});
+      body:JSON.stringify(body)},path==="/search"?"search":"detail");
   }
   return {
     // Only the account-IAM read-only probe calls this. Never return tokens,
@@ -293,7 +311,7 @@ export function franceApiCandidateIdentity(candidate:NativeStageCandidate):Franc
 }
 
 export async function discoverFranceLegifrance(bindings:NativeCrawlerBindings,fetcher:typeof fetch,from:string,to:string){
-  const client=createFranceLegifranceClient(bindings,fetcher);
+  const client=createFranceLegifranceClient(bindings,fetcher,undefined,{db:bindings.WORLDCONS_INGEST as unknown as D1RuntimeDatabase});
   const inventory=await client.discover(from,to);
   const owners=await franceLegifranceOwners(bindings);
   const assigned=new Set<string>();
@@ -306,7 +324,7 @@ export async function discoverFranceLegifrance(bindings:NativeCrawlerBindings,fe
 }
 export async function crawlFranceLegifrance(candidate:NativeStageCandidate,bindings:NativeCrawlerBindings,fetcher:typeof fetch,cleanHtml:(text:string)=>string) {
   const expected=franceApiCandidateIdentity(candidate);
-  const client=createFranceLegifranceClient(bindings,fetcher);
+  const client=createFranceLegifranceClient(bindings,fetcher,undefined,{db:bindings.WORLDCONS_INGEST as unknown as D1RuntimeDatabase});
   const result=await client.detail(expected,cleanHtml);
   const owner=matchFranceLegifranceOwner(await franceLegifranceOwners(bindings),result.identity);
   const verified=franceApiCandidate(result.identity,owner);

@@ -161,6 +161,9 @@ export interface ClaimIngestStageJobsInput {
    * lease one specific job without touching any other work.
    */
   jobId?: string;
+  /** Production CONSTIT lane only: do not consume fetch attempts during the
+   * shared PISTE cooldown. Other sources and downstream stages remain due. */
+  respectFranceApiCooldown?: boolean;
 }
 
 /**
@@ -181,17 +184,29 @@ export async function claimIngestStageJobs(
   // still gated by the same stage/claimable predicates, so it can never reach a
   // different stage or a job another owner legitimately holds.
   const jobFilter = input.jobId ? " AND id = ?" : "";
+  const franceGate=input.respectFranceApiCooldown&&(input.stage==="discovery"||input.stage==="crawl");
+  // The existing pre-upgrade retry row has no durable provider cooldown.
+  // Apply the same conservative one-hour minimum to recent exact legacy
+  // provider rate/auth rejections across the France fetch lane.
+  const cooldownFilter=franceGate?` AND (source_key IS NOT 'fr-conseil-constitutionnel' OR (
+    NOT EXISTS (SELECT 1 FROM source_request_governor_states WHERE source_key='legifrance-constit-api-v1' AND next_request_not_before>?)
+    AND NOT EXISTS (SELECT 1 FROM ingest_stage_jobs AS legacy
+      WHERE legacy.source_key='fr-conseil-constitutionnel' AND legacy.stage IN ('discovery','crawl')
+      AND legacy.status IN ('pending','dead_letter')
+      AND legacy.last_error_summary IN ('legifrance.http_429','legifrance.http_401','legifrance.http_403') AND legacy.updated_at>?)
+  ))`:"";
+  const cooldownArgs=franceGate?[input.now,new Date(Date.parse(input.now)-3600000).toISOString()]:[];
   const claimable = ensureRows(
     await db
       .prepare(
         `SELECT * FROM ingest_stage_jobs
           WHERE stage = ?
             AND (status = 'pending' OR (status = 'leased' AND lease_expires_at IS NOT NULL AND lease_expires_at <= ?))
-            AND (next_attempt_at IS NULL OR next_attempt_at <= ?)${jobFilter}
+            AND (next_attempt_at IS NULL OR next_attempt_at <= ?)${jobFilter}${cooldownFilter}
           ORDER BY priority DESC, next_attempt_at ASC, created_at ASC
           LIMIT ?`,
       )
-      .bind(input.stage, input.now, input.now, ...(input.jobId ? [input.jobId] : []), bounded)
+      .bind(input.stage, input.now, input.now, ...(input.jobId ? [input.jobId] : []), ...cooldownArgs, bounded)
       .all<IngestStageJobRow>(),
   );
   const leased: IngestStageJobRow[] = [];
@@ -247,7 +262,7 @@ export async function claimIngestStageJobs(
                     updated_at = ?
               WHERE id = ?
                 AND claimed_fencing_token IS ?
-                AND (status = 'pending' OR (status = 'leased' AND lease_expires_at IS NOT NULL AND lease_expires_at <= ?))`,
+                AND (status = 'pending' OR (status = 'leased' AND lease_expires_at IS NOT NULL AND lease_expires_at <= ?))${cooldownFilter}`,
           )
           .bind(
             input.workerId,
@@ -258,6 +273,7 @@ export async function claimIngestStageJobs(
             candidate.id,
             candidate.claimed_fencing_token,
             input.now,
+            ...cooldownArgs,
           ),
       ),
     );

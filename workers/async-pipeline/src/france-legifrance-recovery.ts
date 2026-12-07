@@ -43,7 +43,7 @@ export async function seedFranceRecovery(input:{
   const command=parseFranceRecoveryCommand(input.command);
   if(!command||!Number.isFinite(Date.parse(input.now))||franceCollectionMode(input.bindings)!=="api")
     throw Error("france_recovery.invalid_command_or_mode");
-  const client=createFranceLegifranceClient(input.bindings,input.fetch,input.pace);
+  const client=createFranceLegifranceClient(input.bindings,input.fetch,undefined,{db:input.ingestDb});
   const inventory=await client.discover(command.decisionDate,command.decisionDate);
   const selected=command.ids.map(id=>inventory.items.find(item=>item.id===id));
   if(selected.some(item=>!item))throw Error("france_recovery.not_in_official_inventory");

@@ -14,13 +14,16 @@ import type { IngestStageJobRow } from "./repository";
  */
 
 const LEGACY_RETRYABLE_CODES: Readonly<Record<IngestStage, ReadonlySet<string>>> = {
-  discovery: new Set(["ingest_stage.discovery_failed"]),
+  discovery: new Set(["ingest_stage.discovery_failed","legifrance.rate_limited","legifrance.request_deferred","legifrance.auth_rejected"]),
   crawl: new Set([
     "crawler.transient",
     "crawler.http_429",
     "crawler.crawl_failed",
     "crawler.source_unavailable_transport",
     "crawler.source_unavailable_429",
+    "legifrance.rate_limited",
+    "legifrance.request_deferred",
+    "legifrance.auth_rejected",
   ]),
   normalize: new Set(["ingest_stage.normalize_retry"]),
   translate: new Set([

@@ -1,4 +1,5 @@
 import {captureDiscoverySnapshot,readDiscoverySnapshot,type DiscoverySnapshot} from "../../../lib/cloudflare/ingest-stages/discovery-coverage";
+import { franceApiFailure } from "./france-legifrance-governor";
 import { AutomaticApprovalBlocked, recordAutomaticApproval } from "../../../lib/cloudflare/e2e/automatic-approval";
 import { approvalIdentity, HUMAN_APPROVAL_POLICY, sha256Canonical, type E2EApprovalContext, type E2EGenerationReceipt } from "../../../lib/cloudflare/e2e/contracts";
 import { approvalSourceMetadata } from "../../../lib/cloudflare/core-write/authority";
@@ -657,7 +658,8 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
         browserNavigate: deps.browserNavigate,
       });
     } catch (error) {
-      return { status: "retry", errorCode: "ingest_stage.discovery_failed", errorSummary: (error instanceof Error ? error.message : String(error)).slice(0, 500) };
+      return franceApiFailure(error,"discovery",context.job.attempt_count,Date.now())??
+        { status: "retry", errorCode: "ingest_stage.discovery_failed", errorSummary: (error instanceof Error ? error.message : String(error)).slice(0, 500) };
     }
     const selection = selectCanaryDiscoveryCandidate(observed, maxLinks);
     if (!selection.candidate) {
@@ -841,7 +843,8 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
         browserNavigate: deps.browserNavigate,
       });
     } catch (error) {
-      return { status: "retry", errorCode: "ingest_stage.discovery_failed", errorSummary: (error instanceof Error ? error.message : String(error)).slice(0, 500) };
+      return franceApiFailure(error,"discovery",context.job.attempt_count,Date.now())??
+        { status: "retry", errorCode: "ingest_stage.discovery_failed", errorSummary: (error instanceof Error ? error.message : String(error)).slice(0, 500) };
     }
     if(protectedSource)return capture(candidates);
     // Fan out exactly one durable crawl job per discovered target record. The
@@ -904,6 +907,8 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
         browserNavigate: deps.browserNavigate,
       });
     } catch (error) {
+      const franceFailure=franceApiFailure(error,"crawl",context.job.attempt_count,Date.now());
+      if(franceFailure)return franceFailure;
       const failure = classifyCrawlFailure(error);
       return { status: failure.status, errorCode: failure.errorCode, errorSummary: failure.errorSummary };
     }
