@@ -1,0 +1,202 @@
+import {createHash} from "node:crypto";
+import type {SummaryJson} from "@/lib/db/types";
+import {embeddingText,type EmbeddingArtifact} from "@/lib/ai/embeddings";
+import {sha256Canonical} from "@/lib/cloudflare/e2e/contracts";
+import {e2eRows,type GenerationRow} from "@/lib/cloudflare/e2e/generation-state";
+import type {D1RuntimeDatabase} from "@/lib/cloudflare/d1/runtime-binding";
+import {ELIGIBLE_PUBLISHED_PREDICATE} from "@/lib/cloudflare/search-projection/d1-sync";
+import {buildVectorRecordMetadata} from "@/lib/cloudflare/search-vector/metadata";
+import type {VectorizeIndexBinding,VectorizeRecordMetadata} from "@/lib/cloudflare/search-vector/types";
+
+const MODEL="gemini-embedding-001",DIMS=1536,PROVIDER="gemini";
+const hex=/^[a-f0-9]{64}$/u,uuid=/^[a-f0-9-]{36}$/u;
+const iso=(ms:number)=>new Date(ms).toISOString(),hash=(s:string)=>createHash("sha256").update(s,"utf8").digest("hex");
+const same=async(a:unknown,b:unknown)=>await sha256Canonical(a)===await sha256Canonical(b);
+const obj=(x:unknown)=>x&&typeof x==="object"&&!Array.isArray(x)?x as Record<string,unknown>:{};
+const validTime=(x:unknown)=>typeof x==="string"&&Number.isFinite(Date.parse(x));
+type Vector=Awaited<ReturnType<NonNullable<VectorizeIndexBinding["getByIds"]>>>[number];
+export interface PublishedEmbeddingBucket{
+ get(key:string):Promise<{size:number;arrayBuffer():Promise<ArrayBuffer>}|null>;
+ put(key:string,bytes:Uint8Array,options?:{httpMetadata?:{contentType:string};onlyIf?:{etagDoesNotMatch:string}}):Promise<unknown>;
+}
+export interface PublishedEmbeddingOptions{
+ core:D1RuntimeDatabase;vector:VectorizeIndexBinding;bucket:PublishedEmbeddingBucket;
+ articleIds?:readonly string[];limit:number;maxNew:number;generate:(s:SummaryJson)=>Promise<EmbeddingArtifact|null>;
+ clock?:()=>number;sleep?:(ms:number)=>Promise<void>;maxWallMs?:number;
+}
+export interface PublishedEmbeddingResult{
+ status:"completed"|"deferred"|"unavailable";scanned:number;embedded:number;reused:number;cached:number;verified:number;skipped:number;failed:number;newCalls:number;
+ items:Array<{articleId:string;versionId:string;state:string;action:string;inputHash?:string}>;stoppedReason?:string;
+}
+function summary(raw:unknown){
+ const s=obj(typeof raw==="string"?JSON.parse(raw):raw),p=obj(s.summary);
+ if(typeof s.koreanTitle!=="string"||!Array.isArray(p.coreSummary)||!p.coreSummary.every(v=>typeof v==="string")||
+   typeof p.background!=="string"||typeof p.implications!=="string"||!Array.isArray(s.tags)||!s.tags.every(v=>typeof v==="string")||
+   !Array.isArray(s.entities)||!s.entities.every(e=>typeof obj(e).type==="string"&&typeof obj(e).normalizedName==="string"))
+   throw Error("embedding.invalid_summary");
+ return s as unknown as SummaryJson;
+}
+function values(raw:unknown):number[]{
+ const x=Array.isArray(raw)||raw instanceof Float32Array||raw instanceof Float64Array?Array.from(raw as number[]):[];
+ if(x.length!==DIMS||x.some(v=>typeof v!=="number"||!Number.isFinite(v))||Math.abs(Math.sqrt(x.reduce((n,v)=>n+v*v,0))-1)>0.001)
+  throw Error("embedding.invalid_vector");
+ return x;
+}
+function validArtifact(a:EmbeddingArtifact,inputHash:string):EmbeddingArtifact{
+ if(!a||a.provider!==PROVIDER||a.model!==MODEL||a.dimensions!==DIMS||a.inputHash!==inputHash||!validTime(a.generatedAt))throw Error("embedding.invalid_artifact");
+ return {...a,vector:values(a.vector),generatedAt:iso(Date.parse(a.generatedAt))};
+}
+const FROM=" FROM articles a JOIN article_publications_p3 p ON p.article_id=a.id JOIN article_content_versions_p3 v ON v.id=p.version_id AND v.article_id=p.article_id";
+const eligible="a.status='summarized' AND (a.review_state IS NULL OR a.review_state NOT IN ('needs_review','needs_triage','closed_private','rejected','blocked')) AND (a.lifecycle_review_state IS NULL OR a.lifecycle_review_state NOT IN ('needs_review','closed_private')) AND (a.lifecycle_attention_state IS NULL OR a.lifecycle_attention_state='clear') AND ("+ELIGIBLE_PUBLISHED_PREDICATE+")";
+const SELECT=`SELECT a.id AS article_id,a.summary_json AS article_summary,a.content_hash AS article_hash,
+ p.id AS publication_id,p.revision AS publication_revision,v.id AS version_id,v.content_hash AS version_hash,
+ v.summary_json AS version_summary,v.source_key,v.jurisdiction,v.content_type,v.original_language,v.original_published_at,
+ a.embedding_provider,a.embedding_model,a.embedding_dimensions,a.embedding_input_hash,a.embedding_generated_at,
+ e.provider AS artifact_provider,e.model AS artifact_model,e.dimensions AS artifact_dimensions,e.input_hash AS artifact_input_hash,
+ e.content_hash AS artifact_content_hash,e.generated_at AS artifact_generated_at,e.article_id AS artifact_article_id`+FROM+
+ " LEFT JOIN article_embedding_artifacts e ON e.article_version_id=v.id LEFT JOIN published_embedding_repairs_v1 r ON r.article_id=a.id";
+const missing="(e.article_version_id IS NULL OR e.article_id IS NOT a.id OR e.content_hash IS NOT v.content_hash OR e.provider IS NOT 'gemini' OR e.model IS NOT 'gemini-embedding-001' OR e.dimensions IS NOT 1536 OR e.input_hash IS NOT a.embedding_input_hash OR length(e.input_hash)<>64 OR a.embedding_provider IS NOT 'gemini' OR a.embedding_model IS NOT 'gemini-embedding-001' OR a.embedding_dimensions IS NOT 1536 OR length(coalesce(a.embedding_input_hash,''))<>64)";
+export async function publishedEmbeddingCandidates(o:PublishedEmbeddingOptions,now:number){
+ if(o.articleIds){
+  if(!o.articleIds.length||o.articleIds.length>50||new Set(o.articleIds).size!==o.articleIds.length||o.articleIds.some(id=>!uuid.test(id)))throw Error("embedding.invalid_targets");
+  const rows=await e2eRows(o.core,SELECT+" WHERE "+eligible+" AND a.id IN ("+o.articleIds.map(()=>"?").join(",")+")",...o.articleIds);
+  const byId=new Map(rows.map(r=>[String(r.article_id),r]));
+  return o.articleIds.map(id=>byId.get(id)).filter((r):r is GenerationRow=>!!r);
+ }
+ return e2eRows(o.core,SELECT+" WHERE "+eligible+
+ " AND (r.lease_token IS NULL OR r.lease_until<=?) AND (r.version_id IS NULL OR r.version_id<>v.id OR (r.attempt_count<5 AND (r.next_attempt_at IS NULL OR r.next_attempt_at<=?))) AND ("+missing+" OR r.version_id IS NOT v.id OR r.verified_at IS NULL OR r.verified_at<?) ORDER BY CASE WHEN "+missing+" THEN 0 ELSE 1 END,CASE WHEN a.embedding_provider IS NULL THEN 0 ELSE 1 END,coalesce(r.verified_at,''),a.id LIMIT ?",
+ iso(now),iso(now),iso(now-7*86400_000),Math.max(1,Math.min(160,Math.trunc(o.limit))));
+}
+async function claim(o:PublishedEmbeddingOptions,r:GenerationRow,token:string,now:number){
+ const rows=await e2eRows(o.core,`INSERT INTO published_embedding_repairs_v1(article_id,version_id,lease_token,lease_until,attempt_count,updated_at) VALUES(?,?,?,?,0,?)
+ ON CONFLICT(article_id) DO UPDATE SET version_id=excluded.version_id,lease_token=excluded.lease_token,lease_until=excluded.lease_until,
+ attempt_count=CASE WHEN published_embedding_repairs_v1.version_id=excluded.version_id THEN published_embedding_repairs_v1.attempt_count ELSE 0 END,
+ next_attempt_at=NULL,last_error=NULL,verified_at=CASE WHEN published_embedding_repairs_v1.version_id=excluded.version_id THEN published_embedding_repairs_v1.verified_at END,updated_at=excluded.updated_at
+ WHERE (published_embedding_repairs_v1.lease_token IS NULL OR published_embedding_repairs_v1.lease_until<=excluded.updated_at)
+ AND (published_embedding_repairs_v1.version_id<>excluded.version_id OR (published_embedding_repairs_v1.attempt_count<5 AND (published_embedding_repairs_v1.next_attempt_at IS NULL OR published_embedding_repairs_v1.next_attempt_at<=excluded.updated_at))) RETURNING article_id`,
+ r.article_id,r.version_id,token,iso(now+120000),iso(now));
+ return rows.length===1;
+}
+const guard="SELECT 1"+FROM+" JOIN published_embedding_repairs_v1 r ON r.article_id=a.id WHERE a.id=? AND p.id=? AND p.revision IS ? AND v.id=? AND v.content_hash IS ? AND v.summary_json IS ? AND a.content_hash IS ? AND a.summary_json IS ? AND r.version_id=v.id AND r.lease_token=? AND r.lease_until>? AND "+eligible;
+const args=(r:GenerationRow,token:string,now:number)=>[r.article_id,r.publication_id,r.publication_revision,r.version_id,r.version_hash,r.version_summary,r.article_hash,r.article_summary,token,iso(now)];
+async function check(o:PublishedEmbeddingOptions,r:GenerationRow,t:string,now:number){if((await e2eRows(o.core,guard,...args(r,t,now))).length!==1)throw Error("embedding.snapshot_changed");}
+async function release(o:PublishedEmbeddingOptions,r:GenerationRow,t:string,now:number,code:string|null,delay:number,failed:boolean){
+ const x=await o.core.prepare("UPDATE published_embedding_repairs_v1 SET lease_token=NULL,lease_until=NULL,attempt_count=attempt_count+?,next_attempt_at=?,last_error=?,updated_at=? WHERE article_id=? AND version_id=? AND lease_token=?")
+ .bind(failed?1:0,delay?iso(now+delay):null,code,iso(now),r.article_id,r.version_id,t).run?.();
+ if(!x||x.success===false||x.error||Number(x.meta?.changes)!==1)throw Error("embedding.lease_release_failed");
+}
+async function claimProvider(o:PublishedEmbeddingOptions,t:string,now:number){
+ const rows=await e2eRows(o.core,`INSERT INTO published_embedding_provider_state_v1(provider_key,lease_token,lease_until,updated_at) VALUES(?,?,?,?)
+ ON CONFLICT(provider_key) DO UPDATE SET lease_token=excluded.lease_token,lease_until=excluded.lease_until,updated_at=excluded.updated_at
+ WHERE (published_embedding_provider_state_v1.lease_token IS NULL OR published_embedding_provider_state_v1.lease_until<=excluded.updated_at)
+ AND (published_embedding_provider_state_v1.next_attempt_at IS NULL OR published_embedding_provider_state_v1.next_attempt_at<=excluded.updated_at)
+ RETURNING provider_key`,MODEL,t,iso(now+60000),iso(now));
+ return rows.length===1;
+}
+async function releaseProvider(o:PublishedEmbeddingOptions,t:string,now:number,failed:boolean){
+ const r=await o.core.prepare("UPDATE published_embedding_provider_state_v1 SET lease_token=NULL,lease_until=NULL,next_attempt_at=?,updated_at=? WHERE provider_key=? AND lease_token=?")
+ .bind(failed?iso(now+3600000):null,iso(now),MODEL,t).run?.();
+ if(!r||r.success===false||r.error||Number(r.meta?.changes)!==1)throw Error("embedding.provider_lease_lost");
+}
+async function read(o:PublishedEmbeddingOptions,id:string){
+ const got=await o.vector.getByIds!([id]);if(!Array.isArray(got)||got.length>1||got.some(v=>v.id!==id||v.namespace))throw Error("embedding.vector_response_invalid");
+ return got[0]??null;
+}
+async function reusable(o:PublishedEmbeddingOptions,r:GenerationRow,v:Vector|null,inputHash:string){
+ if(!v)return null;const m=obj(v.metadata);
+ if(m.provider!==PROVIDER||m.model!==MODEL||Number(m.dimensions)!==DIMS||m.inputHash!==inputHash||m.projectionVersion!==1||m.sourceKey!==r.source_key||!validTime(m.generatedAt)||typeof m.articleVersionId!=="string"||!uuid.test(m.articleVersionId)||typeof m.contentHash!=="string"||!hex.test(m.contentHash))return null;
+ if(m.articleVersionId!==r.version_id||m.contentHash!==r.version_hash){
+  const [p]=await e2eRows(o.core,"SELECT summary_json,content_hash FROM article_content_versions_p3 WHERE id=? AND article_id=?",m.articleVersionId,r.article_id);
+  if(!p||p.content_hash!==m.contentHash)return null;
+  try{if(hash(embeddingText(summary(p.summary_json)))!==inputHash)return null;}catch{return null;}
+ }
+ try{return validArtifact({vector:values(v.values),provider:PROVIDER,model:MODEL,dimensions:DIMS,inputHash,generatedAt:String(m.generatedAt)},inputHash);}catch{return null;}
+}
+const ref=(id:string,h:string)=>"stages/private-embedding-repair-v1/"+id+"/"+h+".json";
+async function cached(o:PublishedEmbeddingOptions,id:string,h:string){
+ const b=await o.bucket.get(ref(id,h));if(!b)return null;
+ if(b.size<=0||b.size>128*1024)throw Error("embedding.cache_size");
+ const bytes=await b.arrayBuffer();if(bytes.byteLength!==b.size)throw Error("embedding.cache_size");
+ const x=obj(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes))),a=x.artifact as EmbeddingArtifact;
+ if(x.schema!=="worldcons.embedding-repair.v1"||x.articleId!==id||x.taskType!=="RETRIEVAL_DOCUMENT"||x.artifactHash!==await sha256Canonical(a))throw Error("embedding.cache_integrity");
+ return validArtifact(a,h);
+}
+async function save(o:PublishedEmbeddingOptions,id:string,a:EmbeddingArtifact){
+ const x={schema:"worldcons.embedding-repair.v1",articleId:id,taskType:"RETRIEVAL_DOCUMENT",artifact:a,artifactHash:await sha256Canonical(a)};
+ await o.bucket.put(ref(id,a.inputHash),new TextEncoder().encode(JSON.stringify(x)),{httpMetadata:{contentType:"application/json"},onlyIf:{etagDoesNotMatch:"*"}});
+ const saved=await cached(o,id,a.inputHash);if(!saved)throw Error("embedding.cache_not_persisted");return saved;
+}
+function meta(r:GenerationRow,a:EmbeddingArtifact){return buildVectorRecordMetadata({sourceKey:r.source_key,jurisdiction:r.jurisdiction,contentType:r.content_type,language:r.original_language,originalPublishedAt:r.original_published_at,articleVersionId:String(r.version_id),contentHash:String(r.version_hash),provider:PROVIDER,model:MODEL,dimensions:DIMS,inputHash:a.inputHash,generatedAt:a.generatedAt});}
+async function exact(v:Vector|null,want:VectorizeRecordMetadata,a:EmbeddingArtifact){
+ if(!v||!await same(v.metadata,want))return false;
+ try{return values(v.values).every((n,i)=>Math.fround(n)===Math.fround(a.vector[i]));}catch{return false;}
+}
+async function commit(o:PublishedEmbeddingOptions,r:GenerationRow,t:string,a:EmbeddingArtifact,now:number){
+ const stamp=iso(now);
+ const statements=[o.core.prepare("INSERT INTO e2e_commit_guards_v1(token,assertion) VALUES(?,CASE WHEN EXISTS("+guard+") THEN 1 ELSE 0 END)").bind(t,...args(r,t,now))];
+ const matched=r.embedding_provider===PROVIDER&&r.embedding_model===MODEL&&Number(r.embedding_dimensions)===DIMS&&r.embedding_input_hash===a.inputHash&&r.embedding_generated_at===a.generatedAt&&
+ r.artifact_provider===PROVIDER&&r.artifact_model===MODEL&&Number(r.artifact_dimensions)===DIMS&&r.artifact_input_hash===a.inputHash&&r.artifact_content_hash===r.version_hash&&r.artifact_generated_at===a.generatedAt&&r.artifact_article_id===r.article_id;
+ if(!matched){
+  statements.push(o.core.prepare("UPDATE articles SET embedding_provider=?,embedding_model=?,embedding_dimensions=?,embedding_input_hash=?,embedding_generated_at=? WHERE id=?").bind(PROVIDER,MODEL,DIMS,a.inputHash,a.generatedAt,r.article_id));
+  statements.push(o.core.prepare(`INSERT INTO article_embedding_artifacts(article_version_id,article_id,content_hash,provider,model,dimensions,input_hash,generated_at,updated_at)
+  VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(article_version_id) DO UPDATE SET article_id=excluded.article_id,content_hash=excluded.content_hash,provider=excluded.provider,model=excluded.model,dimensions=excluded.dimensions,input_hash=excluded.input_hash,generated_at=excluded.generated_at,updated_at=excluded.updated_at`).bind(r.version_id,r.article_id,r.version_hash,PROVIDER,MODEL,DIMS,a.inputHash,a.generatedAt,stamp));
+ }
+ statements.push(o.core.prepare("UPDATE published_embedding_repairs_v1 SET lease_token=NULL,lease_until=NULL,attempt_count=0,next_attempt_at=NULL,last_error=NULL,verified_at=?,updated_at=? WHERE article_id=? AND version_id=? AND lease_token=?").bind(stamp,stamp,r.article_id,r.version_id,t));
+ statements.push(o.core.prepare("DELETE FROM e2e_commit_guards_v1 WHERE token=?").bind(t));
+ const results=await o.core.batch!(statements);if(results.length!==statements.length||results.some(x=>x.success===false||x.error||Number(x.meta?.changes)!==1))throw Error("embedding.commit_failed");
+}
+export async function repairPublishedEmbeddings(o:PublishedEmbeddingOptions):Promise<PublishedEmbeddingResult>{
+ const out:PublishedEmbeddingResult={status:"completed",scanned:0,embedded:0,reused:0,cached:0,verified:0,skipped:0,failed:0,newCalls:0,items:[]};
+ const clock=o.clock??Date.now,sleep=o.sleep??(ms=>new Promise<void>(r=>setTimeout(r,ms))),start=clock();
+ if(!o.core.batch||!o.vector?.getByIds||!o.vector.upsert||!o.bucket)return {...out,status:"unavailable",stoppedReason:"embedding.repair_bindings_missing"};
+ const rows=await publishedEmbeddingCandidates(o,start);
+ if(o.articleIds&&rows.length!==o.articleIds.length)return {...out,status:"unavailable",stoppedReason:"embedding.target_not_current_public"};
+ for(const r of rows){
+  if(clock()-start>Math.min(240000,o.maxWallMs??240000)){out.status="deferred";out.stoppedReason="embedding.bounded_runtime";break;}
+  const id=String(r.article_id),version=String(r.version_id),t=crypto.randomUUID();
+  out.scanned++;
+  if(!uuid.test(id)||!uuid.test(version)||!hex.test(String(r.version_hash))){out.failed++;out.items.push({articleId:id,versionId:version,state:"failed",action:"invalid_identity"});continue;}
+  if(!await claim(o,r,t,clock())){out.skipped++;out.items.push({articleId:id,versionId:version,state:"skipped",action:"not_due_or_leased"});continue;}
+  let providerFailure=false;
+  try{
+   const s=summary(r.version_summary),h=hash(embeddingText(s));
+   if(hash(embeddingText(summary(r.article_summary)))!==h)throw Error("embedding.article_version_input_mismatch");
+   await check(o,r,t,clock());
+   const existing=await read(o,id);
+   let a=await reusable(o,r,existing,h),action="reused";
+   if(!a){
+    a=await cached(o,id,h);action="cached";
+    if(!a){
+     if(out.newCalls>=Math.max(0,Math.min(160,o.maxNew))){await release(o,r,t,clock(),null,0,false);out.skipped++;out.status="deferred";out.items.push({articleId:id,versionId:version,state:"deferred",action:"new_embedding_budget",inputHash:h});continue;}
+     if(!await claimProvider(o,t,clock())){
+      await release(o,r,t,clock(),"embedding.provider_wait",60000,false);out.skipped++;out.status="deferred";
+      out.items.push({articleId:id,versionId:version,state:"deferred",action:"provider_wait",inputHash:h});
+      out.stoppedReason="embedding.provider_wait";break;
+     }
+     out.newCalls++;providerFailure=true;
+     try{
+      const fresh=await o.generate(s);if(!fresh)throw Error("embedding.provider_unavailable");
+      a=validArtifact(fresh,h);providerFailure=false;
+     }finally{await releaseProvider(o,t,clock(),providerFailure);}
+     a=await save(o,id,a);action="generated";
+    }
+   }
+   if(action==="generated")out.embedded++;else if(action==="cached")out.cached++;else out.reused++;
+   const want=meta(r,a);
+   if(!await exact(existing,want,a)){
+    await check(o,r,t,clock());await o.vector.upsert([{id,values:a.vector,metadata:{...want}}]);
+    let visible=false;
+    for(let i=0;i<5;i++){if(i)await sleep(1000);if(await exact(await read(o,id),want,a)){visible=true;break;}}
+    if(!visible){await release(o,r,t,clock(),"embedding.vector_pending",60000,false);out.status="deferred";out.items.push({articleId:id,versionId:version,state:"deferred",action:"vector_pending",inputHash:h});continue;}
+   }
+   await commit(o,r,t,a,clock());out.verified++;out.items.push({articleId:id,versionId:version,state:"verified",action,inputHash:h});
+  }catch(error){
+   const msg=error instanceof Error?error.message:String(error),code=providerFailure?"embedding.provider_deferred":/^embedding\.[a-z_]+$/u.test(msg)?msg:"embedding.repair_failed";
+   await release(o,r,t,clock(),code,providerFailure?3600000:900000,!providerFailure);
+   out.failed++;out.status="deferred";out.items.push({articleId:id,versionId:version,state:"failed",action:code});
+   if(providerFailure||out.failed>=3){out.stoppedReason=code;break;}
+  }
+ }
+ if(out.skipped||out.failed||out.verified<out.scanned)out.status="deferred";
+ return out;
+}

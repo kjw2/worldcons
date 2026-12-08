@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import test,{type TestContext} from "node:test";
+import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {SqliteD1,articleId} from "./helpers/e2e-core-fixture";
+import {repairPublishedEmbeddings,type PublishedEmbeddingOptions} from "../lib/ingest/published-embedding-repair";
+import {embeddingText,type EmbeddingArtifact} from "../lib/ai/embeddings";
+import type {SummaryJson} from "../lib/db/types";
+import {buildVectorRecordMetadata} from "../lib/cloudflare/search-vector/metadata";
+const version="22222222-2222-4222-a222-222222222222",oldVersion="33333333-3333-4333-a333-333333333333",publication="44444444-4444-4444-a444-444444444444";
+const currentHash="a".repeat(64),oldHash="b".repeat(64),stamp="2026-12-08T00:00:00.000Z";
+const summary={koreanTitle:"판례",summary:{coreSummary:["헌법 해석"],background:"사건 배경",implications:"의의"},tags:["헌법"],entities:[{type:"court",normalizedName:"Court"}]} as unknown as SummaryJson;
+const inputHash=createHash("sha256").update(embeddingText(summary)).digest("hex");
+const artifact:EmbeddingArtifact={provider:"gemini",model:"gemini-embedding-001",dimensions:1536,inputHash,generatedAt:stamp,vector:Array.from({length:1536},(_,i)=>i===0?1:0)};
+const metadata=(vid=version,ch=currentHash)=>buildVectorRecordMetadata({sourceKey:"fr-conseil-constitutionnel",jurisdiction:"FR",contentType:"decision",language:"fr",originalPublishedAt:stamp,articleVersionId:vid,contentHash:ch,provider:artifact.provider,model:artifact.model,dimensions:artifact.dimensions,inputHash:artifact.inputHash,generatedAt:stamp});
+function fixture(t:TestContext){
+ const core=new SqliteD1();t.after(()=>core.close());
+ core.db.exec(readFileSync(new URL("../d1/worldcons_core/0028_published_embedding_repair.sql",import.meta.url),"utf8"));
+ core.db.prepare("UPDATE articles SET summary_json=?,content_hash=?,original_published_at=?,embedding_provider=NULL,embedding_model=NULL,embedding_dimensions=NULL,embedding_input_hash=NULL,embedding_generated_at=NULL WHERE id=?").run(JSON.stringify(summary),currentHash,stamp,articleId);
+ const addVersion=(id:string,rev:string,hash:string)=>{
+  core.db.prepare(`INSERT INTO article_content_versions_p3(id,article_id,revision,content_hash,provenance_actor_type,slug,source_key,jurisdiction,institution_name,content_type,original_url,canonical_url,original_language,original_published_at,summary_json,created_at)
+  SELECT ?,id,?,?,'import',slug,source_key,jurisdiction,institution_name,content_type,original_url,canonical_url,original_language,original_published_at,summary_json,? FROM articles WHERE id=?`).run(id,rev,hash,stamp,articleId);
+  core.db.prepare("INSERT INTO legacy_version_freshness_classifications_v4(version_id,article_id,freshness,freshness_basis,classified_at,classified_by) VALUES(?,?,'current','legacy_same_version',?,'fixture')").run(id,articleId,stamp);
+ };
+ addVersion(version,"2",currentHash);addVersion(oldVersion,"1",oldHash);
+ core.db.prepare("INSERT INTO article_publications_p3(id,article_id,state,version_id,revision,decided_by_type,reason,published_at,created_at,updated_at) VALUES(?,?,'published',?,'2','human','fixture',?,?,?)").run(publication,articleId,version,stamp,stamp,stamp);
+ let now=Date.parse(stamp),calls=0,writes=0,visible=true,stored:{id:string;values:number[];metadata:Record<string,unknown>}|null=null;
+ const objects=new Map<string,Uint8Array>();
+ const o:PublishedEmbeddingOptions={core,articleIds:[articleId],limit:1,maxNew:1,clock:()=>now,sleep:async ms=>{now+=ms;},
+  vector:{async query(){return {matches:[]};},async getByIds(){return stored&&visible?[structuredClone(stored)]:[];},
+   async upsert(v){writes++;stored={...v[0],metadata:v[0].metadata!};}},
+  bucket:{async get(k){const v=objects.get(k);return v?{size:v.length,arrayBuffer:async()=>new Uint8Array(v).buffer}:null;},async put(k,v){if(!objects.has(k))objects.set(k,v.slice());}},
+  generate:async()=>{calls++;return structuredClone(artifact);}
+ };
+ return {core,o,objects,put:(vid=version,h=currentHash)=>{stored={id:articleId,values:artifact.vector,metadata:{...metadata(vid,h)}};},
+  advance:(ms:number)=>{now+=ms;},setVisible:(v:boolean)=>{visible=v;},calls:()=>calls,writes:()=>writes,
+  run:()=>repairPublishedEmbeddings(o),versions:()=>core.rows("article_content_versions_p3"),artifacts:()=>core.rows("article_embedding_artifacts")};
+}
+test("verified actual current vector repairs missing D1 evidence without model call or vector upsert",async t=>{
+ const f=fixture(t);f.put();f.o.maxNew=0;const before=f.versions();
+ const r=await f.run();assert.equal(r.verified,1,JSON.stringify(r));assert.equal(r.reused,1);assert.equal(f.calls(),0);assert.equal(f.writes(),0);
+ assert.equal(f.artifacts()[0]?.article_version_id,version);assert.equal(f.artifacts()[0]?.input_hash,inputHash);
+ assert.deepEqual(f.versions(),before);
+ assert.equal((await f.run()).verified,1);assert.equal(f.writes(),0);
+});
+test("prior immutable version vector reused only for exact input hash and rebound to current version",async t=>{
+ const f=fixture(t);f.put(oldVersion,oldHash);f.o.maxNew=0;
+ const r=await f.run();assert.equal(r.verified,1,JSON.stringify(r));assert.equal(r.reused,1);assert.equal(f.calls(),0);assert.equal(f.writes(),1);
+ assert.equal(f.artifacts()[0]?.article_version_id,version);assert.equal(f.artifacts()[0]?.generated_at,stamp);
+});
+test("new vector is archived before visibility; retry uses cached bytes, never repeats generation",async t=>{
+ const f=fixture(t);f.setVisible(false);
+ let r=await f.run();assert.equal(r.status,"deferred");assert.equal(r.items[0]?.action,"vector_pending",JSON.stringify(r));
+ assert.equal(f.calls(),1);assert.equal(f.objects.size,1);assert.equal(f.artifacts().length,0);
+ f.advance(60001);r=await f.run();assert.equal(r.cached,1);assert.equal(f.calls(),1);assert.equal(r.verified,0);
+ f.advance(60001);f.setVisible(true);r=await f.run();assert.equal(r.verified,1);assert.equal(f.calls(),1);
+});
+test("generation-disabled repair never manufactures evidence when vector is absent",async t=>{
+ const f=fixture(t);f.o.maxNew=0;
+ const r=await f.run();assert.equal(r.verified,0);assert.equal(r.items[0]?.action,"new_embedding_budget");
+ assert.equal(f.calls(),0);assert.equal(f.artifacts().length,0);
+});
+test("publication changes between vector upsert and D1 commit fail closed",async t=>{
+ const f=fixture(t);const original=f.o.vector.upsert!;
+ f.o.vector.upsert=async v=>{await original(v);f.core.db.prepare("UPDATE article_publications_p3 SET state='withdrawn' WHERE id=?").run(publication);};
+ const r=await f.run();assert.equal(r.verified,0);assert.equal(r.failed,1);assert.equal(f.artifacts().length,0);
+ assert.equal(f.core.rows("articles")[0].embedding_provider,null);
+});
+test("provider rejection creates durable cooldown and cannot be retried by another repair",async t=>{
+ const f=fixture(t);let count=0;f.o.generate=async()=>{count++;throw Error("429 quota");};
+ const r=await f.run();assert.equal(r.stoppedReason,"embedding.provider_deferred");assert.equal(count,1);assert.equal(f.artifacts().length,0);
+ assert.equal((await f.run()).skipped,1);assert.equal(count,1);
+ assert.ok(f.core.rows("published_embedding_provider_state_v1")[0].next_attempt_at);
+});
+test("automatic selection detects missing artifact even when article provenance is present",async t=>{
+ const f=fixture(t);f.put();
+ f.core.db.prepare("UPDATE articles SET embedding_provider='gemini',embedding_model='gemini-embedding-001',embedding_dimensions=1536,embedding_input_hash=?,embedding_generated_at=? WHERE id=?").run(inputHash,stamp,articleId);
+ delete f.o.articleIds;f.o.maxNew=0;
+ const r=await f.run();assert.equal(r.verified,1,JSON.stringify(r));assert.equal(f.calls(),0);assert.equal((await f.run()).scanned,0);
+});

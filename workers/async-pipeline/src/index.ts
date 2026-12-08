@@ -573,6 +573,17 @@ export class WorldconsBackfillPublishWorkflow extends WorkflowEntrypoint<Env, Ba
  */
 export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, OperatorCanaryEvent | string> {
   async run(event: WorkflowEvent<OperatorCanaryEvent | string>, step: WorkflowStep) {
+    const embedding=event.payload as unknown as {mode?:unknown;articleIds?:unknown;maxNew?:unknown};
+    if(embedding?.mode==="repair-published-embeddings"){
+      if(Object.keys(embedding).sort().join(",")!=="articleIds,maxNew,mode"||!Array.isArray(embedding.articleIds)||
+        !embedding.articleIds.length||embedding.articleIds.length>50||new Set(embedding.articleIds).size!==embedding.articleIds.length||
+        embedding.articleIds.some(id=>typeof id!=="string"||!/^[a-f0-9-]{36}$/u.test(id))||
+        typeof embedding.maxNew!=="number"||!Number.isSafeInteger(embedding.maxNew)||embedding.maxNew<0||embedding.maxNew>32)
+        throw new NonRetryableError("embedding.invalid_operator_contract");
+      const app=this.env.WORLDCONS_APP_SERVICE as unknown as {runPublishedEmbeddingRepair(input:{articleIds:string[];maxNew:number}):Promise<import("../../../lib/ingest/published-embedding-repair").PublishedEmbeddingResult>};
+      return step.do("repair-exact-published-embeddings",{timeout:"6 minutes",retries:{limit:0,delay:"1 second"}},()=>
+        app.runPublishedEmbeddingRepair({articleIds:embedding.articleIds as string[],maxNew:embedding.maxNew as number}));
+    }
     const germanCorrection = event.payload as unknown as { mode?: unknown; articleId?: unknown };
     const completeSource = germanCorrection?.mode === "repair-german-complete-source";
     const completeRubrum = germanCorrection?.mode === "repair-german-complete-rubrum";

@@ -79,7 +79,9 @@ import {
   handleOpsHeartbeatBoundary,
   type WorldconsOpsWriteWorkerEnv,
 } from "../workers/ops-write/src/index";
-import { countMissingEmbeddings, getEmbeddingReadiness, runEmbeddingBacklog } from "@/lib/ingest/embedding-backlog";
+import { getEmbeddingReadiness, runEmbeddingBacklog } from "@/lib/ingest/embedding-backlog";
+import { createEmbeddingArtifact } from "@/lib/ai/embeddings";
+import { repairPublishedEmbeddings, type PublishedEmbeddingBucket } from "@/lib/ingest/published-embedding-repair";
 import { runD1RefreshTagCounts, runD1SummarizeArticle, runD1SummaryDrain, type SpainResummarySnapshotGuard } from "@/lib/cloudflare/summary/d1-summary-drain";
 import { runD1PrivateUsSummary } from "@/lib/cloudflare/summary/us-private-summary";
 import { resolveSummaryGateway, type GatewaySummaryAiBinding } from "@/lib/ai/gateway-summary";
@@ -687,124 +689,51 @@ export class WorldconsOpsService extends WorkerEntrypoint<WorldconsWorkerEnv> {
     return runD1RefreshTagCounts();
   }
 
+  async runPublishedEmbeddingRepair(input: { articleIds?: string[]; limit?: number; maxNew?: number }) {
+    const env=this.env;
+    setRuntimePlatform("cloudflare-worker");
+    setRuntimeD1Bindings({ worldcons_core: env.WORLDCONS_CORE });
+    setRuntimeSearchVectorBinding(env.WORLDCONS_SEARCH_VECTOR);
+    const cap=(n:number|undefined,fallback:number,max:number)=>typeof n==="number"&&Number.isSafeInteger(n)&&n>=0?Math.min(max,n):fallback;
+    return repairPublishedEmbeddings({
+      core:env.WORLDCONS_CORE,vector:env.WORLDCONS_SEARCH_VECTOR!,
+      bucket:env.WORLDCONS_RAW as unknown as PublishedEmbeddingBucket,
+      articleIds:input.articleIds,limit:Math.max(1,cap(input.limit,8,160)),maxNew:cap(input.maxNew,8,160),
+      generate:summary=>createEmbeddingArtifact(summary,{
+        signal:AbortSignal.timeout(25000),
+        apiKeys: [env.GEMINI_API_KEY, ...(env.GEMINI_API_KEYS ?? "").split(",")].map(key=>key?.trim()).filter((key):key is string=>Boolean(key)),
+        model: env.GEMINI_EMBEDDING_MODEL?.trim() || "gemini-embedding-001",
+        provider: env.EMBEDDING_PROVIDER?.trim() || "gemini",
+      }),
+    });
+  }
+
   async runEmbeddingBackfill(input: { limit?: number; maxPasses?: number; delayMs?: number }) {
-    const env = this.env;
+    const env=this.env;
     setRuntimePlatform("cloudflare-worker");
     setRuntimeJsonStateStore(createMemoryRuntimeJsonStateStore());
     setRuntimeD1Bindings({ worldcons_core: env.WORLDCONS_CORE });
     setRuntimeSearchVectorBinding(env.WORLDCONS_SEARCH_VECTOR);
-    const apiKeys = [env.GEMINI_API_KEY, ...(env.GEMINI_API_KEYS ?? "").split(",")]
-      .map((key) => key?.trim())
-      .filter((key): key is string => Boolean(key));
-    if (apiKeys.length === 0) {
-      return {
-        status: "unavailable" as const,
-        passes: 0,
-        scanned: 0,
-        embedded: 0,
-        skipped: 0,
-        failed: 0,
-        missingBefore: await countMissingEmbeddings(),
-        missingAfter: await countMissingEmbeddings(),
-        readiness: await getEmbeddingReadiness(),
-        stoppedReason: "Gemini API key is not configured.",
-      };
+    const budget=Math.max(1,Math.min(160,Math.trunc(input.limit??8)*Math.trunc(input.maxPasses??20)));
+    const before=await getEmbeddingReadiness();
+    if(!before)return {status:"unavailable" as const,passes:0,scanned:0,embedded:0,skipped:0,failed:0,missingBefore:null,missingAfter:null,readiness:null,stoppedReason:"D1 embedding readiness is unavailable."};
+    // Scan once per bounded run, then validate actual current-version vectors.
+    const repair=await this.runPublishedEmbeddingRepair({limit:budget,maxNew:budget});
+    let readiness=await getEmbeddingReadiness();
+    let status=repair.status,scanned=repair.scanned,embedded=repair.embedded,skipped=repair.skipped,failed=repair.failed,passes=1;
+    let stoppedReason=repair.stoppedReason;
+    if(status==="completed"&&readiness&&readiness.missingPublishedArtifactCount===0&&readiness.missingArticleCount>0&&scanned<budget){
+      const legacy=await runEmbeddingBacklog({limit:Math.min(budget-scanned,8),excludePublished:true,delayMs:Math.max(0,Math.min(input.delayMs??0,60000)),
+        apiKeys: [env.GEMINI_API_KEY, ...(env.GEMINI_API_KEYS ?? "").split(",")].map(key=>key?.trim()).filter((key):key is string=>Boolean(key)),
+        model: env.GEMINI_EMBEDDING_MODEL?.trim()||"gemini-embedding-001",provider: env.EMBEDDING_PROVIDER?.trim()||"gemini"});
+      scanned+=legacy.scanned;embedded+=legacy.embedded;skipped+=legacy.skipped;failed+=legacy.failed;passes++;status=legacy.status;stoppedReason=legacy.stoppedReason;
+      readiness=await getEmbeddingReadiness();
     }
-    const limit = Math.max(1, Math.min(input.limit ?? 8, 500));
-    const maxPasses = Math.max(1, Math.min(input.maxPasses ?? 20, 100));
-    const delayMs = Math.max(0, Math.min(input.delayMs ?? 0, 60_000));
-    const missingBefore = await countMissingEmbeddings();
-    const readinessBefore = await getEmbeddingReadiness();
-    if (missingBefore === null || readinessBefore === null) {
-      return {
-        status: "unavailable" as const,
-        passes: 0,
-        scanned: 0,
-        embedded: 0,
-        skipped: 0,
-        failed: 0,
-        missingBefore,
-        missingAfter: missingBefore,
-        readiness: readinessBefore,
-        stoppedReason: "D1 embedding readiness is unavailable.",
-      };
+    if(!readiness){status="unavailable";stoppedReason="D1 embedding readiness is unavailable.";}
+    else if(status==="completed"&&(readiness.missingArticleCount||readiness.missingPublishedArtifactCount||repair.scanned>=budget)){
+      status="deferred";stoppedReason="Published embedding recovery remains incomplete or reached its bounded pass.";
     }
-    if (readinessBefore.missingArticleCount === 0) {
-      return {
-        status: "completed" as const,
-        passes: 0,
-        scanned: 0,
-        embedded: 0,
-        skipped: 0,
-        failed: 0,
-        missingBefore,
-        missingAfter: missingBefore,
-        readiness: readinessBefore,
-      };
-    }
-    let totalScanned = 0;
-    let totalEmbedded = 0;
-    let totalSkipped = 0;
-    let totalFailed = 0;
-    let passes = 0;
-    let status: "completed" | "deferred" | "unavailable" = "completed";
-    let stoppedReason: string | undefined;
-    let exhaustedPasses = true;
-
-    for (let pass = 0; pass < maxPasses; pass += 1) {
-      passes += 1;
-      const result = await runEmbeddingBacklog({
-        limit,
-        delayMs,
-        apiKeys: [env.GEMINI_API_KEY, ...(env.GEMINI_API_KEYS ?? "").split(",")]
-          .map((key) => key?.trim())
-          .filter((key): key is string => Boolean(key)),
-        model: env.GEMINI_EMBEDDING_MODEL?.trim() || "gemini-embedding-001",
-        provider: env.EMBEDDING_PROVIDER?.trim() || "gemini",
-      });
-      totalScanned += result.scanned;
-      totalEmbedded += result.embedded;
-      totalSkipped += result.skipped;
-      totalFailed += result.failed;
-      if (result.status !== "completed") {
-        status = result.status;
-        stoppedReason = result.stoppedReason;
-        exhaustedPasses = false;
-        break;
-      }
-      if (result.scanned === 0) {
-        exhaustedPasses = false;
-        break;
-      }
-      const readiness = await getEmbeddingReadiness();
-      if (!readiness) {
-        status = "unavailable";
-        stoppedReason = "D1 embedding readiness is unavailable.";
-        break;
-      }
-      if (readiness.missingArticleCount === 0) {
-        exhaustedPasses = false;
-        break;
-      }
-    }
-
-    const missingAfter = await countMissingEmbeddings();
-    const readiness = await getEmbeddingReadiness();
-    if (status === "completed" && exhaustedPasses && readiness?.missingArticleCount) {
-      status = "deferred";
-      stoppedReason = "Embedding backfill reached its maximum pass count.";
-    }
-    return {
-      status,
-      passes,
-      scanned: totalScanned,
-      embedded: totalEmbedded,
-      skipped: totalSkipped,
-      failed: totalFailed,
-      missingBefore,
-      missingAfter,
-      readiness,
-      ...(stoppedReason ? { stoppedReason } : {}),
-    };
+    return {status,passes,scanned,embedded,skipped,failed,missingBefore:before.missingArticleCount,
+      missingAfter:readiness?.missingArticleCount??null,readiness,publishedRepair:{...repair,items:undefined},...(stoppedReason?{stoppedReason}:{})};
   }
 }

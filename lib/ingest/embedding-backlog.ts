@@ -16,6 +16,7 @@ export interface EmbeddingBacklogOptions {
   apiKeys?: string[];
   model?: string;
   provider?: string;
+  excludePublished?: boolean;
 }
 
 export interface EmbeddingBacklogResult {
@@ -189,6 +190,7 @@ export async function runEmbeddingBacklog(options: EmbeddingBacklogOptions = {})
   const now = Date.now();
   const values: unknown[] = [new Date(now).toISOString()];
   let query = `SELECT id, source_key, summary_json FROM articles WHERE status = 'summarized' AND (${candidatePredicate()}) AND ${failureLedgerAvailable()}`;
+  if (options.excludePublished) query += " AND NOT EXISTS (SELECT 1 FROM article_publications_p3 p WHERE p.article_id=articles.id AND p.state='published')";
   if (options.sourceKey) {
     query += " AND source_key = ?";
     values.push(options.sourceKey);

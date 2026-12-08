@@ -251,6 +251,12 @@ export interface VectorizeQueryResult {
 
 export interface VectorizeIndexBinding {
   query(vector: readonly number[], options: VectorizeQueryOptions): Promise<VectorizeQueryResult>;
+  getByIds?(ids: string[]): Promise<Array<{
+    id: string;
+    values: number[] | Float32Array | Float64Array;
+    metadata?: Record<string, unknown> | null;
+    namespace?: string | null;
+  }>>;
   upsert?(vectors: Array<{
     id: string;
     values: number[];
