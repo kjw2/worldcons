@@ -7,6 +7,7 @@ import { getRuntimeD1Binding, type D1RuntimeDatabase } from "@/lib/cloudflare/d1
 import type { SummaryJson } from "@/lib/db/types";
 import { persistArticleEmbedding } from "@/lib/ingest/embedding-store";
 import { isGlobalSummaryBackoff, summaryRetryDelayMs } from "@/lib/ingest/summary-batch";
+import { ELIGIBLE_PUBLISHED_PREDICATE } from "@/lib/cloudflare/search-projection/d1-sync";
 
 export interface EmbeddingBacklogOptions {
   limit?: number;
@@ -314,9 +315,15 @@ export async function countMissingEmbeddings(sourceKey?: string) {
 }
 
 export interface EmbeddingReadiness {
+  /** Raw mutable Core provenance gaps, retained for compatibility. */
   missingArticleCount: number;
+  /** Current published proof exists; immutable public summary is authoritative. */
+  verifiedPublicOnlyArticleCount: number;
+  unresolvedArticleCount: number;
   publishedVersionCount: number;
   missingPublishedArtifactCount: number;
+  pendingPublishedRepairCount: number;
+  failedPublishedRepairCount: number;
 }
 
 export async function getEmbeddingReadiness(): Promise<EmbeddingReadiness | null> {
@@ -324,29 +331,59 @@ export async function getEmbeddingReadiness(): Promise<EmbeddingReadiness | null
   if (!core) return null;
   try {
     const result = await core.prepare([
-      "SELECT",
-      `(SELECT COUNT(*) FROM articles a WHERE a.status = 'summarized' AND (${candidatePredicate()})) AS missingArticleCount,`,
+      "WITH core_gaps AS (SELECT COUNT(*) AS missingArticleCount,",
+      "COALESCE(SUM(CASE WHEN a.summary_json IS NULL AND a.embedding_provider IS NULL AND a.embedding_model IS NULL",
+      "AND a.embedding_dimensions IS NULL AND a.embedding_input_hash IS NULL AND a.embedding_generated_at IS NULL",
+      "AND (a.review_state IS NULL OR a.review_state NOT IN ('needs_review','needs_triage','closed_private','rejected','blocked'))",
+      "AND (a.lifecycle_review_state IS NULL OR a.lifecycle_review_state NOT IN ('needs_review','closed_private'))",
+      "AND (a.lifecycle_attention_state IS NULL OR a.lifecycle_attention_state='clear')",
+      "AND EXISTS (SELECT 1 FROM article_publications_p3 p",
+      "JOIN article_content_versions_p3 v ON v.id=p.version_id AND v.article_id=p.article_id",
+      "JOIN article_embedding_artifacts e ON e.article_version_id=v.id AND e.article_id=v.article_id AND e.content_hash=v.content_hash",
+      "JOIN published_embedding_repairs_v1 r ON r.article_id=p.article_id AND r.version_id=v.id",
+      `WHERE p.article_id=a.id AND (${ELIGIBLE_PUBLISHED_PREDICATE})`,
+      "AND e.provider='gemini' AND e.model=? AND e.dimensions=?",
+      "AND length(e.input_hash)=64 AND e.input_hash NOT GLOB '*[^0-9a-f]*' AND julianday(e.generated_at) IS NOT NULL",
+      "AND julianday(r.verified_at) IS NOT NULL AND r.last_error IS NULL AND r.lease_token IS NULL AND r.next_attempt_at IS NULL)",
+      "THEN 1 ELSE 0 END),0) AS verifiedPublicOnlyArticleCount",
+      `FROM articles a WHERE a.status = 'summarized' AND (${candidatePredicate()}))`,
+      "SELECT core_gaps.*,",
       "(SELECT COUNT(*) FROM article_publications_p3 p WHERE p.state = 'published') AS publishedVersionCount,",
       "(SELECT COUNT(*) FROM article_publications_p3 p",
-      "JOIN article_content_versions_p3 v ON v.id = p.version_id AND v.article_id = p.article_id",
       "WHERE p.state = 'published' AND NOT EXISTS (",
-      "SELECT 1 FROM article_embedding_artifacts e",
+      "SELECT 1 FROM article_content_versions_p3 v JOIN article_embedding_artifacts e ON e.article_version_id=v.id",
       "WHERE e.article_version_id = v.id AND e.article_id = v.article_id AND e.content_hash = v.content_hash",
-      "AND e.provider = 'gemini' AND e.model = ? AND e.dimensions = ?)) AS missingPublishedArtifactCount",
-    ].join(" ")).bind(DEFAULT_GEMINI_EMBEDDING_MODEL, EMBEDDING_DIMENSIONS).all<EmbeddingReadiness>();
+      "AND v.id=p.version_id AND v.article_id=p.article_id",
+      "AND e.provider = 'gemini' AND e.model = ? AND e.dimensions = ?",
+      "AND length(e.input_hash)=64 AND e.input_hash NOT GLOB '*[^0-9a-f]*' AND julianday(e.generated_at) IS NOT NULL)) AS missingPublishedArtifactCount,",
+      "(SELECT COUNT(*) FROM published_embedding_repairs_v1 WHERE last_error='embedding.vector_pending') AS pendingPublishedRepairCount,",
+      "(SELECT COUNT(*) FROM published_embedding_repairs_v1 WHERE last_error IS NOT NULL AND last_error<>'embedding.vector_pending') AS failedPublishedRepairCount",
+      "FROM core_gaps",
+    ].join(" ")).bind(DEFAULT_GEMINI_EMBEDDING_MODEL, EMBEDDING_DIMENSIONS, DEFAULT_GEMINI_EMBEDDING_MODEL, EMBEDDING_DIMENSIONS).all<EmbeddingReadiness>();
     if (result.success === false || result.error) return null;
     const row = result.results?.[0];
     if (!row) return null;
     const number = (value: unknown) => {
-      const parsed = typeof value === "number" ? value : Number(value);
-      return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : null;
+      const parsed = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : NaN;
+      return Number.isSafeInteger(parsed) && parsed >= 0 ? parsed : null;
     };
     const missingArticleCount = number(row.missingArticleCount);
+    const verifiedPublicOnlyArticleCount = number(row.verifiedPublicOnlyArticleCount);
     const publishedVersionCount = number(row.publishedVersionCount);
     const missingPublishedArtifactCount = number(row.missingPublishedArtifactCount);
-    if (missingArticleCount === null || publishedVersionCount === null || missingPublishedArtifactCount === null) return null;
-    return { missingArticleCount, publishedVersionCount, missingPublishedArtifactCount };
+    const pendingPublishedRepairCount = number(row.pendingPublishedRepairCount);
+    const failedPublishedRepairCount = number(row.failedPublishedRepairCount);
+    if (missingArticleCount === null || verifiedPublicOnlyArticleCount === null || publishedVersionCount === null ||
+        missingPublishedArtifactCount === null || pendingPublishedRepairCount === null || failedPublishedRepairCount === null ||
+        verifiedPublicOnlyArticleCount>missingArticleCount || missingPublishedArtifactCount>publishedVersionCount) return null;
+    return { missingArticleCount, verifiedPublicOnlyArticleCount, unresolvedArticleCount:missingArticleCount-verifiedPublicOnlyArticleCount,
+      publishedVersionCount, missingPublishedArtifactCount, pendingPublishedRepairCount, failedPublishedRepairCount };
   } catch {
     return null;
   }
+}
+
+export function hasIncompleteEmbeddingReadiness(readiness:EmbeddingReadiness):boolean {
+  return readiness.unresolvedArticleCount>0 || readiness.missingPublishedArtifactCount>0 ||
+    readiness.pendingPublishedRepairCount>0 || readiness.failedPublishedRepairCount>0;
 }

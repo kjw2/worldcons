@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getRuntimeD1Binding, type D1RuntimeDatabase } from "@/lib/cloudflare/d1/runtime-binding";
 import { readNativeWorkflowHealth } from "@/lib/cloudflare/ops-write/native-workflow-runs";
 import { getSourceUrlCandidateHealthMetrics } from "@/lib/db/source-url-candidates";
-import { getEmbeddingReadiness } from "@/lib/ingest/embedding-backlog";
+import { getEmbeddingReadiness, hasIncompleteEmbeddingReadiness } from "@/lib/ingest/embedding-backlog";
 import {
   collectionHealthMetrics,
   FAILURE_RECENCY_WINDOW_HOURS,
@@ -206,17 +206,16 @@ export async function GET() {
     });
     const summaryStalled = summaryBacklogIsStale(metrics.summaryBacklogCount, metrics.oldestSummaryBacklogAt);
     const heartbeatByKey = new Map((heartbeats ?? []).map((heartbeat) => [heartbeat.kind, heartbeat]));
+    const embeddingIncomplete = embeddingReadiness!==null&&hasIncompleteEmbeddingReadiness(embeddingReadiness);
     const stalledWorkflows = ([
       ["collection", !paused],
       ["summary", (metrics.summaryBacklogCount ?? 0) > 0],
-      ["embedding", (embeddingReadiness?.missingArticleCount ?? 0) > 0],
+      ["embedding", embeddingIncomplete],
       ["watchdog", true],
     ] as const)
       .filter(([key, required]) => required && heartbeatByKey.get(COLLECTOR_WORKFLOWS[key])?.issue)
       .map(([key]) => key);
     const workflowStalled = stalledWorkflows.length > 0;
-    const embeddingIncomplete = (embeddingReadiness?.missingArticleCount ?? 0) > 0 ||
-      (embeddingReadiness?.missingPublishedArtifactCount ?? 0) > 0;
     const degraded = queryFailed || (controlRequired && !control.available) || sourceUnhealthy || summaryStalled || workflowStalled || embeddingIncomplete;
     const lastSuccessAt = metrics.lastSuccessfulCollectionAt;
     const lastSuccessMs = lastSuccessAt ? Date.parse(lastSuccessAt) : Number.NaN;
@@ -247,8 +246,12 @@ export async function GET() {
           ...metrics,
           freshnessSeconds,
           missingEmbeddingCount: embeddingReadiness?.missingArticleCount ?? null,
+          verifiedPublicOnlyEmbeddingCount: embeddingReadiness?.verifiedPublicOnlyArticleCount ?? null,
+          unresolvedEmbeddingCount: embeddingReadiness?.unresolvedArticleCount ?? null,
           publishedEmbeddingVersionCount: embeddingReadiness?.publishedVersionCount ?? null,
           missingPublishedEmbeddingArtifactCount: embeddingReadiness?.missingPublishedArtifactCount ?? null,
+          pendingPublishedEmbeddingRepairCount: embeddingReadiness?.pendingPublishedRepairCount ?? null,
+          failedPublishedEmbeddingRepairCount: embeddingReadiness?.failedPublishedRepairCount ?? null,
           collectionPaused: paused,
           controlUpdatedAt: control.updatedAt,
           ...workflowHealthFields(heartbeatByKey, stalledWorkflows),

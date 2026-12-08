@@ -79,7 +79,7 @@ import {
   handleOpsHeartbeatBoundary,
   type WorldconsOpsWriteWorkerEnv,
 } from "../workers/ops-write/src/index";
-import { getEmbeddingReadiness, runEmbeddingBacklog } from "@/lib/ingest/embedding-backlog";
+import { getEmbeddingReadiness, runEmbeddingBacklog, hasIncompleteEmbeddingReadiness } from "@/lib/ingest/embedding-backlog";
 import { createEmbeddingArtifact } from "@/lib/ai/embeddings";
 import { repairPublishedEmbeddings, type PublishedEmbeddingBucket } from "@/lib/ingest/published-embedding-repair";
 import { runD1RefreshTagCounts, runD1SummarizeArticle, runD1SummaryDrain, type SpainResummarySnapshotGuard } from "@/lib/cloudflare/summary/d1-summary-drain";
@@ -723,7 +723,7 @@ export class WorldconsOpsService extends WorkerEntrypoint<WorldconsWorkerEnv> {
     let readiness=await getEmbeddingReadiness();
     let status=repair.status,scanned=repair.scanned,embedded=repair.embedded,skipped=repair.skipped,failed=repair.failed,passes=1;
     let stoppedReason=repair.stoppedReason;
-    if(status==="completed"&&readiness&&readiness.missingPublishedArtifactCount===0&&readiness.missingArticleCount>0&&scanned<budget){
+    if(status==="completed"&&readiness&&readiness.missingPublishedArtifactCount===0&&readiness.pendingPublishedRepairCount===0&&readiness.failedPublishedRepairCount===0&&readiness.unresolvedArticleCount>0&&scanned<budget){
       const legacy=await runEmbeddingBacklog({limit:Math.min(budget-scanned,8),excludePublished:true,delayMs:Math.max(0,Math.min(input.delayMs??0,60000)),
         apiKeys: [env.GEMINI_API_KEY, ...(env.GEMINI_API_KEYS ?? "").split(",")].map(key=>key?.trim()).filter((key):key is string=>Boolean(key)),
         model: env.GEMINI_EMBEDDING_MODEL?.trim()||"gemini-embedding-001",provider: env.EMBEDDING_PROVIDER?.trim()||"gemini"});
@@ -731,7 +731,7 @@ export class WorldconsOpsService extends WorkerEntrypoint<WorldconsWorkerEnv> {
       readiness=await getEmbeddingReadiness();
     }
     if(!readiness){status="unavailable";stoppedReason="D1 embedding readiness is unavailable.";}
-    else if(status==="completed"&&(readiness.missingArticleCount||readiness.missingPublishedArtifactCount||repair.scanned>=budget)){
+    else if(status==="completed"&&(hasIncompleteEmbeddingReadiness(readiness)||repair.scanned>=budget)){
       status="deferred";stoppedReason="Published embedding recovery remains incomplete or reached its bounded pass.";
     }
     return {status,passes,scanned,embedded,skipped,failed,missingBefore:before.missingArticleCount,

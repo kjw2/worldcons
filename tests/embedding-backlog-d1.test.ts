@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import test from "node:test";
 import { setRuntimeD1Bindings, setRuntimeSearchVectorBinding, type D1RuntimeDatabase, type D1RuntimePreparedStatement } from "@/lib/cloudflare/d1/runtime-binding";
-import { getEmbeddingReadiness, countMissingEmbeddings, runEmbeddingBacklog } from "@/lib/ingest/embedding-backlog";
+import { getEmbeddingReadiness, countMissingEmbeddings, runEmbeddingBacklog, hasIncompleteEmbeddingReadiness } from "@/lib/ingest/embedding-backlog";
 import { persistArticleEmbedding } from "@/lib/ingest/embedding-store";
 import type { EmbeddingArtifact } from "@/lib/ai/embeddings";
 import type { VectorizeIndexBinding } from "@/lib/cloudflare/search-vector/types";
@@ -149,11 +149,21 @@ test("D1 embedding persistence updates provenance, artifact readiness, and publi
     CREATE TABLE article_content_versions_p3 (id TEXT PRIMARY KEY, article_id TEXT, content_hash TEXT, source_key TEXT, jurisdiction TEXT, content_type TEXT, original_language TEXT, original_published_at TEXT, summary_json TEXT);
     CREATE TABLE article_publications_p3 (id TEXT PRIMARY KEY, article_id TEXT, state TEXT, version_id TEXT);
     CREATE TABLE article_embedding_artifacts (article_version_id TEXT PRIMARY KEY, article_id TEXT, content_hash TEXT, provider TEXT, model TEXT, dimensions INTEGER, input_hash TEXT, generated_at TEXT, updated_at TEXT);
+    ALTER TABLE articles ADD COLUMN review_state TEXT;
+    ALTER TABLE articles ADD COLUMN lifecycle_review_state TEXT;
+    ALTER TABLE articles ADD COLUMN lifecycle_attention_state TEXT;
+    ALTER TABLE article_content_versions_p3 ADD COLUMN version_role TEXT;
+    ALTER TABLE article_content_versions_p3 ADD COLUMN source_anchor_version_id TEXT;
+    ALTER TABLE article_content_versions_p3 ADD COLUMN enrichment_source_content_hash TEXT;
+    ALTER TABLE article_content_versions_p3 ADD COLUMN source_content_hash TEXT;
+    CREATE TABLE legacy_version_freshness_classifications_v4(version_id TEXT PRIMARY KEY,freshness TEXT);
+    CREATE TABLE case_catalog_publications_v1(article_id TEXT,state TEXT,source_anchor_version_id TEXT);
+    CREATE TABLE published_embedding_repairs_v1(article_id TEXT PRIMARY KEY,version_id TEXT,verified_at TEXT,last_error TEXT,lease_token TEXT,next_attempt_at TEXT);
   `);
   const articleSummary = { koreanTitle: "판결", nested: { a: 1, b: 2 } };
   const versionSummary = { nested: { b: 2, a: 1 }, koreanTitle: "판결" };
-  database.prepare("INSERT INTO articles VALUES (?, 'summarized', ?, NULL, NULL, NULL, NULL, NULL)").run("article-1", JSON.stringify(articleSummary));
-  database.prepare("INSERT INTO article_content_versions_p3 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
+  database.prepare("INSERT INTO articles(id,status,summary_json,embedding_provider,embedding_model,embedding_dimensions,embedding_input_hash,embedding_generated_at) VALUES (?, 'summarized', ?, NULL, NULL, NULL, NULL, NULL)").run("article-1", JSON.stringify(articleSummary));
+  database.prepare("INSERT INTO article_content_versions_p3(id,article_id,content_hash,source_key,jurisdiction,content_type,original_language,original_published_at,summary_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
     "version-1", "article-1", "b".repeat(64), "scotus", "United States", "opinion", "en", null, JSON.stringify(versionSummary),
   );
   database.prepare("INSERT INTO article_publications_p3 VALUES (?, ?, 'published', ?)").run("publication-1", "article-1", "version-1");
@@ -196,7 +206,36 @@ test("D1 embedding persistence updates provenance, artifact readiness, and publi
   });
   assert.equal(database.prepare("SELECT COUNT(*) AS count FROM article_embedding_artifacts WHERE article_version_id = ? AND content_hash = ?").get("version-1", "b".repeat(64))?.count, 1);
   const readiness = await getEmbeddingReadiness();
-  assert.deepEqual(readiness, { missingArticleCount: 0, publishedVersionCount: 1, missingPublishedArtifactCount: 0 });
+  assert.deepEqual(readiness, { missingArticleCount: 0, verifiedPublicOnlyArticleCount:0, unresolvedArticleCount:0, publishedVersionCount: 1, missingPublishedArtifactCount: 0, pendingPublishedRepairCount:0, failedPublishedRepairCount:0 });
+  // The published version may be verified even when mutable Core never had
+  // a summary or provenance. Never synthesize those mutable fields.
+  database.exec("INSERT INTO legacy_version_freshness_classifications_v4 VALUES ('version-1','current')");
+  database.prepare("INSERT INTO published_embedding_repairs_v1 VALUES ('article-1','version-1',?,NULL,NULL,NULL)").run(artifact.generatedAt);
+  database.exec("UPDATE articles SET summary_json=NULL,embedding_provider=NULL,embedding_model=NULL,embedding_dimensions=NULL,embedding_input_hash=NULL,embedding_generated_at=NULL");
+  const publicOnly=await getEmbeddingReadiness();
+  assert.equal(publicOnly?.missingArticleCount,1);
+  assert.equal(publicOnly?.verifiedPublicOnlyArticleCount,1);
+  assert.equal(publicOnly?.unresolvedArticleCount,0);
+  assert.equal(hasIncompleteEmbeddingReadiness(publicOnly!),false);
+  database.exec("UPDATE published_embedding_repairs_v1 SET last_error='embedding.vector_pending'");
+  const pending=await getEmbeddingReadiness();
+  assert.equal(pending?.verifiedPublicOnlyArticleCount,0);
+  assert.equal(pending?.unresolvedArticleCount,1);
+  assert.equal(pending?.pendingPublishedRepairCount,1);
+  assert.equal(hasIncompleteEmbeddingReadiness(pending!),true);
+  database.exec("UPDATE published_embedding_repairs_v1 SET last_error='embedding.provider_deferred'");
+  const failed=await getEmbeddingReadiness();
+  assert.equal(failed?.failedPublishedRepairCount,1);
+  assert.equal(hasIncompleteEmbeddingReadiness(failed!),true);
+  database.exec("UPDATE published_embedding_repairs_v1 SET last_error=NULL,version_id='stale-version'");
+  assert.equal((await getEmbeddingReadiness())?.verifiedPublicOnlyArticleCount,0);
+  database.exec("UPDATE published_embedding_repairs_v1 SET version_id='version-1'; UPDATE articles SET review_state='needs_review'");
+  assert.equal((await getEmbeddingReadiness())?.verifiedPublicOnlyArticleCount,0);
+  database.exec("UPDATE articles SET review_state=NULL; UPDATE article_embedding_artifacts SET input_hash='not-a-valid-hash'");
+  const malformed=await getEmbeddingReadiness();
+  assert.equal(malformed?.missingPublishedArtifactCount,1);
+  assert.equal(malformed?.verifiedPublicOnlyArticleCount,0);
+  assert.equal(hasIncompleteEmbeddingReadiness(malformed!),true);
   database.close();
 });
 
@@ -208,7 +247,7 @@ test("embedding readiness counts D1 article candidates and published provenance 
       const statement: D1RuntimePreparedStatement = {
         bind() { return statement; },
         async all<T>() {
-          return { success: true, results: [{ missingArticleCount: 3, publishedVersionCount: 8, missingPublishedArtifactCount: 2 }] as T[] };
+          return { success: true, results: [{ missingArticleCount: 3, verifiedPublicOnlyArticleCount:1, publishedVersionCount: 8, missingPublishedArtifactCount: 2, pendingPublishedRepairCount:1, failedPublishedRepairCount:0 }] as T[] };
         },
       };
       return statement;
@@ -217,8 +256,12 @@ test("embedding readiness counts D1 article candidates and published provenance 
   configure(database);
   assert.deepEqual(await getEmbeddingReadiness(), {
     missingArticleCount: 3,
+    verifiedPublicOnlyArticleCount: 1,
+    unresolvedArticleCount: 2,
     publishedVersionCount: 8,
     missingPublishedArtifactCount: 2,
+    pendingPublishedRepairCount: 1,
+    failedPublishedRepairCount: 0,
   });
   assert.match(query, /a\.status = 'summarized'/u);
   assert.match(query, /article_publications_p3 p WHERE p\.state = 'published'/u);
