@@ -24,17 +24,27 @@ export interface PublishedEmbeddingOptions{
  articleIds?:readonly string[];limit:number;maxNew:number;generate:(s:SummaryJson)=>Promise<EmbeddingArtifact|null>;
  clock?:()=>number;sleep?:(ms:number)=>Promise<void>;maxWallMs?:number;
 }
+type CoreProvenance="matched"|"missing_summary"|"invalid_summary"|"different_input";
 export interface PublishedEmbeddingResult{
- status:"completed"|"deferred"|"unavailable";scanned:number;embedded:number;reused:number;cached:number;verified:number;skipped:number;failed:number;newCalls:number;
- items:Array<{articleId:string;versionId:string;state:string;action:string;inputHash?:string}>;stoppedReason?:string;
+ status:"completed"|"deferred"|"unavailable";scanned:number;embedded:number;reused:number;cached:number;verified:number;coreMatched:number;publicOnly:number;skipped:number;failed:number;newCalls:number;
+ items:Array<{articleId:string;versionId:string;state:string;action:string;inputHash?:string;coreProvenance?:CoreProvenance}>;stoppedReason?:string;
 }
 function summary(raw:unknown){
- const s=obj(typeof raw==="string"?JSON.parse(raw):raw),p=obj(s.summary);
+ let parsed:unknown;
+ try{parsed=typeof raw==="string"?JSON.parse(raw):raw;}catch{throw Error("embedding.invalid_summary");}
+ const s=obj(parsed),p=obj(s.summary);
  if(typeof s.koreanTitle!=="string"||!Array.isArray(p.coreSummary)||!p.coreSummary.every(v=>typeof v==="string")||
    typeof p.background!=="string"||typeof p.implications!=="string"||!Array.isArray(s.tags)||!s.tags.every(v=>typeof v==="string")||
    !Array.isArray(s.entities)||!s.entities.every(e=>typeof obj(e).type==="string"&&typeof obj(e).normalizedName==="string"))
    throw Error("embedding.invalid_summary");
  return s as unknown as SummaryJson;
+}
+// Public content comes from the selected immutable version. A mutable draft can
+// be absent, malformed or different without authorizing a Core embedding write.
+function coreProvenance(raw:unknown,inputHash:string):CoreProvenance{
+ if(raw==null)return "missing_summary";
+ try{return hash(embeddingText(summary(raw)))===inputHash?"matched":"different_input";}
+ catch{return "invalid_summary";}
 }
 function values(raw:unknown):number[]{
  const x=Array.isArray(raw)||raw instanceof Float32Array||raw instanceof Float64Array?Array.from(raw as number[]):[];
@@ -55,7 +65,12 @@ const SELECT=`SELECT a.id AS article_id,a.summary_json AS article_summary,a.cont
  e.provider AS artifact_provider,e.model AS artifact_model,e.dimensions AS artifact_dimensions,e.input_hash AS artifact_input_hash,
  e.content_hash AS artifact_content_hash,e.generated_at AS artifact_generated_at,e.article_id AS artifact_article_id`+FROM+
  " LEFT JOIN article_embedding_artifacts e ON e.article_version_id=v.id LEFT JOIN published_embedding_repairs_v1 r ON r.article_id=a.id";
-const missing="(e.article_version_id IS NULL OR e.article_id IS NOT a.id OR e.content_hash IS NOT v.content_hash OR e.provider IS NOT 'gemini' OR e.model IS NOT 'gemini-embedding-001' OR e.dimensions IS NOT 1536 OR e.input_hash IS NOT a.embedding_input_hash OR length(e.input_hash)<>64 OR a.embedding_provider IS NOT 'gemini' OR a.embedding_model IS NOT 'gemini-embedding-001' OR a.embedding_dimensions IS NOT 1536 OR length(coalesce(a.embedding_input_hash,''))<>64)";
+const publicMissing="(e.article_version_id IS NULL OR e.article_id IS NOT a.id OR e.content_hash IS NOT v.content_hash OR e.provider IS NOT 'gemini' OR e.model IS NOT 'gemini-embedding-001' OR e.dimensions IS NOT 1536 OR length(coalesce(e.input_hash,''))<>64 OR e.generated_at IS NULL)";
+// Exact JSON equality is a cheap sufficient condition for prioritizing missing
+// Core proof; equivalent differently serialized inputs are checked on periodic
+// re-verification. Never repeatedly select public-only repairs just because
+// unrelated mutable provenance is missing.
+const coreMissing="(a.summary_json IS NOT NULL AND a.summary_json=v.summary_json AND (a.embedding_provider IS NOT 'gemini' OR a.embedding_model IS NOT 'gemini-embedding-001' OR a.embedding_dimensions IS NOT 1536 OR a.embedding_input_hash IS NOT e.input_hash OR a.embedding_generated_at IS NOT e.generated_at))";
 export async function publishedEmbeddingCandidates(o:PublishedEmbeddingOptions,now:number){
  if(o.articleIds){
   if(!o.articleIds.length||o.articleIds.length>50||new Set(o.articleIds).size!==o.articleIds.length||o.articleIds.some(id=>!uuid.test(id)))throw Error("embedding.invalid_targets");
@@ -64,7 +79,7 @@ export async function publishedEmbeddingCandidates(o:PublishedEmbeddingOptions,n
   return o.articleIds.map(id=>byId.get(id)).filter((r):r is GenerationRow=>!!r);
  }
  return e2eRows(o.core,SELECT+" WHERE "+eligible+
- " AND (r.lease_token IS NULL OR r.lease_until<=?) AND (r.version_id IS NULL OR r.version_id<>v.id OR (r.attempt_count<5 AND (r.next_attempt_at IS NULL OR r.next_attempt_at<=?))) AND ("+missing+" OR r.version_id IS NOT v.id OR r.verified_at IS NULL OR r.verified_at<?) ORDER BY CASE WHEN "+missing+" THEN 0 ELSE 1 END,CASE WHEN a.embedding_provider IS NULL THEN 0 ELSE 1 END,coalesce(r.verified_at,''),a.id LIMIT ?",
+ " AND (r.lease_token IS NULL OR r.lease_until<=?) AND (r.version_id IS NULL OR r.version_id<>v.id OR (r.attempt_count<5 AND (r.next_attempt_at IS NULL OR r.next_attempt_at<=?))) AND ("+publicMissing+" OR "+coreMissing+" OR r.version_id IS NOT v.id OR r.verified_at IS NULL OR r.verified_at<?) ORDER BY CASE WHEN "+publicMissing+" THEN 0 WHEN "+coreMissing+" THEN 1 ELSE 2 END,CASE WHEN a.embedding_provider IS NULL THEN 0 ELSE 1 END,coalesce(r.verified_at,''),a.id LIMIT ?",
  iso(now),iso(now),iso(now-7*86400_000),Math.max(1,Math.min(160,Math.trunc(o.limit))));
 }
 async function claim(o:PublishedEmbeddingOptions,r:GenerationRow,token:string,now:number){
@@ -131,13 +146,15 @@ async function exact(v:Vector|null,want:VectorizeRecordMetadata,a:EmbeddingArtif
  if(!v||!await same(v.metadata,want))return false;
  try{return values(v.values).every((n,i)=>Math.fround(n)===Math.fround(a.vector[i]));}catch{return false;}
 }
-async function commit(o:PublishedEmbeddingOptions,r:GenerationRow,t:string,a:EmbeddingArtifact,now:number){
+async function commit(o:PublishedEmbeddingOptions,r:GenerationRow,t:string,a:EmbeddingArtifact,coreScope:CoreProvenance,now:number){
  const stamp=iso(now);
  const statements=[o.core.prepare("INSERT INTO e2e_commit_guards_v1(token,assertion) VALUES(?,CASE WHEN EXISTS("+guard+") THEN 1 ELSE 0 END)").bind(t,...args(r,t,now))];
- const matched=r.embedding_provider===PROVIDER&&r.embedding_model===MODEL&&Number(r.embedding_dimensions)===DIMS&&r.embedding_input_hash===a.inputHash&&r.embedding_generated_at===a.generatedAt&&
- r.artifact_provider===PROVIDER&&r.artifact_model===MODEL&&Number(r.artifact_dimensions)===DIMS&&r.artifact_input_hash===a.inputHash&&r.artifact_content_hash===r.version_hash&&r.artifact_generated_at===a.generatedAt&&r.artifact_article_id===r.article_id;
- if(!matched){
+ const coreMatched=r.embedding_provider===PROVIDER&&r.embedding_model===MODEL&&Number(r.embedding_dimensions)===DIMS&&r.embedding_input_hash===a.inputHash&&r.embedding_generated_at===a.generatedAt;
+ const publicMatched=r.artifact_provider===PROVIDER&&r.artifact_model===MODEL&&Number(r.artifact_dimensions)===DIMS&&r.artifact_input_hash===a.inputHash&&r.artifact_content_hash===r.version_hash&&r.artifact_generated_at===a.generatedAt&&r.artifact_article_id===r.article_id;
+ if(coreScope==="matched"&&!coreMatched){
   statements.push(o.core.prepare("UPDATE articles SET embedding_provider=?,embedding_model=?,embedding_dimensions=?,embedding_input_hash=?,embedding_generated_at=? WHERE id=?").bind(PROVIDER,MODEL,DIMS,a.inputHash,a.generatedAt,r.article_id));
+ }
+ if(!publicMatched){
   statements.push(o.core.prepare(`INSERT INTO article_embedding_artifacts(article_version_id,article_id,content_hash,provider,model,dimensions,input_hash,generated_at,updated_at)
   VALUES(?,?,?,?,?,?,?,?,?) ON CONFLICT(article_version_id) DO UPDATE SET article_id=excluded.article_id,content_hash=excluded.content_hash,provider=excluded.provider,model=excluded.model,dimensions=excluded.dimensions,input_hash=excluded.input_hash,generated_at=excluded.generated_at,updated_at=excluded.updated_at`).bind(r.version_id,r.article_id,r.version_hash,PROVIDER,MODEL,DIMS,a.inputHash,a.generatedAt,stamp));
  }
@@ -146,7 +163,7 @@ async function commit(o:PublishedEmbeddingOptions,r:GenerationRow,t:string,a:Emb
  const results=await o.core.batch!(statements);if(results.length!==statements.length||results.some(x=>x.success===false||x.error||Number(x.meta?.changes)!==1))throw Error("embedding.commit_failed");
 }
 export async function repairPublishedEmbeddings(o:PublishedEmbeddingOptions):Promise<PublishedEmbeddingResult>{
- const out:PublishedEmbeddingResult={status:"completed",scanned:0,embedded:0,reused:0,cached:0,verified:0,skipped:0,failed:0,newCalls:0,items:[]};
+ const out:PublishedEmbeddingResult={status:"completed",scanned:0,embedded:0,reused:0,cached:0,verified:0,coreMatched:0,publicOnly:0,skipped:0,failed:0,newCalls:0,items:[]};
  const clock=o.clock??Date.now,sleep=o.sleep??(ms=>new Promise<void>(r=>setTimeout(r,ms))),start=clock();
  if(!o.core.batch||!o.vector?.getByIds||!o.vector.upsert||!o.bucket)return {...out,status:"unavailable",stoppedReason:"embedding.repair_bindings_missing"};
  const rows=await publishedEmbeddingCandidates(o,start);
@@ -160,7 +177,7 @@ export async function repairPublishedEmbeddings(o:PublishedEmbeddingOptions):Pro
   let providerFailure=false;
   try{
    const s=summary(r.version_summary),h=hash(embeddingText(s));
-   if(hash(embeddingText(summary(r.article_summary)))!==h)throw Error("embedding.article_version_input_mismatch");
+   const coreScope=coreProvenance(r.article_summary,h);
    await check(o,r,t,clock());
    const existing=await read(o,id);
    let a=await reusable(o,r,existing,h),action="reused";
@@ -189,7 +206,9 @@ export async function repairPublishedEmbeddings(o:PublishedEmbeddingOptions):Pro
     for(let i=0;i<5;i++){if(i)await sleep(1000);if(await exact(await read(o,id),want,a)){visible=true;break;}}
     if(!visible){await release(o,r,t,clock(),"embedding.vector_pending",60000,false);out.status="deferred";out.items.push({articleId:id,versionId:version,state:"deferred",action:"vector_pending",inputHash:h});continue;}
    }
-   await commit(o,r,t,a,clock());out.verified++;out.items.push({articleId:id,versionId:version,state:"verified",action,inputHash:h});
+   await commit(o,r,t,a,coreScope,clock());out.verified++;
+   if(coreScope==="matched")out.coreMatched++;else out.publicOnly++;
+   out.items.push({articleId:id,versionId:version,state:"verified",action,inputHash:h,coreProvenance:coreScope});
   }catch(error){
    const msg=error instanceof Error?error.message:String(error),code=providerFailure?"embedding.provider_deferred":/^embedding\.[a-z_]+$/u.test(msg)?msg:"embedding.repair_failed";
    await release(o,r,t,clock(),code,providerFailure?3600000:900000,!providerFailure);

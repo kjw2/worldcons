@@ -13,13 +13,13 @@ const summary={koreanTitle:"판례",summary:{coreSummary:["헌법 해석"],backg
 const inputHash=createHash("sha256").update(embeddingText(summary)).digest("hex");
 const artifact:EmbeddingArtifact={provider:"gemini",model:"gemini-embedding-001",dimensions:1536,inputHash,generatedAt:stamp,vector:Array.from({length:1536},(_,i)=>i===0?1:0)};
 const metadata=(vid=version,ch=currentHash)=>buildVectorRecordMetadata({sourceKey:"fr-conseil-constitutionnel",jurisdiction:"FR",contentType:"decision",language:"fr",originalPublishedAt:stamp,articleVersionId:vid,contentHash:ch,provider:artifact.provider,model:artifact.model,dimensions:artifact.dimensions,inputHash:artifact.inputHash,generatedAt:stamp});
-function fixture(t:TestContext){
+function fixture(t:TestContext,publishedSummary=JSON.stringify(summary)){
  const core=new SqliteD1();t.after(()=>core.close());
  core.db.exec(readFileSync(new URL("../d1/worldcons_core/0028_published_embedding_repair.sql",import.meta.url),"utf8"));
  core.db.prepare("UPDATE articles SET summary_json=?,content_hash=?,original_published_at=?,embedding_provider=NULL,embedding_model=NULL,embedding_dimensions=NULL,embedding_input_hash=NULL,embedding_generated_at=NULL WHERE id=?").run(JSON.stringify(summary),currentHash,stamp,articleId);
  const addVersion=(id:string,rev:string,hash:string)=>{
   core.db.prepare(`INSERT INTO article_content_versions_p3(id,article_id,revision,content_hash,provenance_actor_type,slug,source_key,jurisdiction,institution_name,content_type,original_url,canonical_url,original_language,original_published_at,summary_json,created_at)
-  SELECT ?,id,?,?,'import',slug,source_key,jurisdiction,institution_name,content_type,original_url,canonical_url,original_language,original_published_at,summary_json,? FROM articles WHERE id=?`).run(id,rev,hash,stamp,articleId);
+  SELECT ?,id,?,?,'import',slug,source_key,jurisdiction,institution_name,content_type,original_url,canonical_url,original_language,original_published_at,?,? FROM articles WHERE id=?`).run(id,rev,hash,publishedSummary,stamp,articleId);
   core.db.prepare("INSERT INTO legacy_version_freshness_classifications_v4(version_id,article_id,freshness,freshness_basis,classified_at,classified_by) VALUES(?,?,'current','legacy_same_version',?,'fixture')").run(id,articleId,stamp);
  };
  addVersion(version,"2",currentHash);addVersion(oldVersion,"1",oldHash);
@@ -77,4 +77,55 @@ test("automatic selection detects missing artifact even when article provenance 
  f.core.db.prepare("UPDATE articles SET embedding_provider='gemini',embedding_model='gemini-embedding-001',embedding_dimensions=1536,embedding_input_hash=?,embedding_generated_at=? WHERE id=?").run(inputHash,stamp,articleId);
  delete f.o.articleIds;f.o.maxNew=0;
  const r=await f.run();assert.equal(r.verified,1,JSON.stringify(r));assert.equal(f.calls(),0);assert.equal((await f.run()).scanned,0);
+});
+test("missing mutable summary permits public-only proof and does not starve automatic recovery",async t=>{
+ const f=fixture(t);f.put();f.o.maxNew=0;
+ f.core.db.prepare("UPDATE articles SET summary_json=NULL WHERE id=?").run(articleId);
+ const before=f.core.rows("articles"),versions=f.versions(),pub=f.core.rows("article_publications_p3");
+ const r=await f.run();assert.equal(r.verified,1,JSON.stringify(r));assert.equal(r.publicOnly,1);
+ assert.equal(r.coreMatched,0);assert.equal(r.items[0]?.coreProvenance,"missing_summary");
+ assert.equal(f.artifacts()[0]?.input_hash,inputHash);assert.equal(f.calls(),0);assert.equal(f.writes(),0);
+ assert.deepEqual(f.core.rows("articles"),before);assert.deepEqual(f.versions(),versions);
+ assert.deepEqual(f.core.rows("article_publications_p3"),pub);
+ delete f.o.articleIds;assert.equal((await f.run()).scanned,0);
+});
+test("legacy Core summary missing entities never receives invented Core provenance",async t=>{
+ const f=fixture(t);const legacy={...summary,entities:undefined};
+ f.core.db.prepare("UPDATE articles SET summary_json=? WHERE id=?").run(JSON.stringify(legacy),articleId);
+ const before=f.core.rows("articles");
+ const r=await f.run();assert.equal(r.verified,1,JSON.stringify(r));assert.equal(r.publicOnly,1);
+ assert.equal(r.items[0]?.coreProvenance,"invalid_summary");assert.equal(f.calls(),1);
+ assert.deepEqual(f.core.rows("articles"),before);assert.equal(f.artifacts()[0]?.input_hash,inputHash);
+ delete f.o.articleIds;assert.equal((await f.run()).scanned,0);
+});
+test("different valid mutable input keeps its own existing provenance",async t=>{
+ const f=fixture(t);f.put();f.o.maxNew=0;
+ const mutable={...summary,koreanTitle:"다른 미공개 요약"};
+ const mutableHash=createHash("sha256").update(embeddingText(mutable)).digest("hex");
+ f.core.db.prepare("UPDATE articles SET summary_json=?,embedding_provider='gemini',embedding_model='gemini-embedding-001',embedding_dimensions=1536,embedding_input_hash=?,embedding_generated_at=? WHERE id=?").run(JSON.stringify(mutable),mutableHash,stamp,articleId);
+ const before=f.core.rows("articles");
+ const r=await f.run();assert.equal(r.verified,1,JSON.stringify(r));assert.equal(r.items[0]?.coreProvenance,"different_input");
+ assert.deepEqual(f.core.rows("articles"),before);assert.equal(f.artifacts()[0]?.input_hash,inputHash);
+ delete f.o.articleIds;assert.equal((await f.run()).scanned,0);
+});
+test("equivalent differently serialized mutable input can receive matching proof",async t=>{
+ const f=fixture(t);f.put();f.o.maxNew=0;
+ f.core.db.prepare("UPDATE articles SET summary_json=? WHERE id=?").run(JSON.stringify(summary,null,2),articleId);
+ const r=await f.run();assert.equal(r.verified,1,JSON.stringify(r));assert.equal(r.coreMatched,1);
+ assert.equal(r.publicOnly,0);assert.equal(f.core.rows("articles")[0].embedding_input_hash,inputHash);
+});
+test("invalid immutable published summary fails closed even when mutable summary is valid",async t=>{
+ const f=fixture(t,JSON.stringify({...summary,entities:undefined}));f.put();
+ const before=f.core.rows("articles");
+ const r=await f.run();assert.equal(r.verified,0);assert.equal(r.failed,1);
+ assert.equal(r.items[0]?.action,"embedding.invalid_summary");assert.equal(f.calls(),0);
+ assert.equal(f.writes(),0);assert.equal(f.artifacts().length,0);assert.deepEqual(f.core.rows("articles"),before);
+});
+test("public-only proof also fails closed when mutable snapshot changes during repair",async t=>{
+ const f=fixture(t);
+ f.core.db.prepare("UPDATE articles SET summary_json=NULL WHERE id=?").run(articleId);
+ const upsert=f.o.vector.upsert!;
+ f.o.vector.upsert=async v=>{await upsert(v);f.core.db.prepare("UPDATE articles SET summary_json=? WHERE id=?").run(JSON.stringify(summary),articleId);};
+ const r=await f.run();assert.equal(r.verified,0);assert.equal(r.failed,1);assert.equal(f.artifacts().length,0);
+ assert.equal(f.core.rows("articles")[0].embedding_input_hash,null);
 });
