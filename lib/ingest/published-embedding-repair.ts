@@ -23,6 +23,7 @@ export interface PublishedEmbeddingBucket{
 export interface PublishedEmbeddingOptions{
  core:D1RuntimeDatabase;vector:VectorizeIndexBinding;bucket:PublishedEmbeddingBucket;
  articleIds?:readonly string[];limit:number;maxNew:number;generate:(s:SummaryJson)=>Promise<EmbeddingArtifact|null>;
+ selection?:"missing"|"pending";afterArticleId?:string;
  clock?:()=>number;maxWallMs?:number;
 }
 type CoreProvenance="matched"|"missing_summary"|"invalid_summary"|"different_input";
@@ -73,6 +74,19 @@ const publicMissing="(e.article_version_id IS NULL OR e.article_id IS NOT a.id O
 // unrelated mutable provenance is missing.
 const coreMissing="(a.summary_json IS NOT NULL AND a.summary_json=v.summary_json AND (a.embedding_provider IS NOT 'gemini' OR a.embedding_model IS NOT 'gemini-embedding-001' OR a.embedding_dimensions IS NOT 1536 OR a.embedding_input_hash IS NOT e.input_hash OR a.embedding_generated_at IS NOT e.generated_at))";
 export async function publishedEmbeddingCandidates(o:PublishedEmbeddingOptions,now:number){
+ if(o.selection==="pending"){
+  if(o.articleIds||o.maxNew!==0||(o.afterArticleId!==undefined&&!uuid.test(o.afterArticleId)))throw Error("embedding.invalid_confirmation_scope");
+  return e2eRows(o.core,SELECT+" WHERE "+eligible+
+   " AND r.version_id=v.id AND r.last_error='embedding.vector_pending' AND (r.lease_token IS NULL OR r.lease_until<=?) AND r.article_id>? ORDER BY r.article_id LIMIT ?",
+   iso(now),o.afterArticleId??"",Math.max(1,Math.min(50,Math.trunc(o.limit))));
+ }
+ if(o.selection==="missing"){
+  if(o.articleIds||o.afterArticleId!==undefined||o.maxNew<=0)throw Error("embedding.invalid_generation_scope");
+  return e2eRows(o.core,SELECT+" WHERE "+eligible+
+   " AND "+publicMissing+" AND (r.lease_token IS NULL OR r.lease_until<=?) AND (r.version_id IS NULL OR r.version_id<>v.id OR (r.last_error IS NOT 'embedding.vector_pending' AND r.attempt_count<5 AND (r.next_attempt_at IS NULL OR r.next_attempt_at<=?))) ORDER BY a.id LIMIT ?",
+   iso(now),iso(now),Math.max(1,Math.min(80,Math.trunc(o.limit))));
+ }
+ if(o.afterArticleId!==undefined)throw Error("embedding.invalid_selection_cursor");
  if(o.articleIds){
   if(!o.articleIds.length||o.articleIds.length>50||new Set(o.articleIds).size!==o.articleIds.length||o.articleIds.some(id=>!uuid.test(id)))throw Error("embedding.invalid_targets");
   const rows=await e2eRows(o.core,SELECT+" WHERE "+eligible+" AND a.id IN ("+o.articleIds.map(()=>"?").join(",")+")",...o.articleIds);
@@ -84,6 +98,15 @@ export async function publishedEmbeddingCandidates(o:PublishedEmbeddingOptions,n
  iso(now),iso(now),iso(now-7*86400_000),Math.max(1,Math.min(160,Math.trunc(o.limit))));
 }
 async function claim(o:PublishedEmbeddingOptions,r:GenerationRow,token:string,now:number){
+ if(o.selection==="pending"){
+  // Confirmation claims only an already-pending current version. A concurrent
+  // successful confirmation cannot turn this readback into a fresh submission.
+  const rows=await e2eRows(o.core,`UPDATE published_embedding_repairs_v1 SET lease_token=?,lease_until=?,updated_at=?
+   WHERE article_id=? AND version_id=? AND last_error='embedding.vector_pending' AND (lease_token IS NULL OR lease_until<=?)
+   RETURNING article_id,last_error,next_attempt_at,attempt_count`,
+   token,iso(now+120000),iso(now),r.article_id,r.version_id,iso(now));
+  return rows.length===1?rows[0]:null;
+ }
  // An explicit no-generation pass may confirm a submitted mutation before
  // its resubmission deadline, but cannot bypass other errors or active leases.
  const confirmationOnly=Boolean(o.articleIds)&&o.maxNew===0;
@@ -94,8 +117,10 @@ async function claim(o:PublishedEmbeddingOptions,r:GenerationRow,token:string,no
  last_error=CASE WHEN published_embedding_repairs_v1.version_id=excluded.version_id AND published_embedding_repairs_v1.last_error='embedding.vector_pending' THEN published_embedding_repairs_v1.last_error END,
  verified_at=CASE WHEN published_embedding_repairs_v1.version_id=excluded.version_id THEN published_embedding_repairs_v1.verified_at END,updated_at=excluded.updated_at
  WHERE (published_embedding_repairs_v1.lease_token IS NULL OR published_embedding_repairs_v1.lease_until<=excluded.updated_at)
- AND (published_embedding_repairs_v1.version_id<>excluded.version_id OR ((published_embedding_repairs_v1.attempt_count<5 OR published_embedding_repairs_v1.last_error='embedding.vector_pending') AND (published_embedding_repairs_v1.next_attempt_at IS NULL OR published_embedding_repairs_v1.next_attempt_at<=excluded.updated_at)) OR (?=1 AND published_embedding_repairs_v1.last_error='embedding.vector_pending')) RETURNING article_id,last_error,next_attempt_at,attempt_count`,
- r.article_id,r.version_id,token,iso(now+120000),iso(now),confirmationOnly?1:0);
+ AND (published_embedding_repairs_v1.version_id<>excluded.version_id OR ((published_embedding_repairs_v1.attempt_count<5 OR published_embedding_repairs_v1.last_error='embedding.vector_pending') AND (published_embedding_repairs_v1.next_attempt_at IS NULL OR published_embedding_repairs_v1.next_attempt_at<=excluded.updated_at)) OR (?=1 AND published_embedding_repairs_v1.last_error='embedding.vector_pending'))
+ AND (?=0 OR published_embedding_repairs_v1.version_id<>excluded.version_id OR published_embedding_repairs_v1.last_error IS NOT 'embedding.vector_pending')
+ RETURNING article_id,last_error,next_attempt_at,attempt_count`,
+ r.article_id,r.version_id,token,iso(now+120000),iso(now),confirmationOnly?1:0,o.selection==="missing"?1:0);
  return rows.length===1?rows[0]:null;
 }
 const guard="SELECT 1"+FROM+" JOIN published_embedding_repairs_v1 r ON r.article_id=a.id WHERE a.id=? AND p.id=? AND p.revision IS ? AND v.id=? AND v.content_hash IS ? AND v.summary_json IS ? AND a.content_hash IS ? AND a.summary_json IS ? AND r.version_id=v.id AND r.lease_token=? AND r.lease_until>? AND "+eligible;

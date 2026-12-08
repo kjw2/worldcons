@@ -4,6 +4,7 @@ import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {SqliteD1,articleId} from "./helpers/e2e-core-fixture";
 import {repairPublishedEmbeddings,type PublishedEmbeddingOptions} from "../lib/ingest/published-embedding-repair";
+import {readPublishedEmbeddingBulkState} from "../lib/cloudflare/async-pipeline/published-embedding-coordinator";
 import {embeddingText,type EmbeddingArtifact} from "../lib/ai/embeddings";
 import type {SummaryJson} from "../lib/db/types";
 import {buildVectorRecordMetadata} from "../lib/cloudflare/search-vector/metadata";
@@ -79,6 +80,46 @@ test("after the resubmission deadline retry uses archived bytes and fences anoth
  assert.equal(f.calls(),1);assert.equal(f.writes(),2);
  assert.equal(f.core.rows("published_embedding_repairs_v1")[0].attempt_count,1);
  assert.equal((await f.run()).skipped,1);assert.equal(f.writes(),2);
+});
+test("bulk missing-only selection cannot pick a pending mutation even when due",async t=>{
+ const f=fixture(t);f.setVisible(false);await f.run();
+ f.advance(15*60_000+1);delete f.o.articleIds;f.o.selection="missing";
+ assert.equal((await f.run()).scanned,0);assert.equal(f.calls(),1);assert.equal(f.writes(),1);
+});
+test("bulk pending-only confirmation ignores resubmission deadline and never submits",async t=>{
+ const f=fixture(t);f.setVisible(false);await f.run();
+ delete f.o.articleIds;f.o.selection="pending";f.o.maxNew=0;
+ const due=f.core.rows("published_embedding_repairs_v1")[0].next_attempt_at;
+ let r=await f.run();assert.equal(r.awaitingVisibility,1);assert.equal(r.submitted,0);
+ assert.equal(f.core.rows("published_embedding_repairs_v1")[0].next_attempt_at,due);
+ f.o.afterArticleId=articleId;assert.equal((await f.run()).scanned,0);delete f.o.afterArticleId;
+ f.setVisible(true);r=await f.run();assert.equal(r.verified,1);assert.equal(r.submitted,0);
+ assert.equal(f.calls(),1);assert.equal(f.writes(),1);assert.equal((await f.run()).scanned,0);
+});
+test("pending-only selection lost to concurrent completion cannot claim a fresh mutation",async t=>{
+ const f=fixture(t);f.setVisible(false);await f.run();
+ delete f.o.articleIds;f.o.selection="pending";f.o.maxNew=0;
+ f.core.beforeStatement=(sql)=>{
+  if(sql.startsWith("UPDATE published_embedding_repairs_v1 SET lease_token=?,lease_until=?,updated_at=?")){
+   f.core.db.prepare("UPDATE published_embedding_repairs_v1 SET last_error=NULL,verified_at=? WHERE article_id=?").run(stamp,articleId);
+  }
+ };
+ const r=await f.run();assert.equal(r.scanned,1);assert.equal(r.skipped,1);
+ assert.equal(r.submitted,0);assert.equal(f.writes(),1);assert.equal(f.calls(),1);
+});
+test("missing-only selection does not rotate through valid existing published artifacts",async t=>{
+ const f=fixture(t);await f.run();
+ f.core.db.exec("DELETE FROM published_embedding_repairs_v1");
+ delete f.o.articleIds;f.o.selection="missing";
+ const r=await f.run();assert.equal(r.scanned,0);assert.equal(f.calls(),1);assert.equal(f.writes(),1);
+});
+test("bulk readiness distinguishes pending submission from actual current-version proof",async t=>{
+ const f=fixture(t);
+ assert.deepEqual(await readPublishedEmbeddingBulkState(f.core),{published:1,missing:1,pending:0,errors:0});
+ f.setVisible(false);await f.run();
+ assert.deepEqual(await readPublishedEmbeddingBulkState(f.core),{published:1,missing:1,pending:1,errors:0});
+ f.setVisible(true);f.o.maxNew=0;await f.run();
+ assert.deepEqual(await readPublishedEmbeddingBulkState(f.core),{published:1,missing:0,pending:0,errors:0});
 });
 test("an ambiguous submission response preserves the durable no-repeat fence",async t=>{
  const f=fixture(t);const upsert=f.o.vector.upsert!;

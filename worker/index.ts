@@ -689,7 +689,7 @@ export class WorldconsOpsService extends WorkerEntrypoint<WorldconsWorkerEnv> {
     return runD1RefreshTagCounts();
   }
 
-  async runPublishedEmbeddingRepair(input: { articleIds?: string[]; limit?: number; maxNew?: number }) {
+  async runPublishedEmbeddingRepair(input: { articleIds?: string[]; limit?: number; maxNew?: number; selection?: "missing"|"pending"; afterArticleId?:string }) {
     const env=this.env;
     setRuntimePlatform("cloudflare-worker");
     setRuntimeD1Bindings({ worldcons_core: env.WORLDCONS_CORE });
@@ -699,6 +699,7 @@ export class WorldconsOpsService extends WorkerEntrypoint<WorldconsWorkerEnv> {
       core:env.WORLDCONS_CORE,vector:env.WORLDCONS_SEARCH_VECTOR!,
       bucket:env.WORLDCONS_RAW as unknown as PublishedEmbeddingBucket,
       articleIds:input.articleIds,limit:Math.max(1,cap(input.limit,8,160)),maxNew:cap(input.maxNew,8,160),
+      selection:input.selection,afterArticleId:input.afterArticleId,
       generate:summary=>createEmbeddingArtifact(summary,{
         signal:AbortSignal.timeout(25000),
         apiKeys: [env.GEMINI_API_KEY, ...(env.GEMINI_API_KEYS ?? "").split(",")].map(key=>key?.trim()).filter((key):key is string=>Boolean(key)),

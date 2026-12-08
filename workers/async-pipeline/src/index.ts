@@ -25,6 +25,7 @@ import { consumeE2ESearchRepairBatch, E2E_SEARCH_REPAIR_QUEUE_NAME, type E2ESear
 import { runE2ESearchRepairScheduled, type E2ESearchRepairEnvironment } from "./e2e-search-repair-scheduled";
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from "cloudflare:workers";
 import { NonRetryableError } from "cloudflare:workflows";
+import {parsePublishedEmbeddingBulkCommand,readPublishedEmbeddingBulkState,runPublishedEmbeddingBulk,type PublishedEmbeddingBulkRequest} from "@/lib/cloudflare/async-pipeline/published-embedding-coordinator";
 import {
   isM8KindEnabled,
   isM8TaskMessage,
@@ -574,6 +575,20 @@ export class WorldconsBackfillPublishWorkflow extends WorkflowEntrypoint<Env, Ba
 export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, OperatorCanaryEvent | string> {
   async run(event: WorkflowEvent<OperatorCanaryEvent | string>, step: WorkflowStep) {
     const embedding=event.payload as unknown as {mode?:unknown;articleIds?:unknown;maxNew?:unknown};
+    if(embedding?.mode==="repair-published-embeddings-bulk"){
+      let command;
+      try{command=parsePublishedEmbeddingBulkCommand(event.payload);}catch{throw new NonRetryableError("embedding.invalid_bulk_contract");}
+      if(this.env.WORLDCONS_INGEST_STAGE_ENVIRONMENT!=="production"||!isM8KindEnabled(gate(this.env),"embedding-backfill"))
+        throw new NonRetryableError("embedding.bulk_disabled");
+      const app=this.env.WORLDCONS_APP_SERVICE as unknown as {runPublishedEmbeddingRepair(input:PublishedEmbeddingBulkRequest):Promise<import("../../../lib/ingest/published-embedding-repair").PublishedEmbeddingResult>};
+      return runPublishedEmbeddingBulk(command,{
+        repair:input=>app.runPublishedEmbeddingRepair(input),
+        readState:()=>readPublishedEmbeddingBulkState(this.env.WORLDCONS_CORE),
+        stateCheckpoint:(name,run)=>step.do(name,{timeout:"1 minute",retries:{limit:0,delay:"1 second"}},run),
+        repairCheckpoint:(name,run)=>step.do(name,{timeout:"6 minutes",retries:{limit:0,delay:"1 second"}},run),
+        pause:async name=>{await step.sleep(name,"2 minutes");},
+      });
+    }
     if(embedding?.mode==="repair-published-embeddings"){
       if(Object.keys(embedding).sort().join(",")!=="articleIds,maxNew,mode"||!Array.isArray(embedding.articleIds)||
         !embedding.articleIds.length||embedding.articleIds.length>50||new Set(embedding.articleIds).size!==embedding.articleIds.length||
