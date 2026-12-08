@@ -24,16 +24,16 @@ function fixture(t:TestContext,publishedSummary=JSON.stringify(summary)){
  };
  addVersion(version,"2",currentHash);addVersion(oldVersion,"1",oldHash);
  core.db.prepare("INSERT INTO article_publications_p3(id,article_id,state,version_id,revision,decided_by_type,reason,published_at,created_at,updated_at) VALUES(?,?,'published',?,'2','human','fixture',?,?,?)").run(publication,articleId,version,stamp,stamp,stamp);
- let now=Date.parse(stamp),calls=0,writes=0,visible=true,stored:{id:string;values:number[];metadata:Record<string,unknown>}|null=null;
+ let now=Date.parse(stamp),calls=0,writes=0,reads=0,visible=true,stored:{id:string;values:number[];metadata:Record<string,unknown>}|null=null;
  const objects=new Map<string,Uint8Array>();
- const o:PublishedEmbeddingOptions={core,articleIds:[articleId],limit:1,maxNew:1,clock:()=>now,sleep:async ms=>{now+=ms;},
-  vector:{async query(){return {matches:[]};},async getByIds(){return stored&&visible?[structuredClone(stored)]:[];},
+ const o:PublishedEmbeddingOptions={core,articleIds:[articleId],limit:1,maxNew:1,clock:()=>now,
+  vector:{async query(){return {matches:[]};},async getByIds(){reads++;return stored&&visible?[structuredClone(stored)]:[];},
    async upsert(v){writes++;stored={...v[0],metadata:v[0].metadata!};}},
   bucket:{async get(k){const v=objects.get(k);return v?{size:v.length,arrayBuffer:async()=>new Uint8Array(v).buffer}:null;},async put(k,v){if(!objects.has(k))objects.set(k,v.slice());}},
   generate:async()=>{calls++;return structuredClone(artifact);}
  };
  return {core,o,objects,put:(vid=version,h=currentHash)=>{stored={id:articleId,values:artifact.vector,metadata:{...metadata(vid,h)}};},
-  advance:(ms:number)=>{now+=ms;},setVisible:(v:boolean)=>{visible=v;},calls:()=>calls,writes:()=>writes,
+  advance:(ms:number)=>{now+=ms;},setVisible:(v:boolean)=>{visible=v;},calls:()=>calls,writes:()=>writes,reads:()=>reads,
   run:()=>repairPublishedEmbeddings(o),versions:()=>core.rows("article_content_versions_p3"),artifacts:()=>core.rows("article_embedding_artifacts")};
 }
 test("verified actual current vector repairs missing D1 evidence without model call or vector upsert",async t=>{
@@ -48,12 +48,61 @@ test("prior immutable version vector reused only for exact input hash and reboun
  const r=await f.run();assert.equal(r.verified,1,JSON.stringify(r));assert.equal(r.reused,1);assert.equal(f.calls(),0);assert.equal(f.writes(),1);
  assert.equal(f.artifacts()[0]?.article_version_id,version);assert.equal(f.artifacts()[0]?.generated_at,stamp);
 });
+test("rebound old vector is archived before mutation and can be retried without the old record",async t=>{
+ const f=fixture(t);f.put(oldVersion,oldHash);
+ const upsert=f.o.vector.upsert!;
+ f.o.vector.upsert=async v=>{await upsert(v);f.setVisible(false);};
+ let r=await f.run();
+ assert.equal(r.submitted,1);assert.equal(r.awaitingVisibility,1);assert.equal(f.objects.size,1);
+ assert.equal(f.calls(),0);assert.equal(f.writes(),1);assert.equal(f.artifacts().length,0);
+ f.advance(15*60_000+1);r=await f.run();
+ assert.equal(r.cached,1);assert.equal(r.submitted,1);assert.equal(f.calls(),0);assert.equal(f.writes(),2);
+ f.o.maxNew=0;f.setVisible(true);r=await f.run();
+ assert.equal(r.verified,1);assert.equal(f.calls(),0);assert.equal(f.writes(),2);
+});
 test("new vector is archived before visibility; retry uses cached bytes, never repeats generation",async t=>{
  const f=fixture(t);f.setVisible(false);
  let r=await f.run();assert.equal(r.status,"deferred");assert.equal(r.items[0]?.action,"vector_pending",JSON.stringify(r));
+ assert.equal(r.submitted,1);assert.equal(r.awaitingVisibility,1);assert.equal(f.reads(),2);
  assert.equal(f.calls(),1);assert.equal(f.objects.size,1);assert.equal(f.artifacts().length,0);
- f.advance(60001);r=await f.run();assert.equal(r.cached,1);assert.equal(f.calls(),1);assert.equal(r.verified,0);
- f.advance(60001);f.setVisible(true);r=await f.run();assert.equal(r.verified,1);assert.equal(f.calls(),1);
+ const due=f.core.rows("published_embedding_repairs_v1")[0].next_attempt_at;
+ f.advance(60001);r=await f.run();assert.equal(r.skipped,1);assert.equal(f.writes(),1);
+ f.o.maxNew=0;r=await f.run();assert.equal(r.awaitingVisibility,1);assert.equal(r.verified,0);
+ assert.equal(f.writes(),1);assert.equal(f.calls(),1);assert.equal(f.core.rows("published_embedding_repairs_v1")[0].next_attempt_at,due);
+ f.setVisible(true);r=await f.run();assert.equal(r.verified,1);assert.equal(f.calls(),1);assert.equal(f.writes(),1);
+});
+test("after the resubmission deadline retry uses archived bytes and fences another submission",async t=>{
+ const f=fixture(t);f.setVisible(false);
+ assert.equal((await f.run()).submitted,1);
+ f.advance(15*60_000+1);const r=await f.run();
+ assert.equal(r.cached,1);assert.equal(r.submitted,1);assert.equal(r.awaitingVisibility,1);
+ assert.equal(f.calls(),1);assert.equal(f.writes(),2);
+ assert.equal(f.core.rows("published_embedding_repairs_v1")[0].attempt_count,1);
+ assert.equal((await f.run()).skipped,1);assert.equal(f.writes(),2);
+});
+test("an ambiguous submission response preserves the durable no-repeat fence",async t=>{
+ const f=fixture(t);const upsert=f.o.vector.upsert!;
+ f.o.vector.upsert=async v=>{await upsert(v);throw Error("connection lost after acceptance");};
+ let r=await f.run();assert.equal(r.failed,1);assert.equal(r.awaitingVisibility,1);
+ assert.equal(f.artifacts().length,0);assert.equal(f.calls(),1);assert.equal(f.writes(),1);
+ assert.equal(f.core.rows("published_embedding_repairs_v1")[0].last_error,"embedding.vector_pending");
+ f.o.maxNew=0;r=await f.run();assert.equal(r.verified,1);assert.equal(f.calls(),1);assert.equal(f.writes(),1);
+});
+test("pending confirmation rejects a vector that differs from archived bytes",async t=>{
+ const f=fixture(t);f.setVisible(false);await f.run();
+ f.setVisible(true);const get=f.o.vector.getByIds!;
+ f.o.vector.getByIds=async ids=>(await get(ids)).map(v=>({...v,values:Array.from({length:1536},(_,i)=>i===1?1:0)}));
+ f.o.maxNew=0;const r=await f.run();
+ assert.equal(r.verified,0);assert.equal(r.awaitingVisibility,1);assert.equal(f.artifacts().length,0);
+ assert.equal(f.calls(),1);assert.equal(f.writes(),1);
+});
+test("retry exhaustion prevents duplicate submissions but permits later actual confirmation",async t=>{
+ const f=fixture(t);f.setVisible(false);await f.run();
+ f.core.db.prepare("UPDATE published_embedding_repairs_v1 SET attempt_count=5 WHERE article_id=?").run(articleId);
+ f.advance(15*60_000+1);const r=await f.run();
+ assert.equal(r.failed,1);assert.equal(r.items[0]?.action,"embedding.vector_retry_exhausted");
+ assert.equal(f.writes(),1);assert.equal(f.calls(),1);
+ f.setVisible(true);f.o.maxNew=0;assert.equal((await f.run()).verified,1);
 });
 test("generation-disabled repair never manufactures evidence when vector is absent",async t=>{
  const f=fixture(t);f.o.maxNew=0;

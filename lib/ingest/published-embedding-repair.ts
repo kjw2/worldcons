@@ -9,6 +9,7 @@ import {buildVectorRecordMetadata} from "@/lib/cloudflare/search-vector/metadata
 import type {VectorizeIndexBinding,VectorizeRecordMetadata} from "@/lib/cloudflare/search-vector/types";
 
 const MODEL="gemini-embedding-001",DIMS=1536,PROVIDER="gemini";
+const VECTOR_PENDING="embedding.vector_pending",VECTOR_RETRY_MS=15*60_000,VECTOR_RETRY_CAP=5;
 const hex=/^[a-f0-9]{64}$/u,uuid=/^[a-f0-9-]{36}$/u;
 const iso=(ms:number)=>new Date(ms).toISOString(),hash=(s:string)=>createHash("sha256").update(s,"utf8").digest("hex");
 const same=async(a:unknown,b:unknown)=>await sha256Canonical(a)===await sha256Canonical(b);
@@ -22,11 +23,11 @@ export interface PublishedEmbeddingBucket{
 export interface PublishedEmbeddingOptions{
  core:D1RuntimeDatabase;vector:VectorizeIndexBinding;bucket:PublishedEmbeddingBucket;
  articleIds?:readonly string[];limit:number;maxNew:number;generate:(s:SummaryJson)=>Promise<EmbeddingArtifact|null>;
- clock?:()=>number;sleep?:(ms:number)=>Promise<void>;maxWallMs?:number;
+ clock?:()=>number;maxWallMs?:number;
 }
 type CoreProvenance="matched"|"missing_summary"|"invalid_summary"|"different_input";
 export interface PublishedEmbeddingResult{
- status:"completed"|"deferred"|"unavailable";scanned:number;embedded:number;reused:number;cached:number;verified:number;coreMatched:number;publicOnly:number;skipped:number;failed:number;newCalls:number;
+ status:"completed"|"deferred"|"unavailable";scanned:number;embedded:number;reused:number;cached:number;verified:number;coreMatched:number;publicOnly:number;skipped:number;failed:number;newCalls:number;submitted:number;awaitingVisibility:number;
  items:Array<{articleId:string;versionId:string;state:string;action:string;inputHash?:string;coreProvenance?:CoreProvenance}>;stoppedReason?:string;
 }
 function summary(raw:unknown){
@@ -79,26 +80,41 @@ export async function publishedEmbeddingCandidates(o:PublishedEmbeddingOptions,n
   return o.articleIds.map(id=>byId.get(id)).filter((r):r is GenerationRow=>!!r);
  }
  return e2eRows(o.core,SELECT+" WHERE "+eligible+
- " AND (r.lease_token IS NULL OR r.lease_until<=?) AND (r.version_id IS NULL OR r.version_id<>v.id OR (r.attempt_count<5 AND (r.next_attempt_at IS NULL OR r.next_attempt_at<=?))) AND ("+publicMissing+" OR "+coreMissing+" OR r.version_id IS NOT v.id OR r.verified_at IS NULL OR r.verified_at<?) ORDER BY CASE WHEN "+publicMissing+" THEN 0 WHEN "+coreMissing+" THEN 1 ELSE 2 END,CASE WHEN a.embedding_provider IS NULL THEN 0 ELSE 1 END,coalesce(r.verified_at,''),a.id LIMIT ?",
+ " AND (r.lease_token IS NULL OR r.lease_until<=?) AND (r.version_id IS NULL OR r.version_id<>v.id OR ((r.attempt_count<5 OR r.last_error='embedding.vector_pending') AND (r.next_attempt_at IS NULL OR r.next_attempt_at<=?))) AND ("+publicMissing+" OR "+coreMissing+" OR r.version_id IS NOT v.id OR r.verified_at IS NULL OR r.verified_at<? OR r.last_error='embedding.vector_pending') ORDER BY CASE WHEN r.version_id=v.id AND r.last_error='embedding.vector_pending' THEN 0 WHEN "+publicMissing+" THEN 1 WHEN "+coreMissing+" THEN 2 ELSE 3 END,CASE WHEN a.embedding_provider IS NULL THEN 0 ELSE 1 END,coalesce(r.verified_at,''),a.id LIMIT ?",
  iso(now),iso(now),iso(now-7*86400_000),Math.max(1,Math.min(160,Math.trunc(o.limit))));
 }
 async function claim(o:PublishedEmbeddingOptions,r:GenerationRow,token:string,now:number){
+ // An explicit no-generation pass may confirm a submitted mutation before
+ // its resubmission deadline, but cannot bypass other errors or active leases.
+ const confirmationOnly=Boolean(o.articleIds)&&o.maxNew===0;
  const rows=await e2eRows(o.core,`INSERT INTO published_embedding_repairs_v1(article_id,version_id,lease_token,lease_until,attempt_count,updated_at) VALUES(?,?,?,?,0,?)
  ON CONFLICT(article_id) DO UPDATE SET version_id=excluded.version_id,lease_token=excluded.lease_token,lease_until=excluded.lease_until,
  attempt_count=CASE WHEN published_embedding_repairs_v1.version_id=excluded.version_id THEN published_embedding_repairs_v1.attempt_count ELSE 0 END,
- next_attempt_at=NULL,last_error=NULL,verified_at=CASE WHEN published_embedding_repairs_v1.version_id=excluded.version_id THEN published_embedding_repairs_v1.verified_at END,updated_at=excluded.updated_at
+ next_attempt_at=CASE WHEN published_embedding_repairs_v1.version_id=excluded.version_id AND published_embedding_repairs_v1.last_error='embedding.vector_pending' THEN published_embedding_repairs_v1.next_attempt_at END,
+ last_error=CASE WHEN published_embedding_repairs_v1.version_id=excluded.version_id AND published_embedding_repairs_v1.last_error='embedding.vector_pending' THEN published_embedding_repairs_v1.last_error END,
+ verified_at=CASE WHEN published_embedding_repairs_v1.version_id=excluded.version_id THEN published_embedding_repairs_v1.verified_at END,updated_at=excluded.updated_at
  WHERE (published_embedding_repairs_v1.lease_token IS NULL OR published_embedding_repairs_v1.lease_until<=excluded.updated_at)
- AND (published_embedding_repairs_v1.version_id<>excluded.version_id OR (published_embedding_repairs_v1.attempt_count<5 AND (published_embedding_repairs_v1.next_attempt_at IS NULL OR published_embedding_repairs_v1.next_attempt_at<=excluded.updated_at))) RETURNING article_id`,
- r.article_id,r.version_id,token,iso(now+120000),iso(now));
- return rows.length===1;
+ AND (published_embedding_repairs_v1.version_id<>excluded.version_id OR ((published_embedding_repairs_v1.attempt_count<5 OR published_embedding_repairs_v1.last_error='embedding.vector_pending') AND (published_embedding_repairs_v1.next_attempt_at IS NULL OR published_embedding_repairs_v1.next_attempt_at<=excluded.updated_at)) OR (?=1 AND published_embedding_repairs_v1.last_error='embedding.vector_pending')) RETURNING article_id,last_error,next_attempt_at,attempt_count`,
+ r.article_id,r.version_id,token,iso(now+120000),iso(now),confirmationOnly?1:0);
+ return rows.length===1?rows[0]:null;
 }
 const guard="SELECT 1"+FROM+" JOIN published_embedding_repairs_v1 r ON r.article_id=a.id WHERE a.id=? AND p.id=? AND p.revision IS ? AND v.id=? AND v.content_hash IS ? AND v.summary_json IS ? AND a.content_hash IS ? AND a.summary_json IS ? AND r.version_id=v.id AND r.lease_token=? AND r.lease_until>? AND "+eligible;
 const args=(r:GenerationRow,token:string,now:number)=>[r.article_id,r.publication_id,r.publication_revision,r.version_id,r.version_hash,r.version_summary,r.article_hash,r.article_summary,token,iso(now)];
 async function check(o:PublishedEmbeddingOptions,r:GenerationRow,t:string,now:number){if((await e2eRows(o.core,guard,...args(r,t,now))).length!==1)throw Error("embedding.snapshot_changed");}
-async function release(o:PublishedEmbeddingOptions,r:GenerationRow,t:string,now:number,code:string|null,delay:number,failed:boolean){
+async function release(o:PublishedEmbeddingOptions,r:GenerationRow,t:string,now:number,code:string|null,delay:number,failed:boolean,nextAt?:string|null){
  const x=await o.core.prepare("UPDATE published_embedding_repairs_v1 SET lease_token=NULL,lease_until=NULL,attempt_count=attempt_count+?,next_attempt_at=?,last_error=?,updated_at=? WHERE article_id=? AND version_id=? AND lease_token=?")
- .bind(failed?1:0,delay?iso(now+delay):null,code,iso(now),r.article_id,r.version_id,t).run?.();
+ .bind(failed?1:0,nextAt===undefined?(delay?iso(now+delay):null):nextAt,code,iso(now),r.article_id,r.version_id,t).run?.();
  if(!x||x.success===false||x.error||Number(x.meta?.changes)!==1)throw Error("embedding.lease_release_failed");
+}
+// Persist the submission intent before the non-transactional Vectorize write.
+// A transport failure can mean the mutation was accepted; do not immediately
+// repeat it or discard the archived artifact.
+async function markPending(o:PublishedEmbeddingOptions,r:GenerationRow,t:string,now:number,retry:boolean){
+ const due=iso(now+VECTOR_RETRY_MS);
+ const x=await o.core.prepare("UPDATE published_embedding_repairs_v1 SET last_error=?,next_attempt_at=?,attempt_count=attempt_count+?,updated_at=? WHERE article_id=? AND version_id=? AND lease_token=? AND lease_until>?")
+ .bind(VECTOR_PENDING,due,retry?1:0,iso(now),r.article_id,r.version_id,t,iso(now)).run?.();
+ if(!x||x.success===false||x.error||Number(x.meta?.changes)!==1)throw Error("embedding.submission_intent_failed");
+ return due;
 }
 async function claimProvider(o:PublishedEmbeddingOptions,t:string,now:number){
  const rows=await e2eRows(o.core,`INSERT INTO published_embedding_provider_state_v1(provider_key,lease_token,lease_until,updated_at) VALUES(?,?,?,?)
@@ -163,8 +179,8 @@ async function commit(o:PublishedEmbeddingOptions,r:GenerationRow,t:string,a:Emb
  const results=await o.core.batch!(statements);if(results.length!==statements.length||results.some(x=>x.success===false||x.error||Number(x.meta?.changes)!==1))throw Error("embedding.commit_failed");
 }
 export async function repairPublishedEmbeddings(o:PublishedEmbeddingOptions):Promise<PublishedEmbeddingResult>{
- const out:PublishedEmbeddingResult={status:"completed",scanned:0,embedded:0,reused:0,cached:0,verified:0,coreMatched:0,publicOnly:0,skipped:0,failed:0,newCalls:0,items:[]};
- const clock=o.clock??Date.now,sleep=o.sleep??(ms=>new Promise<void>(r=>setTimeout(r,ms))),start=clock();
+ const out:PublishedEmbeddingResult={status:"completed",scanned:0,embedded:0,reused:0,cached:0,verified:0,coreMatched:0,publicOnly:0,skipped:0,failed:0,newCalls:0,submitted:0,awaitingVisibility:0,items:[]};
+ const clock=o.clock??Date.now,start=clock();
  if(!o.core.batch||!o.vector?.getByIds||!o.vector.upsert||!o.bucket)return {...out,status:"unavailable",stoppedReason:"embedding.repair_bindings_missing"};
  const rows=await publishedEmbeddingCandidates(o,start);
  if(o.articleIds&&rows.length!==o.articleIds.length)return {...out,status:"unavailable",stoppedReason:"embedding.target_not_current_public"};
@@ -173,7 +189,12 @@ export async function repairPublishedEmbeddings(o:PublishedEmbeddingOptions):Pro
   const id=String(r.article_id),version=String(r.version_id),t=crypto.randomUUID();
   out.scanned++;
   if(!uuid.test(id)||!uuid.test(version)||!hex.test(String(r.version_hash))){out.failed++;out.items.push({articleId:id,versionId:version,state:"failed",action:"invalid_identity"});continue;}
-  if(!await claim(o,r,t,clock())){out.skipped++;out.items.push({articleId:id,versionId:version,state:"skipped",action:"not_due_or_leased"});continue;}
+  const claimed=await claim(o,r,t,clock());
+  if(!claimed){out.skipped++;out.items.push({articleId:id,versionId:version,state:"skipped",action:"not_due_or_leased"});continue;}
+  const pending=claimed.last_error===VECTOR_PENDING;
+  const pendingDue=typeof claimed.next_attempt_at==="string"?claimed.next_attempt_at:null;
+  const pendingExhausted=pending&&Number(claimed.attempt_count)>=VECTOR_RETRY_CAP;
+  let submissionDue:string|null=null;
   let providerFailure=false;
   try{
    const s=summary(r.version_summary),h=hash(embeddingText(s));
@@ -181,6 +202,23 @@ export async function repairPublishedEmbeddings(o:PublishedEmbeddingOptions):Pro
    await check(o,r,t,clock());
    const existing=await read(o,id);
    let a=await reusable(o,r,existing,h),action="reused";
+   // If a generated artifact was archived before submission, verify the actual
+   // readback against those archived bytes rather than a self-comparison.
+   if(pending){
+    const archived=await cached(o,id,h);
+    if(archived){
+     if(!a||!await exact(existing,meta(r,archived),archived))action="cached";
+     a=archived;
+    }
+    if(!a){
+     if(o.maxNew===0){
+      await release(o,r,t,clock(),VECTOR_PENDING,0,false,pendingDue);
+      out.awaitingVisibility++;out.status="deferred";out.items.push({articleId:id,versionId:version,state:"deferred",action:"vector_pending",inputHash:h});continue;
+     }
+     // A pending mutation must not silently generate the same embedding again.
+     throw Error(pendingExhausted?"embedding.vector_retry_exhausted":"embedding.pending_artifact_missing");
+    }
+   }
    if(!a){
     a=await cached(o,id,h);action="cached";
     if(!a){
@@ -199,19 +237,44 @@ export async function repairPublishedEmbeddings(o:PublishedEmbeddingOptions):Pro
     }
    }
    if(action==="generated")out.embedded++;else if(action==="cached")out.cached++;else out.reused++;
-   const want=meta(r,a);
+   let want=meta(r,a);
    if(!await exact(existing,want,a)){
-    await check(o,r,t,clock());await o.vector.upsert([{id,values:a.vector,metadata:{...want}}]);
-    let visible=false;
-    for(let i=0;i<5;i++){if(i)await sleep(1000);if(await exact(await read(o,id),want,a)){visible=true;break;}}
-    if(!visible){await release(o,r,t,clock(),"embedding.vector_pending",60000,false);out.status="deferred";out.items.push({articleId:id,versionId:version,state:"deferred",action:"vector_pending",inputHash:h});continue;}
+    if(pending&&o.maxNew===0){
+     await release(o,r,t,clock(),VECTOR_PENDING,0,false,pendingDue);
+     out.awaitingVisibility++;out.status="deferred";out.items.push({articleId:id,versionId:version,state:"deferred",action:"vector_pending",inputHash:h});continue;
+    }
+    if(pendingExhausted)throw Error("embedding.vector_retry_exhausted");
+    // An old-version vector reused for a new version is also a submission
+    // source. Archive it before mutation so loss of the old record cannot
+    // force a second model call or leave pending verification without bytes.
+    if(action==="reused"){
+     a=await save(o,id,a);
+     want=meta(r,a);
+    }
+    await check(o,r,t,clock());
+    submissionDue=await markPending(o,r,t,clock(),pending);
+    await check(o,r,t,clock());
+    await o.vector.upsert([{id,values:a.vector,metadata:{...want}}]);
+    out.submitted++;
+    // One readback is sufficient. The durable pending ledger separates slow
+    // Vectorize visibility from provider generation; never sleep per article.
+    if(!await exact(await read(o,id),want,a)){
+     await release(o,r,t,clock(),VECTOR_PENDING,0,false,submissionDue);
+     out.awaitingVisibility++;out.status="deferred";out.items.push({articleId:id,versionId:version,state:"deferred",action:"vector_pending",inputHash:h});continue;
+    }
    }
    await commit(o,r,t,a,coreScope,clock());out.verified++;
    if(coreScope==="matched")out.coreMatched++;else out.publicOnly++;
    out.items.push({articleId:id,versionId:version,state:"verified",action,inputHash:h,coreProvenance:coreScope});
   }catch(error){
    const msg=error instanceof Error?error.message:String(error),code=providerFailure?"embedding.provider_deferred":/^embedding\.[a-z_]+$/u.test(msg)?msg:"embedding.repair_failed";
-   await release(o,r,t,clock(),code,providerFailure?3600000:900000,!providerFailure);
+   if(submissionDue||pending){
+    // Keep pending identity and the resubmission fence even on an ambiguous
+    // transport/readback failure. A later pass checks visibility before retry.
+    const due=submissionDue??(o.maxNew===0?pendingDue:iso(clock()+(pendingExhausted?86400_000:VECTOR_RETRY_MS)));
+    await release(o,r,t,clock(),VECTOR_PENDING,0,!submissionDue&&o.maxNew!==0&&!pendingExhausted,due);
+    out.awaitingVisibility++;
+   }else await release(o,r,t,clock(),code,providerFailure?3600000:900000,!providerFailure);
    out.failed++;out.status="deferred";out.items.push({articleId:id,versionId:version,state:"failed",action:code});
    if(providerFailure||out.failed>=3){out.stoppedReason=code;break;}
   }
