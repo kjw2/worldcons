@@ -11,6 +11,8 @@ import {
   SEARCH_VECTOR_WINDOW_EXCEEDED_MESSAGE,
 } from "./errors";
 import { buildVectorMetadataFilter } from "./metadata";
+import type {D1RuntimeDatabase} from "@/lib/cloudflare/d1/runtime-binding";
+import {filterCurrentPublishedVectorMatches} from "./public-provenance";
 import {
   VECTORIZE_QUERY_MAX_TOPK,
   type SemanticVectorQueryPlan,
@@ -120,6 +122,7 @@ export function compareSemanticMatches(left: VectorizeMatch, right: VectorizeMat
 
 export interface SemanticVectorQueryRequest {
   readonly binding: VectorizeIndexBinding;
+  readonly core?: D1RuntimeDatabase;
   readonly resolved: RankedSearchResolvedRequest;
   readonly embedding: readonly number[];
 }
@@ -134,15 +137,29 @@ export async function runSemanticVectorQuery(
   request: SemanticVectorQueryRequest,
 ): Promise<SemanticVectorQueryResult> {
   const plan = buildSemanticVectorQueryPlan(request.resolved);
-  const result = await request.binding.query(request.embedding, {
-    topK: plan.topK,
+  const load = async (topK:number) => parseVectorizeMatches(await request.binding.query(request.embedding, {
+    topK,
     // Vectorize rejects an empty filter object, so an unconstrained request must
     // omit the property entirely rather than send `filter: null`/`{}`.
     ...(plan.filter === null ? {} : { filter: plan.filter }),
     returnValues: false,
     returnMetadata: "indexed",
-  });
-  const matches = parseVectorizeMatches(result, "semantic").sort(compareSemanticMatches);
+  }), "semantic").sort(compareSemanticMatches);
+  let matches=await load(plan.topK);
+  if(request.core){
+    const validate=(candidates:VectorizeMatch[])=>filterCurrentPublishedVectorMatches({core:request.core!,vector:request.binding,matches:candidates,embedding:request.embedding,filter:plan.filter});
+    const originalCount=matches.length;
+    matches=await validate(matches);
+    // Dropping stale candidates must not silently make a truncated semantic
+    // window look exhaustive. Refill once within the original 100-row ceiling.
+    if(matches.length<plan.topK&&originalCount===plan.topK&&matches.length<originalCount){
+      if(plan.topK===VECTORIZE_QUERY_MAX_TOPK)throw vectorError("query_failed","Current published vector window is incomplete");
+      const expanded=await load(VECTORIZE_QUERY_MAX_TOPK);
+      matches=await validate(expanded);
+      if(expanded.length===VECTORIZE_QUERY_MAX_TOPK&&matches.length<plan.topK)throw vectorError("query_failed","Current published vector window is incomplete");
+    }
+    matches=matches.slice(0,plan.topK);
+  }
   return { plan, matches };
 }
 

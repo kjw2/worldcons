@@ -17,6 +17,7 @@ import { epochMsFromIso } from "./embedding";
 import { vectorError } from "./errors";
 import { SEARCH_VECTOR_WINDOW_EXCEEDED_MESSAGE } from "./errors";
 import { buildVectorMetadataFilter } from "./metadata";
+import {filterCurrentPublishedVectorMatches} from "./public-provenance";
 import {
   assertVectorDeferredUnsupported,
   compareSemanticMatches,
@@ -52,6 +53,7 @@ const FTS_TABLE = "search_fts";
 
 export interface HybridVectorPageRequest {
   readonly d1: D1RuntimeDatabase;
+  readonly core?: D1RuntimeDatabase;
   readonly vector: VectorizeIndexBinding;
   readonly resolved: RankedSearchResolvedRequest;
   readonly embedding: readonly number[];
@@ -234,7 +236,10 @@ export async function runHybridVectorPage(request: HybridVectorPageRequest): Pro
   const lexicalRankById = new Map<string, number>();
   lexicalRows.forEach((row, index) => lexicalRankById.set(row.article_id, index + 1));
 
-  const semanticMatches = await loadSemanticCandidates(vector, candidateLimit, filter, request.embedding);
+  const queriedMatches = await loadSemanticCandidates(vector, candidateLimit, filter, request.embedding);
+  const semanticMatches = request.core
+    ? await filterCurrentPublishedVectorMatches({core:request.core,vector,matches:queriedMatches,embedding:request.embedding,filter})
+    : queriedMatches;
   const semanticRankById = new Map<string, number>();
   const semanticById = new Map<string, VectorizeMatch>();
   semanticMatches.forEach((match, index) => {

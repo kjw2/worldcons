@@ -7,6 +7,9 @@ import { normalizeEmbeddingVector } from "../lib/ai/embedding-vector";
 import { emitDatabaseDdl } from "../lib/cloudflare/d1/ddl";
 import { d1Schema } from "../lib/cloudflare/d1/schema";
 import type { D1RuntimeDatabase, D1RuntimePreparedStatement } from "../lib/cloudflare/d1/runtime-binding";
+import { filterCurrentPublishedVectorMatches } from "../lib/cloudflare/search-vector/public-provenance";
+import { runSemanticVectorQuery } from "../lib/cloudflare/search-vector/semantic";
+import { runHybridVectorPage } from "../lib/cloudflare/search-vector/hybrid";
 import {
   buildSearchProjection,
   planSearchProjectionFullRebuild,
@@ -227,6 +230,9 @@ function matchesFilter(metadata: Record<string, unknown>, filter: Record<string,
 
 function createFakeVectorize(records: readonly VectorizeProjectionRecord[]): VectorizeIndexBinding {
   return {
+    async getByIds(ids) {
+      return records.filter(record=>ids.includes(record.id)).map(record=>({id:record.id,values:record.values,metadata:{...record.metadata}}));
+    },
     async query(vector: readonly number[], options: VectorizeQueryOptions): Promise<VectorizeQueryResult> {
       const scored = records
         .filter((record) => matchesFilter(record.metadata as unknown as Record<string, unknown>, options.filter ?? null))
@@ -826,6 +832,97 @@ test("hybrid candidate metadata lookups are fully parameterized and never interp
 // ---------------------------------------------------------------------------
 // D. Repository authority + runtime neutrality
 // ---------------------------------------------------------------------------
+
+function provenanceFixture(t:test.TestContext, corpus:Row[]=CORPUS) {
+  const core=new DatabaseSync(":memory:");
+  t.after(()=>core.close());
+  core.exec(`
+    CREATE TABLE articles(id TEXT PRIMARY KEY,status TEXT,review_state TEXT,lifecycle_review_state TEXT,lifecycle_attention_state TEXT);
+    CREATE TABLE article_publications_p3(article_id TEXT PRIMARY KEY,version_id TEXT,state TEXT);
+    CREATE TABLE article_content_versions_p3(id TEXT PRIMARY KEY,article_id TEXT,content_hash TEXT,source_key TEXT,jurisdiction TEXT,content_type TEXT,original_language TEXT,original_published_at TEXT,version_role TEXT,source_anchor_version_id TEXT,enrichment_source_content_hash TEXT,source_content_hash TEXT);
+    CREATE TABLE legacy_version_freshness_classifications_v4(version_id TEXT PRIMARY KEY,freshness TEXT);
+    CREATE TABLE case_catalog_publications_v1(article_id TEXT,state TEXT,source_anchor_version_id TEXT);
+    CREATE TABLE article_embedding_artifacts(article_version_id TEXT PRIMARY KEY,article_id TEXT,content_hash TEXT,provider TEXT,model TEXT,dimensions INTEGER,input_hash TEXT,generated_at TEXT);
+  `);
+  for(const entry of corpus){
+    const id=articleId(entry.index),vid=versionId(entry.index);
+    core.prepare("INSERT INTO articles VALUES (?,'summarized',NULL,'unreviewed','clear')").run(id);
+    core.prepare("INSERT INTO article_publications_p3 VALUES (?,?,'published')").run(id,vid);
+    core.prepare("INSERT INTO article_content_versions_p3 VALUES (?,?,?,?,?,?,?,?,NULL,NULL,NULL,NULL)").run(vid,id,entry.contentHash,entry.sourceKey,entry.jurisdiction,entry.contentType,entry.language,entry.publishedAt);
+    core.prepare("INSERT INTO legacy_version_freshness_classifications_v4 VALUES (?,'current')").run(vid);
+    core.prepare("INSERT INTO article_embedding_artifacts VALUES (?,?,?,'gemini','gemini-embedding-001',1536,?,?)").run(vid,id,entry.contentHash,entry.inputHash,CREATED);
+  }
+  const records=vectorProjection(corpus).records;
+  const binding=localBinding(core);
+  const embedding=seedVector(1);
+  const vector=createFakeVectorize(records);
+  const validate=async(v:VectorizeIndexBinding=vector)=>{
+    const matches=(await vector.query(embedding,{topK:100,returnValues:false,returnMetadata:"indexed"})).matches;
+    return filterCurrentPublishedVectorMatches({core:binding,vector:v,matches,embedding,filter:null});
+  };
+  return {core,binding,records,vector,embedding,validate};
+}
+
+test("published vector provenance checks current immutable authority, not mutable Core input",async t=>{
+  const f=provenanceFixture(t);
+  assert.equal((await f.validate()).length,CORPUS.length);
+  f.core.prepare("DELETE FROM article_embedding_artifacts WHERE article_version_id=?").run(versionId(2));
+  f.core.prepare("UPDATE article_publications_p3 SET state='withdrawn' WHERE article_id=?").run(articleId(3));
+  f.core.prepare("UPDATE articles SET review_state='needs_review' WHERE id=?").run(articleId(4));
+  f.core.prepare("UPDATE legacy_version_freshness_classifications_v4 SET freshness='stale' WHERE version_id=?").run(versionId(5));
+  f.core.prepare("UPDATE article_embedding_artifacts SET input_hash=? WHERE article_version_id=?").run(hex64(9999),versionId(6));
+  const actual=(await f.validate()).map(x=>x.id);
+  for(const i of [2,3,4,5,6])assert.ok(!actual.includes(articleId(i)));
+  assert.equal(actual.length,5);
+});
+
+test("published vector readback rejects stale metadata, changed scores, missing values and unrequested IDs",async t=>{
+  const f=provenanceFixture(t);
+  const get=f.vector.getByIds!;
+  const changed:VectorizeIndexBinding={...f.vector,async getByIds(ids){
+    return (await get(ids)).filter(x=>x.id!==articleId(4)).map(x=>x.id===articleId(1)
+      ?{...x,metadata:{...x.metadata,articleVersionId:versionId(999)}}
+      :x.id===articleId(2)?{...x,values:seedVector(999)}
+      :x.id===articleId(3)?{...x,values:[1]}:x);
+  }};
+  const actual=(await f.validate(changed)).map(x=>x.id);
+  for(const i of [1,2,3,4])assert.ok(!actual.includes(articleId(i)));
+  assert.equal(actual.length,6);
+  await assertVectorRejects(()=>f.validate({...f.vector,getByIds:undefined}),"vectorize_unavailable");
+  await assertVectorRejects(()=>f.validate({...f.vector,async getByIds(){return [{id:articleId(999),values:seedVector(999)}]}}),"invalid_response");
+});
+
+test("semantic provenance refills a filtered window within the existing 100-candidate limit",async t=>{
+  const f=provenanceFixture(t),calls:number[]=[];
+  f.core.prepare("DELETE FROM article_embedding_artifacts WHERE article_version_id=?").run(versionId(1));
+  const vector={...f.vector,async query(q:readonly number[],o:VectorizeQueryOptions){calls.push(o.topK);return f.vector.query(q,o);}};
+  const resolved=resolveRankedSearchInput(makeInput({query:"constitution",mode:"semantic",limit:2,embedding:f.embedding}));
+  const out=await runSemanticVectorQuery({core:f.binding,binding:vector,resolved,embedding:f.embedding});
+  assert.deepEqual(calls,[3,100]);assert.equal(out.matches.length,3);
+  assert.ok(!out.matches.some(x=>x.id===articleId(1)));
+});
+
+test("hybrid removes invalid semantic contributions before RRF but preserves independent lexical matches",async t=>{
+  const f=provenanceFixture(t),db=databaseFor(CORPUS);t.after(()=>db.close());
+  f.core.prepare("DELETE FROM article_embedding_artifacts WHERE article_version_id=?").run(versionId(1));
+  const resolved=resolveRankedSearchInput(makeInput({query:"constitution",mode:"hybrid",limit:10,embedding:f.embedding}));
+  const page=await runHybridVectorPage({core:f.binding,d1:localBinding(db),vector:f.vector,resolved,embedding:f.embedding});
+  const entry=page.entries.find(x=>x.id===articleId(1));
+  assert.ok(entry);assert.equal(entry.semanticRank,null);assert.equal(entry.semanticSimilarity,null);
+  assert.ok(entry.lexicalRank);assert.equal(entry.score,1/(60+entry.lexicalRank!));
+  assert.equal(page.entries.filter(x=>x.semanticRank!=null).length,9);
+});
+
+test("published vector guard uses bounded 20-ID readback and one parameterized Core query",async t=>{
+  const corpus=Array.from({length:100},(_,i)=>({...CORPUS[0],index:i+1,contentHash:hex64(i+1000),inputHash:hex64(i+2000)}));
+  const f=provenanceFixture(t,corpus),calls:number[]=[],queries:{sql:string;params:unknown[]}[]=[];
+  const vector:VectorizeIndexBinding={...f.vector,async getByIds(ids){calls.push(ids.length);return f.vector.getByIds!(ids);}};
+  const matches=(await vector.query(f.embedding,{topK:100})).matches;
+  assert.equal((await filterCurrentPublishedVectorMatches({core:localBinding(f.core,queries),vector,matches,embedding:f.embedding,filter:null})).length,100);
+  assert.deepEqual(calls,[20,20,20,20,20]);assert.equal(queries.length,1);
+  assert.equal(queries[0].params.length,4);assert.ok(queries[0].sql.includes("json_each(?)"));
+  assert.ok(!queries[0].sql.includes(articleId(1)));
+});
 
 test("SearchRepository is Cloudflare D1/Vectorize-authoritative and search_m7 is retired", () => {
   const selection = fs.readFileSync(path.join(rootDir, "lib", "search", "repository", "index.ts"), "utf8");

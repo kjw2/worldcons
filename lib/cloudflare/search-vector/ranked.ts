@@ -61,9 +61,9 @@ async function runVectorRankedSearchPageUnchecked(request: VectorRankedSearchReq
   }
 
   if (resolved.mode === "semantic") {
-    return runSemanticVectorPage({ binding: vector, resolved, embedding });
+    return runSemanticVectorPage({ binding: vector, core:request.core, resolved, embedding });
   }
-  return runHybridVectorPage({ d1: request.d1, vector, resolved, embedding });
+  return runHybridVectorPage({ d1: request.d1, core:request.core, vector, resolved, embedding });
 }
 
 export async function runVectorRankedSearchPage(request:VectorRankedSearchRequest):Promise<RankedSearchPagePayload> {
