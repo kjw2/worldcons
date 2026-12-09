@@ -99,6 +99,9 @@ export default async function SearchPage({ searchParams }: { searchParams?: Prom
     q ? listGlossaryTerms() : Promise.resolve([]),
   ]);
   const relatedTerms = matchingGlossaryTerms(glossaryTerms, q);
+  // Keep pagination in the same lexical mode if this initial page degraded.
+  const feedParams=new URLSearchParams(params);
+  if(articles.degradationReason)feedParams.set("mode","fulltext");
   const headerStore = await headers();
   // Analytics are non-critical D1 writes. Schedule them after the response is
   // sent so a slow ops-database write cannot inflate SEO page TTFB. The server
@@ -194,6 +197,9 @@ export default async function SearchPage({ searchParams }: { searchParams?: Prom
         ) : null}
       </section>
 
+      {articles.degradationReason ? (
+        <p role="status" className="mb-5 text-sm text-archive-muted">의미 검색을 일시적으로 사용할 수 없어 전문검색 결과를 표시합니다.</p>
+      ) : null}
       {relatedTerms.length > 0 ? (
         <section className="mb-6 border-y border-archive-line-strong py-4">
           <div className="mb-3 flex items-center justify-between gap-3">
@@ -236,7 +242,7 @@ export default async function SearchPage({ searchParams }: { searchParams?: Prom
           }
         />
       ) : (
-        <InfiniteArticleFeed initialResult={articles} endpoint="/api/search" queryString={params.toString()} pageSize={9} />
+        <InfiniteArticleFeed initialResult={articles} endpoint="/api/search" queryString={feedParams.toString()} pageSize={9} />
       )}
     </PageShell>
   );

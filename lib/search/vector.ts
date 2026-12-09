@@ -1,6 +1,8 @@
 import { getRuntimeD1Binding } from "@/lib/cloudflare/d1/runtime-binding";
 import { assertPublicSearchFreshness } from "@/lib/cloudflare/e2e/public-freshness";
 import { createTextEmbedding } from "@/lib/ai/embeddings";
+import { guardedQueryEmbedding, type QueryEmbeddingDegradationReason } from "@/lib/ai/embedding-query-gate";
+import { isCloudflareWorkerRuntime } from "@/lib/runtime/platform";
 import { listArticles } from "@/lib/db/queries";
 import type { ArticleListFilters, ArticleListResult } from "@/lib/db/types";
 import { observeArticlePublicationReadDecision } from "@/lib/article-publication/read-compatibility";
@@ -204,6 +206,19 @@ export async function fullTextSearch(filters: ArticleListFilters): Promise<Artic
   return rankedFullTextCandidates(filters);
 }
 
+function queryEmbedding(query:string) {
+  return guardedQueryEmbedding({core:getRuntimeD1Binding("worldcons_core"),requireGate:isCloudflareWorkerRuntime(),generate:()=>createTextEmbedding(query)});
+}
+
+async function vectorFallback(filters:ArticleListFilters,reason:QueryEmbeddingDegradationReason):Promise<ArticleListResult> {
+  // A missing query vector is an availability issue, not a valid semantic
+  // result. Use the authoritative ranked lexical path and label it explicitly.
+  const page=await rankedSearchPage(filters,"fulltext",null);
+  if(page)return {...await materializeRankedPage(filters,page),degradationReason:reason};
+  if(isCloudflareWorkerRuntime())throw new Error("e2e.public_search_unavailable");
+  return {...await rankedFullTextCandidates(filters),degradationReason:reason};
+}
+
 async function localSemanticSearch(filters: ArticleListFilters, embedding: number[], matchCount: number) {
   if (filters.tag) {
     return listArticles(filters);
@@ -246,20 +261,24 @@ export async function semanticSearch(filters: ArticleListFilters): Promise<Artic
   if (normalizeEcliQuery(filters.q)) return rankedFullTextCandidates(filters);
 
   const exact = await exactCaseSearch(filters);
-  if (exact.items.length > 0) return exact;
+  if (exact.items.length > 0) return {...exact,retrievalMode:"exact-case"};
 
   const repository = searchRepository();
   if (!repository.isConfigured()) {
+    if(isCloudflareWorkerRuntime())throw new Error("e2e.public_search_unavailable");
     return listArticles(filters);
   }
 
-  const embedding = await createTextEmbedding(filters.q).catch(() => null);
-  if (!embedding) {
-    return listArticles(filters);
-  }
+  const result=await queryEmbedding(filters.q);
+  if(!result.embedding)return vectorFallback(filters,result.reason);
+  return semanticSearchWithEmbedding(filters,result.embedding);
+}
 
+async function semanticSearchWithEmbedding(filters:ArticleListFilters,embedding:number[]):Promise<ArticleListResult>{
+  const repository=searchRepository();
   const databasePage = await rankedSearchPage(filters, "semantic", embedding);
   if (databasePage) return materializeRankedPage(filters, databasePage);
+  if(isCloudflareWorkerRuntime())throw new Error("e2e.public_search_unavailable");
 
   const page = filters.page ?? 1;
   const pageSize = filters.pageSize ?? 20;
@@ -299,20 +318,21 @@ export async function hybridSearch(
 
   const exact = await exactCaseSearch(filters);
   if (exact.items.length > 0) {
-    return exact;
+    return {...exact,retrievalMode:"exact-case"};
   }
 
-  const embedding = await createTextEmbedding(filters.q).catch(() => null);
-  if (embedding) {
-    const databasePage = await rankedSearchPage(filters, "hybrid", embedding);
-    if (databasePage) return materializeRankedPage(filters, databasePage);
-  }
+  const result=await queryEmbedding(filters.q);
+  if(!result.embedding)return vectorFallback(filters,result.reason);
+  const embedding=result.embedding;
+  const databasePage = await rankedSearchPage(filters, "hybrid", embedding);
+  if (databasePage) return materializeRankedPage(filters, databasePage);
+  if(isCloudflareWorkerRuntime())throw new Error("e2e.public_search_unavailable");
 
   const windowSize = rankedSearchWindow(filters, 50);
   const candidateFilters = { ...filters, page: 1, pageSize: windowSize };
   const [fulltext, semantic] = await Promise.all([
     rankedFullTextCandidates(candidateFilters),
-    semanticSearch(candidateFilters),
+    semanticSearchWithEmbedding(candidateFilters,embedding),
   ]);
   const fused = fuseHybridArticleItems(filters.q, fulltext.items, semantic.items);
   return paginateRankedArticleItems(fused, filters);

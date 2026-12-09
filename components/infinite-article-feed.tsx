@@ -230,9 +230,12 @@ export function InfiniteArticleFeed({
         headers: { accept: "application/json" },
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      return (await response.json()) as ArticleListResult;
+      const result=(await response.json()) as ArticleListResult;
+      if(endpoint==="/api/search"&&(initialResult.retrievalMode==="semantic"||initialResult.retrievalMode==="hybrid")&&result.retrievalMode!==initialResult.retrievalMode)
+        throw new Error("검색 방식이 변경되었습니다. 첫 페이지부터 다시 검색해 주세요.");
+      return result;
     },
-    [pageUrl],
+    [pageUrl,endpoint,initialResult.retrievalMode],
   );
 
   useEffect(() => {
@@ -357,14 +360,7 @@ export function InfiniteArticleFeed({
     setErrorMessage(null);
 
     try {
-      const response = await fetch(nextUrl, {
-        headers: { accept: "application/json" },
-      });
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-
-      const result = (await response.json()) as ArticleListResult;
+      const result = await fetchPage(pageInfo.page+1,pageInfo.nextCursor);
       const nextItems = result.items ?? [];
       const nextLoadedCount = articles.length + nextItems.length + leadingItemCount;
       const resultPageInfo = pageInfoFor(result.pageInfo, pageSize);
@@ -386,7 +382,7 @@ export function InfiniteArticleFeed({
       loadingRef.current = false;
       setIsLoading(false);
     }
-  }, [articles, hasMore, leadingItemCount, nextUrl, pageSize]);
+  }, [articles, hasMore, leadingItemCount, fetchPage, pageInfo.page, pageInfo.nextCursor, pageSize]);
 
   const saveReturnState = useCallback(
     (clickedSlug: string) => {

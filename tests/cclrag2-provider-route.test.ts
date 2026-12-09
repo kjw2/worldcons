@@ -9,6 +9,7 @@ import {
 } from "../lib/integrations/cclrag2/provider-handler";
 import type { D1RuntimeDatabase, D1RuntimePreparedStatement } from "../lib/cloudflare/d1/runtime-binding";
 import type { VectorizeIndexBinding, VectorizeQueryOptions, VectorizeQueryResult } from "../lib/cloudflare/search-vector/types";
+import { buildVectorRecordMetadata } from "../lib/cloudflare/search-vector/metadata";
 
 const migrationPath = path.join(
   process.cwd(),
@@ -283,6 +284,26 @@ test("Vercel provider exact-case preflight supports France, Spain, and the US wi
     assert.equal(payload.degraded, false);
     assert.equal(payload.databaseRetrievalMode, "exact-case");
   }
+});
+
+test("production provider respects the persisted cooldown without issuing an embedding request",async()=>{
+  const deps=searchDependencies([],[],async()=>{throw new Error("unexpected provider request during cooldown");});
+  const original=deps.coreBinding!;
+  let calls=0;
+  deps.fetcher=async()=>{calls++;throw new Error("unexpected upstream");};
+  deps.coreBinding={...original,prepare(sql){
+    if(sql.includes("published_embedding_provider_state_v1")){
+      const statement:D1RuntimePreparedStatement={bind(...args){assert.deepEqual(args,["gemini-embedding-001"]);return statement;},async all<T>(){return {success:true,results:[{next_attempt_at:"2099-01-01T00:00:00.000Z"} as T]};}};
+      return statement;
+    }
+    return original.prepare(sql);
+  }};
+  const response=await handleWorldconsSearchRequest(new Request("https://provider.example/api/search?q=climate%20freedom&mode=hybrid&pageSize=5"),{...embeddingEnv,ENVIRONMENT:"production"},deps);
+  const payload=await response.json();
+  assert.equal(response.status,200);assert.equal(calls,0);
+  assert.equal(payload.requestedMode,"hybrid");assert.equal(payload.effectiveMode,"fulltext");
+  assert.equal(payload.databaseRetrievalMode,"fulltext");assert.equal(payload.degraded,true);
+  assert.equal(payload.degradationReason,"embedding_unavailable");
 });
 
 test("Vercel provider preserves exact total semantics from ranked D1 pages", async () => {
@@ -574,11 +595,16 @@ function searchDependencies(
       return statement;
     },
   };
+  const proof=providerVectorProof();
+  const metadata=buildVectorRecordMetadata({articleVersionId:proof.version_id,contentHash:proof.content_hash,
+    sourceKey:proof.source_key,jurisdiction:proof.jurisdiction,contentType:proof.content_type,language:proof.original_language,
+    originalPublishedAt:proof.original_published_at,provider:proof.provider,model:proof.model,dimensions:proof.dimensions,inputHash:proof.input_hash,generatedAt:proof.generated_at});
   const vectorBinding: VectorizeIndexBinding = {
     async query(vector, options): Promise<VectorizeQueryResult> {
       vectorCalls.push({ vector, options });
-      return { matches: [{ id: neubauerRow().id, score: 0.9, metadata: { publishedEpoch: Date.parse("2021-03-24T00:00:00Z") } }] };
+      return { matches: [{ id: neubauerRow().id, score: 1, metadata: {...metadata} }] };
     },
+    async getByIds(ids){return ids.includes(proof.article_id)?[{id:proof.article_id,values:Array.from({length:1536},(_,i)=>i===0?1:0),metadata:{...metadata}}]:[];},
   };
   return {
     coreBinding: createProviderFakeD1([], { cleanedText: NEUBAUER_EXCERPT }),
@@ -587,6 +613,13 @@ function searchDependencies(
     ...(fetcher ? { fetcher } : {}),
     pageOptions,
   };
+}
+
+function providerVectorProof(){
+ const a=neubauerRow();
+ return {article_id:a.id,version_id:"version-neubauer",content_hash:NEUBAUER_CHECKSUM,source_key:a.source_key,jurisdiction:a.jurisdiction,
+ content_type:a.content_type,original_language:a.original_language,original_published_at:a.original_published_at,
+ provider:"gemini",model:"gemini-embedding-001",dimensions:1536,input_hash:"a".repeat(64),generated_at:"2026-09-29T00:00:00.000Z"};
 }
 
 function createProviderFakeD1(
@@ -655,6 +688,11 @@ function createProviderFakeD1(
         },
         async all<T = Record<string, unknown>>() {
           calls.push(sql);
+          if(sql.includes("SELECT p.article_id,v.id AS version_id,v.content_hash")&&sql.includes("JOIN article_embedding_artifacts")){
+            const ids=JSON.parse(String(params[0])) as string[];
+            const proof=providerVectorProof();
+            return {success:true,results:ids.includes(proof.article_id)?[proof as unknown as T]:[]};
+          }
           const tableName = / from ([a-z_][a-z0-9_]*)/u.exec(sql)?.[1] ?? "";
           const tableRows = (tables[tableName] ?? []).map((row) => ({ ...row }));
           const where = / where (.*?)(?= order by | limit |$)/u.exec(sql)?.[1];

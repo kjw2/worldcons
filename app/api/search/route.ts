@@ -60,6 +60,9 @@ export async function GET(request: Request) {
         ...result,
         items: result.items.map((item) => mapSearchApiArticle(item, getAppBaseUrl())),
         mode,
+        requestedMode:mode,
+        effectiveMode:result.degradationReason?"fulltext":mode,
+        degraded:Boolean(result.degradationReason),
       },
       {
         headers: {

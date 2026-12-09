@@ -178,6 +178,7 @@ export interface ArticleListResult {
   items: ArticleListItem[];
   pageInfo: PageInfo;
   retrievalMode?: string;
+  degradationReason?: "embedding_cooldown" | "embedding_unavailable";
   rankingVersion?: string;
 }
 

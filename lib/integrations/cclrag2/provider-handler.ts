@@ -7,6 +7,7 @@ import { HUMAN_APPROVAL_POLICY, NEURIS_OPERATOR_APPROVAL_POLICY } from "@/lib/cl
 import { NEURIS_DISSENT_SUPPLEMENT_POLICY, NEURIS_DISSENT_TARGET } from "@/lib/ingest/neuris-dissent-supplement";
 import { e2eRows, hasE2ETable } from "@/lib/cloudflare/e2e/generation-state";
 import { normalizeEmbeddingVector } from "@/lib/ai/embedding-vector";
+import { guardedQueryEmbedding } from "@/lib/ai/embedding-query-gate";
 import type { ArticleDetail } from "@/lib/db/types";
 import type { SupabaseArticleTagRow } from "@/lib/article-reads/shared";
 import { createD1ArticleReadRepository } from "@/lib/article-reads/d1-repository";
@@ -365,8 +366,6 @@ async function searchResponse(
   requestId: string,
 ) {
   const input = parseSearchInput(url.searchParams);
-  const retrieval = await resolveRetrievalPlan(input.query, input.mode, env, fetcher, requestId);
-  const providerSearch = providerSearchInput(input, retrieval.effectiveMode);
   const searchBinding = dependencies.searchBinding;
   const coreBinding = dependencies.coreBinding;
   if (!searchBinding || !coreBinding) {
@@ -374,6 +373,8 @@ async function searchResponse(
       "Retry-After": "30",
     }, requestId);
   }
+  const retrieval = await resolveRetrievalPlan(input.query, input.mode, env, fetcher, requestId,coreBinding);
+  const providerSearch = providerSearchInput(input, retrieval.effectiveMode);
   const offset = (input.page - 1) * input.pageSize;
   const rankedInput: RankedSearchPageInput = {
     query: providerSearch.query,
@@ -497,6 +498,7 @@ async function resolveRetrievalPlan(
   env: Cclrag2ProviderEnv,
   fetcher: Fetcher,
   requestId: string,
+  core:D1RuntimeDatabase,
 ): Promise<RetrievalPlan> {
   const normalizedMode = requestedMode as SearchMode;
   if (normalizedMode === "fulltext") {
@@ -533,7 +535,7 @@ async function resolveRetrievalPlan(
     };
   }
 
-  const embedding = await createQueryEmbedding(query, env, fetcher, requestId);
+  const {embedding}=await guardedQueryEmbedding({core,requireGate:env.ENVIRONMENT==="production",generate:()=>createQueryEmbedding(query, env, fetcher, requestId)});
   if (!embedding) {
     return {
       requestedMode: normalizedMode,
