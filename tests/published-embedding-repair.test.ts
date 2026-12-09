@@ -165,6 +165,17 @@ test("provider rejection creates durable cooldown and cannot be retried by anoth
  assert.equal((await f.run()).skipped,1);assert.equal(count,1);
  assert.ok(f.core.rows("published_embedding_provider_state_v1")[0].next_attempt_at);
 });
+test("structured provider retry instruction extends both durable fences beyond the one-hour minimum",async t=>{
+ const f=fixture(t);let count=0;
+ f.o.generate=async()=>{count++;throw new EmbeddingProviderFailure("private",{kind:"provider_http",attemptedRoutes:1,httpStatuses:[429],localLimits:[],quotaWindows:["day"],retryAfterSeconds:7200});};
+ const r=await f.run();
+ assert.equal(r.stoppedReason,"embedding.provider_deferred");assert.equal(r.providerDiagnostic?.retryAfterSeconds,7200);
+ const expected=new Date(Date.parse(stamp)+7200000).toISOString();
+ assert.equal(f.core.rows("published_embedding_provider_state_v1")[0].next_attempt_at,expected);
+ assert.equal(f.core.rows("published_embedding_repairs_v1")[0].next_attempt_at,expected);
+ f.advance(3600001);assert.equal((await f.run()).skipped,1);assert.equal(count,1);
+ f.advance(3600000);assert.equal((await f.run()).failed,1);assert.equal(count,2);
+});
 test("malformed current artifact is counted and selected by the same strict proof predicate",async t=>{
  const f=fixture(t);await f.run();
  f.core.db.prepare("UPDATE article_embedding_artifacts SET input_hash=?,generated_at=? WHERE article_version_id=?").run("z".repeat(64),"bad-timestamp",version);

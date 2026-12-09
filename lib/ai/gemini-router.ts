@@ -1,7 +1,7 @@
 import { SummaryResponseJsonSchema } from "@/lib/ai/schema";
 import type { LlmCompletionResult, LlmMessage } from "@/lib/ai/client";
 import { normalizeEmbeddingVector } from "@/lib/ai/embedding-vector";
-import {EmbeddingProviderFailure,type EmbeddingLocalLimit} from "@/lib/ai/embedding-provider-diagnostic";
+import {EmbeddingProviderFailure,type EmbeddingLocalLimit,type EmbeddingQuotaHints,readEmbeddingQuotaHints,mergeEmbeddingQuotaHints} from "@/lib/ai/embedding-provider-diagnostic";
 import { readRuntimeJsonState, writeRuntimeJsonState, type RuntimeJsonStateRef } from "@/lib/runtime/persistent-state";
 
 export type GeminiTaskType =
@@ -103,6 +103,7 @@ interface GeminiAttemptError {
   message: string;
   retryable: boolean;
   tryNextRoute: boolean;
+  quotaHints?:EmbeddingQuotaHints;
 }
 
 const STATE_VERSION = 1;
@@ -783,6 +784,7 @@ async function callGeminiEmbeddingRoute(
   }
 
   if (!response.ok) {
+    const quotaHints=response.status===429||response.status===503?readEmbeddingQuotaHints(data,response.headers.get("Retry-After")):{};
     if (response.status === 429) {
       record429(route, responseText);
     } else if (isRouteUnavailableHttpError(response.status, responseText)) {
@@ -790,16 +792,23 @@ async function callGeminiEmbeddingRoute(
     } else if (RECOVERABLE_HTTP_STATUSES.has(response.status)) {
       recordCooldown(route, COOLDOWN_SECONDS);
     }
+    if(quotaHints.retryAfterSeconds){
+      const state=loadState(),entry=entryForRoute(state,route);
+      entry.cooldownUntil=Math.max(entry.cooldownUntil??0,Date.now()/1000+quotaHints.retryAfterSeconds);
+      saveState(state);
+    }
 
     const apiMessage = data?.error?.message ?? responseText;
     const error = new Error(`Gemini embedding route ${routeLabel(route)} failed: ${response.status} ${redact(apiMessage)}`) as Error & {
       status?: number;
       retryable?: boolean;
       tryNextRoute?: boolean;
+      quotaHints?:EmbeddingQuotaHints;
     };
     error.status = response.status;
     error.retryable = response.status === 429 || RECOVERABLE_HTTP_STATUSES.has(response.status);
     error.tryNextRoute = error.retryable;
+    error.quotaHints=quotaHints;
     throw error;
   }
 
@@ -860,7 +869,7 @@ export async function createGeminiEmbeddingResult(
       };
     } catch (error) {
       if (options.signal?.aborted) throw options.signal.reason;
-      const typedError = error as Error & { status?: number; retryable?: boolean; tryNextRoute?: boolean };
+      const typedError = error as Error & { status?: number; retryable?: boolean; tryNextRoute?: boolean;quotaHints?:EmbeddingQuotaHints };
       const retryable = Boolean(typedError.retryable);
       const tryNextRoute = typedError.tryNextRoute ?? retryable;
       attempts.push({
@@ -869,6 +878,7 @@ export async function createGeminiEmbeddingResult(
         message: typedError.message,
         retryable,
         tryNextRoute,
+        ...(typedError.quotaHints?{quotaHints:typedError.quotaHints}:{}),
       });
 
       if (!tryNextRoute) break;
@@ -879,6 +889,7 @@ export async function createGeminiEmbeddingResult(
   throw new EmbeddingProviderFailure(`All Gemini embedding routes failed: ${JSON.stringify(attempts)}`,{
     kind:statuses.length?"provider_http":"transport_or_response",
     attemptedRoutes:attempts.length,httpStatuses:statuses,localLimits:[],
+    ...mergeEmbeddingQuotaHints(attempts.flatMap(a=>a.quotaHints?[a.quotaHints]:[])),
   });
 }
 

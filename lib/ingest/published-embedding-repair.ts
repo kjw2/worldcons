@@ -1,7 +1,7 @@
 import {createHash} from "node:crypto";
 import type {SummaryJson} from "@/lib/db/types";
 import {embeddingText,type EmbeddingArtifact} from "@/lib/ai/embeddings";
-import {safeEmbeddingProviderDiagnostic,type EmbeddingProviderDiagnostic} from "@/lib/ai/embedding-provider-diagnostic";
+import {safeEmbeddingProviderDiagnostic,type EmbeddingProviderDiagnostic,embeddingProviderRetryDelayMs} from "@/lib/ai/embedding-provider-diagnostic";
 import {sha256Canonical} from "@/lib/cloudflare/e2e/contracts";
 import {e2eRows,type GenerationRow} from "@/lib/cloudflare/e2e/generation-state";
 import type {D1RuntimeDatabase} from "@/lib/cloudflare/d1/runtime-binding";
@@ -151,9 +151,9 @@ async function claimProvider(o:PublishedEmbeddingOptions,t:string,now:number){
  RETURNING provider_key`,MODEL,t,iso(now+60000),iso(now));
  return rows.length===1;
 }
-async function releaseProvider(o:PublishedEmbeddingOptions,t:string,now:number,failed:boolean){
+async function releaseProvider(o:PublishedEmbeddingOptions,t:string,now:number,failed:boolean,diagnostic?:EmbeddingProviderDiagnostic){
  const r=await o.core.prepare("UPDATE published_embedding_provider_state_v1 SET lease_token=NULL,lease_until=NULL,next_attempt_at=?,updated_at=? WHERE provider_key=? AND lease_token=?")
- .bind(failed?iso(now+3600000):null,iso(now),MODEL,t).run?.();
+ .bind(failed?iso(now+embeddingProviderRetryDelayMs(diagnostic)):null,iso(now),MODEL,t).run?.();
  if(!r||r.success===false||r.error||Number(r.meta?.changes)!==1)throw Error("embedding.provider_lease_lost");
 }
 async function read(o:PublishedEmbeddingOptions,id:string){
@@ -223,6 +223,7 @@ export async function repairPublishedEmbeddings(o:PublishedEmbeddingOptions):Pro
   const pendingExhausted=pending&&Number(claimed.attempt_count)>=VECTOR_RETRY_CAP;
   let submissionDue:string|null=null;
   let providerFailure=false;
+  let providerDiagnostic:EmbeddingProviderDiagnostic|undefined;
   try{
    const s=summary(r.version_summary),h=hash(embeddingText(s));
    const coreScope=coreProvenance(r.article_summary,h);
@@ -259,7 +260,10 @@ export async function repairPublishedEmbeddings(o:PublishedEmbeddingOptions):Pro
      try{
       const fresh=await o.generate(s);if(!fresh)throw Error("embedding.provider_unavailable");
       a=validArtifact(fresh,h);providerFailure=false;
-     }finally{await releaseProvider(o,t,clock(),providerFailure);}
+     }catch(error){
+      providerDiagnostic=safeEmbeddingProviderDiagnostic(error);
+      throw error;
+     }finally{await releaseProvider(o,t,clock(),providerFailure,providerDiagnostic);}
      a=await save(o,id,a);action="generated";
     }
    }
@@ -295,14 +299,14 @@ export async function repairPublishedEmbeddings(o:PublishedEmbeddingOptions):Pro
    out.items.push({articleId:id,versionId:version,state:"verified",action,inputHash:h,coreProvenance:coreScope});
   }catch(error){
    const msg=error instanceof Error?error.message:String(error),code=providerFailure?"embedding.provider_deferred":/^embedding\.[a-z_]+$/u.test(msg)?msg:"embedding.repair_failed";
-   if(providerFailure)out.providerDiagnostic=safeEmbeddingProviderDiagnostic(error);
+   if(providerFailure)out.providerDiagnostic=providerDiagnostic??safeEmbeddingProviderDiagnostic(error);
    if(submissionDue||pending){
     // Keep pending identity and the resubmission fence even on an ambiguous
     // transport/readback failure. A later pass checks visibility before retry.
     const due=submissionDue??(o.maxNew===0?pendingDue:iso(clock()+(pendingExhausted?86400_000:VECTOR_RETRY_MS)));
     await release(o,r,t,clock(),VECTOR_PENDING,0,!submissionDue&&o.maxNew!==0&&!pendingExhausted,due);
     out.awaitingVisibility++;
-   }else await release(o,r,t,clock(),code,providerFailure?3600000:900000,!providerFailure);
+   }else await release(o,r,t,clock(),code,providerFailure?embeddingProviderRetryDelayMs(out.providerDiagnostic):900000,!providerFailure);
    out.failed++;out.status="deferred";out.items.push({articleId:id,versionId:version,state:"failed",action:code});
    if(providerFailure||out.failed>=3){out.stoppedReason=code;break;}
   }

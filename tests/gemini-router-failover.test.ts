@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { completeGeminiJson,createGeminiEmbeddingResult } from "../lib/ai/gemini-router";
-import {safeEmbeddingProviderDiagnostic} from "../lib/ai/embedding-provider-diagnostic";
+import {safeEmbeddingProviderDiagnostic,readEmbeddingQuotaHints,embeddingProviderRetryDelayMs} from "../lib/ai/embedding-provider-diagnostic";
 import { completeJsonWithMetadata } from "../lib/ai/client";
 import {
   setRuntimeJsonStateStore,
@@ -126,6 +126,49 @@ test("embedding provider receipts distinguish actual HTTP 429 from local daily q
     if(originalAutoDiscover===undefined)delete process.env.GEMINI_AUTO_DISCOVER_MODELS;
     else process.env.GEMINI_AUTO_DISCOVER_MODELS=originalAutoDiscover;
   }
+});
+
+test("structured quota details and Retry-After are allowlisted; generic 429 remains unclassified",()=>{
+ const now=Date.parse("2026-12-09T07:00:00Z");
+ assert.deepEqual(readEmbeddingQuotaHints({error:{message:"quota per day",details:[{quotaId:"secret-project-perday"}]}},null,now),{});
+ const payload={error:{details:[
+  {"@type":"type.googleapis.com/google.rpc.QuotaFailure",violations:[
+   {quotaId:"EmbedContentRequestsPerDayPerProject",quotaMetric:"private/project-id",quotaValue:"0",description:"private error"},
+   {quotaId:"EmbedContentRequestsPerMinutePerProject",quotaValue:5},
+   {quotaMetric:"private-unknown"},
+  ]},
+  {"@type":"type.googleapis.com/google.rpc.RetryInfo",retryDelay:"7200.01s"},
+ ]}};
+ const hints=readEmbeddingQuotaHints(payload,"Wed, 09 Dec 2026 09:01:00 GMT",now);
+ assert.deepEqual(hints,{quotaWindows:["day","minute","other"],retryAfterSeconds:7260,zeroQuota:true});
+ assert.ok(!JSON.stringify(hints).includes("private"));
+ assert.deepEqual(readEmbeddingQuotaHints({error:{details:[{"@type":"type.googleapis.com/google.rpc.RetryInfo",retryDelay:"-1s"}]}},"invalid",now),{});
+ assert.equal(embeddingProviderRetryDelayMs({kind:"provider_http",attemptedRoutes:1,httpStatuses:[429],localLimits:[],retryAfterSeconds:30}),3600000);
+});
+
+test("Gemini embedding failure carries structured upstream quota and the longer retry instruction",async()=>{
+ const originalFetch=globalThis.fetch,originalAutoDiscover=process.env.GEMINI_AUTO_DISCOVER_MODELS;
+ process.env.GEMINI_AUTO_DISCOVER_MODELS="false";setRuntimeJsonStateStore(isolatedStateStore());
+ let calls=0;
+ globalThis.fetch=(async()=>{
+   calls++;
+   return Response.json({error:{message:"RESOURCE_EXHAUSTED",details:[
+    {"@type":"type.googleapis.com/google.rpc.QuotaFailure",violations:[{quotaId:"EmbedContentRequestsPerDayPerProject",quotaMetric:"private-metric"}]},
+    {"@type":"type.googleapis.com/google.rpc.RetryInfo",retryDelay:"7200s"},
+   ]}},{status:429,headers:{"Retry-After":"9000"}});
+ }) as typeof fetch;
+ try{
+  const run=()=>createGeminiEmbeddingResult("private input",{models:["gemini-embedding-001"],apiKeys:["test-key"],dimensions:1536});
+  await assert.rejects(run,error=>{
+    const d=safeEmbeddingProviderDiagnostic(error);
+    assert.deepEqual(d,{kind:"provider_http",attemptedRoutes:1,httpStatuses:[429],localLimits:[],quotaWindows:["day"],retryAfterSeconds:9000});
+    assert.ok(!JSON.stringify(d).includes("private"));return true;
+  });
+  await assert.rejects(run);assert.equal(calls,1);
+ }finally{
+  globalThis.fetch=originalFetch;setRuntimeJsonStateStore(null);
+  if(originalAutoDiscover===undefined)delete process.env.GEMINI_AUTO_DISCOVER_MODELS;else process.env.GEMINI_AUTO_DISCOVER_MODELS=originalAutoDiscover;
+ }
 });
 
 test("summary completion falls back from exhausted Gemini routes to another configured provider", async () => {
