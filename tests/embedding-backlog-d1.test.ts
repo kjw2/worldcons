@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import test from "node:test";
 import { setRuntimeD1Bindings, setRuntimeSearchVectorBinding, type D1RuntimeDatabase, type D1RuntimePreparedStatement } from "@/lib/cloudflare/d1/runtime-binding";
-import { getEmbeddingReadiness, countMissingEmbeddings, runEmbeddingBacklog, hasIncompleteEmbeddingReadiness } from "@/lib/ingest/embedding-backlog";
+import { getEmbeddingReadiness, countMissingEmbeddings, runEmbeddingBacklog, hasIncompleteEmbeddingReadiness, classifyEmbeddingBackfillCompletion, type EmbeddingReadiness } from "@/lib/ingest/embedding-backlog";
+import { nativeWorkflowOutcome } from "@/lib/cloudflare/ops-write/native-workflow-runs";
 import { persistArticleEmbedding } from "@/lib/ingest/embedding-store";
 import type { EmbeddingArtifact } from "@/lib/ai/embeddings";
 import type { VectorizeIndexBinding } from "@/lib/cloudflare/search-vector/types";
@@ -22,6 +23,26 @@ const artifact: EmbeddingArtifact = {
   inputHash: "a".repeat(64),
   generatedAt: "2026-09-29T00:00:00.000Z",
 };
+
+test("completed bounded re-verification is not an incomplete recovery; real gaps and failed receipts remain visible",()=>{
+  const healthy:EmbeddingReadiness={missingArticleCount:15,verifiedPublicOnlyArticleCount:15,unresolvedArticleCount:0,
+    publishedVersionCount:2480,missingPublishedArtifactCount:0,pendingPublishedRepairCount:0,failedPublishedRepairCount:0};
+  for(const limitReached of [false,true]){
+    const completed=classifyEmbeddingBackfillCompletion("completed",healthy,undefined,limitReached);
+    assert.deepEqual(completed,{status:"completed",passLimitReached:limitReached});
+    assert.equal(nativeWorkflowOutcome("embedding-backfill",{...completed,failed:0}),"success");
+    for(const field of ["unresolvedArticleCount","missingPublishedArtifactCount","pendingPublishedRepairCount","failedPublishedRepairCount"] as const){
+      const result=classifyEmbeddingBackfillCompletion("completed",{...healthy,[field]:1},undefined,limitReached);
+      assert.equal(result.status,"deferred");
+      assert.equal(nativeWorkflowOutcome("embedding-backfill",result),"deferred");
+    }
+    const deferred=classifyEmbeddingBackfillCompletion("deferred",healthy,"embedding.provider_wait",limitReached);
+    assert.equal(deferred.status,"deferred");assert.equal(deferred.stoppedReason,"embedding.provider_wait");
+    assert.equal(nativeWorkflowOutcome("embedding-backfill",{...deferred,failed:1}),"failed");
+    assert.equal(classifyEmbeddingBackfillCompletion("unavailable",healthy,undefined,limitReached).status,"unavailable");
+    assert.equal(classifyEmbeddingBackfillCompletion("completed",null,undefined,limitReached).status,"unavailable");
+  }
+});
 
 function configure(database: D1RuntimeDatabase, vector: VectorizeIndexBinding | null = null) {
   setRuntimeD1Bindings({ worldcons_core: database });

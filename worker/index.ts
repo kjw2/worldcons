@@ -79,7 +79,7 @@ import {
   handleOpsHeartbeatBoundary,
   type WorldconsOpsWriteWorkerEnv,
 } from "../workers/ops-write/src/index";
-import { getEmbeddingReadiness, runEmbeddingBacklog, hasIncompleteEmbeddingReadiness } from "@/lib/ingest/embedding-backlog";
+import { getEmbeddingReadiness, runEmbeddingBacklog, classifyEmbeddingBackfillCompletion } from "@/lib/ingest/embedding-backlog";
 import { createEmbeddingArtifact } from "@/lib/ai/embeddings";
 import { repairPublishedEmbeddings, type PublishedEmbeddingBucket } from "@/lib/ingest/published-embedding-repair";
 import { runD1RefreshTagCounts, runD1SummarizeArticle, runD1SummaryDrain, type SpainResummarySnapshotGuard } from "@/lib/cloudflare/summary/d1-summary-drain";
@@ -730,11 +730,8 @@ export class WorldconsOpsService extends WorkerEntrypoint<WorldconsWorkerEnv> {
       scanned+=legacy.scanned;embedded+=legacy.embedded;skipped+=legacy.skipped;failed+=legacy.failed;passes++;status=legacy.status;stoppedReason=legacy.stoppedReason;
       readiness=await getEmbeddingReadiness();
     }
-    if(!readiness){status="unavailable";stoppedReason="D1 embedding readiness is unavailable.";}
-    else if(status==="completed"&&(hasIncompleteEmbeddingReadiness(readiness)||repair.scanned>=budget)){
-      status="deferred";stoppedReason="Published embedding recovery remains incomplete or reached its bounded pass.";
-    }
-    return {status,passes,scanned,embedded,skipped,failed,missingBefore:before.missingArticleCount,
-      missingAfter:readiness?.missingArticleCount??null,readiness,publishedRepair:{...repair,items:undefined},...(stoppedReason?{stoppedReason}:{})};
+    const outcome=classifyEmbeddingBackfillCompletion(status,readiness,stoppedReason,repair.scanned>=budget);
+    return {...outcome,passes,scanned,embedded,skipped,failed,missingBefore:before.missingArticleCount,
+      missingAfter:readiness?.missingArticleCount??null,readiness,publishedRepair:{...repair,items:undefined}};
   }
 }

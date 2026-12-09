@@ -387,3 +387,16 @@ export function hasIncompleteEmbeddingReadiness(readiness:EmbeddingReadiness):bo
   return readiness.unresolvedArticleCount>0 || readiness.missingPublishedArtifactCount>0 ||
     readiness.pendingPublishedRepairCount>0 || readiness.failedPublishedRepairCount>0;
 }
+
+/** Completion of this bounded maintenance pass is distinct from completion
+ * of a full periodic re-verification rotation. Never promote a deferred or
+ * failed repair into success, or hide a real unresolved readiness gap. */
+export function classifyEmbeddingBackfillCompletion(
+  status:EmbeddingBacklogResult["status"],readiness:EmbeddingReadiness|null,
+  stoppedReason:string|undefined,passLimitReached:boolean,
+):{status:EmbeddingBacklogResult["status"];stoppedReason?:string;passLimitReached:boolean}{
+  if(!readiness)return {status:"unavailable",stoppedReason:"D1 embedding readiness is unavailable.",passLimitReached};
+  if(status==="completed"&&hasIncompleteEmbeddingReadiness(readiness))
+    return {status:"deferred",stoppedReason:"Published embedding recovery remains incomplete.",passLimitReached};
+  return {status,...(stoppedReason?{stoppedReason}:{}),passLimitReached};
+}
