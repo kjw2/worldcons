@@ -344,7 +344,11 @@ export async function reserveDiscoveryCandidates(db:D1RuntimeDatabase,bucket:Dis
     if(deferred)break;
     if(handled>=limit)break;
   }
-  const pending=(await e2eRows(db,"SELECT COUNT(*) AS count,MIN(s.captured_at) AS oldest FROM ingest_discovery_items_v1 i JOIN ingest_discovery_scans_v1 s ON s.job_id=i.job_id WHERE i.status='pending'"))[0];
+  // Drive the minute health check from the small snapshot journal, probing
+  // the existing (job_id,status,priority,candidate_id) covering index. Keep
+  // all scan states: even an inconsistent reserved scan with pending items
+  // must remain visible as a backlog, never hidden by a health shortcut.
+  const pending=(await e2eRows(db,"SELECT COUNT(*) AS count,MIN(s.captured_at) AS oldest FROM ingest_discovery_scans_v1 s CROSS JOIN ingest_discovery_items_v1 i ON i.job_id=s.job_id AND i.status='pending'"))[0];
   const pendingCount=Number(pending.count),oldestPendingAgeSeconds=pending.oldest?Math.max(0,(Date.parse(input.now)-Date.parse(String(pending.oldest)))/1000):0;
   const stalled=(await e2eRows(db,"SELECT COUNT(*) AS count FROM ingest_discovery_scans_v1 WHERE status='capturing' AND captured_at<=?",new Date(Date.parse(input.now)-1800000).toISOString()))[0];
   const stalledCaptureCount=Number(stalled.count);

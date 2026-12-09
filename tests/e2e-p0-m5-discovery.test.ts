@@ -94,6 +94,26 @@ test("M5 capture crash after manifest pin resumes the first immutable snapshot",
   assert.equal(f.ingest.rows("ingest_discovery_commit_guards_v1").length,0);
 });
 
+test("minute backlog health uses snapshot-first index probes and still detects pending items in reserved scans",async t=>{
+  const f=fixture(t),context=await f.context();
+  await captureDiscoverySnapshot(f.ingest,f.core,f.bucket,f.owner(context),{sourceKey:SOURCE,candidates:[candidate(1201),candidate(1202)],recheckLimit:1,rangeDays:14});
+  // A deliberately inconsistent journal must remain visible to health even
+  // though the reservation dispatcher does not claim its reserved scan.
+  f.ingest.db.exec("UPDATE ingest_discovery_scans_v1 SET status='reserved'");
+  const now=new Date(Date.parse(NOW)+3600000).toISOString();
+  const before=f.ingest.db.prepare("SELECT COUNT(*) AS count,MIN(s.captured_at) AS oldest FROM ingest_discovery_items_v1 i JOIN ingest_discovery_scans_v1 s ON s.job_id=i.job_id WHERE i.status='pending'").get()!;
+  const health=await reserveDiscoveryCandidates(f.ingest,f.bucket,{sources:[SOURCE],now,owner:"health-only",limit:1});
+  assert.equal(health.claimed,0);
+  assert.equal(health.pendingCount,Number(before.count));
+  assert.equal(health.pendingCount,2);
+  assert.equal(health.oldestPendingAgeSeconds,(Date.parse(now)-Date.parse(String(before.oldest)))/1000);
+  assert.equal(health.requiresAttention,true);
+  const sql=f.ingest.queries.find(q=>q.includes("MIN(s.captured_at) AS oldest")&&q.includes("CROSS JOIN"));
+  assert.ok(sql);
+  const plan=f.ingest.db.prepare("EXPLAIN QUERY PLAN "+sql).all().map(r=>String(r.detail)).join("\n");
+  assert.match(plan,/SEARCH i USING COVERING INDEX ingest_discovery_items_due_v1 \(job_id=\? AND status=\?\)/u);
+});
+
 test("M5 crash after crawl reservation before journal receipt leaves replayable work, not a lost candidate",async t=>{
   const f=fixture(t),context=await f.context();
   await captureDiscoverySnapshot(f.ingest,f.core,f.bucket,f.owner(context),{sourceKey:SOURCE,candidates:[candidate(1201),candidate(1202)],recheckLimit:1,rangeDays:14});
