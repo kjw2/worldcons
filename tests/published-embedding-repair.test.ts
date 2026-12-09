@@ -8,6 +8,7 @@ import {readPublishedEmbeddingBulkState} from "../lib/cloudflare/async-pipeline/
 import {embeddingText,type EmbeddingArtifact} from "../lib/ai/embeddings";
 import type {SummaryJson} from "../lib/db/types";
 import {buildVectorRecordMetadata} from "../lib/cloudflare/search-vector/metadata";
+import {EmbeddingProviderFailure} from "../lib/ai/embedding-provider-diagnostic";
 const version="22222222-2222-4222-a222-222222222222",oldVersion="33333333-3333-4333-a333-333333333333",publication="44444444-4444-4444-a444-444444444444";
 const currentHash="a".repeat(64),oldHash="b".repeat(64),stamp="2026-12-08T00:00:00.000Z";
 const summary={koreanTitle:"판례",summary:{coreSummary:["헌법 해석"],background:"사건 배경",implications:"의의"},tags:["헌법"],entities:[{type:"court",normalizedName:"Court"}]} as unknown as SummaryJson;
@@ -157,10 +158,21 @@ test("publication changes between vector upsert and D1 commit fail closed",async
  assert.equal(f.core.rows("articles")[0].embedding_provider,null);
 });
 test("provider rejection creates durable cooldown and cannot be retried by another repair",async t=>{
- const f=fixture(t);let count=0;f.o.generate=async()=>{count++;throw Error("429 quota");};
+ const f=fixture(t);let count=0;f.o.generate=async()=>{count++;throw new EmbeddingProviderFailure("private response must not be recorded",{kind:"provider_http",attemptedRoutes:2,httpStatuses:[503,429,429],localLimits:[]});};
  const r=await f.run();assert.equal(r.stoppedReason,"embedding.provider_deferred");assert.equal(count,1);assert.equal(f.artifacts().length,0);
+ assert.deepEqual(r.providerDiagnostic,{kind:"provider_http",attemptedRoutes:2,httpStatuses:[429,503],localLimits:[]});
+ assert.ok(!JSON.stringify(r).includes("private response"));
  assert.equal((await f.run()).skipped,1);assert.equal(count,1);
  assert.ok(f.core.rows("published_embedding_provider_state_v1")[0].next_attempt_at);
+});
+test("malformed current artifact is counted and selected by the same strict proof predicate",async t=>{
+ const f=fixture(t);await f.run();
+ f.core.db.prepare("UPDATE article_embedding_artifacts SET input_hash=?,generated_at=? WHERE article_version_id=?").run("z".repeat(64),"bad-timestamp",version);
+ assert.equal((await readPublishedEmbeddingBulkState(f.core)).missing,1);
+ delete f.o.articleIds;f.o.selection="missing";
+ const r=await f.run();
+ assert.equal(r.verified,1);assert.equal(r.newCalls,0);assert.equal(f.calls(),1);
+ assert.equal((await readPublishedEmbeddingBulkState(f.core)).missing,0);
 });
 test("automatic selection detects missing artifact even when article provenance is present",async t=>{
  const f=fixture(t);f.put();

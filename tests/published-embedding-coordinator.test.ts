@@ -64,11 +64,12 @@ test("zero-new budget only confirms prior pending and can complete",async()=>{
 test("provider failure stops subsequent generation but retains confirmation",async()=>{
  const h=harness(4,1,false),original=h.deps.repair;
  h.deps.repair=async input=>input.selection==="missing"
-  ?receipt([id(100)],{status:"deferred",newCalls:1,failed:1,stoppedReason:"embedding.provider_deferred"})
+  ?receipt([id(100)],{status:"deferred",newCalls:1,failed:1,stoppedReason:"embedding.provider_deferred",providerDiagnostic:{kind:"provider_http",attemptedRoutes:1,httpStatuses:[429],localLimits:[]}})
   :original(input);
  const r=await runPublishedEmbeddingBulk(command(160),h.deps);
  assert.equal(r.generationReceipts.length,1);assert.equal(r.generation.newCalls,1);
  assert.equal(r.generationStop,"embedding.provider_deferred");assert.equal(r.confirmation.verified,1);
+ assert.deepEqual(r.generationReceipts[0].providerDiagnostic,{kind:"provider_http",attemptedRoutes:1,httpStatuses:[429],localLimits:[]});
  assert.equal(r.after.pending,0);assert.equal(r.status,"deferred");
 });
 test("confirmation does not exceed the pending page budget or start generation over backlog headroom",async()=>{

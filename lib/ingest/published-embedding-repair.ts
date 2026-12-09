@@ -1,6 +1,7 @@
 import {createHash} from "node:crypto";
 import type {SummaryJson} from "@/lib/db/types";
 import {embeddingText,type EmbeddingArtifact} from "@/lib/ai/embeddings";
+import {safeEmbeddingProviderDiagnostic,type EmbeddingProviderDiagnostic} from "@/lib/ai/embedding-provider-diagnostic";
 import {sha256Canonical} from "@/lib/cloudflare/e2e/contracts";
 import {e2eRows,type GenerationRow} from "@/lib/cloudflare/e2e/generation-state";
 import type {D1RuntimeDatabase} from "@/lib/cloudflare/d1/runtime-binding";
@@ -30,6 +31,7 @@ type CoreProvenance="matched"|"missing_summary"|"invalid_summary"|"different_inp
 export interface PublishedEmbeddingResult{
  status:"completed"|"deferred"|"unavailable";scanned:number;embedded:number;reused:number;cached:number;verified:number;coreMatched:number;publicOnly:number;skipped:number;failed:number;newCalls:number;submitted:number;awaitingVisibility:number;
  items:Array<{articleId:string;versionId:string;state:string;action:string;inputHash?:string;coreProvenance?:CoreProvenance}>;stoppedReason?:string;
+ providerDiagnostic?:EmbeddingProviderDiagnostic;
 }
 function summary(raw:unknown){
  let parsed:unknown;
@@ -67,7 +69,7 @@ const SELECT=`SELECT a.id AS article_id,a.summary_json AS article_summary,a.cont
  e.provider AS artifact_provider,e.model AS artifact_model,e.dimensions AS artifact_dimensions,e.input_hash AS artifact_input_hash,
  e.content_hash AS artifact_content_hash,e.generated_at AS artifact_generated_at,e.article_id AS artifact_article_id`+FROM+
  " LEFT JOIN article_embedding_artifacts e ON e.article_version_id=v.id LEFT JOIN published_embedding_repairs_v1 r ON r.article_id=a.id";
-const publicMissing="(e.article_version_id IS NULL OR e.article_id IS NOT a.id OR e.content_hash IS NOT v.content_hash OR e.provider IS NOT 'gemini' OR e.model IS NOT 'gemini-embedding-001' OR e.dimensions IS NOT 1536 OR length(coalesce(e.input_hash,''))<>64 OR e.generated_at IS NULL)";
+const publicMissing="(e.article_version_id IS NULL OR e.article_id IS NOT a.id OR e.content_hash IS NOT v.content_hash OR e.provider IS NOT 'gemini' OR e.model IS NOT 'gemini-embedding-001' OR e.dimensions IS NOT 1536 OR length(coalesce(e.input_hash,''))<>64 OR e.input_hash GLOB '*[^0-9a-f]*' OR julianday(e.generated_at) IS NULL)";
 // Exact JSON equality is a cheap sufficient condition for prioritizing missing
 // Core proof; equivalent differently serialized inputs are checked on periodic
 // re-verification. Never repeatedly select public-only repairs just because
@@ -293,6 +295,7 @@ export async function repairPublishedEmbeddings(o:PublishedEmbeddingOptions):Pro
    out.items.push({articleId:id,versionId:version,state:"verified",action,inputHash:h,coreProvenance:coreScope});
   }catch(error){
    const msg=error instanceof Error?error.message:String(error),code=providerFailure?"embedding.provider_deferred":/^embedding\.[a-z_]+$/u.test(msg)?msg:"embedding.repair_failed";
+   if(providerFailure)out.providerDiagnostic=safeEmbeddingProviderDiagnostic(error);
    if(submissionDue||pending){
     // Keep pending identity and the resubmission fence even on an ambiguous
     // transport/readback failure. A later pass checks visibility before retry.

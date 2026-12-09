@@ -31,9 +31,14 @@ export const PUBLICATION_PARITY_CTE = `WITH legacy_public AS MATERIALIZED (
                 AND anchor.source_content_hash = v.enrichment_source_content_hash))
         )
       ), mismatch AS MATERIALIZED (
-        SELECT article_id FROM (SELECT article_id FROM legacy_public EXCEPT SELECT article_id FROM explicit_public)
-        UNION ALL
-        SELECT article_id FROM (SELECT article_id FROM explicit_public EXCEPT SELECT article_id FROM legacy_public)
+        SELECT article_id, MAX(legacy_only) AS legacy_only
+        FROM (
+          SELECT article_id, 1 AS legacy_only FROM legacy_public
+          UNION ALL
+          SELECT article_id, 0 AS legacy_only FROM explicit_public
+        )
+        GROUP BY article_id
+        HAVING MIN(legacy_only)=MAX(legacy_only)
       )`;
 
 export const CLASSIFIED_LEGACY_ONLY_CTE = `classified_legacy_only AS MATERIALIZED (
@@ -69,12 +74,12 @@ export const CLASSIFIED_LEGACY_ONLY_CTE = `classified_legacy_only AS MATERIALIZE
         AND o.id IN (SELECT article_id FROM explicit_public))
     THEN 'verified_alias'
     ELSE NULL END AS reason
-  FROM mismatch m JOIN articles a ON a.id=m.article_id
+  FROM mismatch m CROSS JOIN articles a ON a.id=m.article_id
   LEFT JOIN article_publications_p3 p ON p.article_id=a.id
   LEFT JOIN e2e_source_policies_v1 sp ON sp.source_key=a.source_key
   LEFT JOIN e2e_generation_heads_v1 gh ON gh.article_id=a.id
   LEFT JOIN e2e_generations_v1 g ON g.generation_id=gh.generation_id
-  WHERE m.article_id IN (SELECT article_id FROM legacy_public)
+  WHERE m.legacy_only=1
 )`;
 
 export const PUBLICATION_EXCLUSION_REASONS = ["source_only_review", "protected_review", "protected_draft", "protected_withdrawn", "verified_alias"] as const;

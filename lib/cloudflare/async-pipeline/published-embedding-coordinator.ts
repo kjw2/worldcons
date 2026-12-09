@@ -1,6 +1,7 @@
 import type {D1RuntimeDatabase} from "@/lib/cloudflare/d1/runtime-binding";
 import {e2eRows} from "@/lib/cloudflare/e2e/generation-state";
 import type {PublishedEmbeddingResult} from "@/lib/ingest/published-embedding-repair";
+import type {EmbeddingProviderDiagnostic} from "@/lib/ai/embedding-provider-diagnostic";
 
 const MAX_NEW=320,MAX_PASSES=8,BATCH=80,PAGE=50,MAX_PAGES=8,MAX_CONFIRM_ROUNDS=3;
 const uuid=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/u;
@@ -24,7 +25,7 @@ export async function readPublishedEmbeddingBulkState(core:D1RuntimeDatabase):Pr
    SELECT 1 FROM article_content_versions_p3 v JOIN article_embedding_artifacts e ON e.article_version_id=v.id
    WHERE v.id=p.version_id AND v.article_id=p.article_id AND e.article_id=p.article_id AND e.content_hash=v.content_hash
    AND e.provider='gemini' AND e.model='gemini-embedding-001' AND e.dimensions=1536
-   AND length(coalesce(e.input_hash,''))=64 AND e.generated_at IS NOT NULL)) AS missing,
+   AND length(coalesce(e.input_hash,''))=64 AND e.input_hash NOT GLOB '*[^0-9a-f]*' AND julianday(e.generated_at) IS NOT NULL)) AS missing,
  (SELECT COUNT(*) FROM published_embedding_repairs_v1 WHERE last_error='embedding.vector_pending') AS pending,
  (SELECT COUNT(*) FROM published_embedding_repairs_v1 WHERE last_error IS NOT NULL AND last_error<>'embedding.vector_pending') AS errors`);
  const n=(key:string)=>{const value=row?.[key];if(typeof value!=="number"||!Number.isSafeInteger(value)||value<0)throw Error("embedding.invalid_bulk_state");return value;};
@@ -67,7 +68,7 @@ export async function runPublishedEmbeddingBulk(command:PublishedEmbeddingBulkCo
  const c=parsePublishedEmbeddingBulkCommand(command);
  const before=await d.stateCheckpoint("embedding-bulk-before",()=>d.readState());
  const generation=totals(),confirmation=totals();
- const generationReceipts:Array<{pass:number;scanned:number;newCalls:number;submitted:number;verified:number;failed:number;stoppedReason?:string}>=[];
+ const generationReceipts:Array<{pass:number;scanned:number;newCalls:number;submitted:number;verified:number;failed:number;stoppedReason?:string;providerDiagnostic?:EmbeddingProviderDiagnostic}>=[];
  const confirmationReceipts:Array<{round:string;scanned:number;verified:number;awaitingVisibility:number;failed:number;pages:number;pageCap:boolean}>=[];
  let generationStop:string|undefined,confirmationStop:string|undefined;
  const call=async(name:string,input:PublishedEmbeddingBulkRequest)=>{
@@ -102,7 +103,7 @@ export async function runPublishedEmbeddingBulk(command:PublishedEmbeddingBulkCo
    if(limit<=0){generationStop="embedding.pending_page_budget";break;}
    const r=await call("embedding-bulk-generate-"+pass,{selection:"missing",limit,maxNew:limit});
    add(generation,r);
-   generationReceipts.push({pass:pass+1,scanned:r.scanned,newCalls:r.newCalls,submitted:r.submitted,verified:r.verified,failed:r.failed,...(r.stoppedReason?{stoppedReason:r.stoppedReason}:{})});
+   generationReceipts.push({pass:pass+1,scanned:r.scanned,newCalls:r.newCalls,submitted:r.submitted,verified:r.verified,failed:r.failed,...(r.stoppedReason?{stoppedReason:r.stoppedReason}:{}),...(r.providerDiagnostic?{providerDiagnostic:r.providerDiagnostic}:{})});
    if(r.status==="unavailable"||r.failed>0||r.stoppedReason==="embedding.provider_wait"){
     generationStop=r.stoppedReason??"embedding.generation_failed";break;
    }

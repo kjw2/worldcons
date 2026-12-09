@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { completeGeminiJson } from "../lib/ai/gemini-router";
+import { completeGeminiJson,createGeminiEmbeddingResult } from "../lib/ai/gemini-router";
+import {safeEmbeddingProviderDiagnostic} from "../lib/ai/embedding-provider-diagnostic";
 import { completeJsonWithMetadata } from "../lib/ai/client";
 import {
   setRuntimeJsonStateStore,
@@ -97,6 +98,34 @@ test("Gemini generation falls back to the next model on quota throttling", async
     assert.equal(result?.model, "gemini-9.8-flash-lite");
     assert.equal(calls.length, 2);
   }, 429, JSON.stringify({ error: { message: "requests per minute exceeded; retry in 60s" } }));
+});
+
+test("embedding provider receipts distinguish actual HTTP 429 from local daily quota marker",async()=>{
+  const originalFetch=globalThis.fetch,originalAutoDiscover=process.env.GEMINI_AUTO_DISCOVER_MODELS;
+  process.env.GEMINI_AUTO_DISCOVER_MODELS="false";
+  setRuntimeJsonStateStore(isolatedStateStore());
+  let calls=0;
+  globalThis.fetch=(async()=>{
+    calls++;
+    return new Response(JSON.stringify({error:{message:"requests per day exceeded; private provider detail"}}),{status:429,headers:{"content-type":"application/json"}});
+  }) as typeof fetch;
+  try{
+    const run=()=>createGeminiEmbeddingResult("test input",{models:["gemini-embedding-001"],apiKeys:["test-key"],dimensions:1536,taskType:"RETRIEVAL_DOCUMENT"});
+    await assert.rejects(run,error=>{
+      const d=safeEmbeddingProviderDiagnostic(error);
+      assert.deepEqual(d,{kind:"provider_http",attemptedRoutes:1,httpStatuses:[429],localLimits:[]});
+      assert.ok(!JSON.stringify(d).includes("private provider detail"));return true;
+    });
+    await assert.rejects(run,error=>{
+      assert.deepEqual(safeEmbeddingProviderDiagnostic(error),{kind:"local_router_unavailable",attemptedRoutes:0,httpStatuses:[],localLimits:["daily_quota_marker"]});
+      return true;
+    });
+    assert.equal(calls,1,"local quota marker must prevent another provider request");
+  }finally{
+    globalThis.fetch=originalFetch;setRuntimeJsonStateStore(null);
+    if(originalAutoDiscover===undefined)delete process.env.GEMINI_AUTO_DISCOVER_MODELS;
+    else process.env.GEMINI_AUTO_DISCOVER_MODELS=originalAutoDiscover;
+  }
 });
 
 test("summary completion falls back from exhausted Gemini routes to another configured provider", async () => {

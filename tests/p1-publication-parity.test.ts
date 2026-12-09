@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
-import { publicationParitySql, parsePublicationExclusions } from "@/lib/admin/p5/publication-parity";
+import { publicationParitySql, parsePublicationExclusions, PUBLICATION_PARITY_CTE, CLASSIFIED_LEGACY_ONLY_CTE } from "@/lib/admin/p5/publication-parity";
 import { unavailableP5HealthEvidenceFromD1 } from "@/lib/admin/p5/d1-health-repository";
 import { evaluateP5Slas, evaluateP5RetirementReadiness } from "@/lib/admin/p5/evaluator";
 import { resolveP5OperationalPolicy } from "@/lib/admin/p5/policy";
@@ -98,6 +98,41 @@ test("SLA classification leaves full retirement gate unchanged and malformed evi
   e.scope="operational"; e.publication.unexplainedParityMismatchCount=1; assert.equal(value(),37);
   for(const bad of ['{"protected_review":36}','{"unknown":37}','[]','invalid','{"protected_review":-1}'])
     assert.equal(parsePublicationExclusions(bad,37,37),undefined);
+});
+test("one-pass membership parity is equivalent to both EXCEPT directions and legacy-only classification",()=>{
+  const db=fixture();
+  try {
+    const baseline=(full:boolean,classify:boolean)=>publicationParitySql(full,classify)
+      .replace(PUBLICATION_PARITY_CTE,PUBLICATION_PARITY_CTE.replace(/mismatch AS MATERIALIZED \([\s\S]*$/u,`mismatch AS MATERIALIZED (
+        SELECT article_id FROM (SELECT article_id FROM legacy_public EXCEPT SELECT article_id FROM explicit_public)
+        UNION ALL
+        SELECT article_id FROM (SELECT article_id FROM explicit_public EXCEPT SELECT article_id FROM legacy_public)
+      )`))
+      .replace(CLASSIFIED_LEGACY_ONLY_CTE,CLASSIFIED_LEGACY_ONLY_CTE
+        .replace("FROM mismatch m CROSS JOIN articles a ON a.id=m.article_id","FROM mismatch m JOIN articles a ON a.id=m.article_id")
+        .replace("WHERE m.legacy_only=1","WHERE m.article_id IN (SELECT article_id FROM legacy_public)"));
+    const verify=()=>{
+      for(const full of [false,true])for(const classify of [false,true]){
+        const old=db.prepare(baseline(full,classify)).get();
+        const next=db.prepare(publicationParitySql(full,classify)).get();
+        assert.deepEqual(next,old);
+      }
+    };
+    verify(); // empty
+    article(db,"both");publication(db,"both","published");verify();
+    article(db,"legacy-only",{review:"needs_review"});verify();
+    article(db,"explicit-only",{metadata:'{"collection":{"publishable":false}}'});publication(db,"explicit-only","published");verify();
+    // Equal counts must not hide opposing identity mismatches.
+    const equalCounts=db.prepare(publicationParitySql(false,true)).get()!;
+    assert.equal(equalCounts.legacy_public_count,equalCounts.explicit_public_count);
+    assert.equal(equalCounts.parity_mismatch_count,2);
+    assert.equal(equalCounts.explained_legacy_only_count,1);
+    article(db,"duplicate-side");publication(db,"duplicate-side","published");
+    db.exec("INSERT INTO article_publications_p3 VALUES ('duplicate-p','duplicate-side','duplicate-side-v','published','3')");
+    verify(); // EXCEPT uses set semantics even if duplicate rows exist.
+    db.exec("INSERT INTO article_publication_quarantine_p3 VALUES ('both','x')");
+    verify();
+  } finally {db.close();}
 });
 test("duplicate translation repair is conditional, idempotent, and preserves prior evidence",()=>{
   const db=fixture();

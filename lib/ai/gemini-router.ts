@@ -1,6 +1,7 @@
 import { SummaryResponseJsonSchema } from "@/lib/ai/schema";
 import type { LlmCompletionResult, LlmMessage } from "@/lib/ai/client";
 import { normalizeEmbeddingVector } from "@/lib/ai/embedding-vector";
+import {EmbeddingProviderFailure,type EmbeddingLocalLimit} from "@/lib/ai/embedding-provider-diagnostic";
 import { readRuntimeJsonState, writeRuntimeJsonState, type RuntimeJsonStateRef } from "@/lib/runtime/persistent-state";
 
 export type GeminiTaskType =
@@ -826,7 +827,21 @@ export async function createGeminiEmbeddingResult(
       return null;
     }
 
-    throw new Error(unavailableRoutesMessage("Embedding", options));
+    const state=loadState();
+    const configuredRoutes=buildGeminiRoutes("Embedding",options);
+    const localLimits=new Set<EmbeddingLocalLimit>();
+    for(const route of configuredRoutes){
+      const reason=routeUnavailableReason(state,route);
+      if(reason?.startsWith("daily quota marker"))localLimits.add("daily_quota_marker");
+      else if(reason?.startsWith("local RPD guard"))localLimits.add("local_rpd_limit");
+      else if(reason?.startsWith("local RPM window"))localLimits.add("local_rpm_limit");
+      else if(reason?.startsWith("cooldown until"))localLimits.add("local_cooldown");
+    }
+    if(!localLimits.size)localLimits.add("no_route");
+    throw new EmbeddingProviderFailure(unavailableRoutesMessage("Embedding", options),{
+      kind:getGeminiApiKeys(options).length?"local_router_unavailable":"no_credentials",
+      attemptedRoutes:0,httpStatuses:[],localLimits:[...localLimits],
+    });
   }
 
   const attempts: GeminiAttemptError[] = [];
@@ -860,7 +875,11 @@ export async function createGeminiEmbeddingResult(
     }
   }
 
-  throw new Error(`All Gemini embedding routes failed: ${JSON.stringify(attempts)}`);
+  const statuses=[...new Set(attempts.flatMap(a=>typeof a.status==="number"?[a.status]:[]))];
+  throw new EmbeddingProviderFailure(`All Gemini embedding routes failed: ${JSON.stringify(attempts)}`,{
+    kind:statuses.length?"provider_http":"transport_or_response",
+    attemptedRoutes:attempts.length,httpStatuses:statuses,localLimits:[],
+  });
 }
 
 export async function createGeminiEmbedding(
