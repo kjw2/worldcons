@@ -3,8 +3,12 @@ import test,{type TestContext} from "node:test";
 import {readFileSync} from "node:fs";
 import {createHash} from "node:crypto";
 import {SqliteD1,articleId} from "./helpers/e2e-core-fixture";
-import {repairPublishedEmbeddings,type PublishedEmbeddingOptions} from "../lib/ingest/published-embedding-repair";
+import {repairPublishedEmbeddings,type PublishedEmbeddingOptions,type PublishedEmbeddingResult} from "../lib/ingest/published-embedding-repair";
 import {readPublishedEmbeddingBulkState} from "../lib/cloudflare/async-pipeline/published-embedding-coordinator";
+import {executeM8TaskNative,type M8NativeEnvironment} from "../lib/cloudflare/async-pipeline/native-executor";
+import {buildM8TaskMessage} from "../lib/cloudflare/async-pipeline/contracts";
+import {nativeWorkflowOutcome} from "../lib/cloudflare/ops-write/native-workflow-runs";
+import {classifyEmbeddingBackfillCompletion,getEmbeddingReadiness} from "../lib/ingest/embedding-backlog";
 import {embeddingText,type EmbeddingArtifact} from "../lib/ai/embeddings";
 import type {SummaryJson} from "../lib/db/types";
 import {buildVectorRecordMetadata} from "../lib/cloudflare/search-vector/metadata";
@@ -38,6 +42,227 @@ function fixture(t:TestContext,publishedSummary=JSON.stringify(summary)){
   advance:(ms:number)=>{now+=ms;},setVisible:(v:boolean)=>{visible=v;},calls:()=>calls,writes:()=>writes,reads:()=>reads,
   run:()=>repairPublishedEmbeddings(o),versions:()=>core.rows("article_content_versions_p3"),artifacts:()=>core.rows("article_embedding_artifacts")};
 }
+
+function scheduledWorkflow(f: ReturnType<typeof fixture>, options: {
+ afterMaintenance?: () => void;
+ maintenanceStop?: string;
+ onSleep?: (round: number) => void;
+ confirmationResult?: (result: PublishedEmbeddingResult) => PublishedEmbeddingResult;
+} = {}) {
+ const message = buildM8TaskMessage("embedding-backfill", Date.parse("2026-12-10T01:30:00Z"));
+ const checkpoints = new Map<string, unknown>();
+ const steps: string[] = [], sleeps: string[] = [];
+ let maintenanceCalls = 0;
+ const env: M8NativeEnvironment = {
+  WORLDCONS_CORE: f.core, WORLDCONS_OPS: f.core, WORLDCONS_INGEST: f.core,
+  WORLDCONS_APP_SERVICE: {
+   async runEmbeddingBackfill(input) {
+    maintenanceCalls++;
+    assert.deepEqual(input, { limit: 8, maxPasses: 20, delayMs: 0 });
+    const before = await getEmbeddingReadiness(f.core);
+    const { items, ...repair } = await repairPublishedEmbeddings({ ...f.o, articleIds: undefined, limit: 160, maxNew: 160 });
+    const readiness = await getEmbeddingReadiness(f.core);
+    options.afterMaintenance?.();
+    const stoppedReason = options.maintenanceStop ?? repair.stoppedReason;
+    return { ...classifyEmbeddingBackfillCompletion(repair.status, readiness, stoppedReason, repair.scanned === 160),
+     passes: 1, scanned: repair.scanned, embedded: repair.embedded, skipped: repair.skipped, failed: repair.failed,
+     missingBefore: before?.missingArticleCount ?? null, missingAfter: readiness?.missingArticleCount ?? null,
+     readiness, publishedRepair: repair };
+   },
+   async runPublishedEmbeddingRepair(input) {
+    assert.equal(input.selection, "pending");
+    assert.equal(input.maxNew, 0);
+    assert.equal(input.limit, 50);
+    const result = await repairPublishedEmbeddings({ ...f.o, articleIds: undefined, ...input });
+    return options.confirmationResult?.(result) ?? result;
+   },
+   async revalidatePublicContentCache() { throw new Error("unexpected RPC"); },
+   async runSummaryDrain() { throw new Error("unexpected RPC"); },
+   async runPublicationDrain() { throw new Error("unexpected RPC"); },
+   async runSummaryArticle() { throw new Error("unexpected RPC"); },
+   async runRefreshTagCounts() { throw new Error("unexpected RPC"); },
+  },
+ };
+ async function run() {
+  const result = await executeM8TaskNative(env, message, {
+   async do<T>(name: string, config: unknown, callback: () => Promise<T>): Promise<T> {
+    if (checkpoints.has(name)) return checkpoints.get(name) as T;
+    steps.push(name);
+    assert.equal((config as { retries: { limit: number } }).retries.limit, 0);
+    const result = await callback();
+    checkpoints.set(name, result);
+    return result;
+   },
+   async sleep(name, duration) {
+    if (checkpoints.has(name)) return;
+    assert.equal(duration, "2 minutes");
+    sleeps.push(name);
+    options.onSleep?.(sleeps.length);
+    checkpoints.set(name, true);
+   },
+  });
+  assert.ok("confirmation" in result && result.confirmation);
+  return { ...result, confirmation: result.confirmation };
+ }
+ return { run, steps, sleeps, maintenanceCalls: () => maintenanceCalls };
+}
+
+test("scheduled maintenance durably confirms delayed visibility and preserves generation metrics on replay", async t => {
+ const f = fixture(t);
+ f.setVisible(false);
+ const workflow = scheduledWorkflow(f, { onSleep(round) {
+  assert.equal(f.artifacts().length, 0);
+  assert.equal(f.calls(), 1);
+  assert.equal(f.writes(), 1);
+  if (round === 2) f.setVisible(true);
+ } });
+ const result = await workflow.run();
+ assert.equal(result.status, "completed");
+ assert.equal(result.confirmation.initialStatus, "deferred");
+ assert.equal(result.publishedRepair?.newCalls, 1);
+ assert.equal(result.publishedRepair?.submitted, 1);
+ assert.equal(result.publishedRepair?.awaitingVisibility, 1);
+ assert.equal(result.publishedRepair?.reused, 0);
+ assert.equal(result.publishedRepair?.verified, 0);
+ assert.equal(result.failed, 0);
+ assert.equal(result.missingAfter, 0);
+ assert.equal(nativeWorkflowOutcome("embedding-backfill", result), "success");
+ assert.deepEqual(result.confirmation.rounds.map(round => round.verified), [0, 0, 1]);
+ assert.deepEqual(workflow.steps, ["native-embedding-backfill", "native-embedding-confirm-1-1", "native-embedding-readiness-1",
+  "native-embedding-confirm-2-1", "native-embedding-readiness-2", "native-embedding-confirm-3-1", "native-embedding-readiness-3"]);
+ assert.deepEqual(workflow.sleeps, ["native-embedding-visibility-wait-2", "native-embedding-visibility-wait-3"]);
+ assert.equal(f.artifacts()[0].article_version_id, version);
+ assert.deepEqual(await workflow.run(), result);
+ assert.equal(workflow.maintenanceCalls(), 1);
+ assert.equal(f.calls(), 1);
+ assert.equal(f.writes(), 1);
+});
+
+test("scheduled maintenance confirms preexisting pending work even when normal selection scans nothing", async t => {
+ const f = fixture(t);
+ f.setVisible(false);
+ await f.run();
+ const workflow = scheduledWorkflow(f, { onSleep: () => f.setVisible(true) });
+ const result = await workflow.run();
+ assert.equal(result.status, "completed");
+ assert.equal(result.publishedRepair?.status, "completed");
+ assert.equal(result.scanned, 0);
+ assert.equal(result.confirmation.initialReadiness?.pendingPublishedRepairCount, 1);
+ assert.deepEqual(result.confirmation.rounds.map(round => round.verified), [0, 1]);
+ assert.equal(result.confirmation.newCalls, 0);
+ assert.equal(result.confirmation.submitted, 0);
+ assert.equal(f.calls(), 1);
+ assert.equal(f.writes(), 1);
+});
+
+test("scheduled confirmation leaves never-visible vectors pending after three rounds, even past the resubmission fence", async t => {
+ const f = fixture(t);
+ f.setVisible(false);
+ let due: unknown;
+ const workflow = scheduledWorkflow(f, {
+  afterMaintenance: () => { due = f.core.rows("published_embedding_repairs_v1")[0].next_attempt_at; },
+  onSleep: () => f.advance(16 * 60_000),
+ });
+ const result = await workflow.run();
+ assert.equal(nativeWorkflowOutcome("embedding-backfill", result), "deferred");
+ assert.equal(result.confirmation.stoppedReason, "embedding.confirmation_round_budget");
+ assert.deepEqual(result.confirmation.rounds.map(round => round.awaitingVisibility), [1, 1, 1]);
+ assert.equal(result.readiness?.pendingPublishedRepairCount, 1);
+ assert.equal(f.core.rows("published_embedding_repairs_v1")[0].next_attempt_at, due);
+ assert.equal(f.artifacts().length, 0);
+ assert.equal(f.calls(), 1);
+ assert.equal(f.writes(), 1);
+});
+
+test("scheduled confirmation cannot turn an ambiguous upsert error into a success heartbeat", async t => {
+ const f = fixture(t);
+ const upsert = f.o.vector.upsert!;
+ f.o.vector.upsert = async values => { await upsert(values); throw new Error("response lost after acceptance"); };
+ const result = await scheduledWorkflow(f).run();
+ assert.equal(result.failed, 1);
+ assert.equal(result.publishedRepair?.failed, 1);
+ assert.equal(result.confirmation.rounds[0].verified, 1);
+ assert.equal(result.readiness?.pendingPublishedRepairCount, 0);
+ assert.equal(nativeWorkflowOutcome("embedding-backfill", result), "failed");
+ assert.equal(f.calls(), 1);
+ assert.equal(f.writes(), 1);
+});
+
+test("scheduled maintenance does not retry generation when the RPC response is lost", async t => {
+ const f = fixture(t);
+ f.setVisible(false);
+ const workflow = scheduledWorkflow(f, { afterMaintenance() { throw new Error("generation RPC response lost"); } });
+ await assert.rejects(workflow.run(), /generation RPC response lost/);
+ assert.deepEqual(workflow.steps, ["native-embedding-backfill"]);
+ assert.equal(workflow.maintenanceCalls(), 1);
+ assert.equal(f.calls(), 1);
+ assert.equal(f.writes(), 1);
+ assert.equal(f.core.rows("published_embedding_repairs_v1")[0].last_error, "embedding.vector_pending");
+});
+
+test("scheduled confirmation reports a real readback failure without changing generation failure metrics", async t => {
+ const f = fixture(t);
+ f.setVisible(false);
+ const result = await scheduledWorkflow(f, { afterMaintenance() {
+  f.o.vector.getByIds = async () => { throw new Error("vector read failed"); };
+ } }).run();
+ assert.equal(result.failed, 0);
+ assert.equal(result.confirmation.rounds[0].failed, 1);
+ assert.equal(result.readiness?.pendingPublishedRepairCount, 1);
+ assert.equal(nativeWorkflowOutcome("embedding-backfill", result), "failed");
+ assert.equal(f.calls(), 1);
+ assert.equal(f.writes(), 1);
+});
+
+test("scheduled confirmation preserves a provider stop even when it resolves pending visibility", async t => {
+ const f = fixture(t);
+ f.setVisible(false);
+ const result = await scheduledWorkflow(f, {
+  afterMaintenance: () => f.setVisible(true),
+  maintenanceStop: "embedding.provider_wait",
+ }).run();
+ assert.equal(result.confirmation.rounds[0].verified, 1);
+ assert.equal(result.readiness?.pendingPublishedRepairCount, 0);
+ assert.equal(result.stoppedReason, "embedding.provider_wait");
+ assert.equal(nativeWorkflowOutcome("embedding-backfill", result), "deferred");
+ assert.equal(f.calls(), 1);
+ assert.equal(f.writes(), 1);
+});
+
+test("scheduled confirmation requires fresh strict readiness after successful physical readback", async t => {
+ for (const mode of ["unresolved Core", "missing artifact", "repair ledger error", "unavailable readiness", "runtime cap"] as const) {
+  await t.test(mode, async t => {
+   const f = fixture(t);
+   f.setVisible(false);
+   const workflow = scheduledWorkflow(f, {
+    afterMaintenance() {
+     f.setVisible(true);
+     if (mode === "unresolved Core") {
+      f.core.db.prepare("UPDATE articles SET summary_json=? WHERE id=?").run(JSON.stringify({ ...summary, koreanTitle: "Different mutable input" }), articleId);
+     } else if (mode === "unavailable readiness") {
+      f.core.beforeStatement = sql => { if (sql.startsWith("WITH core_gaps")) throw new Error("D1 read unavailable"); };
+     }
+    },
+    confirmationResult(result) {
+     if (mode === "missing artifact") f.core.db.exec("DELETE FROM article_embedding_artifacts");
+     if (mode === "repair ledger error") f.core.db.exec("UPDATE published_embedding_repairs_v1 SET last_error='embedding.repair_failed'");
+     return mode === "runtime cap" ? { ...result, status: "deferred", stoppedReason: "embedding.bounded_runtime" } : result;
+    },
+   });
+   const result = await workflow.run();
+   assert.equal(result.confirmation.rounds[0].verified, 1);
+   assert.equal(f.calls(), 1);
+   assert.equal(f.writes(), 1);
+   assert.equal(result.status, mode === "unavailable readiness" ? "unavailable" : "deferred");
+   if (mode === "unresolved Core") assert.equal(result.readiness?.unresolvedArticleCount, 1);
+   if (mode === "missing artifact") assert.equal(result.readiness?.missingPublishedArtifactCount, 1);
+   if (mode === "repair ledger error") assert.equal(result.readiness?.failedPublishedRepairCount, 1);
+   if (mode === "unavailable readiness") assert.equal(result.readiness, null);
+   if (mode === "runtime cap") assert.equal(result.confirmation.stoppedReason, "embedding.bounded_runtime");
+  });
+ }
+});
+
 test("verified actual current vector repairs missing D1 evidence without model call or vector upsert",async t=>{
  const f=fixture(t);f.put();f.o.maxNew=0;const before=f.versions();
  const r=await f.run();assert.equal(r.verified,1,JSON.stringify(r));assert.equal(r.reused,1);assert.equal(f.calls(),0);assert.equal(f.writes(),0);

@@ -326,8 +326,7 @@ export interface EmbeddingReadiness {
   failedPublishedRepairCount: number;
 }
 
-export async function getEmbeddingReadiness(): Promise<EmbeddingReadiness | null> {
-  const core = getRuntimeD1Binding("worldcons_core");
+export async function getEmbeddingReadiness(core = getRuntimeD1Binding("worldcons_core")): Promise<EmbeddingReadiness | null> {
   if (!core) return null;
   try {
     const result = await core.prepare([
@@ -388,6 +387,8 @@ export function hasIncompleteEmbeddingReadiness(readiness:EmbeddingReadiness):bo
     readiness.pendingPublishedRepairCount>0 || readiness.failedPublishedRepairCount>0;
 }
 
+export const INCOMPLETE_EMBEDDING_READINESS = "Published embedding recovery remains incomplete.";
+
 /** Completion of this bounded maintenance pass is distinct from completion
  * of a full periodic re-verification rotation. Never promote a deferred or
  * failed repair into success, or hide a real unresolved readiness gap. */
@@ -397,6 +398,6 @@ export function classifyEmbeddingBackfillCompletion(
 ):{status:EmbeddingBacklogResult["status"];stoppedReason?:string;passLimitReached:boolean}{
   if(!readiness)return {status:"unavailable",stoppedReason:"D1 embedding readiness is unavailable.",passLimitReached};
   if(status==="completed"&&hasIncompleteEmbeddingReadiness(readiness))
-    return {status:"deferred",stoppedReason:"Published embedding recovery remains incomplete.",passLimitReached};
+    return {status:"deferred",stoppedReason:INCOMPLETE_EMBEDDING_READINESS,passLimitReached};
   return {status,...(stoppedReason?{stoppedReason}:{}),passLimitReached};
 }

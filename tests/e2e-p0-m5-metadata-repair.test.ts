@@ -3,7 +3,7 @@ import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {SqliteD1,articleId,publish} from './helpers/e2e-core-fixture';
 import {invalidateSearchMetadata,claimMetadataRepair,applyMetadataProjection,finishMetadataRepair,drainSearchMetadataRepairs} from '@/lib/cloudflare/search-projection/metadata-repair';
-import {syncSearchProjectionForArticle,runNativeSearchProjectionSync,applySearchProjectionPlan, listManagedSearchProjectionIds, syncManagedSearchProjectionBatch} from '@/lib/cloudflare/search-projection/d1-sync';
+import {syncSearchProjectionForArticle,runNativeSearchProjectionSync,applySearchProjectionPlan, listManagedSearchProjectionIds, syncManagedSearchProjectionBatch, ManagedSearchInventoryChangedError} from '@/lib/cloudflare/search-projection/d1-sync';
 import {runCheckpointedSearchProjectionSync,type SearchSyncCheckpointAdapter} from '../workers/async-pipeline/src/checkpointed-search-sync';
 import {planSearchProjectionFullRebuild} from '@/lib/cloudflare/search-projection/plan';
 import {assertPublicSearchFreshness,overlayPublicGenerationRows} from '@/lib/cloudflare/e2e/public-freshness';
@@ -70,6 +70,87 @@ test('checkpointed full sync refuses incomplete, duplicate or stale protected in
  await assert.rejects(syncManagedSearchProjectionBatch(f.bindings,[articleId,articleId]),/invalid_managed_batch/);
  await assert.rejects(syncManagedSearchProjectionBatch(f.bindings,Array.from({length:21},(_,i)=>'id-'+i)),/invalid_managed_batch/);
  assert.equal(f.core.rows('search_metadata_repairs_v1')[0].status,'verified');
+});
+
+test('checkpointed search refreshes a growing protected inventory and checks new IDs in bounded batches', async t => {
+ const f = await fixture(t);
+ await syncSearchProjectionForArticle(f.bindings, articleId);
+ const added = Array.from({ length: 13 }, (_, index) => `newly-managed-${index}`);
+ const names: string[] = [];
+ const saved = new Map<string, unknown>();
+ async function checkpoint<T>(name: string, run: () => Promise<T>): Promise<T> {
+  if (saved.has(name)) return saved.get(name) as T;
+  names.push(name);
+  const result = await run();
+  saved.set(name, result);
+  return result;
+ }
+ const step: SearchSyncCheckpointAdapter = {
+  inventory: checkpoint,
+  managed: checkpoint,
+  terminal: (name, run) => checkpoint(name, async () => {
+   if (name === 'growing-unmanaged-reconcile') {
+    for (const id of added) await invalidateSearchMetadata(f.core, id);
+    const batches = f.search.batches;
+    const result = await run();
+    assert.deepEqual(result, { inventoryChanged: true });
+    assert.equal(f.search.batches, batches, 'stale inventory must be rejected before Search writes');
+    return result;
+   }
+   return run();
+  }),
+ };
+ const result = await runCheckpointedSearchProjectionSync(f.bindings, step, 'growing');
+ assert.equal(result.verified, true);
+ assert.equal(result.managedChecked, 14);
+ assert.equal(result.managedBatches, 3);
+ assert.deepEqual(names, [
+  'growing-managed-inventory', 'growing-managed-0001', 'growing-unmanaged-reconcile',
+  'growing-refresh-1-managed-inventory', 'growing-refresh-1-managed-0001', 'growing-refresh-1-managed-0002',
+  'growing-refresh-1-unmanaged-reconcile',
+ ]);
+ const guards = f.search.rows('search_metadata_guards_v1');
+ assert.equal(guards.filter(row => row.tombstone === 1).length, added.length);
+ assert.equal(f.core.rows('search_metadata_attempts_v1').filter(row => row.article_id === articleId).length, 1);
+ await assertPublicSearchFreshness(f.core, f.search, [articleId]);
+ const batches = f.search.batches;
+ assert.deepEqual(await runCheckpointedSearchProjectionSync(f.bindings, step, 'growing'), result);
+ assert.equal(f.search.batches, batches);
+});
+
+test('checkpointed search fails closed after two refreshes if inventory keeps growing', async t => {
+ const f = await fixture(t);
+ const terminalNames: string[] = [];
+ const step: SearchSyncCheckpointAdapter = {
+  inventory: (_name, run) => run(),
+  managed: (_name, run) => run(),
+  async terminal(name, run) {
+   terminalNames.push(name);
+   await invalidateSearchMetadata(f.core, `newly-managed-${terminalNames.length}`);
+   return run();
+  },
+ };
+ await assert.rejects(runCheckpointedSearchProjectionSync(f.bindings, step, 'churn'), ManagedSearchInventoryChangedError);
+ assert.deepEqual(terminalNames, ['churn-unmanaged-reconcile', 'churn-refresh-1-unmanaged-reconcile', 'churn-refresh-2-unmanaged-reconcile']);
+ assert.equal(f.core.rows('search_metadata_repairs_v1').find(row => row.article_id === 'newly-managed-3')?.status, 'pending');
+ assert.equal(f.search.rows('search_metadata_guards_v1').some(row => row.article_id === 'newly-managed-3'), false);
+});
+
+test('checkpointed search propagates a different reconciliation error without refreshing', async t => {
+ const f = await fixture(t);
+ const original = new Error('search_projection.managed_inventory_changed_during_checkpoint');
+ f.core.beforeStatement = sql => {
+  if (sql.startsWith('SELECT COUNT(*) AS count FROM article_publications_p3')) throw original;
+ };
+ const names: string[] = [];
+ async function checkpoint<T>(name: string, run: () => Promise<T>): Promise<T> {
+  names.push(name);
+  return run();
+ }
+ await assert.rejects(runCheckpointedSearchProjectionSync(f.bindings, {
+  inventory: checkpoint, managed: checkpoint, terminal: checkpoint,
+ }, 'unrelated'), error => error === original);
+ assert.deepEqual(names, ['unrelated-managed-inventory', 'unrelated-managed-0001', 'unrelated-unmanaged-reconcile']);
 });
 
 test('verified metadata with damaged FTS or an actual tag change must still be invalidated and repaired',async(t)=>{

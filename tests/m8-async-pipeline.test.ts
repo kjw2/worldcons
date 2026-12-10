@@ -115,6 +115,7 @@ test("translation native executor invokes the main Worker RPC with quota-paced d
     WORLDCONS_APP_SERVICE: {
       async revalidatePublicContentCache() { throw new Error("not expected"); },
       async runEmbeddingBackfill() { throw new Error("not expected"); },
+      async runPublishedEmbeddingRepair() { throw new Error("not expected"); },
       async runPublicationDrain() { throw new Error("not expected"); },
       async runSummaryDrain(input) {
         call = input;
@@ -132,6 +133,7 @@ test("translation native executor invokes the main Worker RPC with quota-paced d
       stepOptions = options;
       return callback();
     },
+    async sleep() { throw new Error("not expected"); },
   });
   assert.equal(stepName, "native-translation-drain");
   assert.equal((stepOptions as { timeout: string }).timeout, "50 minutes");
@@ -202,9 +204,13 @@ test("embedding native executor invokes WorldconsOpsService RPC without GitHub d
         calls.push(input);
         return {
           status: "completed", passes: 1, scanned: 0, embedded: 0, skipped: 0, failed: 0,
-          missingBefore: 0, missingAfter: 0, readiness: null,
+          missingBefore: 0, missingAfter: 0, readiness: {
+            missingArticleCount: 0, verifiedPublicOnlyArticleCount: 0, unresolvedArticleCount: 0,
+            publishedVersionCount: 1, missingPublishedArtifactCount: 0, pendingPublishedRepairCount: 0, failedPublishedRepairCount: 0,
+          },
         };
       },
+      async runPublishedEmbeddingRepair() { throw new Error("not expected"); },
       async runSummaryDrain() { throw new Error("not expected"); },
       async runPublicationDrain() { throw new Error("not expected"); },
       async runSummaryArticle() { throw new Error("not expected"); },
@@ -216,9 +222,11 @@ test("embedding native executor invokes WorldconsOpsService RPC without GitHub d
       stepOptions = options;
       return callback();
     },
+    async sleep() { throw new Error("not expected"); },
   });
   assert.equal(stepName, "native-embedding-backfill");
   assert.equal((stepOptions as { timeout: string }).timeout, "50 minutes");
+  assert.equal((stepOptions as { retries: { limit: number } }).retries.limit, 0);
   assert.deepEqual(calls, [{ limit: 8, maxPasses: 20, delayMs: 0 }]);
   assert.equal((result as { kind: string }).kind, "embedding-backfill");
   const executor = fs.readFileSync(path.join(root, "lib/cloudflare/async-pipeline/native-executor.ts"), "utf8");

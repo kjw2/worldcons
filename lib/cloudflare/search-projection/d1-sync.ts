@@ -445,6 +445,12 @@ export async function syncManagedSearchProjectionBatch(bindings: SearchProjectio
   return {processed:ids.length,changes};
 }
 
+export class ManagedSearchInventoryChangedError extends Error {
+  constructor() {
+    super("search_projection.managed_inventory_changed_during_checkpoint");
+  }
+}
+
 export async function runNativeSearchProjectionSync(
   bindings: SearchProjectionSyncBindings,
   options: {preverifiedManagedIds?: readonly string[]} = {},
@@ -456,7 +462,7 @@ export async function runNativeSearchProjectionSync(
     if (verified.length!==managedList.length ||
       new Set(verified).size!==verified.length ||
       verified.some((id,i)=>id!==managedList[i])) {
-      throw new Error("search_projection.managed_inventory_changed_during_checkpoint");
+      throw new ManagedSearchInventoryChangedError();
     }
   } else {
   // Protected rows use current Core identity and the durable outbox, never this scan's legacy write plan.

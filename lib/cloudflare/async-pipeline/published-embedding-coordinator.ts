@@ -44,7 +44,7 @@ export interface PublishedEmbeddingBulkDependencies{
 type Totals={scanned:number;verified:number;coreMatched:number;publicOnly:number;embedded:number;newCalls:number;submitted:number;failed:number;skipped:number};
 const totals=():Totals=>({scanned:0,verified:0,coreMatched:0,publicOnly:0,embedded:0,newCalls:0,submitted:0,failed:0,skipped:0});
 function add(t:Totals,r:PublishedEmbeddingResult){for(const k of Object.keys(t) as Array<keyof Totals>)t[k]+=r[k];}
-function assertReceipt(r:PublishedEmbeddingResult,input:PublishedEmbeddingBulkRequest){
+export function assertPublishedEmbeddingReceipt(r:PublishedEmbeddingResult,input:PublishedEmbeddingBulkRequest){
  const counts=[r.scanned,r.verified,r.coreMatched,r.publicOnly,r.embedded,r.newCalls,r.submitted,r.failed,r.skipped,r.awaitingVisibility];
  if(!counts.every(n=>Number.isSafeInteger(n)&&n>=0)||r.scanned>input.limit||r.newCalls>input.maxNew||
     r.verified>r.scanned||r.coreMatched+r.publicOnly!==r.verified||r.submitted>r.scanned||
@@ -73,7 +73,7 @@ export async function runPublishedEmbeddingBulk(command:PublishedEmbeddingBulkCo
  let generationStop:string|undefined,confirmationStop:string|undefined;
  const call=async(name:string,input:PublishedEmbeddingBulkRequest)=>{
   const result=await d.repairCheckpoint(name,()=>d.repair(input));
-  assertReceipt(result,input);return result;
+  assertPublishedEmbeddingReceipt(result,input);return result;
  };
  const sweep=async(round:string)=>{
   let cursor:string|undefined,scanned=0,verified=0,awaiting=0,failed=0,pages=0,pageCap=false;
