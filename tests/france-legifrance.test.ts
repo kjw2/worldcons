@@ -291,6 +291,32 @@ test("live ORGA-rapp title maps to the official ORGA decision stem",()=>{
   assert.equal(row.referenceStem,"2026169orga");
   assert.equal(row.date,"2026-10-08");
 });
+test("live AN-CNCCFP search titles identify the existing official AN decisions",()=>{
+  const examples=[
+    {id:"CONSTEXT000055239471",n:6575,subject:"A.N., Français établis hors de France, 5e circ."},
+    {id:"CONSTEXT000055239472",n:6576,subject:"A.N., Paris, 2e circ."},
+    {id:"CONSTEXT000055239473",n:6577,subject:"A.N., Loiret, 1re circ."},
+    {id:"CONSTEXT000055239474",n:6578,subject:"A.N., Haute-Savoie, 3e circ."},
+  ];
+  const results=examples.map(x=>({date:null,nature:"an",titles:[{id:x.id,cid:x.id,title:"Décision 2026-"+x.n+" AN-CNCCFP - 27 novembre 2026 - "+x.subject}]}));
+  const rows=parseFranceConstitSearchPage({totalResultNumber:4,results},"2026-11-27","2026-12-13").rows;
+  assert.equal(new Set(rows.map(x=>x.referenceStem)).size,4);
+  for(const [i,row] of rows.entries()){
+    const x=examples[i];
+    assert.equal(row.id,x.id);assert.equal(row.caseNumber,"2026-"+x.n+" AN");
+    assert.equal(row.referenceStem,"2026"+x.n+"an");assert.equal(row.date,"2026-11-27");
+    const owner={id:"existing-"+x.n,canonical_url:"https://www.conseil-constitutionnel.fr/decision/2026/2026"+x.n+"AN.htm",original_title:"Décision n° 2026-"+x.n+" AN du 27 novembre 2026",original_published_at:"2026-11-27",content_hash:"existing",status:"summarized"};
+    assert.equal(matchFranceLegifranceOwner([owner],row)?.id,owner.id);
+    // Synthetic detail fixture exercises the unchanged ECLI/date/ID checks.
+    const fixture={text:{id:x.id,titre:row.title,dateTexte:Date.parse(row.date),ecli:"ECLI:FR:CC:2026:2026."+x.n+".AN",juridiction:"Conseil constitutionnel",texte:body}};
+    assert.equal(parseFranceConstitDetail(fixture,row,v=>v).identity.caseNumber,row.caseNumber);
+    assert.throws(()=>parseFranceConstitDetail({text:{...fixture.text,ecli:"ECLI:FR:CC:2026:2026."+x.n+".QPC"}},row,v=>v),/invalid_decision_identity/);
+    assert.throws(()=>parseFranceConstitDetail({text:{...fixture.text,id:examples[(i+1)%4].id}},row,v=>v),/detail_identity_mismatch/);
+  }
+  for(const heading of ["2026-6578 QPC-CNCCFP","2026-6578 AN-UNKNOWN","2026-6578 R AN-CNCCFP","2026-6577/6578 AN-CNCCFP"]){
+    assert.throws(()=>parseFranceConstitSearchPage({totalResultNumber:1,results:[{date:null,titles:[{id:examples[3].id,title:"Décision "+heading+" - 27 novembre 2026 - fixture"}]}]},"2026-11-27","2026-12-13"),/invalid_decision_identity/);
+  }
+});
 test("live recusal and rectification identities stay distinct from main judgments",()=>{
   const examples=[
     {id:"CONSTEXT000054952975",title:"Décision 2026-910-2 DC - 14 août 2026 - Demande de récusation",date:"2026-08-14",caseNumber:"2026-910-2 DR DC",stem:"20269102drdc",ecli:"ECLI:FR:CC:2026:2026.910.2.DR.DC"},

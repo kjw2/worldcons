@@ -44,13 +44,18 @@ export function franceDateOnly(value: unknown): string | null {
  */
 export function franceDecisionReference(title: string): { caseNumber: string; stem: string; first: string; type: string; subcase?: string } | null {
   const t = title.normalize("NFKC").replace(/\u00a0/g," ").replace(/\u2013|\u2011/g,"-");
-  const m = t.match(/(?:^|\b[Dd][eé]cision\s+(?:n[°ºo]\s*)?)(\d{4})\s*-\s*(\d+)((?:\s*[/_,]\s*(?:\d{4}-)?\d+)*)?(?:-(\d+))?\s+(?:(DR|R)\s+)?([A-Z][A-Z0-9]{0,11})(?:-[a-z][a-z0-9]{0,15})?(?=\s|$|[.,;:])/u);
+  const m = t.match(/(?:^|\b[Dd][eé]cision\s+(?:n[°ºo]\s*)?)(\d{4})\s*-\s*(\d+)((?:\s*[/_,]\s*(?:\d{4}-)?\d+)*)?(?:-(\d+))?\s+(?:(DR|R)\s+)?([A-Z][A-Z0-9]{0,11})(?:-([a-z][a-z0-9]{0,15}|CNCCFP))?(?=\s|$|[.,;:])/u);
   if (!m) return null;
   const more = m[3]?.match(/\d+(?:-\d+)?/gu) ?? [];
   const numbers = [m[2], ...more.map(n => n.includes("-") ? n.split("-")[1] : n)];
   if (more.some(n => n.includes("-") && n.split("-")[0] !== m[1])) return null;
   if (new Set(numbers).size !== numbers.length) return null;
   const subcase=m[4];
+  // CONSTIT uses AN-CNCCFP for election-finance referrals. The Conseil
+  // official title and URL identify these same decisions as AN. Accept
+  // only this observed uppercase suffix on an ordinary single AN docket;
+  // do not silently strip unknown qualifiers or change the identity.
+  if(m[7]==="CNCCFP"&&(m[6]!=="AN"||m[5]||subcase||more.length))return null;
   // CONSTIT drops DR from recusal headings. Its ECLI and official Conseil
   // URL keep the sub-number and DR.DC; never collapse it into the main DC.
   if(subcase&&(more.length||m[6]!=="DC"||(m[5]&&m[5]!=="DR")))return null;
