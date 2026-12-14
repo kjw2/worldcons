@@ -81,7 +81,8 @@ import {
 } from "../workers/ops-write/src/index";
 import { getEmbeddingReadiness, runEmbeddingBacklog, classifyEmbeddingBackfillCompletion } from "@/lib/ingest/embedding-backlog";
 import { createEmbeddingArtifact } from "@/lib/ai/embeddings";
-import { repairPublishedEmbeddings, type PublishedEmbeddingBucket } from "@/lib/ingest/published-embedding-repair";
+import { repairIncrementalEmbeddings, repairPublishedEmbeddings, type PublishedEmbeddingBucket, type PublishedEmbeddingOptions } from "@/lib/ingest/published-embedding-repair";
+import type { IncrementalEmbeddingRequest } from "@/lib/ingest/published-embedding-incremental";
 import { runD1RefreshTagCounts, runD1SummarizeArticle, runD1SummaryDrain, type SpainResummarySnapshotGuard } from "@/lib/cloudflare/summary/d1-summary-drain";
 import { runD1PrivateUsSummary } from "@/lib/cloudflare/summary/us-private-summary";
 import { resolveSummaryGateway, type GatewaySummaryAiBinding } from "@/lib/ai/gateway-summary";
@@ -466,6 +467,22 @@ export class WorldconsSearchService extends WorkerEntrypoint<WorldconsSearchServ
   }
 }
 
+function embeddingRuntime(env: WorldconsWorkerEnv): Pick<PublishedEmbeddingOptions, "core" | "vector" | "bucket" | "generate"> {
+  setRuntimePlatform("cloudflare-worker");
+  setRuntimeD1Bindings({ worldcons_core: env.WORLDCONS_CORE });
+  setRuntimeSearchVectorBinding(env.WORLDCONS_SEARCH_VECTOR);
+  return {
+    core: env.WORLDCONS_CORE, vector: env.WORLDCONS_SEARCH_VECTOR!,
+    bucket: env.WORLDCONS_RAW as unknown as PublishedEmbeddingBucket,
+    generate: summary => createEmbeddingArtifact(summary, {
+      signal: AbortSignal.timeout(25000),
+      apiKeys: [env.GEMINI_API_KEY, ...(env.GEMINI_API_KEYS ?? "").split(",")].map(key=>key?.trim()).filter((key):key is string=>Boolean(key)),
+      model: env.GEMINI_EMBEDDING_MODEL?.trim() || "gemini-embedding-001",
+      provider: env.EMBEDDING_PROVIDER?.trim() || "gemini",
+    }),
+  };
+}
+
 export class WorldconsOpsService extends WorkerEntrypoint<WorldconsWorkerEnv> {
   async runNeurisAutomaticStage(input: NeurisAutoRequest) {
     const env = this.env;
@@ -586,6 +603,7 @@ export class WorldconsOpsService extends WorkerEntrypoint<WorldconsWorkerEnv> {
     const gateway = resolveSummaryGateway(env, input.source ?? "scheduled");
     return runD1SummaryDrain({
       ...input,
+      embeddingBucket: env.WORLDCONS_RAW as unknown as PublishedEmbeddingBucket,
       apiKeys,
       gateway,
       // Scheduled drains should follow Gemini's live model catalog and retain
@@ -610,6 +628,7 @@ export class WorldconsOpsService extends WorkerEntrypoint<WorldconsWorkerEnv> {
     if (gateway && input.model) throw new Error("summary_gateway.model_override_forbidden");
     return runD1SummarizeArticle({
       ...input,
+      embeddingBucket: env.WORLDCONS_RAW as unknown as PublishedEmbeddingBucket,
       apiKeys,
       gateway,
       model: gateway ? undefined : input.model?.trim() || env.GEMINI_SUMMARY_MODEL?.trim() || env.GEMINI_PINNED_MODEL?.trim() || undefined,
@@ -689,23 +708,19 @@ export class WorldconsOpsService extends WorkerEntrypoint<WorldconsWorkerEnv> {
     return runD1RefreshTagCounts();
   }
 
+  // An older Root must reject this RPC rather than interpret an unknown
+  // selection as the periodic corpus rotation.
+  async runIncrementalPublishedEmbeddings(input: IncrementalEmbeddingRequest) {
+    setRuntimeJsonStateStore(createMemoryRuntimeJsonStateStore());
+    return repairIncrementalEmbeddings(embeddingRuntime(this.env), input);
+  }
+
   async runPublishedEmbeddingRepair(input: { articleIds?: string[]; limit?: number; maxNew?: number; selection?: "missing"|"pending"; afterArticleId?:string }) {
-    const env=this.env;
-    setRuntimePlatform("cloudflare-worker");
-    setRuntimeD1Bindings({ worldcons_core: env.WORLDCONS_CORE });
-    setRuntimeSearchVectorBinding(env.WORLDCONS_SEARCH_VECTOR);
     const cap=(n:number|undefined,fallback:number,max:number)=>typeof n==="number"&&Number.isSafeInteger(n)&&n>=0?Math.min(max,n):fallback;
     return repairPublishedEmbeddings({
-      core:env.WORLDCONS_CORE,vector:env.WORLDCONS_SEARCH_VECTOR!,
-      bucket:env.WORLDCONS_RAW as unknown as PublishedEmbeddingBucket,
+      ...embeddingRuntime(this.env),
       articleIds:input.articleIds,limit:Math.max(1,cap(input.limit,8,160)),maxNew:cap(input.maxNew,8,160),
       selection:input.selection,afterArticleId:input.afterArticleId,
-      generate:summary=>createEmbeddingArtifact(summary,{
-        signal:AbortSignal.timeout(25000),
-        apiKeys: [env.GEMINI_API_KEY, ...(env.GEMINI_API_KEYS ?? "").split(",")].map(key=>key?.trim()).filter((key):key is string=>Boolean(key)),
-        model: env.GEMINI_EMBEDDING_MODEL?.trim() || "gemini-embedding-001",
-        provider: env.EMBEDDING_PROVIDER?.trim() || "gemini",
-      }),
     });
   }
 

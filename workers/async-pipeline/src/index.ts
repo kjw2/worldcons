@@ -50,6 +50,7 @@ import { consumeIngestStageBatch, type IngestStageHandlerRegistry } from "./inge
 import { createIngestStageHandlers, enqueueIngestStageDiscovery, enqueueCanaryDiscovery, auditUsManualApprovalGuardOnce } from "./ingest-stage-handlers";
 import { enqueueDailyStageDiscovery } from "./ingest-stage-discovery-scheduled";
 import { dispatchScheduledStages } from "./ingest-stage-scheduled";
+import { runPublishedEmbeddingScheduled, type EmbeddingScheduleEnvironment } from "./published-embedding-scheduled";
 import { neurisMode } from "./neuris-bverfg";
 import { registerArchivedNeurisNormalization } from "./neuris-bverfg-stage";
 import { registerArchivedNeurisDownstream, type NeurisAutoRequest } from "./neuris-auto-contract";
@@ -1796,6 +1797,12 @@ export default {
       try { console.log(JSON.stringify({event:"search_metadata_drain",...await drainSearchMetadataRepairs(env)})); }
       catch(error) { console.error(JSON.stringify({event:"search_metadata_drain_failed",error:String(error).slice(0,200)})); }
       await runIngestStageScheduled(controller, env);
+      try {
+        const receipts = await runPublishedEmbeddingScheduled(env as unknown as EmbeddingScheduleEnvironment, controller);
+        if (receipts.length) console.log(JSON.stringify({ event: "published_embedding_incremental", receipts }));
+      } catch {
+        console.error(JSON.stringify({ event: "published_embedding_incremental_failed" }));
+      }
       return; // Dedicated tick must never fan out legacy M8 work.
     }
     if (controller.cron === "*/15 * * * *") {

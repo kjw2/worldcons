@@ -4,7 +4,8 @@ import { getRuntimeD1Binding } from "@/lib/cloudflare/d1/runtime-binding";
 import { summarizeArticle } from "@/lib/ai/summarize";
 import { auditLegalEvidence } from "@/lib/ai/legal-evidence-audit";
 import type { GatewaySummaryConfig } from "@/lib/ai/gateway-summary";
-import { createEmbeddingArtifact } from "@/lib/ai/embeddings";
+import { createEmbeddingArtifact, type EmbeddingArtifact } from "@/lib/ai/embeddings";
+import { prepareSummaryEmbedding, type PublishedEmbeddingBucket } from "@/lib/ingest/published-embedding-repair";
 import { tryPersistArticleEmbedding } from "@/lib/ingest/embedding-store";
 import { canSummarizeArticle, MIN_PUBLISHABLE_TEXT_LENGTH } from "@/lib/ingest/publishability";
 import { orderSummaryCandidatesRoundRobin, isGlobalSummaryBackoff, summaryRetryDelayMs } from "@/lib/ingest/summary-batch";
@@ -376,6 +377,7 @@ export async function runD1SummarizeArticle(input: {
   gateway?: GatewaySummaryConfig;
   summarize?: typeof summarizeArticle;
   createEmbedding?: typeof createEmbeddingArtifact;
+  embeddingBucket?: PublishedEmbeddingBucket;
 }) {
   const articleId = input.articleId?.trim();
   const slug = input.slug?.trim();
@@ -440,6 +442,7 @@ export async function runD1SummarizeArticle(input: {
     gateway: input.gateway,
     summarize: input.summarize,
     createEmbedding: input.createEmbedding,
+    embeddingBucket: input.embeddingBucket,
   });
   if (result.status === "failed") throw new Error(result.errorMessage);
   const runId = ingestionRunIdFromSourceMetadata(row.source_metadata);
@@ -545,6 +548,7 @@ async function persistSummarySuccess(
   summary: SummaryJson,
   provider: string,
   model: string | null,
+  embedding?: EmbeddingArtifact | null,
 ): Promise<SummarySuccessWriteResult> {
   const serializedSummary = JSON.stringify(summary);
   const now = new Date().toISOString();
@@ -554,7 +558,7 @@ async function persistSummarySuccess(
     let storageFailed = false;
     try {
       saved = await statementRun(core.prepare(
-        "UPDATE articles SET status='summarized',translation_status=CASE WHEN lower(COALESCE(original_language,''))='ko' THEN 'not_required' ELSE 'translated' END,translated_at=?,translation_provider=?,translation_model=?,translation_error_code=NULL,translation_error_summary=NULL,translation_next_attempt_at=NULL,translation_attempt_count=0,summarized_at=?,summary_json=?,korean_title=?,error_metadata=NULL,error_class=NULL,error_context=NULL,review_state=?,embedding_provider=NULL,embedding_model=NULL,embedding_dimensions=NULL,embedding_input_hash=NULL,embedding_generated_at=NULL,updated_at=? WHERE id=? AND status=? AND updated_at=? AND content_hash IS ?",
+        "UPDATE articles SET status='summarized',translation_status=CASE WHEN lower(COALESCE(original_language,''))='ko' THEN 'not_required' ELSE 'translated' END,translated_at=?,translation_provider=?,translation_model=?,translation_error_code=NULL,translation_error_summary=NULL,translation_next_attempt_at=NULL,translation_attempt_count=0,summarized_at=?,summary_json=?,korean_title=?,error_metadata=NULL,error_class=NULL,error_context=NULL,review_state=?,embedding_provider=?,embedding_model=?,embedding_dimensions=?,embedding_input_hash=?,embedding_generated_at=?,updated_at=? WHERE id=? AND status=? AND updated_at=? AND content_hash IS ?",
       ).bind(
         now,
         provider,
@@ -563,6 +567,8 @@ async function persistSummarySuccess(
         serializedSummary,
         summary.koreanTitle,
         ARTICLE_REVIEW_STATE.SUMMARIZED,
+        embedding?.provider ?? null, embedding?.model ?? null, embedding?.dimensions ?? null,
+        embedding?.inputHash ?? null, embedding?.generatedAt ?? null,
         now,
         row.id,
         claim.claimedStatus,
@@ -598,7 +604,7 @@ async function persistSummarySuccess(
   throw summaryWriteError(lastFailure);
 }
 
-async function summarizeCandidate(row: SummaryCandidateRow, options: { apiKeys: string[]; model?: string; gateway?: GatewaySummaryConfig; summarize?: typeof summarizeArticle; createEmbedding?: typeof createEmbeddingArtifact }) {
+async function summarizeCandidate(row: SummaryCandidateRow, options: { apiKeys: string[]; model?: string; gateway?: GatewaySummaryConfig; summarize?: typeof summarizeArticle; createEmbedding?: typeof createEmbeddingArtifact; embeddingBucket?: PublishedEmbeddingBucket }) {
   const sourceMetadata = normalizeSourceMetadata(row.source_metadata);
   if (sourceMetadata.neurisPromotion) return { status: "skipped" as const, reason: "NeuRIS requires scoped AI approval." };
   const collection = sourceCollection(sourceMetadata);
@@ -674,7 +680,11 @@ async function summarizeCandidate(row: SummaryCandidateRow, options: { apiKeys: 
       }
     }
     const createEmbedding = options.createEmbedding ?? createEmbeddingArtifact;
-    embedding = await createEmbedding(summary, { apiKeys: options.apiKeys, provider: "gemini" }).catch(() => null);
+    embedding = options.embeddingBucket
+      ? await prepareSummaryEmbedding({ core, bucket: options.embeddingBucket,
+        generate: s => createEmbedding(s, { apiKeys: options.apiKeys, provider: "gemini", signal: AbortSignal.timeout(25000) }),
+      }, row.id, summary).catch(() => null)
+      : await createEmbedding(summary, { apiKeys: options.apiKeys, provider: "gemini" }).catch(() => null);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     const retryable = isGlobalSummaryBackoff(message)
@@ -726,8 +736,11 @@ async function summarizeCandidate(row: SummaryCandidateRow, options: { apiKeys: 
   }
   const provider = summary.aiMetadata?.provider ?? "gemini";
   const model = summary.aiMetadata?.model ?? options.model ?? null;
-  const persisted = await persistSummarySuccess(core, row, claimed.claim, summary, provider, model);
-  if (persisted.disposition === "written") await tryPersistArticleEmbedding(row.id, embedding);
+  // Bind private provenance to the summary CAS. Only the publication repair
+  // may promote these archived bytes after current-version vector readback.
+  const persisted = await persistSummarySuccess(core, row, claimed.claim, summary, provider, model,
+    options.embeddingBucket ? embedding : null);
+  if (!options.embeddingBucket && persisted.disposition === "written") await tryPersistArticleEmbedding(row.id, embedding);
   await lifecycle(row.id, {
     source: forceAllowed ? "summary.resummary" : "summary.generate",
     reasonCode: forceAllowed ? "legacy.summary.resummary_completed" : "legacy.summary.completed",
@@ -759,6 +772,7 @@ export async function runD1SummaryDrain(input: {
   gateway?: GatewaySummaryConfig;
   summarize?: typeof summarizeArticle;
   createEmbedding?: typeof createEmbeddingArtifact;
+  embeddingBucket?: PublishedEmbeddingBucket;
 }) {
   const limit = boundedInteger(input.limit, 60, { min: 1, max: 100 });
   const maxPasses = boundedInteger(input.maxPasses, 6, { min: 1, max: 10 });
@@ -801,13 +815,14 @@ export async function runD1SummaryDrain(input: {
       }
       attemptedCount += 1;
       passAttempted += 1;
-      let result = await summarizeCandidate(row, { apiKeys: keys, model: input.model, gateway: input.gateway, summarize: input.summarize, createEmbedding: input.createEmbedding });
+      const options = { apiKeys: keys, model: input.model, gateway: input.gateway, summarize: input.summarize, createEmbedding: input.createEmbedding, embeddingBucket: input.embeddingBucket };
+      let result = await summarizeCandidate(row, options);
       for (let retryIndex = 0; result.status === "failed" && result.retryable && retryIndex < retryAttempts; retryIndex += 1) {
         await new Promise<void>((resolve) => setTimeout(resolve, summaryRetryDelayMs(result.errorMessage, retryIndex, retryDelayMs)));
         retryCount += 1;
         const retryRow = await readSummaryCandidate(d1(), row.id);
         if (!retryRow) break;
-        result = await summarizeCandidate(retryRow, { apiKeys: keys, model: input.model, gateway: input.gateway, summarize: input.summarize, createEmbedding: input.createEmbedding });
+        result = await summarizeCandidate(retryRow, options);
       }
       if (result.status === "skipped") {
         skippedCount += 1;
