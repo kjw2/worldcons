@@ -1,10 +1,12 @@
 import { resolveP5OperationalPolicy } from "@/lib/admin/p5/policy";
 import { getP5HealthEvidenceFromD1 } from "@/lib/admin/p5/d1-health-repository";
 import { evaluateP5Slas } from "@/lib/admin/p5/evaluator";
+import type { P5HealthEvidence } from "@/lib/admin/p5/types";
 import { INCREMENTAL_SOURCE_KEYS } from "@/lib/ingest/incremental";
 import { getRuntimeD1Binding } from "@/lib/cloudflare/d1/runtime-binding";
 import {
   ADMIN_OPS_EVENTS_CANARY_DETAIL_KEY,
+  ADMIN_OPS_EVENTS_MAX_DETAIL_BYTES,
   insertAdminOpsEventToD1,
   listAdminOpsEventsFromD1,
   pruneAdminOpsEventsInD1,
@@ -106,6 +108,7 @@ export interface WatchdogEvaluation {
   paused: boolean;
   controlAvailable: boolean;
   violations: WatchdogViolation[];
+  publicationParity?: Omit<P5HealthEvidence["publication"], "legacyIdentityDigest" | "explicitIdentityDigest"> | { status: "unavailable" };
   sources: WatchdogSourceStatus[];
   lastCompletedRunAt: string | null;
   pendingCandidateCount: number;
@@ -425,10 +428,26 @@ export async function evaluateWatchdog(
       severity: "warning",
       summary: "P5 운영 지표(명령 큐/수명주기/아웃박스)를 조회할 수 없어 해당 SLA 평가를 생략했습니다.",
     });
+  }
+  let publicationParity: WatchdogEvaluation["publicationParity"];
+  if (!evidence.publication.snapshot) {
+    publicationParity = { status: "unavailable" };
+    violations.push({ key: "p5:publication.parity", severity: "critical", summary: "공개 데이터 일치·격리 지표를 확인할 수 없습니다." });
   } else {
     for (const sla of evaluateP5Slas(evidence, policy)) {
+      if (!evidence.available && sla.key !== "publication.parity") continue;
       if (!P5_SLA_KEYS[sla.key]) continue;
       if (sla.status === "critical" && sla.value !== null) {
+        if (sla.key === "publication.parity") {
+          const p = evidence.publication;
+          publicationParity = {
+            legacyPublicCount: p.legacyPublicCount, explicitPublicCount: p.explicitPublicCount,
+            parityMismatchCount: p.parityMismatchCount, quarantineCount: p.quarantineCount,
+            explainedLegacyOnlyCount: p.explainedLegacyOnlyCount, exclusionReasons: p.exclusionReasons,
+            unexplainedParityMismatchCount: p.unexplainedParityMismatchCount ?? p.parityMismatchCount,
+            snapshot: p.snapshot,
+          };
+        }
         const unit = sla.unit === "seconds" ? "초" : sla.unit === "count" ? "건" : sla.unit;
         violations.push({
           key: `p5:${sla.key}`,
@@ -476,6 +495,7 @@ export async function evaluateWatchdog(
     paused,
     controlAvailable: control.available,
     violations,
+    ...(publicationParity ? { publicationParity } : {}),
     sources,
     lastCompletedRunAt,
     pendingCandidateCount,
@@ -595,14 +615,33 @@ async function readLatestAdminOpsEventDetail(): Promise<Record<string, unknown> 
   return null;
 }
 
-/** Writes a state-change event (deduplicated by violation signature) and prunes old events. */
+// A key-only signature can stay unchanged while an entirely different set of
+// articles rotates through the pipeline. Preserve each distinct parity read.
+function duplicateEvaluation(latest: Record<string, unknown> | null, signature: string, evaluation: WatchdogEvaluation) {
+  return latest?.signature === signature && (!evaluation.publicationParity ||
+    (latest.generatedAt === evaluation.generatedAt &&
+      JSON.stringify(latest.publicationParity) === JSON.stringify(evaluation.publicationParity)));
+}
+
+function watchdogDetail(evaluation: WatchdogEvaluation, signature: string) {
+  const detail = { signature, generatedAt: evaluation.generatedAt,
+    ...(evaluation.ok ? {} : { violations: evaluation.violations }),
+    ...(evaluation.publicationParity ? { publicationParity: evaluation.publicationParity } : {}) };
+  if (evaluation.publicationParity && new TextEncoder().encode(JSON.stringify(detail)).length > ADMIN_OPS_EVENTS_MAX_DETAIL_BYTES - 128) {
+    return { ...detail, violations: evaluation.violations.filter(v => v.key === "p5:publication.parity"),
+      omittedOtherViolations: true };
+  }
+  return detail;
+}
+
+/** Writes a state-change event or a distinct parity alert and prunes old events. */
 export async function recordWatchdogEventsToD1(evaluation: WatchdogEvaluation, now = new Date()) {
   const binding = getRuntimeD1Binding("worldcons_ops");
   if (!binding) throw new Error("watchdog_admin_ops_events_d1.binding_unavailable");
   const [latest] = await watchdogD1Rows(binding, "SELECT detail FROM admin_ops_events ORDER BY created_at DESC LIMIT 1");
   const latestDetail = jsonValue(latest?.detail);
   const signature = evaluationViolationSignature(evaluation);
-  if (record(latestDetail)?.signature === signature) {
+  if (duplicateEvaluation(record(latestDetail), signature, evaluation)) {
     const cutoff = new Date(now.getTime() - OPS_EVENT_RETENTION_DAYS * 86_400_000).toISOString();
     const statement = binding.prepare("DELETE FROM admin_ops_events WHERE created_at < ?").bind(cutoff);
     if (!statement.run) throw new Error("watchdog_admin_ops_events_d1.write_unavailable");
@@ -614,7 +653,7 @@ export async function recordWatchdogEventsToD1(evaluation: WatchdogEvaluation, n
     ? { eventType: "watchdog_ok", severity: "info", summary: "수집 운영이 정상입니다. 소스별 신선도와 실행 상태에 이상이 없습니다." }
     : { eventType: "watchdog_violation", severity: worst, summary: `${evaluation.violations.length}건 위반 감지: ${evaluation.violations.map((violation) => violation.key).join(", ")}` };
   const createdAt = now.toISOString();
-  const detail = JSON.stringify({ signature, generatedAt: evaluation.generatedAt, ...(evaluation.ok ? {} : { violations: evaluation.violations }) });
+  const detail = JSON.stringify(watchdogDetail(evaluation, signature));
   const insert = binding.prepare("INSERT INTO admin_ops_events (id, event_type, severity, source_key, summary, detail, created_at) VALUES (?, ?, ?, NULL, ?, ?, ?)").bind(globalThis.crypto.randomUUID(), row.eventType, row.severity, row.summary, detail, createdAt);
   if (!insert.run) throw new Error("watchdog_admin_ops_events_d1.write_unavailable");
   const result = await insert.run();
@@ -628,7 +667,7 @@ export async function recordWatchdogEventsToD1(evaluation: WatchdogEvaluation, n
 export async function recordWatchdogEvents(evaluation: WatchdogEvaluation, now = new Date()) {
   const signature = evaluationViolationSignature(evaluation);
   const latestDetail = await readLatestAdminOpsEventDetail();
-  if (latestDetail?.signature === signature) {
+  if (duplicateEvaluation(latestDetail, signature, evaluation)) {
     await pruneAdminOpsEvents(now);
     return;
   }
@@ -646,7 +685,7 @@ export async function recordWatchdogEvents(evaluation: WatchdogEvaluation, now =
       eventType: "watchdog_violation",
       severity: worst,
       summary: `${evaluation.violations.length}건 위반 감지: ${evaluation.violations.map((v) => v.key).join(", ")}`,
-      detail: { signature, generatedAt: evaluation.generatedAt, violations: evaluation.violations },
+      detail: watchdogDetail(evaluation, signature),
     });
   }
   await pruneAdminOpsEvents(now);

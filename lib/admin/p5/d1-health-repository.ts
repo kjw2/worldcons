@@ -2,6 +2,8 @@ import { getRuntimeD1Binding, type D1RuntimeDatabase } from "@/lib/cloudflare/d1
 import { resolveP5OperationalPolicy, type P5OperationalPolicy } from "@/lib/admin/p5/policy";
 import type { P5HealthEvidence, P5HealthEvidenceScope } from "@/lib/admin/p5/types";
 import { publicationParitySql, parsePublicationExclusions } from "@/lib/admin/p5/publication-parity";
+import { publicationSnapshot } from "./publication-snapshot";
+import { observePublicationStage } from "./publication-stage";
 import { classifyP5Lifecycle,P5_OPERATIONAL_LIFECYCLE_SQL,P5_RAW_LIFECYCLE_SQL } from "./lifecycle-evidence";
 import { INCREMENTAL_SOURCE_KEYS } from "@/lib/ingest/incremental";
 import { discoverySuccessful, readNativeScheduledCollection, readWatchdogDiscovery, resolveCollectionOwners } from "@/lib/ops/watchdog-staged";
@@ -40,7 +42,7 @@ async function query(binding: D1RuntimeDatabase, sql: string, values: unknown[] 
   const statement = binding.prepare(sql).bind(...values);
   if (typeof statement.all !== "function") throw new Error("p5_health_d1.read_unavailable");
   const result = await statement.all<Record<string, unknown>>();
-  if (!result || result.success === false || !Array.isArray(result.results)) {
+  if (!result || result.success === false || result.error || !Array.isArray(result.results)) {
     throw new Error(result?.error || "p5_health_d1.read_failed");
   }
   return result.results;
@@ -48,6 +50,44 @@ async function query(binding: D1RuntimeDatabase, sql: string, values: unknown[] 
 
 function countAge(row: Record<string, unknown>, key: string) {
   return nullableNumber(row[key]);
+}
+
+async function readPublication(core: D1RuntimeDatabase, ingest: D1RuntimeDatabase, full: boolean,
+  classify: boolean, environment: Record<string, string | undefined>): Promise<P5HealthEvidence["publication"]> {
+  const rows = await query(core, publicationParitySql(full, classify, !full));
+  if (rows.length !== 1) throw Error("invalid_parity_result");
+  const [row] = rows;
+  const count = (key: string) => {
+    const n = row?.[key];
+    if (typeof n !== "number" || !Number.isSafeInteger(n) || n < 0) throw Error("invalid_parity_count");
+    return n;
+  };
+  const legacyPublicCount = count("legacy_public_count");
+  const explicitPublicCount = count("explicit_public_count");
+  const parityMismatchCount = count("parity_mismatch_count");
+  const legacyOnly = (parityMismatchCount + legacyPublicCount - explicitPublicCount) / 2;
+  if (!Number.isSafeInteger(legacyOnly) || legacyOnly < 0 || legacyOnly > Math.min(legacyPublicCount, parityMismatchCount)) {
+    throw Error("inconsistent_parity_counts");
+  }
+  const exclusions = classify
+    ? parsePublicationExclusions(row.exclusion_reasons, row.explained_legacy_only_count, parityMismatchCount)
+    : undefined;
+  const publication: P5HealthEvidence["publication"] = {
+    legacyPublicCount, explicitPublicCount, parityMismatchCount, quarantineCount: count("quarantine_count"),
+    ...(exclusions && exclusions.explainedLegacyOnlyCount <= legacyOnly ? exclusions : {}),
+    legacyIdentityDigest: String(row.legacy_digest ?? ""), explicitIdentityDigest: String(row.explicit_digest ?? ""),
+  };
+  if (!full) {
+    const { snapshot, candidates } = publicationSnapshot(row, publication, classify);
+    publication.snapshot = snapshot;
+    if (classify && snapshot.observedAt) {
+      const observedAt = snapshot.observedAt;
+      await Promise.all(candidates.slice(0, 4).map(async candidate => {
+        candidate.mismatch.stageObservation = await observePublicationStage(core, ingest, candidate, observedAt, environment);
+      }));
+    }
+  }
+  return publication;
 }
 
 export async function getP5HealthEvidenceFromD1(input: {
@@ -96,7 +136,10 @@ export async function getP5HealthEvidenceFromD1(input: {
       }
       return query(core,P5_RAW_LIFECYCLE_SQL,[nowIso]);
     };
-    const [opsRows, lifecycleRows, publicationRows, outboxRows, sourceRows, runSources] = await Promise.all([
+    // An unrelated queue/source read failure must not discard a captured
+    // critical parity snapshot or force a second inventory scan.
+    const publicationRead = readPublication(core, ingest, full, classifyPublication, input.environment ?? process.env);
+    const [opsRows, lifecycleRows, publication, outboxRows, sourceRows, runSources] = await Promise.all([
       query(ops, `SELECT
         (SELECT COALESCE(json_group_object(status, state_count), '{}') FROM (SELECT status, COUNT(*) AS state_count FROM admin_command_runs GROUP BY status)) AS queue_states,
         (SELECT (julianday(?) - julianday(MIN(created_at))) * 86400 FROM admin_command_runs WHERE status = 'queued') AS oldest_queued_age,
@@ -109,7 +152,7 @@ export async function getP5HealthEvidenceFromD1(input: {
         (SELECT COUNT(*) FROM admin_jobs WHERE status IN ('queued', 'running', 'cancel_requested')) AS legacy_in_flight,
         (SELECT COUNT(*) FROM admin_command_runs WHERE status IN ('queued', 'running', 'retry_wait')) AS new_in_flight`, [nowIso, nowIso, nowIso, nowIso, nowIso]),
       readLifecycle(),
-      query(core, publicationParitySql(full, classifyPublication)),
+      publicationRead,
       query(core, `SELECT
         (SELECT COUNT(*) FROM article_cache_outbox_p3 WHERE status = 'pending') AS pending_count,
         (SELECT COUNT(*) FROM article_cache_outbox_p3 WHERE status = 'processing') AS processing_count,
@@ -118,12 +161,15 @@ export async function getP5HealthEvidenceFromD1(input: {
         FROM article_cache_outbox_p3`, [nowIso]),
       query(core, "SELECT source_key, is_active FROM sources ORDER BY source_key"),
       query(ingest, "SELECT source_key, MAX(started_at) AS started_at FROM ingestion_runs GROUP BY source_key ORDER BY source_key"),
-    ]);
+    ]).catch(async error => {
+      if (!full) fallback.publication = await publicationRead.catch(() => fallback.publication);
+      throw error;
+    });
     const [opsRow] = opsRows;
     const [lifecycleRow] = lifecycleRows;
-    const [publicationRow] = publicationRows;
+    if (!full) fallback.publication = publication;
     const [outboxRow] = outboxRows;
-    if (!opsRow || !lifecycleRow || !publicationRow || !outboxRow) return fallback;
+    if (!opsRow || !lifecycleRow || !outboxRow) return fallback;
 
     let compatibilityRow: Record<string, unknown> | null = null;
     let retentionOpsRow: Record<string, unknown> | null = null;
@@ -252,15 +298,7 @@ export async function getP5HealthEvidenceFromD1(input: {
       },
       lifecycle: ("classified" in lifecycleRow ? lifecycleRow.classified as P5HealthEvidence["lifecycle"] : undefined) ??
         { backlogCount: numberValue(lifecycleRow.backlog_count), oldestReviewAgeSeconds: countAge(lifecycleRow, "oldest_review_age"), unresolvedAnomalyCount: numberValue(lifecycleRow.unresolved_anomaly_count) },
-      publication: {
-        legacyPublicCount: numberValue(publicationRow.legacy_public_count),
-        explicitPublicCount: numberValue(publicationRow.explicit_public_count),
-        parityMismatchCount: numberValue(publicationRow.parity_mismatch_count),
-        ...(parsePublicationExclusions(publicationRow.exclusion_reasons, publicationRow.explained_legacy_only_count, numberValue(publicationRow.parity_mismatch_count)) ?? {}),
-        quarantineCount: numberValue(publicationRow.quarantine_count),
-        legacyIdentityDigest: String(publicationRow.legacy_digest ?? ""),
-        explicitIdentityDigest: String(publicationRow.explicit_digest ?? ""),
-      },
+      publication,
       outbox: { pendingCount: numberValue(outboxRow.pending_count), processingCount: numberValue(outboxRow.processing_count), deadLetterCount: numberValue(outboxRow.dead_letter_count), oldestUndeliveredAgeSeconds: countAge(outboxRow, "oldest_undelivered_age") },
       sources,
       compatibility: {

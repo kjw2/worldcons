@@ -52,7 +52,8 @@ export function evaluateP5Slas(evidence: P5HealthEvidence, policy: P5Operational
   }
   return evidence.available
     ? results
-    : results.map((result) => ({ ...result, status: "unknown" as const, value: null }));
+    : results.map((result) => result.key === "publication.parity" && evidence.scope === "operational" && publication.snapshot
+      ? result : { ...result, status: "unknown" as const, value: null });
 }
 
 export interface P5RetirementEvaluationInput {

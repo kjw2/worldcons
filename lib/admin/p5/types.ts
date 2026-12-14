@@ -79,6 +79,8 @@ export interface P5HealthEvidence {
     unexplainedParityMismatchCount?: number;
     exclusionReasons?: Partial<Record<"source_only_review" | "protected_review" | "protected_draft" | "protected_withdrawn" | "verified_alias", number>>;
     quarantineCount: number;
+    /** Bounded operational diagnostics only. Never used to grant an exclusion. */
+    snapshot?: import("./publication-snapshot").PublicationSnapshot;
     legacyIdentityDigest: string;
     explicitIdentityDigest: string;
   };
