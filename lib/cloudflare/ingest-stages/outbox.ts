@@ -8,7 +8,7 @@
  *    the job row update. The dispatcher first commits an outbox row (with a
  *    deterministic `message_id`), then enqueues, then marks it dispatched. A
  *    failure leaves a `pending`/`failed` row that a later reconciliation pass
- *    replays; `unique(message_id)` guarantees exactly-once enqueue per job.
+ *    replays. One durable identity may have multiple physical deliveries.
  *
  * 2. `ingest_core_bridge_outbox` (ingest) + `ingest_core_bridge_ledger` (core) —
  *    the ingest -> core DB bridge. The ingest DB owns the outbox; applying an
@@ -92,7 +92,7 @@ export async function registerIngestStageDispatchOutbox(
   const existing = await getIngestStageDispatchOutboxByMessageId(db, messageId);
   if (existing) {
     const existingFence = readMessageFencingToken(existing.payload);
-    if (existingFence === input.message.fencingToken) return existing;
+    if (existing.dead_lettered_at || existingFence === input.message.fencingToken) return existing;
     // A superseded attempt owns an old payload: refresh it to the current fence.
     // `dispatched`/`failed` rows must become claimable again; a `pending` row is
     // simply updated in place so the newest token is what eventually sends.
@@ -103,16 +103,17 @@ export async function registerIngestStageDispatchOutbox(
             `UPDATE ingest_stage_dispatch_outbox
                 SET payload = ?,
                     status = 'pending',
-                    attempt_count = 0,
+                    attempt_count = CASE WHEN status='failed' THEN attempt_count ELSE 0 END,
                     dispatched_at = NULL,
                     next_attempt_at = ?,
-                    dead_lettered_at = NULL,
                     last_error_code = NULL,
                     last_error_summary = NULL,
                     updated_at = ?
-              WHERE message_id = ?`,
+              WHERE message_id = ? AND payload = ? AND dead_lettered_at IS NULL
+                AND EXISTS (SELECT 1 FROM ingest_stage_jobs WHERE id=? AND status='leased' AND claimed_fencing_token=?)`,
           )
-          .bind(JSON.stringify(input.message), input.now, input.now, messageId),
+          .bind(JSON.stringify(input.message), input.now, input.now, messageId, existing.payload,
+            input.jobId, input.message.fencingToken),
       ),
     );
     const refreshed = await getIngestStageDispatchOutboxByMessageId(db, messageId);
@@ -167,27 +168,33 @@ export async function getIngestStageDispatchOutboxByMessageId(
  */
 export async function listPendingIngestStageDispatch(
   db: D1RuntimeDatabase,
-  input: { limit: number; now: string },
+  input: { limit: number; now: string; liveStages?: readonly IngestStage[] },
 ): Promise<IngestStageDispatchOutboxRow[]> {
   const bounded = Math.max(1, Math.min(200, Math.trunc(input.limit)));
+  // A released retry or expired attempt is owned by the job dispatcher.
+  // Never replay its old fence ahead of next_attempt_at or into a new lease.
+  const live = input.liveStages ? `AND stage IN (${input.liveStages.map(() => "?").join(",")})
+    AND EXISTS (SELECT 1 FROM ingest_stage_jobs j WHERE j.id=ingest_stage_dispatch_outbox.job_id
+      AND j.stage=ingest_stage_dispatch_outbox.stage AND j.status='leased' AND j.lease_expires_at>?
+      AND j.claimed_fencing_token=json_extract(ingest_stage_dispatch_outbox.payload,'$.fencingToken'))` : "";
   return ensureRows(
     await db
       .prepare(
         `SELECT * FROM ingest_stage_dispatch_outbox
           WHERE status IN ('pending', 'failed')
             AND dead_lettered_at IS NULL
-            AND (next_attempt_at IS NULL OR next_attempt_at <= ?)
+            AND (next_attempt_at IS NULL OR next_attempt_at <= ?) ${live}
           ORDER BY created_at ASC
           LIMIT ?`,
       )
-      .bind(input.now, bounded)
+      .bind(input.now, ...(input.liveStages ? [...input.liveStages, input.now] : []), bounded)
       .all<IngestStageDispatchOutboxRow>(),
   );
 }
 
 export async function markIngestStageDispatchDispatched(
   db: D1RuntimeDatabase,
-  input: { messageId: string; now: string },
+  input: { messageId: string; payload?: string; now: string },
 ): Promise<boolean> {
   const changes = ensureWrite(
     await run(
@@ -195,9 +202,10 @@ export async function markIngestStageDispatchDispatched(
         .prepare(
           `UPDATE ingest_stage_dispatch_outbox
               SET status = 'dispatched', dispatched_at = ?, updated_at = ?, attempt_count = attempt_count + 1
-            WHERE message_id = ? AND status IN ('pending', 'failed')`,
+            WHERE message_id = ? AND status IN ('pending', 'failed') AND dead_lettered_at IS NULL
+              AND (? IS NULL OR payload=?)`,
         )
-        .bind(input.now, input.now, input.messageId),
+        .bind(input.now, input.now, input.messageId, input.payload ?? null, input.payload ?? null),
     ),
   );
   return changes === 1;
@@ -211,7 +219,7 @@ export interface OutboxFailureResult {
 
 export async function markIngestStageDispatchFailed(
   db: D1RuntimeDatabase,
-  input: { messageId: string; errorCode: string; errorSummary?: string | null; now: string; backoffSeconds?: number },
+  input: { messageId: string; payload?: string; errorCode: string; errorSummary?: string | null; now: string; backoffSeconds?: number },
 ): Promise<OutboxFailureResult> {
   const nextAttemptAt = new Date(Date.parse(input.now) + (input.backoffSeconds ?? 60) * 1000).toISOString();
   const changes = ensureWrite(
@@ -226,9 +234,11 @@ export async function markIngestStageDispatchFailed(
                   last_error_code = ?,
                   last_error_summary = ?,
                   updated_at = ?
-            WHERE message_id = ? AND status IN ('pending', 'failed') AND dead_lettered_at IS NULL`,
+            WHERE message_id = ? AND status IN ('pending', 'failed') AND dead_lettered_at IS NULL
+              AND (? IS NULL OR payload=?)`,
         )
-        .bind(nextAttemptAt, input.now, input.errorCode, input.errorSummary ?? null, input.now, input.messageId),
+        .bind(nextAttemptAt, input.now, input.errorCode, input.errorSummary ?? null, input.now, input.messageId,
+          input.payload ?? null, input.payload ?? null),
     ),
   );
   if (changes !== 1) return { changed: false, deadLettered: false };

@@ -16,6 +16,7 @@
  * deterministic message id and reuses the same outbox row.
  */
 import type { D1RuntimeDatabase, D1RuntimePreparedStatement } from "@/lib/cloudflare/d1/runtime-binding";
+import type { ScheduledStagePolicy } from "./scheduled-claim";
 import {
   buildIngestStageIdempotencyKey,
   buildIngestStageQueueMessage,
@@ -58,6 +59,7 @@ export interface DispatchIngestStagePassInput {
   /** Optional bounded single-job dispatch (operator canary). */
   jobId?: string;
   respectFranceApiCooldown?: boolean;
+  scheduled?: ScheduledStagePolicy;
 }
 
 export interface DispatchIngestStagePassResult {
@@ -106,6 +108,7 @@ export async function dispatchIngestStagePass(
     now: input.now,
     ...(input.jobId ? { jobId: input.jobId } : {}),
     respectFranceApiCooldown:input.respectFranceApiCooldown,
+    scheduled: input.scheduled,
   });
   const queueName = INGEST_STAGE_QUEUES[input.stage];
   const result: DispatchIngestStagePassResult = {
@@ -126,24 +129,15 @@ export async function dispatchIngestStagePass(
     });
     // Already dispatched under this exact fencing token: the message is in flight
     // and the consumer owns completion. Never complete the job from the producer.
-    if (outbox.status === "dispatched") continue;
+    if (outbox.status === "dispatched" || outbox.dead_lettered_at || outbox.payload !== JSON.stringify(message)) continue;
     try {
       await input.queue.send(message, { contentType: "json" });
-      await markIngestStageDispatchDispatched(input.ingestDb, { messageId: outbox.message_id, now: input.now });
-      await appendIngestStageEvent(input.ingestDb, {
-        jobId: job.id,
-        stage: input.stage,
-        eventType: "job_dispatched",
-        fencingToken: job.claimed_fencing_token,
-        safeDetails: { queue: queueName },
-        occurredAt: input.now,
-      });
-      result.enqueued += 1;
     } catch (error) {
       result.failed += 1;
       const code = error instanceof Error ? error.message.slice(0, 120) : "ingest_stage.enqueue_failed";
       const failure = await markIngestStageDispatchFailed(input.ingestDb, {
         messageId: outbox.message_id,
+        payload: outbox.payload,
         errorCode: code,
         now: input.now,
       });
@@ -154,11 +148,22 @@ export async function dispatchIngestStagePass(
           fencingToken: job.claimed_fencing_token,
           stage: input.stage,
           errorCode: code,
-          retry: true,
+          retry: !failure.deadLettered,
           now: input.now,
         });
       }
+      continue;
     }
+    // A bookkeeping error AFTER Queue acceptance must not revoke a consumer's
+    // live fence. Recovery can replay the same payload or reclaim after expiry.
+    await markIngestStageDispatchDispatched(input.ingestDb, {
+      messageId: outbox.message_id, payload: outbox.payload, now: input.now,
+    });
+    await appendIngestStageEvent(input.ingestDb, {
+      jobId: job.id, stage: input.stage, eventType: "job_dispatched",
+      fencingToken: job.claimed_fencing_token, safeDetails: { queue: queueName }, occurredAt: input.now,
+    });
+    result.enqueued += 1;
   }
   return result;
 }
@@ -175,10 +180,12 @@ export async function reconcileIngestStageDispatch(input: {
   queueFor: (stage: IngestStage) => IngestStageQueueSender;
   limit: number;
   now: string;
+  liveStages?: readonly IngestStage[];
 }): Promise<{ scanned: number; resent: number; failed: number; deadLettered: number }> {
   const pending: IngestStageDispatchOutboxRow[] = await listPendingIngestStageDispatch(input.ingestDb, {
     limit: input.limit,
     now: input.now,
+    liveStages: input.liveStages,
   });
   let resent = 0;
   let failed = 0;
@@ -187,18 +194,20 @@ export async function reconcileIngestStageDispatch(input: {
     const message = JSON.parse(entry.payload) as IngestStageQueueMessage;
     try {
       await input.queueFor(message.stage).send(message, { contentType: "json" });
-      await markIngestStageDispatchDispatched(input.ingestDb, { messageId: entry.message_id, now: input.now });
-      resent += 1;
     } catch (error) {
       failed += 1;
       const code = error instanceof Error ? error.message.slice(0, 120) : "ingest_stage.enqueue_failed";
       const failure = await markIngestStageDispatchFailed(input.ingestDb, {
         messageId: entry.message_id,
+        payload: entry.payload,
         errorCode: code,
         now: input.now,
       });
       if (failure.deadLettered) deadLettered += 1;
+      continue;
     }
+    await markIngestStageDispatchDispatched(input.ingestDb, { messageId: entry.message_id, payload: entry.payload, now: input.now });
+    resent += 1;
   }
   return { scanned: pending.length, resent, failed, deadLettered };
 }

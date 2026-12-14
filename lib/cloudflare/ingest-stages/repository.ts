@@ -14,8 +14,10 @@
  *   matching token, so a stale worker whose lease expired cannot complete work.
  */
 import type { D1RuntimeDatabase, D1RuntimePreparedStatement } from "@/lib/cloudflare/d1/runtime-binding";
+import { scheduledClaimPolicy, stampScheduledClaim, type ScheduledStagePolicy } from "./scheduled-claim";
 import {
   buildIngestStageIdempotencyKey,
+  ingestStageQueueMessageId,
   INGEST_STAGE_MAX_ATTEMPTS,
   type IngestStage,
   type IngestStageJobStatus,
@@ -164,6 +166,7 @@ export interface ClaimIngestStageJobsInput {
   /** Production CONSTIT lane only: do not consume fetch attempts during the
    * shared PISTE cooldown. Other sources and downstream stages remain due. */
   respectFranceApiCooldown?: boolean;
+  scheduled?: ScheduledStagePolicy;
 }
 
 /**
@@ -179,34 +182,58 @@ export async function claimIngestStageJobs(
   db: D1RuntimeDatabase,
   input: ClaimIngestStageJobsInput,
 ): Promise<IngestStageJobRow[]> {
-  const bounded = Math.max(1, Math.min(100, Math.trunc(input.limit)));
+  const bounded = input.scheduled ? 1 : Math.max(1, Math.min(100, Math.trunc(input.limit)));
+  const scheduled = scheduledClaimPolicy(input.stage, input.now, input.scheduled);
   // An optional explicit job id narrows the bound to exactly one row. It is
   // still gated by the same stage/claimable predicates, so it can never reach a
   // different stage or a job another owner legitimately holds.
   const jobFilter = input.jobId ? " AND id = ?" : "";
-  const franceGate=input.respectFranceApiCooldown&&(input.stage==="discovery"||input.stage==="crawl");
+  const franceGate = input.respectFranceApiCooldown && (input.stage === "discovery" || input.stage === "crawl");
   // The existing pre-upgrade retry row has no durable provider cooldown.
   // Apply the same conservative one-hour minimum to recent exact legacy
   // provider rate/auth rejections across the France fetch lane.
-  const cooldownFilter=franceGate?` AND (source_key IS NOT 'fr-conseil-constitutionnel' OR (
+  // No index on the legacy error/time columns. On fast ticks a larger
+  // population must wait for the complete quarter-hour check, never infer
+  // that there was no rejection from an incomplete sample.
+  const legacyGate = input.scheduled?.freshOnly
+    ? `(SELECT COUNT(*) <= 512 AND COUNT(*) FILTER (
+        WHERE source_key='fr-conseil-constitutionnel'
+          AND last_error_summary IN ('legifrance.http_429','legifrance.http_401','legifrance.http_403')
+          AND updated_at>?) = 0
+        FROM (SELECT source_key,last_error_summary,updated_at
+          FROM ingest_stage_jobs INDEXED BY ingest_stage_jobs_claim_idx
+          WHERE stage IN ('discovery','crawl') AND status IN ('pending','dead_letter') LIMIT 513))`
+    : `NOT EXISTS (SELECT 1 FROM ingest_stage_jobs AS legacy
+        WHERE legacy.source_key='fr-conseil-constitutionnel' AND legacy.stage IN ('discovery','crawl')
+          AND legacy.status IN ('pending','dead_letter')
+          AND legacy.last_error_summary IN ('legifrance.http_429','legifrance.http_401','legifrance.http_403') AND legacy.updated_at>?)`;
+  const cooldownFilter = franceGate ? ` AND (source_key IS NOT 'fr-conseil-constitutionnel' OR (
     NOT EXISTS (SELECT 1 FROM source_request_governor_states WHERE source_key='legifrance-constit-api-v1' AND next_request_not_before>?)
-    AND NOT EXISTS (SELECT 1 FROM ingest_stage_jobs AS legacy
-      WHERE legacy.source_key='fr-conseil-constitutionnel' AND legacy.stage IN ('discovery','crawl')
-      AND legacy.status IN ('pending','dead_letter')
-      AND legacy.last_error_summary IN ('legifrance.http_429','legifrance.http_401','legifrance.http_403') AND legacy.updated_at>?)
-  ))`:"";
-  const cooldownArgs=franceGate?[input.now,new Date(Date.parse(input.now)-3600000).toISOString()]:[];
+    AND ${legacyGate}
+  ))` : "";
+  const cooldownArgs = franceGate ? [input.now, new Date(Date.parse(input.now)-3600000).toISOString()] : [];
+  // Bound work before filtering/sorting on minute ticks. The quarter-hour pass
+  // still sees the whole due set, including sources beyond a blocked window.
+  const candidates = input.scheduled?.freshOnly
+    ? `(SELECT * FROM ingest_stage_jobs INDEXED BY ingest_stage_jobs_claim_idx
+          WHERE stage=? AND status='pending' AND next_attempt_at<=?
+          ORDER BY next_attempt_at, priority, created_at LIMIT 128) AS ingest_stage_jobs`
+    : "ingest_stage_jobs";
   const claimable = ensureRows(
     await db
       .prepare(
-        `SELECT * FROM ingest_stage_jobs
-          WHERE stage = ?
-            AND (status = 'pending' OR (status = 'leased' AND lease_expires_at IS NOT NULL AND lease_expires_at <= ?))
-            AND (next_attempt_at IS NULL OR next_attempt_at <= ?)${jobFilter}${cooldownFilter}
-          ORDER BY priority DESC, next_attempt_at ASC, created_at ASC
+        // Explicit status membership lets the reconciliation plan seek both
+        // leading index columns instead of walking the entire stage history.
+        `SELECT * FROM ${candidates}
+          WHERE stage = ? AND status IN ('pending','leased')
+            AND (status = 'pending' OR lease_expires_at <= ?)
+            AND (next_attempt_at IS NULL OR next_attempt_at <= ?)${jobFilter}${scheduled.filter}${cooldownFilter}
+          ORDER BY ${scheduled.order} priority DESC, next_attempt_at ASC, created_at ASC
           LIMIT ?`,
       )
-      .bind(input.stage, input.now, input.now, ...(input.jobId ? [input.jobId] : []), ...cooldownArgs, bounded)
+      .bind(...(input.scheduled?.freshOnly ? [input.stage, input.now] : []),
+        input.stage, input.now, input.now, ...(input.jobId ? [input.jobId] : []),
+        ...scheduled.args, ...cooldownArgs, ...scheduled.orderArgs, bounded)
       .all<IngestStageJobRow>(),
   );
   const leased: IngestStageJobRow[] = [];
@@ -227,10 +254,11 @@ export async function claimIngestStageJobs(
                     last_error_summary = 'Lease expired after the maximum number of attempts.',
                     completed_at = ?, updated_at = ?
               WHERE id = ? AND claimed_fencing_token IS ?
+                AND (next_attempt_at IS NULL OR next_attempt_at <= ?)
                 AND attempt_count >= max_attempts
                 AND (status = 'pending'
                   OR (status = 'leased' AND lease_expires_at <= ?))`,
-          ).bind(input.now, input.now, candidate.id, candidate.claimed_fencing_token, input.now),
+          ).bind(input.now, input.now, candidate.id, candidate.claimed_fencing_token, input.now, input.now),
         ),
       );
       if (changes === 1) {
@@ -248,35 +276,38 @@ export async function claimIngestStageJobs(
     const attemptId = newIngestStageId();
     const fencingToken = String(candidate.attempt_count + 1);
     const leaseExpiresAt = new Date(Date.parse(input.now) + input.leaseSeconds * 1000).toISOString();
-    const changes = ensureWrite(
-      await run(
-        db
-          .prepare(
-            `UPDATE ingest_stage_jobs
-                SET status = 'leased',
-                    claimed_by = ?,
-                    claimed_attempt_id = ?,
-                    claimed_fencing_token = ?,
-                    lease_expires_at = ?,
-                    attempt_count = attempt_count + 1,
-                    updated_at = ?
-              WHERE id = ?
-                AND claimed_fencing_token IS ?
-                AND (status = 'pending' OR (status = 'leased' AND lease_expires_at IS NOT NULL AND lease_expires_at <= ?))${cooldownFilter}`,
-          )
-          .bind(
-            input.workerId,
-            attemptId,
-            fencingToken,
-            leaseExpiresAt,
-            input.now,
-            candidate.id,
-            candidate.claimed_fencing_token,
-            input.now,
-            ...cooldownArgs,
-          ),
-      ),
+    // First attempts have no dispatch history. Check that invariant by the
+    // unique message index for just the winner, so a backlog of terminal
+    // outboxes cannot turn a minute tick into a scan. Recovery owns all replays.
+    const firstMessageId = input.scheduled?.freshOnly
+      ? await ingestStageQueueMessageId({ stage: input.stage, idempotencyKey: candidate.idempotency_key })
+      : undefined;
+    const claim = db.prepare(
+      `UPDATE ingest_stage_jobs
+          SET status = 'leased', claimed_by = ?, claimed_attempt_id = ?, claimed_fencing_token = ?,
+              lease_expires_at = ?, attempt_count = attempt_count + 1, updated_at = ?
+        WHERE id = ? AND stage = ? AND attempt_count = ? AND attempt_count < max_attempts
+          AND claimed_fencing_token IS ?
+          AND (next_attempt_at IS NULL OR next_attempt_at <= ?)
+          AND (status = 'pending' OR (status = 'leased' AND lease_expires_at IS NOT NULL AND lease_expires_at <= ?))
+          ${scheduled.filter}${cooldownFilter}
+          ${firstMessageId ? "AND NOT EXISTS (SELECT 1 FROM ingest_stage_dispatch_outbox WHERE message_id=?)" : ""}`,
+    ).bind(
+      input.workerId, attemptId, fencingToken, leaseExpiresAt, input.now,
+      candidate.id, input.stage, candidate.attempt_count, candidate.claimed_fencing_token,
+      input.now, input.now, ...scheduled.args, ...cooldownArgs, ...(firstMessageId ? [firstMessageId] : []),
     );
+    let changes: number;
+    if (input.scheduled) {
+      if (!db.batch) throw Error("ingest_stage.atomic_batch_required");
+      const [leasedRow, stamp] = await db.batch([
+        claim, stampScheduledClaim(db, input.stage, input.now, candidate.id, attemptId),
+      ]);
+      changes = ensureWrite(leasedRow);
+      if (ensureWrite(stamp) !== changes) throw Error("ingest_stage.pacing_write_failed");
+    } else {
+      changes = ensureWrite(await run(claim));
+    }
     if (changes !== 1) continue;
     leased.push({
       ...candidate,

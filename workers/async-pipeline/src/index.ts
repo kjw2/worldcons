@@ -49,6 +49,7 @@ import { countIngestCoreBridgeDeadLetters, countIngestStageDispatchDeadLetters }
 import { consumeIngestStageBatch, type IngestStageHandlerRegistry } from "./ingest-stage-consumer";
 import { createIngestStageHandlers, enqueueIngestStageDiscovery, enqueueCanaryDiscovery, auditUsManualApprovalGuardOnce } from "./ingest-stage-handlers";
 import { enqueueDailyStageDiscovery } from "./ingest-stage-discovery-scheduled";
+import { dispatchScheduledStages } from "./ingest-stage-scheduled";
 import { neurisMode } from "./neuris-bverfg";
 import { registerArchivedNeurisNormalization } from "./neuris-bverfg-stage";
 import { registerArchivedNeurisDownstream, type NeurisAutoRequest } from "./neuris-auto-contract";
@@ -1644,10 +1645,9 @@ function boundedStageInteger(value: string | undefined, fallback: number, min: n
 
 /**
  * The staged-pipeline scheduled tick. It is a no-op unless the stage rollout
- * gate explicitly enables at least one stage (default OFF). When enabled it:
- *   1. reconciles bounded pending dispatch-outbox rows (a crash between the D1
- *      commit and the Queue send is replayed here), then
- *   2. runs one bounded dispatch pass per enabled stage.
+ * gate explicitly enables at least one stage (default OFF). The minute path
+ * checks for new work. The quarter-hour path owns reconciliation, recovery,
+ * outbox counts and the dispatch slot for each corresponding minute.
  *
  * It never completes a job and never touches the legacy M8 path.
  */
@@ -1661,11 +1661,18 @@ async function runIngestStageScheduled(controller: ScheduledController, env: Env
     worldcons_ops: env.WORLDCONS_OPS,
     worldcons_search: env.WORLDCONS_SEARCH,
   });
-  const now = new Date(controller.scheduledTime).toISOString();
+  const now = new Date().toISOString();
   const limit = boundedStageInteger(env.WORLDCONS_INGEST_STAGE_DISPATCH_LIMIT, 25, 1, 100);
   const leaseSeconds = boundedStageInteger(env.WORLDCONS_INGEST_STAGE_LEASE_SECONDS, 300, 30, 3600);
-  const workerId = `worldcons-ingest:${controller.cron}:${now}`;
+  const dispatch = () => dispatchScheduledStages(env, controller, stage => stageQueueSender(env, stage), leaseSeconds);
   try {
+    if (controller.cron === "* * * * *") {
+      const passes = await dispatch();
+      if (passes.some(pass => pass.claimed)) {
+        console.log(JSON.stringify({ event: "ingest_stage_dispatch", cron: controller.cron, passes }));
+      }
+      return;
+    }
     if (enabled.includes("normalize") && neurisMode(env.WORLDCONS_BVERFG_NEURIS_MODE) === "primary" &&
         resolveIngestBootstrapSources(env.WORLDCONS_INGEST_STAGE_SOURCE_ALLOWLIST, NATIVE_CRAWLER_SOURCES).includes("de-bverfg")) {
       await registerArchivedNeurisNormalization(env.WORLDCONS_INGEST, now).catch(() => {
@@ -1684,21 +1691,10 @@ async function runIngestStageScheduled(controller: ScheduledController, env: Env
       ingestDb: env.WORLDCONS_INGEST,
       queueFor: (stage) => stageQueueSender(env, stage),
       limit: Math.min(limit * 4, 200),
-      now,
+      liveStages: enabled,
+      now: new Date().toISOString(),
     });
-    const passes = [];
-    for (const stage of enabled) {
-      passes.push(await dispatchIngestStagePass({
-        ingestDb: env.WORLDCONS_INGEST,
-        queue: stageQueueSender(env, stage),
-        stage,
-        workerId,
-        limit,
-        leaseSeconds,
-        now,
-        respectFranceApiCooldown:stageCrawlerBindings(env).WORLDCONS_FRANCE_LEGIFRANCE_MODE==="api",
-      }));
-    }
+    const passes = await dispatch();
     const [dispatchOutboxDeadLetters, bridgeOutboxDeadLetters] = await Promise.all([
       countIngestStageDispatchDeadLetters(env.WORLDCONS_INGEST).catch(() => null),
       countIngestCoreBridgeDeadLetters(env.WORLDCONS_INGEST).catch(() => null),
@@ -1799,6 +1795,7 @@ export default {
       await runDiscoveryCoverageScheduled(env as unknown as DiscoveryCoverageEnvironment);
       try { console.log(JSON.stringify({event:"search_metadata_drain",...await drainSearchMetadataRepairs(env)})); }
       catch(error) { console.error(JSON.stringify({event:"search_metadata_drain_failed",error:String(error).slice(0,200)})); }
+      await runIngestStageScheduled(controller, env);
       return; // Dedicated tick must never fan out legacy M8 work.
     }
     if (controller.cron === "*/15 * * * *") {

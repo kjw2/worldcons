@@ -1,5 +1,7 @@
 import {captureDiscoverySnapshot,readDiscoverySnapshot,type DiscoverySnapshot} from "../../../lib/cloudflare/ingest-stages/discovery-coverage";
 import { franceApiFailure } from "./france-legifrance-governor";
+import { runPacedStage } from "./ingest-stage-pacing";
+import { SCHEDULED_OWNER_PREFIX } from "@/lib/cloudflare/ingest-stages/scheduled-claim";
 import { AutomaticApprovalBlocked, recordAutomaticApproval } from "../../../lib/cloudflare/e2e/automatic-approval";
 import { approvalIdentity, HUMAN_APPROVAL_POLICY, sha256Canonical, type E2EApprovalContext, type E2EGenerationReceipt } from "../../../lib/cloudflare/e2e/contracts";
 import { approvalSourceMetadata } from "../../../lib/cloudflare/core-write/authority";
@@ -142,6 +144,9 @@ export interface IngestStageHandlerDependencies {
   publication?: IngestStagePublicationAdapter;
   search?: IngestStageSearchAdapter;
   now?: () => string;
+  /** Some native transports catch errors to try another URL. Check for a
+   * provider stop before committing a partial discovery or crawl. */
+  providerStopped?: () => boolean;
   e2e?: StagedE2EOptions;
   bverfgNeurisMode?: string;
   neurisTransport?: NeurisTransportOptions;
@@ -263,6 +268,7 @@ interface DurableEffectCheck {
   summary: string;
   contentHash: string;
   retry: boolean;
+  retryNotBefore?: number;
 }
 
 /**
@@ -272,8 +278,10 @@ interface DurableEffectCheck {
  * summary/title, be marked translated (or legitimately not-required), and
  * expose verified authority source provenance.
  */
-async function verifyTranslationDurableEffect(coreDb: D1RuntimeDatabase, articleId: string): Promise<DurableEffectCheck> {
-  const read = await readOne(coreDb, "SELECT status,translation_status,summary_json,korean_title,source_metadata,content_hash,original_language FROM articles WHERE id=?", [articleId]);
+async function verifyTranslationDurableEffect(coreDb: D1RuntimeDatabase, articleId: string,
+  scheduledJob?: IngestStageHandlerContext["job"]): Promise<DurableEffectCheck> {
+  const read = await readOne(coreDb, `SELECT status,translation_status,summary_json,korean_title,source_metadata,
+    source_key,content_hash,original_language,translation_next_attempt_at,error_class FROM articles WHERE id=?`, [articleId]);
   if (!read.ok) {
     return { ok: false, code: "ingest_stage.translation_read_failed", summary: "Could not re-read the translated article from the core database.", contentHash: "", retry: true };
   }
@@ -281,8 +289,15 @@ async function verifyTranslationDurableEffect(coreDb: D1RuntimeDatabase, article
   if (!row) {
     return { ok: false, code: "ingest_stage.translation_article_missing", summary: "Translate reported success but no core article exists for the id.", contentHash: "", retry: false };
   }
+  if (scheduledJob && (row.source_key !== scheduledJob.source_key || row.content_hash !== scheduledJob.content_hash)) {
+    return { ok: false, code: "ingest_stage.translate_summary_write_stale", summary: "The scheduled source changed.", contentHash: "", retry: false };
+  }
   if (row.status !== "summarized") {
-    return { ok: false, code: "ingest_stage.translation_not_durable", summary: `Article status is "${String(row.status)}" not "summarized".`, contentHash: "", retry: true };
+    if (row.error_class === "summary.retry_exhausted" || row.error_class === "summary_gateway.legal_evidence_review_required") {
+      return { ok: false, code: row.error_class, summary: "Automatic summary is on hold.", contentHash: "", retry: false };
+    }
+    return { ok: false, code: "ingest_stage.translation_not_durable", summary: `Article status is "${String(row.status)}" not "summarized".`, contentHash: "", retry: true,
+      ...(row.translation_next_attempt_at ? { retryNotBefore: Date.parse(String(row.translation_next_attempt_at)) } : {}) };
   }
   if (typeof row.summary_json !== "string" || row.summary_json.trim().length === 0 || row.summary_json === "null") {
     return { ok: false, code: "ingest_stage.translation_summary_missing", summary: "Summarized article has no persisted summary_json.", contentHash: "", retry: false };
@@ -621,6 +636,21 @@ async function evaluatePublicJudgment(coreDb: D1RuntimeDatabase, articleId: stri
  * present; everything else stays missing so the consumer fails closed.
  */
 export function createIngestStageHandlers(deps: IngestStageHandlerDependencies): IngestStageHandlerRegistry {
+  const handlers = buildStageHandlers(deps);
+  for (const stage of ["discovery", "crawl", "translate"] as const) {
+    const handler = handlers[stage];
+    if (!handler) continue;
+    handlers[stage] = context => {
+      if (!context.job.claimed_by?.startsWith(SCHEDULED_OWNER_PREFIX)) return handler(context);
+      return runPacedStage(context, deps, transport =>
+        transport === deps ? handler(context) : buildStageHandlers({ ...deps, ...transport })[stage]!(context),
+      deps.now ? () => Date.parse(deps.now!()) : Date.now);
+    };
+  }
+  return handlers;
+}
+
+function buildStageHandlers(deps: IngestStageHandlerDependencies): IngestStageHandlerRegistry {
   const germanMode = neurisMode(deps.bverfgNeurisMode);
   const neurisClient = (context: IngestStageHandlerContext) =>
     createNeurisBverfgClient(context.ingestDb, { fetch: deps.fetch, ...deps.neurisTransport });
@@ -796,6 +826,9 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
     // supplied candidate URL, so it can neither fabricate nor masquerade the
     // discovery step.
     const canaryRequest = parseCanaryDiscoveryRequest(payload);
+    if (canaryRequest.ok && canaryRequest.value.sourceKey !== context.job.source_key) {
+      return { status: "blocked", errorCode: "ingest_stage.discovery_source_mismatch" };
+    }
     if (canaryRequest.ok) return canaryDiscovery(context, canaryRequest.value);
     if (payload && typeof payload === "object" && !Array.isArray(payload) && "canaryDiscovery" in payload) {
       // A present but invalid canary marker must never silently fall through to
@@ -808,6 +841,9 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
     }
     if (request.sourceKey === BVERFG_SOURCE && context.job.source_key !== BVERFG_SOURCE) {
       return { status: "blocked", errorCode: "neuris.discovery_source_mismatch" };
+    }
+    if (context.job.source_key && request.sourceKey !== context.job.source_key) {
+      return { status: "blocked", errorCode: "ingest_stage.discovery_source_mismatch" };
     }
     const shadow = context.job.article_id.startsWith(SHADOW_DISCOVERY_PREFIX);
     if (request.sourceKey === BVERFG_SOURCE && context.job.source_key === BVERFG_SOURCE
@@ -846,6 +882,7 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
       return franceApiFailure(error,"discovery",context.job.attempt_count,Date.now())??
         { status: "retry", errorCode: "ingest_stage.discovery_failed", errorSummary: (error instanceof Error ? error.message : String(error)).slice(0, 500) };
     }
+    if (deps.providerStopped?.()) return { status: "retry", errorCode: "crawler.request_deferred" };
     if(protectedSource)return capture(candidates);
     // Fan out exactly one durable crawl job per discovered target record. The
     // candidate JSON is stored in R2 and referenced by the crawl job's payload.
@@ -882,6 +919,9 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
     if (!candidate) {
       return { status: "blocked", errorCode: "ingest_stage.candidate_invalid", errorSummary: "Crawl payload_ref does not hold a valid candidate." };
     }
+    if (context.job.source_key && candidate.sourceKey !== context.job.source_key) {
+      return { status: "blocked", errorCode: "ingest_stage.crawl_source_mismatch" };
+    }
     if (candidate.sourceKey === BVERFG_SOURCE && germanMode === "invalid") return invalidGermanMode;
     if (isNeurisCandidate(candidate)) {
       if (germanMode !== "primary") return privateEvidenceOnly;
@@ -912,6 +952,7 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
       const failure = classifyCrawlFailure(error);
       return { status: failure.status, errorCode: failure.errorCode, errorSummary: failure.errorSummary };
     }
+    if (deps.providerStopped?.()) return { status: "retry", errorCode: "crawler.request_deferred" };
     // A final 404/410 is an unresolved official source, not a transient
     // transport problem. Record it separately and stop automatic retries; a
     // later discovery day or an operator redrive can re-evaluate the exact URL.
@@ -1091,7 +1132,8 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
     if (articleId.startsWith("native:")) {
       return { status: "blocked", errorCode: "ingest_stage.translate_article_unresolved", errorSummary: "Translate requires the verified core article id (native candidate id is not a core id)." };
     }
-    const alreadyDurable = await verifyTranslationDurableEffect(context.coreDb, articleId);
+    const scheduled = context.job.claimed_by?.startsWith(SCHEDULED_OWNER_PREFIX);
+    const alreadyDurable = await verifyTranslationDurableEffect(context.coreDb, articleId, scheduled ? context.job : undefined);
     if (alreadyDurable.ok) {
       const synchronized = await synchronizeTranslationLifecycle(context.coreDb, articleId);
       if (!synchronized.ok) {
@@ -1105,6 +1147,18 @@ export function createIngestStageHandlers(deps: IngestStageHandlerDependencies):
         nextContentHash: alreadyDurable.contentHash,
         ...(carriesApprovalArtifact(context.job.source_key) ? { nextPayloadRef: context.job.payload_ref } : {}),
       };
+    }
+    // A targeted RPC does not select through the Core batch drain's due filter.
+    // Never spend a scheduled call on an unreadable, held or cooling article.
+    if (scheduled) {
+      if (alreadyDurable.code !== "ingest_stage.translation_not_durable") {
+        return { status: alreadyDurable.retry ? "retry" : "blocked", errorCode: alreadyDurable.code };
+      }
+      const due = alreadyDurable.retryNotBefore;
+      if (due !== undefined && !(due <= Date.parse(context.now))) {
+        return { status: "retry", errorCode: "ingest_stage.translation_deferred",
+          ...(Number.isFinite(due) ? { retryNotBefore: due } : {}) };
+      }
     }
     let outcome: Awaited<ReturnType<IngestStageTranslationAdapter["summarize"]>>;
     try {

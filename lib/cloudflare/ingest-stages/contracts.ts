@@ -235,7 +235,7 @@ export function buildIngestStageQueueMessage(input: {
 /** Cloudflare Workflow / Queue id must be safe and bounded. */
 export const INGEST_STAGE_MESSAGE_ID_MAX_LENGTH = 100 as const;
 
-export async function ingestStageQueueMessageId(message: IngestStageQueueMessage): Promise<string> {
+export async function ingestStageQueueMessageId(message: Pick<IngestStageQueueMessage, "stage" | "idempotencyKey">): Promise<string> {
   // Truncating the *prefix* of the idempotency key caused distinct revisions
   // (and different discovery days) to share one physical Queue/outbox ID.
   // Hash the COMPLETE key; this runs in Workers and in Node without node:crypto.
