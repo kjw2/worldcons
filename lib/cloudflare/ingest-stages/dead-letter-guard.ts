@@ -11,21 +11,22 @@ export async function digestText(text: string) {
 }
 
 // Only the operator surface pays for the two outbox probes. No scheduler polling.
-const settled = `
+export const terminalMatchesEvent = `
   j.status='dead_letter' AND j.claimed_by IS NULL AND j.claimed_attempt_id IS NULL
   AND j.lease_expires_at IS NULL AND j.next_attempt_at IS NULL AND j.result_ref IS NULL
   AND j.completed_at=j.updated_at AND j.attempt_count>0 AND j.attempt_count<=j.max_attempts
   AND j.claimed_fencing_token=CAST(j.attempt_count AS TEXT)
   AND e.stage=j.stage AND e.fencing_token=j.claimed_fencing_token AND e.occurred_at=j.completed_at
   AND json_extract(e.safe_details,'$.errorCode')=j.last_error_code
-  AND json_extract(e.safe_details,'$.attemptCount')=j.attempt_count
+  AND json_extract(e.safe_details,'$.attemptCount')=j.attempt_count`;
+const settled = `${terminalMatchesEvent}
   AND NOT EXISTS (SELECT 1 FROM ingest_stage_dispatch_outbox d WHERE d.job_id=j.id
     AND (d.status<>'dispatched' OR d.dead_lettered_at IS NOT NULL OR d.lease_expires_at IS NOT NULL))
   AND NOT EXISTS (SELECT 1 FROM ingest_core_bridge_outbox b WHERE b.job_id=j.id
     AND (b.status<>'applied' OR b.dead_lettered_at IS NOT NULL OR b.lease_expires_at IS NOT NULL))`;
 
-const terminalFrom = `FROM ingest_stage_jobs j
-  JOIN ingest_stage_job_events e ON e.id=(SELECT id FROM ingest_stage_job_events
+export const terminalFrom = `FROM ingest_stage_jobs j
+  LEFT JOIN ingest_stage_job_events e ON e.id=(SELECT id FROM ingest_stage_job_events
     WHERE job_id=j.id AND event_type='job_dead_lettered' ORDER BY occurred_at DESC,id DESC LIMIT 1)`;
 
 export type Terminal = IngestStageJobRow & { event_id: string };

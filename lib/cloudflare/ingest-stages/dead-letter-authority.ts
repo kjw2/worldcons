@@ -20,8 +20,7 @@ const owner = `SELECT b.id FROM articles b
     AND b.original_published_at=a.original_published_at AND b.original_language=a.original_language
     AND ${ELIGIBLE_PUBLISHED_PREDICATE}`;
 
-async function article(core: D1RuntimeDatabase, id: string) {
-  const rows = await e2eRows(core, `SELECT a.id,a.source_key,a.content_hash,a.updated_at,
+export const articleReviewSql = `SELECT a.id,a.source_key,a.content_hash,a.updated_at,
     p.state,p.version_id,p.revision,p.id publication_id,v.content_hash version_hash,h.generation_id,
     CASE WHEN a.source_key='es-tribunal-constitucional' AND p.id IS NULL AND h.generation_id IS NULL
       AND NOT EXISTS (SELECT 1 FROM e2e_approval_evidence_v1 ae WHERE ae.article_id=a.id)
@@ -47,19 +46,17 @@ async function article(core: D1RuntimeDatabase, id: string) {
       AND ph.publication_revision=p.revision AND ph.to_state=p.state AND ph.to_version_id=p.version_id) history
     FROM articles a LEFT JOIN article_publications_p3 p ON p.article_id=a.id
     LEFT JOIN article_content_versions_p3 v ON v.id=p.version_id AND v.article_id=a.id AND v.source_key=a.source_key
-    LEFT JOIN e2e_generation_heads_v1 h ON h.article_id=a.id WHERE a.id=?`, id);
+    LEFT JOIN e2e_generation_heads_v1 h ON h.article_id=a.id`;
+
+async function article(core: D1RuntimeDatabase, id: string) {
+  const rows = await e2eRows(core, articleReviewSql + " WHERE a.id=?", id);
   return rows.length === 1 ? rows[0] : null;
 }
 
-// Reuse the existing final verifier's durable result. This never invokes a
-// verifier, creates an approval, probes an API or treats Queue ACK as success.
-async function verified(core: D1RuntimeDatabase, search: D1RuntimeDatabase, job: Terminal, a: GenerationRow) {
-  const removed = a.state === "withdrawn";
-  if (!a.generation_id || !a.version_hash || !a.history || (!removed && !a.eligible)) return null;
-  const receipt = () => e2eRows(core, `SELECT g.*,b.created_at approved_at,e.evidence_id,e.verified_at,e.evidence_document,e.result,
-      e.applied_fence,e.verification_fence,e.document_fingerprint,e.fts_fingerprint
-    FROM e2e_generations_v1 g
-    JOIN e2e_approval_evidence_v1 b ON b.approval_key=g.approval_key AND b.article_id=g.article_id
+// Pin the generation as the outer lookup. Without this, SQLite can start
+// a batch at every historical verification receipt and scan the outbox.
+export const receiptReviewJoins = `FROM e2e_generations_v1 g
+    CROSS JOIN e2e_approval_evidence_v1 b ON b.approval_key=g.approval_key AND b.article_id=g.article_id
       AND b.policy_version=g.policy_version AND b.approval_snapshot_hash=g.approval_snapshot_hash
       AND b.source_content_hash=g.source_content_hash AND b.evidence_ref=g.approval_evidence_ref
       AND b.source_artifact_ref=g.source_evidence_ref AND b.pipeline_run_id=g.pipeline_run_id
@@ -73,17 +70,26 @@ async function verified(core: D1RuntimeDatabase, search: D1RuntimeDatabase, job:
       AND json_extract(b.evidence_document,'$.pipelineRunId')=g.pipeline_run_id
       AND json_extract(b.evidence_document,'$.candidateId')=g.discovery_candidate_id
       AND json_extract(b.evidence_document,'$.sourceArtifactHash')=b.source_artifact_hash
-    JOIN e2e_verification_evidence_v1 e ON e.generation_id=g.generation_id
-    JOIN e2e_generation_progress_v1 t ON t.generation_id=g.generation_id AND t.verified_at=e.verified_at
+    CROSS JOIN e2e_verification_evidence_v1 e ON e.generation_id=g.generation_id
+    CROSS JOIN e2e_generation_progress_v1 t ON t.generation_id=g.generation_id AND t.verified_at=e.verified_at
       AND t.verification_evidence_ref='core:e2e-verification:'||e.evidence_id
       AND t.state=CASE WHEN e.result='withdrawal_verified' THEN 'blocked' ELSE 'completed_verified' END
-    JOIN e2e_verification_jobs_v1 j ON j.generation_id=g.generation_id AND j.status='verified'
+    CROSS JOIN e2e_verification_jobs_v1 j ON j.generation_id=g.generation_id AND j.status='verified'
       AND j.verification_fence=e.verification_fence AND j.applied_fence=e.applied_fence
-    JOIN e2e_search_repair_outbox_v1 o ON o.generation_id=g.generation_id AND o.status='verified'
+    CROSS JOIN e2e_search_repair_outbox_v1 o ON o.generation_id=g.generation_id AND o.status='verified'
       AND o.fencing_token=e.applied_fence AND o.evidence_ref=t.verification_evidence_ref
-    JOIN e2e_search_apply_receipts_v1 s ON s.generation_id=g.generation_id AND s.outbox_id=o.outbox_id
+    CROSS JOIN e2e_search_apply_receipts_v1 s ON s.generation_id=g.generation_id AND s.outbox_id=o.outbox_id
       AND s.fencing_token=e.applied_fence AND s.document_fingerprint=e.document_fingerprint
-      AND s.fts_fingerprint=e.fts_fingerprint
+      AND s.fts_fingerprint=e.fts_fingerprint`;
+
+// Reuse the existing final verifier's durable result. This never invokes a
+// verifier, creates an approval, probes an API or treats Queue ACK as success.
+async function verified(core: D1RuntimeDatabase, search: D1RuntimeDatabase, job: Terminal, a: GenerationRow) {
+  const removed = a.state === "withdrawn";
+  if (!a.generation_id || !a.version_hash || !a.history || (!removed && !a.eligible)) return null;
+  const receipt = () => e2eRows(core, `SELECT g.*,b.created_at approved_at,e.evidence_id,e.verified_at,e.evidence_document,e.result,
+      e.applied_fence,e.verification_fence,e.document_fingerprint,e.fts_fingerprint
+    ${receiptReviewJoins}
     WHERE g.generation_id=? AND ${CURRENT_OUTBOX_SQL}`, a.generation_id);
   const [r] = await receipt();
   if (!r || r.article_id !== a.id || r.source_key !== a.source_key || r.expected_version_id !== a.version_id

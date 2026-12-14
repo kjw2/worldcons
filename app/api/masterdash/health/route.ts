@@ -5,11 +5,12 @@ import { getSourceUrlCandidateHealthMetrics } from "@/lib/db/source-url-candidat
 import { getEmbeddingReadiness, hasIncompleteEmbeddingReadiness } from "@/lib/ingest/embedding-backlog";
 import {
   collectionHealthMetrics,
-  FAILURE_RECENCY_WINDOW_HOURS,
   SUMMARY_BACKLOG_STATUSES,
   summaryBacklogIsStale,
-  type CollectionHealthRunRow,
 } from "@/lib/masterdash/health";
+import { readEmbeddingAdmission } from "@/lib/ingest/published-embedding-incremental";
+import { readOperationalHealth } from "@/lib/masterdash/operational-health";
+import { healthTimestamp } from "@/lib/ops/watchdog-staged";
 import { getCollectionControlState } from "@/lib/masterdash/store";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,7 @@ const COLLECTOR_WORKFLOWS = {
   summary: "translation-drain",
   embedding: "embedding-backfill",
   watchdog: "watchdog",
+  adminHealth: "admin-health",
 } as const;
 type CollectorWorkflowKey = keyof typeof COLLECTOR_WORKFLOWS;
 
@@ -68,6 +70,16 @@ function degradedHealth(message: string) {
         embeddingWorkflowLastStatus: null,
         watchdogWorkflowLastRunAt: null,
         watchdogWorkflowLastStatus: null,
+        adminHealthWorkflowLastRunAt: null,
+        adminHealthWorkflowLastStatus: null,
+        incrementalEmbedding: null,
+        verifiedPublicOnlyEmbeddingCount: null,
+        unresolvedEmbeddingCount: null,
+        pendingPublishedEmbeddingRepairCount: null,
+        failedPublishedEmbeddingRepairCount: null,
+        stageQueue: null,
+        collectionIssues: null,
+        deadLetters: null,
         stalledWorkflows: [],
         bySource: [],
       },
@@ -86,45 +98,13 @@ async function queryRows<T extends Record<string, unknown>>(binding: D1RuntimeDa
   return result.results;
 }
 
-function parseMetadata(value: unknown) {
-  if (value && typeof value === "object" && !Array.isArray(value)) return value as Record<string, unknown>;
-  if (typeof value !== "string" || !value.trim()) return null;
-  try {
-    const parsed: unknown = JSON.parse(value);
-    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed as Record<string, unknown> : null;
-  } catch {
-    return null;
-  }
-}
-
-function runRow(row: Record<string, unknown> | undefined): CollectionHealthRunRow | null {
-  if (!row) return null;
-  return {
-    id: row.id,
-    source_key: row.source_key,
-    status: row.status,
-    started_at: row.started_at,
-    finished_at: row.finished_at,
-    fetched_count: row.fetched_count,
-    failed_count: row.failed_count,
-    error_message: row.error_message,
-    metadata: parseMetadata(row.metadata),
-  };
-}
-
-async function loadCollectionHealthRows() {
-  const ingest = getRuntimeD1Binding("worldcons_ingest");
-  if (!ingest) return null;
-  const columns = "id, source_key, status, started_at, finished_at, fetched_count, failed_count, error_message, metadata";
-  const [recent, successful] = await Promise.all([
-    queryRows<Record<string, unknown>>(ingest, `SELECT ${columns} FROM ingestion_runs ORDER BY started_at DESC LIMIT 40`),
-    queryRows<Record<string, unknown>>(ingest, `SELECT ${columns} FROM ingestion_runs WHERE status = 'completed' AND finished_at IS NOT NULL ORDER BY finished_at DESC LIMIT 1`),
-  ]);
-  return {
-    latest: runRow(recent[0]),
-    successful: runRow(successful[0]),
-    recent: recent.map(runRow).filter((row): row is CollectionHealthRunRow => row !== null),
-  };
+// Admission is a read-only, capped 72-hour preview, never proof of a tick.
+async function incrementalEmbedding(now: Date) {
+  const core = getRuntimeD1Binding("worldcons_core");
+  if (!core) return null;
+  const candidates = await readEmbeddingAdmission(core, now.getTime(), true);
+  return { windowHours: 72, admittedMissing: candidates.missing.length, admittedPending: candidates.pending.length,
+    lastRunAt: null };
 }
 
 async function loadAdminJobCounts() {
@@ -139,6 +119,7 @@ async function loadAdminJobCounts() {
       "FROM admin_jobs",
     ].join(" "),
   );
+  if (!row) return null;
   return {
     pending: Number(row?.pending_count ?? 0),
     failed: Number(row?.failed_count ?? 0),
@@ -154,69 +135,68 @@ async function loadSummaryBacklog() {
       "SELECT COUNT(*) AS count, MIN(created_at) AS oldest_created_at",
       "FROM articles",
       "WHERE status IN (?, ?)",
-      "AND lower(CAST(json_extract(source_metadata, '$.collection.publishable') AS TEXT)) = 'true'",
+      "AND json_type(CASE WHEN json_valid(source_metadata) THEN source_metadata END, '$.collection.publishable')='true'",
     ].join(" "),
     [...SUMMARY_BACKLOG_STATUSES],
   );
-  const count = Number(row?.count ?? 0);
+  const count = Number(row?.count);
+  if (!Number.isSafeInteger(count) || count < 0) return null;
   return {
-    count: Number.isFinite(count) ? Math.max(0, Math.trunc(count)) : 0,
-    oldestAt: typeof row?.oldest_created_at === "string" ? row.oldest_created_at : null,
+    count,
+    oldestAt: healthTimestamp(row.oldest_created_at),
   };
 }
 
-async function loadWorkflowHeartbeats() {
+async function loadWorkflowHeartbeats(now: Date) {
   const ops = getRuntimeD1Binding("worldcons_ops");
-  return ops ? readNativeWorkflowHealth(ops, Object.values(COLLECTOR_WORKFLOWS), new Date()) : null;
+  return ops ? readNativeWorkflowHealth(ops, Object.values(COLLECTOR_WORKFLOWS), now) : null;
 }
 
 export async function GET() {
   try {
-    const [collection, jobs, candidateMetrics, control, summaryBacklog, embeddingReadiness, heartbeats] = await Promise.all([
-      loadCollectionHealthRows().catch(() => null),
+    const now = new Date();
+    const control = await getCollectionControlState();
+    const paused = control.available && control.paused;
+    const [collection, jobs, candidateMetrics, summaryBacklog, embeddingReadiness, heartbeats, incremental] = await Promise.all([
+      readOperationalHealth(now, paused).catch(() => null),
       loadAdminJobCounts().catch(() => null),
       getSourceUrlCandidateHealthMetrics().catch(() => null),
-      getCollectionControlState(),
       loadSummaryBacklog().catch(() => null),
       getEmbeddingReadiness().catch(() => null),
-      loadWorkflowHeartbeats().catch(() => null),
+      loadWorkflowHeartbeats(now).catch(() => null),
+      incrementalEmbedding(now).catch(() => null),
     ]);
-    const queryFailed = collection === null || jobs === null || candidateMetrics === null || summaryBacklog === null || embeddingReadiness === null || heartbeats === null;
-    const controlRequired = Boolean(process.env.MASTERDASH_CONTROL_SECRET?.trim());
-    const paused = control.available && control.paused;
+    const queryFailed = collection === null || jobs === null || candidateMetrics === null || summaryBacklog === null || embeddingReadiness === null || heartbeats === null || incremental === null;
     const metrics = collectionHealthMetrics({
+      now: now.getTime(),
       latest: collection?.latest ?? null,
       successful: collection?.successful ?? null,
       recentRuns: collection?.recent ?? [],
-      pendingItems: (jobs?.pending ?? 0) + (candidateMetrics?.openCandidateCount ?? 0),
+      pendingItems: jobs && candidateMetrics ? jobs.pending + candidateMetrics.openCandidateCount : null,
       pendingAdminJobs: jobs?.pending ?? null,
       openCandidateCount: candidateMetrics?.openCandidateCount ?? null,
       retryableCandidateCount: candidateMetrics?.retryableCandidateCount ?? null,
       exhaustedCandidateCount: candidateMetrics?.exhaustedCandidateCount ?? null,
-      oldestOpenCandidateAt: candidateMetrics?.oldestOpenCandidateAt ?? null,
+      oldestOpenCandidateAt: healthTimestamp(candidateMetrics?.oldestOpenCandidateAt),
       summaryBacklogCount: summaryBacklog?.count ?? null,
       oldestSummaryBacklogAt: summaryBacklog?.oldestAt ?? null,
       failedJobCount: jobs?.failed ?? null,
     });
-    const recencyCutoffMs = Date.now() - FAILURE_RECENCY_WINDOW_HOURS * 3_600_000;
-    const sourceUnhealthy = metrics.bySource.some((source) => {
-      if (source.lastRunStatus !== "degraded" && source.lastRunStatus !== "failed") return false;
-      const observedMs = source.lastCollectionAt ? Date.parse(source.lastCollectionAt) : Number.NaN;
-      return !Number.isFinite(observedMs) || observedMs >= recencyCutoffMs;
-    });
+    const sourceUnhealthy = collection?.degraded === true;
     const summaryStalled = summaryBacklogIsStale(metrics.summaryBacklogCount, metrics.oldestSummaryBacklogAt);
     const heartbeatByKey = new Map((heartbeats ?? []).map((heartbeat) => [heartbeat.kind, heartbeat]));
-    const embeddingIncomplete = embeddingReadiness!==null&&hasIncompleteEmbeddingReadiness(embeddingReadiness);
+    const embeddingIncomplete = embeddingReadiness !== null && hasIncompleteEmbeddingReadiness(embeddingReadiness);
     const stalledWorkflows = ([
       ["collection", !paused],
       ["summary", (metrics.summaryBacklogCount ?? 0) > 0],
-      ["embedding", embeddingIncomplete],
+      ["embedding", true],
+      ["adminHealth", true],
       ["watchdog", true],
     ] as const)
-      .filter(([key, required]) => required && heartbeatByKey.get(COLLECTOR_WORKFLOWS[key])?.issue)
+      .filter(([key, required]) => required && heartbeats !== null && heartbeatByKey.get(COLLECTOR_WORKFLOWS[key])?.issue !== null)
       .map(([key]) => key);
     const workflowStalled = stalledWorkflows.length > 0;
-    const degraded = queryFailed || (controlRequired && !control.available) || sourceUnhealthy || summaryStalled || workflowStalled || embeddingIncomplete;
+    const degraded = queryFailed || !control.available || sourceUnhealthy || summaryStalled || workflowStalled || embeddingIncomplete;
     const lastSuccessAt = metrics.lastSuccessfulCollectionAt;
     const lastSuccessMs = lastSuccessAt ? Date.parse(lastSuccessAt) : Number.NaN;
     const freshnessSeconds = Number.isFinite(lastSuccessMs)
@@ -228,10 +208,10 @@ export async function GET() {
         schemaVersion: 1,
         systemId: "worldcons",
         status: degraded ? "degraded" : "healthy",
-        message: queryFailed || (controlRequired && !control.available)
+        message: queryFailed || !control.available
           ? "Collector metrics or control state are unavailable."
           : sourceUnhealthy
-            ? "Collector is ready, but at least one source completed in a degraded or failed state."
+            ? "Collection, staged processing or terminal failures require review."
             : summaryStalled
               ? "Collection is running, but summarization is behind, so verified material is not reaching the public listing."
               : workflowStalled
@@ -244,6 +224,11 @@ export async function GET() {
         version: VERSION,
         metrics: {
           ...metrics,
+          bySource: collection?.bySource ?? [],
+          deadLetters: collection?.deadLetters ?? null,
+          stageQueue: collection?.stageQueue ?? null,
+          collectionIssues: collection?.issues ?? null,
+          incrementalEmbedding: incremental,
           freshnessSeconds,
           missingEmbeddingCount: embeddingReadiness?.missingArticleCount ?? null,
           verifiedPublicOnlyEmbeddingCount: embeddingReadiness?.verifiedPublicOnlyArticleCount ?? null,
@@ -253,7 +238,7 @@ export async function GET() {
           pendingPublishedEmbeddingRepairCount: embeddingReadiness?.pendingPublishedRepairCount ?? null,
           failedPublishedEmbeddingRepairCount: embeddingReadiness?.failedPublishedRepairCount ?? null,
           collectionPaused: paused,
-          controlUpdatedAt: control.updatedAt,
+          controlUpdatedAt: healthTimestamp(control.updatedAt),
           ...workflowHealthFields(heartbeatByKey, stalledWorkflows),
         },
       },
@@ -269,7 +254,7 @@ function workflowHealthFields(
   stalledWorkflows: CollectorWorkflowKey[],
 ) {
   const value = (key: CollectorWorkflowKey) => heartbeats.get(COLLECTOR_WORKFLOWS[key])?.latest;
-  const observedAt = (key: CollectorWorkflowKey) => value(key)?.completed_at ?? value(key)?.started_at ?? null;
+  const observedAt = (key: CollectorWorkflowKey) => healthTimestamp(value(key)?.completed_at ?? value(key)?.started_at);
   return {
     collectionWorkflowLastRunAt: observedAt("collection"),
     collectionWorkflowLastStatus: value("collection")?.status ?? null,
@@ -277,6 +262,8 @@ function workflowHealthFields(
     summaryWorkflowLastStatus: value("summary")?.status ?? null,
     embeddingWorkflowLastRunAt: observedAt("embedding"),
     embeddingWorkflowLastStatus: value("embedding")?.status ?? null,
+    adminHealthWorkflowLastRunAt: observedAt("adminHealth"),
+    adminHealthWorkflowLastStatus: value("adminHealth")?.status ?? null,
     watchdogWorkflowLastRunAt: observedAt("watchdog"),
     watchdogWorkflowLastStatus: value("watchdog")?.status ?? null,
     stalledWorkflows,

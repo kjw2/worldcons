@@ -15,6 +15,7 @@ import { verifySearchRepair } from "@/lib/cloudflare/e2e/search-verification";
 import { handleWorldconsSearchRequest } from "@/lib/integrations/cclrag2/provider-handler";
 import { digestText } from "@/lib/cloudflare/ingest-stages/dead-letter-guard";
 import { reviewDeadLetter } from "@/lib/cloudflare/ingest-stages/dead-letter-review";
+import { readStageFailures } from "@/lib/ops/stage-evidence";
 import { redriveIngestStageDeadLetter } from "@/lib/cloudflare/ingest-stages/redrive";
 import { registerIngestStageJob, claimIngestStageJobs, failIngestStageJob } from "@/lib/cloudflare/ingest-stages/repository";
 import { parseAdminIngestStageRedriveBody } from "@/lib/security/admin-api-validation";
@@ -185,6 +186,21 @@ async function verified(t: test.TestContext) {
   return {...db,review,id};
 }
 
+test("운영 집계는 현행 영수증과 검색 펜스를 재확인하고 조회 실패나 변경을 종결로 간주하지 않는다", async t => {
+  const db = await verified(t);
+  const read = () => readStageFailures(db, new Date().toISOString());
+  const first = await read();
+  assert.equal(first.total, 1);
+  assert.equal(first.currentSignals?.recovery, 1);
+  assert.ok(!JSON.stringify(first).includes(articleId));
+  db.search.db.exec("UPDATE e2e_search_generation_guards_v1 SET fencing_token=fencing_token+1");
+  assert.equal((await read()).currentSignals?.unresolved, 1);
+  db.search.beforeStatement = () => { throw Error("private"); };
+  assert.equal((await read()).currentSignals, null);
+  db.search.beforeStatement = () => { db.ingest.db.exec("UPDATE ingest_stage_jobs SET content_hash='changed'"); };
+  await assert.rejects(read, /inventory_changed/);
+});
+
 test("current verified P3 and live Search fingerprints explain a terminal job without editing it", async t => {
   const {ingest,review,core,search} = await verified(t);
   const before = [ingest,core,search].map(d=>d.db.prepare("SELECT total_changes() n").get());
@@ -214,7 +230,7 @@ test("resolution files are append-only, idempotent and cannot close a later unve
 });
 
 test("verified withdrawal stays private and cannot restore an old approval", async t => {
-  const {core,search,review} = await verified(t);
+  const {ingest,core,search,review} = await verified(t);
   const version = core.rows("article_content_versions_p3")[0];
   const removal = await recordRemovalAuthority(core,{articleId,snapshot:version,actorType:"system",
     requestId:"remove",targetState:"withdrawn",now});
@@ -229,6 +245,7 @@ test("verified withdrawal stays private and cannot restore an old approval", asy
   assert.equal(v.status,"withdrawal_verified");
   const held = await review();
   assert.equal(held.disposition,"policy_hold");
+  assert.equal((await readStageFailures({ingest,core,search},new Date().toISOString())).currentSignals?.policyHold,1);
   assert.equal(held.resolved,false);
   assert.equal(held.reviewToken,null);
 });
@@ -271,7 +288,9 @@ test("an HJ alias requires matching official ID, text, hash, date and an eligibl
   const id=await fail(ingest,"public-judgment","e2e.duplicate_official_case",aliasId,es);
   const review=()=>reviewDeadLetter(db,"public-judgment",id,now);
   assert.equal((await review()).disposition,"duplicate");
+  assert.equal((await readStageFailures(db,now)).currentSignals?.duplicate,1);
   core.db.prepare("UPDATE articles SET cleaned_text='drift' WHERE id=?").run(articleId);
+  assert.equal((await readStageFailures(db,now)).currentSignals?.unresolved,1);
   assert.equal((await review()).resolved,false);
 });
 
@@ -285,6 +304,7 @@ test("HJ pending body stays on hold without inferring a recovery from translate_
     review:{reason:"official_source_body_unavailable"}}));
   const r=await reviewDeadLetter(db,"translate",id,now);
   assert.equal(r.disposition,"external_wait");
+  assert.equal((await readStageFailures(db,now)).currentSignals?.externalWait,1);
   assert.equal(r.resolved,false);
   assert.equal(r.reviewToken,null);
 });

@@ -19,7 +19,7 @@ interface Finding {
 }
 
 // Unknown outcomes require an explicit review even if the article is visible.
-const reviewedCodes: Partial<Record<IngestStage, string[]>> = {
+export const reviewedCodes: Partial<Record<IngestStage, string[]>> = {
   translate: ["ingest_stage.translate_skipped"],
   "public-judgment": ["e2e.automatic_approval_review_required", "e2e.duplicate_official_case"],
   publish: ["ingest_stage.publish_ineligible", "e2e.staged_publication_failed"],
@@ -53,7 +53,7 @@ async function legacyCrawl(ingest: D1RuntimeDatabase, core: D1RuntimeDatabase, j
   return { reason: "crawl_unconfirmed" };
 }
 
-async function assess({ ingest, core, search }: ReviewBindings, job: Terminal, now: string): Promise<Finding> {
+export async function assessDeadLetter({ ingest, core, search }: ReviewBindings, job: Terminal, now: string): Promise<Finding> {
   if (job.stage === "discovery") {
     const guard = await discoveryRedriveGuard(job, now);
     if (guard && (await e2eRows(ingest, guard.sql, ...guard.args)).length === 1)
@@ -102,7 +102,7 @@ async function assess({ ingest, core, search }: ReviewBindings, job: Terminal, n
   return reviewArticle(core, search, job);
 }
 
-function disposition(reason: string) {
+export function disposition(reason: string) {
   switch (reason) {
     case "current_verified": case "crawl_recovered": return "success";
     case "verified_alias": return "duplicate";
@@ -119,7 +119,7 @@ export async function reviewDeadLetter(db: ReviewBindings, stage: IngestStage, j
     const job = await readTerminal(db.ingest, jobId);
     if (!job || job.stage !== stage || !(Date.parse(job.completed_at!) <= Date.parse(now)))
       return { ...unavailable, reason: "terminal_unconfirmed" };
-    const result = await assess(db, job, now);
+    const result = await assessDeadLetter(db, job, now);
     if (await sha256Canonical(job) !== await sha256Canonical(await readTerminal(db.ingest, jobId)))
       return { ...unavailable, reason: "terminal_changed" };
     const kind = disposition(result.reason);
