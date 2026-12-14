@@ -80,10 +80,16 @@ export function createFranceRequestGovernor(db:D1RuntimeDatabase,options:FranceG
     await initialized;
     let permit=await claim();
     if(!permit){
-      const wait=(await available())-now();
+      const deadline=await available(),wait=deadline-now();
       // Never hold a Queue job asleep during a provider cooldown. Allow a
       // bounded spacing wait only, then re-acquire atomically.
-      if(wait>0&&wait<=FRANCE_API_SPACING_MS)await sleep(wait);
+      if(wait>0&&wait<=FRANCE_API_SPACING_MS){
+        await sleep(wait);
+        // 타이머가 일찍 깨어나면 원래 기한까지 남은 시간만 한 번 더 기다린다.
+        // 시계가 멈추거나 뒤로 가면 대기를 늘리지 않고 기존 선점 조건을 적용한다.
+        const remaining=deadline-now();
+        if(remaining>0&&remaining<wait)await sleep(remaining);
+      }
       if(wait<=FRANCE_API_SPACING_MS)permit=await claim();
       if(!permit)throw new FranceApiRequestError("legifrance.request_deferred",endpoint,await available());
     }

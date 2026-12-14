@@ -120,7 +120,7 @@ test("PISTE Retry-After uses seconds or HTTP date and preserves a conservative 4
   assert.equal(franceApiFailure(franceResponseError(429,"detail","172800",at),"crawl",8,at)?.retryNotBefore,at+48*hour);
 });
 test("PISTE 429 halts inventory and shares durable cooldown with OAuth/detail and separate clients",async(t)=>{
-  const f=fixture(t);let at=Date.parse(now),calls:string[]=[];
+  const f=fixture(t),calls:string[]=[];let at=Date.parse(now);
   const options={db:f.ingest,clock:()=>at,sleep:async(ms:number)=>{at+=ms;}};
   const fetcher:typeof fetch=async(input)=>{
     calls.push(String(input));
@@ -142,6 +142,24 @@ test("PISTE 429 halts inventory and shares durable cooldown with OAuth/detail an
   assert.equal((await good.discover(date,date)).total,1);
   assert.equal(calls.length,4);
   assert.ok(at>=until+FRANCE_API_SPACING_MS);
+});
+test("PISTE spacing tolerates an early timer but never sends before the durable deadline",async(t)=>{
+  const f=fixture(t),start=Date.parse(now),waits:number[]=[],sent:number[]=[];
+  let at=start;
+  const govern=createFranceRequestGovernor(f.ingest,{clock:()=>at,sleep:async ms=>{
+    waits.push(ms);
+    if(waits.length===1)at+=ms-1;
+    else if(waits.length===2)at+=ms;
+    // The next request sees a clock that no longer advances.
+  }});
+  const send=async()=>{sent.push(at);};
+  await govern("oauth",send);
+  await govern("search",send);
+  assert.deepEqual(waits,[FRANCE_API_SPACING_MS,1]);
+  await assert.rejects(govern("detail",send),e=>e instanceof FranceApiRequestError
+    &&e.message==="legifrance.request_deferred"&&e.retryAt===start+2*FRANCE_API_SPACING_MS);
+  assert.deepEqual(waits,[FRANCE_API_SPACING_MS,1,FRANCE_API_SPACING_MS]);
+  assert.deepEqual(sent,[start,start+FRANCE_API_SPACING_MS]);
 });
 test("PISTE token 429 prevents search and concurrent governors cannot shorten active request hold",async(t)=>{
   const f=fixture(t);let at=Date.parse(now),calls=0;
