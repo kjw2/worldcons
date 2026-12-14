@@ -1,0 +1,290 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { mkdtempSync, readFileSync, unlinkSync, rmdirSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createRequire } from "node:module";
+import type { D1RuntimeDatabase } from "@/lib/cloudflare/d1/runtime-binding";
+import { appendResolution } from "../scripts/audit-ingest-dead-letter";
+import { recordRemovalAuthority } from "@/lib/cloudflare/e2e/manual-approval";
+import { SqliteD1, articleId, publish } from "./helpers/e2e-core-fixture";
+import { validSummary } from "./helpers/e2e-m4-summary";
+import { recordAutomaticApproval } from "@/lib/cloudflare/e2e/automatic-approval";
+import { consumeSearchRepair } from "@/lib/cloudflare/e2e/search-repair-consumer";
+import { verifySearchRepair } from "@/lib/cloudflare/e2e/search-verification";
+import { handleWorldconsSearchRequest } from "@/lib/integrations/cclrag2/provider-handler";
+import { digestText } from "@/lib/cloudflare/ingest-stages/dead-letter-guard";
+import { reviewDeadLetter } from "@/lib/cloudflare/ingest-stages/dead-letter-review";
+import { redriveIngestStageDeadLetter } from "@/lib/cloudflare/ingest-stages/redrive";
+import { registerIngestStageJob, claimIngestStageJobs, failIngestStageJob } from "@/lib/cloudflare/ingest-stages/repository";
+import { parseAdminIngestStageRedriveBody } from "@/lib/security/admin-api-validation";
+import type { IngestStage } from "@/lib/cloudflare/ingest-stages/contracts";
+
+const fr = "fr-conseil-constitutionnel";
+const es = "es-tribunal-constitucional";
+const terminal = "2026-10-11T22:00:00.000Z";
+const now = "2026-10-12T06:00:00.000Z";
+const hash = "b".repeat(64);
+const aliasId = "22222222-2222-4222-8222-222222222222";
+
+function databases(t: test.TestContext) {
+  const ingest = new SqliteD1("ingest"), core = new SqliteD1(), search = new SqliteD1("search");
+  t.after(() => { ingest.close(); core.close(); search.close(); });
+  return { ingest, core, search };
+}
+
+async function fail(ingest: SqliteD1, stage: IngestStage, code: string, id = articleId, source = fr) {
+  const daily = stage === "discovery";
+  const contentHash = daily ? await digestText(JSON.stringify({sourceKey: source, limit: 1, rangeDays: null})) : hash;
+  const { job } = await registerIngestStageJob(ingest, {
+    stage, articleId: daily ? `scheduled-discovery:${source}:1:default` : id, sourceKey: source,
+    sourceVersion: daily ? "discovery-request-v1:2026-10-11" : contentHash, contentHash, now: terminal,
+    payloadRef: daily ? `stages/ingest-discovery-request/${source}/${contentHash}.json` : null,
+  });
+  if (daily) ingest.db.prepare("UPDATE ingest_stage_jobs SET attempt_count=7 WHERE id=?").run(job.id);
+  const [claimed] = await claimIngestStageJobs(ingest, {stage, workerId: "test", limit: 1, now: terminal, leaseSeconds: 300});
+  const result = await failIngestStageJob(ingest, {jobId: job.id, stage, errorCode: code, retry: daily,
+    fencingToken: claimed.claimed_fencing_token!, now: terminal});
+  assert.equal(result?.status, "dead_letter");
+  return job.id;
+}
+
+async function discovery(t: test.TestContext) {
+  const db = databases(t);
+  const id = await fail(db.ingest, "discovery", "legifrance.request_deferred");
+  const review = (at = now) => reviewDeadLetter(db, "discovery", id, at);
+  const initial = await review();
+  assert.equal(initial.action, "redrive", initial.reason);
+  assert.ok(initial.reviewToken);
+  const input = { stage: "discovery" as const, jobId: id, operatorId: "operator", reason: "cooldown cleared",
+    expectedFencingToken: "8", reviewToken: initial.reviewToken, now };
+  return { ...db, review, input, redrive: () => redriveIngestStageDeadLetter(db.ingest, input) };
+}
+
+test("dry-run is read-only, manual admission is exact and concurrent submissions get one monotonic retry", async t => {
+  const { ingest, review, input, redrive } = await discovery(t);
+  assert.equal(ingest.rows("ingest_stage_redrive_records").length, 0);
+  const before = ingest.rows("ingest_stage_job_events");
+  assert.equal((await review()).reviewToken, input.reviewToken);
+  assert.equal((await review("2026-10-12T21:00:00.000Z")).reviewToken, null);
+  const body = { stage: "discovery", jobId: input.jobId, reason: input.reason, confirmation: "redrive", fencingToken: "8" };
+  assert.equal(parseAdminIngestStageRedriveBody(body).ok, false);
+  assert.equal(parseAdminIngestStageRedriveBody({...body, reviewToken:input.reviewToken}).ok, true);
+  assert.equal((await redriveIngestStageDeadLetter(ingest, {...input,reviewToken:hash})).outcome,"denied_fencing_mismatch");
+  assert.equal((await redriveIngestStageDeadLetter(ingest, {...input,expectedFencingToken:"7"})).outcome,"denied_fencing_mismatch");
+  const outcomes = await Promise.all([redrive(), redrive()]);
+  assert.equal(outcomes.filter(r => r.outcome === "redriven").length, 1);
+  assert.equal((await redrive()).outcome, "denied_nonterminal");
+  const wins = ingest.rows("ingest_stage_redrive_records").filter(r => r.outcome === "redriven");
+  assert.equal(wins.length, 1);
+  assert.equal(wins[0].previous_fencing_token, "8");
+  assert.equal(wins[0].previous_error_code, "legifrance.request_deferred");
+  assert.deepEqual(ingest.rows("ingest_stage_job_events"), before);
+  assert.equal(ingest.rows("ingest_stage_jobs")[0].next_attempt_at, null);
+  const [leased] = await claimIngestStageJobs(ingest,{stage:"discovery",workerId:"test",limit:1,now,leaseSeconds:300});
+  assert.equal(leased.claimed_fencing_token, "9");
+});
+
+test("admin admission rechecks version, identity, cooldown, retryable flag, lease and terminal outboxes inside the batch", async t => {
+  for (const sql of [
+    "UPDATE ingest_stage_jobs SET source_version='other'",
+    "UPDATE ingest_stage_jobs SET source_key='us-scotus'",
+    "UPDATE ingest_stage_jobs SET content_hash='drift'",
+    "UPDATE ingest_stage_jobs SET payload_ref='stages/canary/test'",
+    "UPDATE ingest_stage_jobs SET claimed_fencing_token='9'",
+    "UPDATE ingest_stage_jobs SET last_failure_retryable=0",
+    "UPDATE ingest_stage_jobs SET last_failure_retryable=NULL",
+    "UPDATE ingest_stage_jobs SET lease_expires_at='2099-01-01'",
+    "UPDATE ingest_stage_jobs SET next_attempt_at='2099-01-01'",
+    "UPDATE ingest_stage_jobs SET last_error_code='ingest_stage.discovery_failed'",
+    "INSERT INTO source_request_governor_states VALUES ('legifrance-constit-api-v1',NULL,'2099-01-01','now')",
+    "INSERT INTO ingest_discovery_scans_v1(job_id,source_key,manifest_ref,manifest_hash,observed_count,status,captured_at,updated_at) SELECT id,source_key,'a','b',0,'reserved','now','now' FROM ingest_stage_jobs",
+    "INSERT INTO ingest_stage_dispatch_outbox(id,job_id,idempotency_key,stage,queue_name,message_id,payload,status,created_at,updated_at,dead_lettered_at) SELECT 'd',id,idempotency_key,stage,'q','m','{}','failed','now','now','now' FROM ingest_stage_jobs",
+    "INSERT INTO ingest_core_bridge_outbox(id,job_id,bridge_key,article_id,operation,status,created_at,updated_at,dead_lettered_at) SELECT 'b',id,'k',article_id,'x','failed','now','now','now' FROM ingest_stage_jobs",
+  ]) {
+    const {ingest,redrive} = await discovery(t);
+    ingest.beforeBatch = () => { ingest.db.exec(sql); };
+    assert.notEqual((await redrive()).outcome, "redriven", sql);
+    assert.equal(ingest.rows("ingest_stage_jobs")[0].status,"dead_letter");
+    assert.equal(ingest.rows("ingest_stage_redrive_records")[0].outcome, "denied_fencing_mismatch");
+  }
+});
+
+test("failure of the audit transaction rolls back job and receipt", async t => {
+  const {ingest,redrive} = await discovery(t);
+  ingest.failAtEnd = true;
+  await assert.rejects(redrive);
+  assert.equal(ingest.rows("ingest_stage_jobs")[0].status,"dead_letter");
+  assert.equal(ingest.rows("ingest_stage_redrive_records").length,0);
+});
+
+test("local Workerd D1 accepts the nested audit guard and serializes two redrives", async t => {
+  // SQLite alone does not enforce D1's expression depth of 100.
+  const resolver = createRequire(import.meta.url);
+  const { Miniflare, convertV4MiniflareOptions } = createRequire(resolver.resolve("wrangler/package.json"))("miniflare");
+  const runtime = new Miniflare(convertV4MiniflareOptions({ modules:true, compatibilityDate:"2026-09-20",
+    script:"export default {fetch(){return new Response('fixture')}}", d1Databases:{INGEST:"local-m4"},
+    cf:false,unsafeRegisterWorker:false }));
+  t.after(async()=>{await runtime.dispose();});
+  const db: D1RuntimeDatabase = await runtime.getD1Database("INGEST");
+  const {ingest,input} = await discovery(t);
+  for (const row of ingest.db.prepare("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY rowid").all())
+    await db.prepare(String(row.sql)).all();
+  for (const table of ["ingest_stage_jobs","ingest_stage_job_events"]) {
+    for (const row of ingest.rows(table))
+      await db.prepare(`INSERT INTO ${table} (${Object.keys(row).join(",")}) VALUES (${Object.keys(row).map(()=>"?").join(",")})`)
+        .bind(...Object.values(row)).all();
+  }
+  const review = await reviewDeadLetter({ingest:db,core:null,search:null},"discovery",input.jobId,now);
+  assert.equal(review.reviewToken,input.reviewToken);
+  const results = await Promise.all([redriveIngestStageDeadLetter(db,input),redriveIngestStageDeadLetter(db,input)]);
+  assert.equal(results.filter(r=>r.outcome==="redriven").length,1);
+  const [next] = await claimIngestStageJobs(db,{stage:"discovery",workerId:"local",limit:1,leaseSeconds:300,now});
+  assert.equal(next.claimed_fencing_token,"9");
+});
+
+test("unknown failure, missing event, wrong stage, D1 errors and an identity block never authorize redrive", async t => {
+  const db = databases(t);
+  const id = await fail(db.ingest, "search", "unexpected");
+  assert.equal((await reviewDeadLetter(db,"search",id,now)).reason,"unknown_failure");
+  assert.equal((await reviewDeadLetter(db,"publish",id,now)).reason,"terminal_unconfirmed");
+  db.ingest.db.exec("UPDATE ingest_stage_jobs SET last_failure_retryable=1");
+  assert.equal((await redriveIngestStageDeadLetter(db.ingest,{stage:"search",jobId:id,operatorId:"reviewer",
+    reason:"manual",expectedFencingToken:"1",reviewToken:hash,now})).outcome,"denied_fencing_mismatch");
+  db.ingest.db.exec("DELETE FROM ingest_stage_job_events");
+  assert.equal((await reviewDeadLetter(db,"search",id,now)).reason,"terminal_unconfirmed");
+  db.ingest.beforeStatement=()=>{throw Error("private credentials");};
+  const r = await reviewDeadLetter(db,"search",id,now);
+  assert.equal(r.reason,"review_unavailable");
+  assert.equal(r.resolved,false);
+  assert.doesNotMatch(JSON.stringify(r),/private/);
+});
+
+async function verified(t: test.TestContext) {
+  const db = databases(t);
+  const { core, search, ingest } = db;
+  const id = await fail(ingest,"search","e2e.staged_dead_letter");
+  const url = "https://www.conseil-constitutionnel.fr/decision/2026/2026912QPC.htm";
+  const title = "Décision n° 2026-912 QPC";
+  core.db.prepare(`UPDATE articles SET original_title=?,canonical_url=?,original_url=?,content_hash=?,summary_json=?,
+    korean_title=?,source_metadata=json_set(source_metadata,'$.caseNumber','2026-912 QPC')`)
+    .run(title,url,url,hash,JSON.stringify(validSummary),validSummary.koreanTitle);
+  const approval = await recordAutomaticApproval(core,{articleId,sourceKey:fr,candidateId:"native:fixture",pipelineRunId:"fixture",
+    sourceArtifactRef:"stages/ingest-crawl/fixture.json",sourceArtifactHash:hash,cleanedSourceText:String(core.rows("articles")[0].cleaned_text),
+    candidateUrl:url,canonicalUrl:url,candidateTitle:title,now});
+  const result = await publish(core,"dead-letter",{e2eApproval:approval});
+  const message = {schemaVersion:1,type:"e2e-search-repair",outboxId:result.generation!.searchRepairOutboxId};
+  assert.equal((await consumeSearchRepair(core,search,message)).status,"awaiting_verification");
+  const review = () => reviewDeadLetter(db,"search",id,new Date().toISOString());
+  assert.equal((await review()).resolved,false);
+  const apiBaseUrl="https://fixture.example/api";
+  const response = await verifySearchRepair(core,search,message,{deploymentRef:"fixture",apiBaseUrl,
+    fetch:async input=>handleWorldconsSearchRequest(new Request(String(input)),{
+      ENVIRONMENT:"test",PUBLIC_BASE_URL:apiBaseUrl},{coreBinding:core,searchBinding:search})});
+  assert.equal(response.status,"completed_verified",JSON.stringify(response));
+  return {...db,review,id};
+}
+
+test("current verified P3 and live Search fingerprints explain a terminal job without editing it", async t => {
+  const {ingest,review,core,search} = await verified(t);
+  const before = [ingest,core,search].map(d=>d.db.prepare("SELECT total_changes() n").get());
+  const r = await review();
+  assert.equal(r.reason,"current_verified");
+  assert.equal(r.resolved,true);
+  assert.equal(r.action,"none");
+  assert.equal(r.reviewToken,null);
+  assert.doesNotMatch(JSON.stringify(r),/official decision text|source_metadata|summary_json|payload_ref/);
+  assert.deepEqual([ingest,core,search].map(d=>d.db.prepare("SELECT total_changes() n").get()),before);
+  assert.equal(ingest.rows("ingest_stage_jobs")[0].status,"dead_letter");
+  search.db.exec("UPDATE search_fts SET title='drift'");
+  assert.equal((await review()).resolved,false);
+});
+
+test("resolution files are append-only, idempotent and cannot close a later unverified observation", async t => {
+  const {id,review,core} = await verified(t);
+  const directory = mkdtempSync(join(tmpdir(),"worldcons-m4-"));
+  const observation = await review();
+  const file = await appendResolution(directory,"search",id,observation);
+  t.after(()=>{unlinkSync(file); rmdirSync(directory);});
+  const saved = readFileSync(file,"utf8");
+  assert.equal(await appendResolution(directory,"search",id,await review()),file);
+  core.db.exec("DELETE FROM e2e_verification_evidence_v1");
+  await assert.rejects(appendResolution(directory,"search",id,await review()),/unresolved/);
+  assert.equal(readFileSync(file,"utf8"),saved);
+});
+
+test("verified withdrawal stays private and cannot restore an old approval", async t => {
+  const {core,search,review} = await verified(t);
+  const version = core.rows("article_content_versions_p3")[0];
+  const removal = await recordRemovalAuthority(core,{articleId,snapshot:version,actorType:"system",
+    requestId:"remove",targetState:"withdrawn",now});
+  const result = await publish(core,"remove",{captureLegacy:false,versionId:String(version.id),
+    targetState:"withdrawn",e2eApproval:removal});
+  const message = {schemaVersion:1,type:"e2e-search-repair",outboxId:result.generation!.searchRepairOutboxId};
+  await consumeSearchRepair(core,search,message);
+  const apiBaseUrl="https://fixture.example/api";
+  const v = await verifySearchRepair(core,search,message,{deploymentRef:"fixture",apiBaseUrl,
+    fetch:async input=>handleWorldconsSearchRequest(new Request(String(input)),{
+      ENVIRONMENT:"test",PUBLIC_BASE_URL:apiBaseUrl},{coreBinding:core,searchBinding:search})});
+  assert.equal(v.status,"withdrawal_verified");
+  const held = await review();
+  assert.equal(held.disposition,"policy_hold");
+  assert.equal(held.resolved,false);
+  assert.equal(held.reviewToken,null);
+});
+
+test("approval drift, head race, missing receipts, stale source and terminal Core outbox all fail closed", async t => {
+  const {core,search,review} = await verified(t);
+  for (const sql of [
+    "UPDATE e2e_approval_evidence_v1 SET approval_snapshot_hash='drift'",
+    "UPDATE article_content_versions_p3 SET cleaned_text='changed'",
+    "UPDATE articles SET content_hash='changed'",
+    "UPDATE articles SET source_key='us-scotus'",
+    "UPDATE e2e_verification_evidence_v1 SET evidence_document='{}'",
+    "UPDATE e2e_search_repair_outbox_v1 SET status='dead_letter'",
+    "DELETE FROM e2e_search_apply_receipts_v1",
+  ]) {
+    core.db.exec("SAVEPOINT review");
+    core.db.exec(sql);
+    assert.equal((await review()).resolved,false,sql);
+    core.db.exec("ROLLBACK TO review; RELEASE review");
+  }
+  core.db.exec("SAVEPOINT race");
+  search.beforeStatement=()=>{core.db.exec("UPDATE e2e_approval_evidence_v1 SET approval_snapshot_hash='changed'");};
+  assert.equal((await review()).resolved,false);
+  core.db.exec("ROLLBACK TO race; RELEASE race");
+  search.beforeStatement=()=>{core.db.exec("UPDATE article_publications_p3 SET revision='999'");};
+  assert.equal((await review()).resolved,false);
+});
+
+test("an HJ alias requires matching official ID, text, hash, date and an eligible current owner", async t => {
+  const db = databases(t);
+  const {core,ingest} = db;
+  const url="https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32114";
+  core.db.prepare(`UPDATE articles SET source_key=?,canonical_url=?,original_published_at='2026-09-19',content_hash=?,
+    source_metadata=json_set(source_metadata,'$.hjId','32114')`).run(es,url,hash);
+  await publish(core,"owner");
+  const row = core.rows("articles")[0];
+  const alias = {...row,id:aliasId,slug:"alias",canonical_url:url+"?ACTION=PDF",original_url:url+"?ACTION=PDF"};
+  core.db.prepare(`INSERT INTO articles (${Object.keys(alias).join(",")}) VALUES (${Object.keys(alias).map(()=>"?").join(",")})`)
+    .run(...Object.values(alias) as never[]);
+  const id=await fail(ingest,"public-judgment","e2e.duplicate_official_case",aliasId,es);
+  const review=()=>reviewDeadLetter(db,"public-judgment",id,now);
+  assert.equal((await review()).disposition,"duplicate");
+  core.db.prepare("UPDATE articles SET cleaned_text='drift' WHERE id=?").run(articleId);
+  assert.equal((await review()).resolved,false);
+});
+
+test("HJ pending body stays on hold without inferring a recovery from translate_skipped", async t => {
+  const db = databases(t);
+  const id=await fail(db.ingest,"translate","ingest_stage.translate_skipped",articleId,es);
+  db.core.db.prepare(`UPDATE articles SET source_key=?,canonical_url='https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32174',
+    content_hash=?,status='metadata_only',review_state='needs_triage',lifecycle_collection_state='metadata_only',
+    lifecycle_processing_state='not_ready',lifecycle_review_state='needs_review',lifecycle_attention_code='collection.metadata_only',
+    summary_json=NULL,source_metadata=?`).run(es,hash,JSON.stringify({hjId:"32174",sourceTextStatus:"awaiting_hj_full_text",
+    review:{reason:"official_source_body_unavailable"}}));
+  const r=await reviewDeadLetter(db,"translate",id,now);
+  assert.equal(r.disposition,"external_wait");
+  assert.equal(r.resolved,false);
+  assert.equal(r.reviewToken,null);
+});

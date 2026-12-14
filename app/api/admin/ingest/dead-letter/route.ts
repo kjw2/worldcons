@@ -8,6 +8,7 @@ import {
   redriveIngestStageDeadLetter,
 } from "@/lib/cloudflare/ingest-stages/redrive";
 import { parseAdminIngestStageRedriveBody } from "@/lib/security/admin-api-validation";
+import { reviewDeadLetter } from "@/lib/cloudflare/ingest-stages/dead-letter-review";
 import {
   adminMutationAuthFailureStatus,
   adminSessionIdentityFromRequest,
@@ -24,8 +25,8 @@ export const revalidate = 0;
  * additionally requires an admin-session CSRF token or the operator secret.
  *
  * GET  ?stage=<stage>&jobId=<optional>  -> stage-wide time/budget diagnosis,
- *      and a bounded dead-letter list (exact job only when jobId is supplied).
- * POST {stage,jobId,fencingToken?,reason,confirmation:"redrive"} -> one fenced,
+ *      and a bounded list. Exact job lookup also runs the read-only review.
+ * POST {stage,jobId,fencingToken,reviewToken,reason,confirmation:"redrive"} -> one fenced,
  *      audited redrive. A denial is returned as data with 200 (the operator can
  *      see why); an unauthenticated or malformed request is 401/403/400.
  */
@@ -52,7 +53,7 @@ export function GET(request: Request) {
   }
   const jobId = url.searchParams.get("jobId")?.trim() || null;
   return diagnose(binding, stage, jobId).then(
-    (payload) => NextResponse.json(payload),
+    (payload) => NextResponse.json(payload, { headers: { "Cache-Control": "private, no-store" } }),
     () => NextResponse.json({ error: "Dead-letter diagnosis failed." }, { status: 502 }),
   );
 }
@@ -69,6 +70,9 @@ async function diagnose(binding: NonNullable<ReturnType<typeof ingestBinding>>, 
   return {
     ...diagnosis,
     deadLetter: jobs,
+    review: jobId ? await reviewDeadLetter({
+      ingest: binding, core: getRuntimeD1Binding("worldcons_core"), search: getRuntimeD1Binding("worldcons_search"),
+    }, stage, jobId, observedAt) : null,
     redriveHistory: ledger.map((entry) => ({
       id: entry.id,
       jobId: entry.job_id,
@@ -105,6 +109,7 @@ export async function POST(request: Request) {
       operatorId,
       reason: parsed.data.reason,
       expectedFencingToken: parsed.data.fencingToken,
+      reviewToken: parsed.data.reviewToken,
       now: new Date().toISOString(),
     });
     return NextResponse.json({

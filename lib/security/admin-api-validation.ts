@@ -339,7 +339,8 @@ const adminIngestStageRedriveBodySchema = z
   .object({
     stage: z.enum(INGEST_STAGE_NAMES_FOR_REDRIVE),
     jobId: optionalText(ADMIN_REF_MAX_LENGTH),
-    fencingToken: optionalText(ADMIN_REF_MAX_LENGTH),
+    fencingToken: z.string().regex(/^[1-9][0-9]{0,15}$/),
+    reviewToken: z.string().regex(/^[a-f0-9]{64}$/),
     reason: optionalText(ADMIN_JOB_REASON_MAX_LENGTH),
     confirmation: optionalText(ADMIN_REF_MAX_LENGTH),
   })
@@ -358,7 +359,8 @@ const adminIngestStageRedriveBodySchema = z
   .transform((value) => ({
     stage: value.stage,
     jobId: value.jobId as string,
-    fencingToken: value.fencingToken ?? null,
+    fencingToken: value.fencingToken,
+    reviewToken: value.reviewToken,
     reason: value.reason as string,
   }));
 

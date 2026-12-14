@@ -38,6 +38,7 @@ import {
   type IngestStageJobStatus,
 } from "./contracts";
 import type { IngestStageJobRow } from "./repository";
+import { discoveryRedriveGuard, readTerminal } from "./dead-letter-guard";
 
 /** Default redrive cap: 10 accepted redrives per operator per rolling hour. */
 export const INGEST_STAGE_REDRIVE_MAX_PER_WINDOW = 10;
@@ -284,6 +285,8 @@ export interface RedriveIngestStageDeadLetterInput {
   reason: string;
   /** The `claimed_fencing_token` the operator observed when listing the job. */
   expectedFencingToken: string | null;
+  /** Required by the general admin route. Dedicated workflows have their own admission checks. */
+  reviewToken?: string;
   maxPerWindow?: number;
   windowSeconds?: number;
   now: string;
@@ -443,11 +446,7 @@ export async function redriveIngestStageDeadLetter(
   //    Keep attempt_count monotonic because it is also the Queue fencing-token
   //    source. Extending max_attempts by the fixed budget grants eight fresh
   //    attempts without ever reusing an already-dispatched token/outbox entry.
-  const changes = ensureWrite(
-    await run(
-      db
-        .prepare(
-          `UPDATE ingest_stage_jobs
+  const transition = `UPDATE ingest_stage_jobs
               SET status = 'pending',
                   max_attempts = attempt_count + ?,
                   next_attempt_at = NULL,
@@ -460,11 +459,37 @@ export async function redriveIngestStageDeadLetter(
                   last_failure_retryable = NULL,
                   completed_at = NULL,
                   updated_at = ?
-            WHERE id = ? AND stage = ? AND status = 'dead_letter' AND claimed_fencing_token IS ?`,
-        )
-        .bind(INGEST_STAGE_MAX_ATTEMPTS, input.now, input.jobId, input.stage, input.expectedFencingToken),
-    ),
-  );
+            WHERE id = ? AND stage = ? AND status = 'dead_letter' AND claimed_fencing_token IS ?`;
+  const args = [INGEST_STAGE_MAX_ATTEMPTS, input.now, input.jobId, input.stage, input.expectedFencingToken];
+  let acceptedId: string | undefined;
+  let changes = 0;
+  if (input.reviewToken !== undefined) {
+    const terminal = await readTerminal(db, input.jobId);
+    const guard = terminal && await discoveryRedriveGuard(terminal, input.now);
+    if (guard && guard.token === input.reviewToken && terminal.claimed_fencing_token === input.expectedFencingToken
+        && terminal.stage === input.stage) {
+      if (!db.batch) throw Error("ingest_stage.redrive_batch_unavailable");
+      acceptedId = crypto.randomUUID();
+      // Same Ingest batch. The winning conditional insert captures the original
+      // failure before the pending transition. Never mutate or reuse a receipt.
+      const result = await db.batch([
+        db.prepare(`INSERT INTO ingest_stage_redrive_records
+          (id,job_id,stage,idempotency_key,operator_id,reason,outcome,previous_status,
+           previous_attempt_count,previous_fencing_token,previous_error_code,created_at)
+          SELECT ?,id,stage,idempotency_key,?,?,'redriven',status,attempt_count,claimed_fencing_token,last_error_code,?
+          FROM ingest_stage_jobs WHERE id IN (${guard.sql})
+            AND (SELECT COUNT(*) FROM ingest_stage_redrive_records WHERE operator_id=?
+              AND outcome='redriven' AND created_at>=?)<?`)
+          .bind(acceptedId, operatorId, reason, input.now, ...guard.args, operatorId, windowStart, maxPerWindow),
+        db.prepare(transition + " AND EXISTS (SELECT 1 FROM ingest_stage_redrive_records WHERE id=? AND job_id=?)")
+          .bind(...args, acceptedId, input.jobId),
+      ]);
+      if (result.length !== 2 || ensureWrite(result[0]) !== ensureWrite(result[1])) throw Error("ingest_stage.redrive_batch_failed");
+      changes = ensureWrite(result[1]);
+    }
+  } else {
+    changes = ensureWrite(await run(db.prepare(transition).bind(...args)));
+  }
   if (changes !== 1) {
     // Lost the race: re-read to classify honestly (superseded vs. already redriven).
     const after = ensureRows(
@@ -481,10 +506,10 @@ export async function redriveIngestStageDeadLetter(
       previousStatus: after?.status ?? baseLedger.previousStatus,
       previousFencingToken: after?.claimed_fencing_token ?? baseLedger.previousFencingToken,
     });
-    return denial(outcome, recordId, input, "The redrive lost the fencing race; the job was already claimed or redriven.");
+    return denial(outcome, recordId, input, "The job or review fence is no longer eligible. Refresh the diagnosis.");
   }
 
-  const recordId = await recordRedriveAttempt(db, { ...baseLedger, outcome: "redriven" });
+  const recordId = acceptedId ?? await recordRedriveAttempt(db, { ...baseLedger, outcome: "redriven" });
   return {
     outcome: "redriven",
     recordId,
