@@ -97,6 +97,11 @@ test("archived court text, original HTML, receipt and live approved second editi
   assert.equal(await pinpointHash(legacy),owner.beforeSha256);
   assert.equal(await pinpointHash(corrected),owner.afterSha256);
   assert.ok(official.body===corrected);
+  const receipt=JSON.parse((await getObject(n.receiptRef)).toString());
+  assert.equal(receipt.bodyLength,legacy.length);
+  assert.equal(receipt.textPolicy,undefined);
+  const archived=compareNeurisOfficialSource(n.identity,detail,{url:a.canonicalUrl,html:original},"legacy");
+  assert.ok(archived.state==="equal" && archived.body===corrected && archived.body!==legacy);
   const current=await select<{body:string;previous:string}>("SELECT v.cleaned_text body,v.parent_version_id previous "+
     "FROM article_publications_p3 p JOIN article_content_versions_p3 v ON v.id=p.version_id AND v.article_id=p.article_id "+
     "WHERE p.state='published' AND p.article_id='"+owner.articleId+"'");

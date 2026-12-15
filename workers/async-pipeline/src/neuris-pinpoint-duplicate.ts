@@ -128,15 +128,20 @@ export async function verifyPinpointDuplicate(b: NeurisBindings, search: D1Runti
     !raw.reviewReasons.length && Array.isArray(n.reviewReasons) && !n.reviewReasons.length &&
     identity.ecli === owner.ecli && identity.documentNumber === owner.doc && identity.decisionDate === owner.date.slice(0,10) &&
     identity.dockets.length === 1 && identity.dockets[0] === "2 BvR 2197/26" &&
-    raw.bodySha256 === owner.beforeSha256 && officialSource?.state === "fetched" && officialSource.url === url &&
+    officialSource?.state === "fetched" && officialSource.url === url &&
     officialSource.sha256 === PINPOINT_ARCHIVED_COURT.sha && officialSource.comparison === "equal", "identity");
   const htmlBytes = await artifact(b.bucket, officialSource.rawRef, NEURIS_OFFICIAL_HTML_MAX_BYTES);
   requireMatch(await sha256Bytes(htmlBytes) === PINPOINT_ARCHIVED_COURT.sha, "court_hash");
   const html = decode(htmlBytes);
   const detail = raw.rawDetail as Record<string, unknown>;
   const court = compareNeurisOfficialSource(identity, detail, { html, url });
+  // Legacy API text omits the four citations. The archived court comparison
+  // already restored them in the verified body of this second acquisition.
+  const original = parseNeurisDetail(detail, identity, true, "legacy").body;
+  const originalBodyHash = await pinpointHash(original);
   const corrected = parseNeurisDetail(detail, identity, true).body;
-  requireMatch(court.state === "equal" && !court.appendix && court.body === corrected &&
+  requireMatch(originalBodyHash === owner.beforeSha256 && raw.bodySha256 === owner.afterSha256 &&
+    raw.body === corrected && court.state === "equal" && !court.appendix && court.body === corrected &&
     await pinpointHash(corrected) === owner.afterSha256, "body");
   const match = comparePinpointCourt(archive.text, html, detail);
 
@@ -152,7 +157,7 @@ export async function verifyPinpointDuplicate(b: NeurisBindings, search: D1Runti
     versionId: version, generationId: generation, evidenceId: evidence, approvalKey: p.approvalKey, reviewHash: review,
     normalizeJobId: normalizedJob, ownerNormalizeJobId: owner.normalizeJob, ecli: owner.ecli, doc: owner.doc,
     webRef: web.ref, webBodyHash: web.hash, normalizedRef: api.ref, apiRef: raw.lineage.rawRef,
-    courtHtmlHash: officialSource.sha256, originalBodyHash: raw.bodySha256, correctedBodyHash: owner.afterSha256,
+    courtHtmlHash: officialSource.sha256, originalBodyHash, correctedBodyHash: raw.bodySha256,
     references: owner.references, paragraphs: match.paragraphs.length, reasonHash: await sha256Canonical(match.paragraphs),
     tenorHash: await pinpointHash(match.tenor), panelDiscrepancy: match.panelDiscrepancy };
   if (job.status === "leased")
