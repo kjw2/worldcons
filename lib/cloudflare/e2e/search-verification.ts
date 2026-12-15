@@ -6,6 +6,7 @@ import { SPAIN_REMAINING_APPROVAL_SCHEMA, SPAIN_REMAINING_CHECKS, SPAIN_REMAININ
 import { spainRemainingTarget, verifySpainRemainingVersion } from "@/lib/ingest/spain-remaining-manifest";
 import { checkSpainRemainingOwners } from "../core-write/spain-remaining-correction";
 import { NEURIS_DISSENT_SUPPLEMENT_POLICY,NEURIS_DISSENT_TARGET,verifyNeurisDissentSupplementSnapshot } from "@/lib/ingest/neuris-dissent-supplement";
+import { PINPOINT_POLICY, verifyPinpointRelease } from "@/lib/ingest/neuris-pinpoint";
 import { GERMANY_LEGACY_POLICY, germanJoinedTarget, germanLegacyTarget, type GermanTarget } from "@/lib/ingest/germany-legacy-correction";
 import { GERMANY_JOINED_POLICY } from "@/lib/ingest/germany-joined-dockets";
 import { GERMANY_COMPLETE_SOURCE_POLICY, germanCompleteTarget } from "@/lib/ingest/germany-complete-source";
@@ -228,6 +229,12 @@ export async function verifySearchRepair(core:D1RuntimeDatabase,search:D1Runtime
       spainPriority = Boolean(verified && await sha256Canonical(verified) === approval.source_artifact_hash
         && await sha256Canonical(proof.sourceArtifact) === approval.source_artifact_hash);
     }
+    let pinpoint = false;
+    if (g.policy_version === PINPOINT_POLICY && g.approval_mode === "automatic" && g.expected_publication_state === "published") {
+      const [parent] = await e2eRows(core, "SELECT * FROM article_content_versions_p3 WHERE id=? AND article_id=?",
+        version.parent_version_id, g.article_id);
+      pinpoint = !!parent && await verifyPinpointRelease(parent, version, approval);
+    }
     let neurisSupplement=false;
     let spainRemaining = false;
     if (g.policy_version === SPAIN_REMAINING_POLICY && g.approval_mode === "automatic"
@@ -272,7 +279,7 @@ export async function verifySearchRepair(core:D1RuntimeDatabase,search:D1Runtime
         }
       }
     }
-    if(!automatic&&!human&&!neurisOperator&&!removal&&!dateOnly&&!scotus&&!spainCorrection&&!neurisSupplement&&!spainPriority&&!spainRemaining&&!germanLegacy)throw new Error("e2e.approval_evidence_mismatch");
+    if(!automatic&&!human&&!neurisOperator&&!removal&&!dateOnly&&!scotus&&!spainCorrection&&!neurisSupplement&&!pinpoint&&!spainPriority&&!spainRemaining&&!germanLegacy)throw new Error("e2e.approval_evidence_mismatch");
     if((human||neurisOperator||removal||scotus)&&(await sha256Canonical(proof.sourceArtifact)!==approval.source_artifact_hash
       ||record(proof.sourceArtifact).cleanedText!==version.cleaned_text||record(proof.sourceArtifact).canonicalUrl!==version.canonical_url))throw new Error("e2e.approval_evidence_mismatch");
     const projection=await desiredSearchProjection(core,g),fingerprints=await projectionFingerprints(projection.document,projection.fts);

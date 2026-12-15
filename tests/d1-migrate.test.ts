@@ -169,6 +169,18 @@ test("discovery keeps only additive migrations after 0001 and orders them determ
   );
 });
 
+test("Core migration discovery accepts view guards, and rejects unknown verification kinds", () => {
+  const dir = path.join(rootDir, "d1", "worldcons_core");
+  const migrations = buildD1RemoteMigrations(fs.readdirSync(dir).filter(file => file.endsWith(".sql"))
+    .map(file => migrationSource("worldcons_core", file, fs.readFileSync(path.join(dir, file), "utf8"))));
+  assert.ok(D1_MIGRATION_OBJECT_QUERY.includes("'view'"));
+  for (const id of ["0027", "0029"]) {
+    assert.ok(migrations.find(migration => migration.id === id)?.verify.some(rule => rule.type === "view"));
+  }
+  assert.throws(() => parseD1MigrationVerifyDirectives('-- @d1-verify {"type":"unknown","name":"invalid"}'),
+    (error: unknown) => error instanceof D1RemoteError && error.code === "d1_remote.malformed_migration_verify");
+});
+
 test("discovery fails closed on an unnumbered file, a duplicate number and a migration without a verify directive", () => {
   assert.throws(
     () => buildD1RemoteMigrations([migrationSource("worldcons_ops", "notes.sql", "-- no number\n")]),

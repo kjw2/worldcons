@@ -78,6 +78,7 @@ import { WEBSITE_DUPLICATE_JOB,verifyKnownWebsiteDuplicate } from "./neuris-know
 import { sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
 import { shortDuplicateTarget, shortOperator, shortReason, verifyShortDuplicate } from "./neuris-short-duplicate";
 import { NEURIS_DISSENT_TARGET } from "@/lib/ingest/neuris-dissent-supplement";
+import { pinpointCommand, runPinpointCommand } from "./neuris-pinpoint";
 import { publishNeurisDissentSupplement,verifyPublishedDissentSupplement } from "./neuris-dissent-supplement";
 import {NEUBAUER_RECOVERY_ARTICLE,recoverNeubauerCatalogEnrichment} from "./german-catalog-enrichment-recovery";
 import {repairPublishedSpainSummary} from "./spain-published-correction";
@@ -707,6 +708,18 @@ export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, Ope
       const prepared=await step.do("scotus-policy-migration-"+articleId,{timeout:"2 minutes",retries:{limit:0,delay:"1 second"}},()=>app.runScotusAutoRecovery({articleId}));
       const publication=await step.do("scotus-automatic-publication-"+articleId,{timeout:"2 minutes",retries:{limit:1,delay:"10 seconds"}},()=>app.runPublishArticle({articleId}));
       return {prepared,publication};
+    }
+    const pinpoint = pinpointCommand(event.payload);
+    if (pinpoint) {
+      if (this.env.WORLDCONS_BVERFG_NEURIS_MODE !== "primary" ||
+          this.env.WORLDCONS_INGEST_STAGE_ENVIRONMENT !== "production" ||
+          this.env.WORLDCONS_E2E_VERIFIER_ENABLED !== "true" ||
+          this.env.WORLDCONS_E2E_SEARCH_DISPATCH_ENABLED !== "true" ||
+          this.env.WORLDCONS_E2E_SEARCH_CONSUMER_READY !== "true" ||
+          this.env.WORLDCONS_E2E_SEARCH_CONSUMER_ENABLED !== "true")
+        throw new NonRetryableError("neuris_pinpoint.disabled");
+      const bindings = {coreDb: this.env.WORLDCONS_CORE, ingestDb: this.env.WORLDCONS_INGEST, bucket: this.env.WORLDCONS_RAW as unknown as NeurisBindings["bucket"]};
+      return step.do("verified-neuris-pinpoints", {timeout:"3 minutes",retries:{limit:0,delay:"1 second"}}, () => runPinpointCommand(bindings, pinpoint, event.instanceId));
     }
     const website=event.payload as unknown as {mode?:unknown;jobId?:unknown};
     if(website?.mode==="publish-neuris-dissent-supplement"||website?.mode==="finalize-neuris-dissent-supplement"){

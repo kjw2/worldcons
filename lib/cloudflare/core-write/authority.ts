@@ -16,6 +16,7 @@ import { GERMANY_ECLI_POLICY, germanEcliTarget } from "@/lib/ingest/germany-ecli
 import { GERMANY_DISSENT_SUMMARY_POLICY, germanDissentSummaryTarget } from "@/lib/ingest/germany-dissent-summary";
 import { GERMANY_SOURCE_FLAG_SUMMARY_POLICY, germanSourceFlagSummaryTarget } from "@/lib/ingest/germany-source-flag-summary";
 import {NEURIS_DISSENT_SUPPLEMENT_POLICY,NEURIS_DISSENT_TARGET,verifyNeurisDissentSupplementSnapshot} from "@/lib/ingest/neuris-dissent-supplement";
+import { PINPOINT_POLICY, PINPOINT_ACTOR, pinpointTarget, verifyPinpointSnapshot, pinpointArtifact, type CourtProof } from "@/lib/ingest/neuris-pinpoint";
 import {
   automaticPublicationCandidates,
 } from "../publication/automatic-eligibility";
@@ -32,7 +33,7 @@ import {
   type SpainDateOnlyApprovalEvidence,
 } from "@/lib/ingest/spain-date-only-republication";
 import type { SpainOfficialDateEvidence } from "@/lib/ingest/spain-decision-date-recovery";
-import { approvalIdentity, approvalHashSchema, validE2EApproval } from "@/lib/cloudflare/e2e/contracts";
+import { approvalIdentity, approvalHashSchema, sha256Canonical, validE2EApproval } from "@/lib/cloudflare/e2e/contracts";
 import { prepareGenerationCommit, readGenerationReplay } from "@/lib/cloudflare/e2e/generation-ledger";
 import { articleLifecycleError } from "@/lib/article-lifecycle/errors";
 import type {
@@ -147,27 +148,12 @@ async function one<T extends Row>(
   return (result.results?.[0] as T | undefined) ?? null;
 }
 
-async function many<T extends Row>(
-  binding: D1RuntimeDatabase,
-  sql: string,
-  values: unknown[] = [],
-): Promise<T[]> {
-  const result = ensureSuccess(await binding.prepare(sql).bind(...values).all<T>(), "core_d1.read_failed");
-  return (result.results ?? []) as T[];
-}
-
 function changes(result: D1RuntimeResult) {
   ensureSuccess(result, "core_d1.write_failed");
   const raw = result.meta?.changes;
   const n = typeof raw === "number" ? raw : Number(raw ?? 0);
   if (!Number.isSafeInteger(n) || n < 0) throw new Error("core_d1.invalid_changes");
   return n;
-}
-
-async function run(binding: D1RuntimeDatabase, sql: string, values: unknown[] = []) {
-  const statement = binding.prepare(sql).bind(...values);
-  if (!statement.run) throw new Error("core_d1.run_unavailable");
-  return changes(await statement.run());
 }
 
 async function batch(binding: D1RuntimeDatabase, statements: D1RuntimePreparedStatement[]) {
@@ -651,6 +637,7 @@ export interface NeurisPublicationCommit {
 
 /** Internal source repair, preserving the sealed Core and original release. */
 export interface NeurisDissentSupplementCommit {
+  pinpoint?: { court: CourtProof; reviewHash: string };
   reviewedArticle: Row;
   approvalEvidence: (version:Row)=>Promise<D1RuntimePreparedStatement>;
   // Internal IAM workflow only. Never expose database error text via public API.
@@ -832,7 +819,17 @@ async function transitionArticlePublication(
       && (!spainExact || spainExact.e2eApproval.policyVersion !== input.e2eApproval?.policyVersion)) {
       return { ok: false, error: articlePublicationError("ineligible") };
     }
-    if(supplement&&(neuris||automatic||input.officialDateOnlyCorrection||input.articleId!==NEURIS_DISSENT_TARGET.articleId||
+    const pin = supplement?.pinpoint && pinpointTarget(input.articleId);
+    if (supplement?.pinpoint && (!pin || pin.hold || neuris || automatic || input.officialDateOnlyCorrection ||
+      input.e2eApproval?.policyVersion !== PINPOINT_POLICY || input.e2eApproval.mode !== "automatic" ||
+      input.targetState !== "published" || input.captureLegacy !== true || input.actorType !== "system" ||
+      input.actorId !== PINPOINT_ACTOR || input.provenanceActorType !== "import" ||
+      input.provenanceActorId !== PINPOINT_ACTOR || input.promptRef !== PINPOINT_POLICY ||
+      await sha256Canonical(pinpointArtifact(pin, supplement.pinpoint.court)) !== supplement.pinpoint.reviewHash))
+      return { ok: false, error: articlePublicationError("invalid_input") };
+    if (input.e2eApproval?.policyVersion === PINPOINT_POLICY && !pin)
+      return { ok: false, error: articlePublicationError("ineligible") };
+    if(supplement&&!pin&&(neuris||automatic||input.officialDateOnlyCorrection||input.articleId!==NEURIS_DISSENT_TARGET.articleId||
       input.e2eApproval?.policyVersion!==NEURIS_DISSENT_SUPPLEMENT_POLICY||input.e2eApproval.mode!=="automatic"||
       input.targetState!=="published"||input.actorType!=="system"||input.captureLegacy!==true))
       return {ok:false,error:articlePublicationError("invalid_input")};
@@ -850,7 +847,7 @@ async function transitionArticlePublication(
     if(input.e2eApproval&&((input.e2eApproval.policyVersion===HUMAN_APPROVAL_POLICY&&input.e2eApproval.mode!=="human")
       ||([STAGED_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,SCOTUS_AUTOMATIC_POLICY,SPAIN_PUBLISHED_CORRECTION_POLICY].includes(input.e2eApproval.policyVersion)&&input.e2eApproval.mode!=="automatic")))return {ok:false,error:articlePublicationError("invalid_input")};
     if(input.e2eApproval?.policyVersion===REMOVAL_AUTHORITY_POLICY&&input.targetState==="published")return {ok:false,error:articlePublicationError("ineligible")};
-    if(Number(sourceRule?.required)===1&&input.e2eApproval&&![STAGED_APPROVAL_POLICY,HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,OFFICIAL_DATE_ONLY_POLICY,SCOTUS_AUTOMATIC_POLICY,SPAIN_PUBLISHED_CORRECTION_POLICY,NEURIS_DISSENT_SUPPLEMENT_POLICY,SPAIN_PRIORITY_CORRECTION_POLICY,SPAIN_REMAINING_POLICY].includes(input.e2eApproval.policyVersion))return {ok:false,error:articlePublicationError("ineligible")};
+    if(Number(sourceRule?.required)===1&&input.e2eApproval&&![STAGED_APPROVAL_POLICY,HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,OFFICIAL_DATE_ONLY_POLICY,SCOTUS_AUTOMATIC_POLICY,SPAIN_PUBLISHED_CORRECTION_POLICY,NEURIS_DISSENT_SUPPLEMENT_POLICY,PINPOINT_POLICY,SPAIN_PRIORITY_CORRECTION_POLICY,SPAIN_REMAINING_POLICY].includes(input.e2eApproval.policyVersion))return {ok:false,error:articlePublicationError("ineligible")};
     let reusedApproval=false;
     if(!input.e2eApproval&&!input.officialDateOnlyCorrection&&protectedSource&&input.targetState==="published") {
       if(!managed||managed.expected_publication_state!=="published")return {ok:false,error:articlePublicationError("ineligible")};
@@ -892,7 +889,17 @@ async function transitionArticlePublication(
     }
     const article: Row = germanExact ? { ...germanExact.revised, updated_at: germanExact.article.updated_at }
       : spainExact?.revised ?? supplement?.reviewedArticle ?? neuris?.reviewedArticle ?? storedArticle;
-    if(supplement){
+    if (pin) {
+      const old = await one<Row>(binding, "SELECT * FROM article_content_versions_p3 WHERE id=? AND article_id=?",
+        [pin.versionId, pin.articleId]);
+      if (!old || storedArticle.source_key !== "de-bverfg" || storedArticle.content_hash !== pin.originalHash ||
+        storedArticle.cleaned_text != null || storedArticle.summary_json != null || storedArticle.status !== "summarized" ||
+        storedArticle.review_state !== "approved" || storedArticle.lifecycle_review_state !== "approved" ||
+        storedArticle.lifecycle_attention_state !== "clear" || managed?.generation_id !== pin.generation ||
+        managed.expected_version_id !== pin.versionId || article.updated_at !== storedArticle.updated_at ||
+        !await verifyPinpointSnapshot(pin, old, article))
+        return { ok: false, error: articlePublicationError("ineligible") };
+    } else if(supplement){
       const t=NEURIS_DISSENT_TARGET;
       const old=await one<Row>(binding,"SELECT * FROM article_content_versions_p3 WHERE id=? AND article_id=?",[t.versionId,t.articleId]);
       if(!old||storedArticle.id!==t.articleId||storedArticle.source_key!=="de-bverfg"||storedArticle.content_hash!==t.oldBodyHash||
@@ -902,7 +909,7 @@ async function transitionArticlePublication(
         article.updated_at!==storedArticle.updated_at||!await verifyNeurisDissentSupplementSnapshot(article,old))
         return {ok:false,error:articlePublicationError("ineligible")};
     }
-    if(reusedApproval&&input.e2eApproval?.policyVersion===NEURIS_DISSENT_SUPPLEMENT_POLICY&&input.captureLegacy===true)
+    if(reusedApproval&&(input.e2eApproval?.policyVersion===NEURIS_DISSENT_SUPPLEMENT_POLICY || input.e2eApproval?.policyVersion===PINPOINT_POLICY)&&input.captureLegacy===true)
       return {ok:false,error:articlePublicationError("ineligible")};
     if(input.e2eApproval?.policyVersion===SPAIN_PUBLISHED_CORRECTION_POLICY&&
       (input.targetState!=="published"||input.e2eApproval.mode!=="automatic"||!await verifySpainCorrectionSnapshot(article)))return {ok:false,error:articlePublicationError("ineligible")};
@@ -927,7 +934,7 @@ async function transitionArticlePublication(
         // legacy cohort. Full content/provenance policy validation is M4.
         const host = germanExact && article.source_key === GERMANY_LEGACY_SOURCE ? "www.bundesverfassungsgericht.de"
           : article.source_key === "de-bverfg" && ((input.e2eApproval.policyVersion===NEURIS_OPERATOR_APPROVAL_POLICY && (neuris || reusedApproval))||
-          (input.e2eApproval.policyVersion===NEURIS_DISSENT_SUPPLEMENT_POLICY&&(supplement||reusedApproval)))
+          ((input.e2eApproval.policyVersion===NEURIS_DISSENT_SUPPLEMENT_POLICY || input.e2eApproval.policyVersion===PINPOINT_POLICY)&&(supplement||reusedApproval)))
           ? "testphase.rechtsinformationen.bund.de"
           : article.source_key === "fr-conseil-constitutionnel" ? "www.conseil-constitutionnel.fr"
           : article.source_key === "es-tribunal-constitucional" ? "hj.tribunalconstitucional.es"
@@ -1161,7 +1168,7 @@ async function transitionArticlePublication(
         now, newVersionId, input.articleId, dateOnly.correctedOriginalPublishedAt,
       );
     } else if (input.captureLegacy === true) {
-      const sourceMetadata = approvalSourceMetadata(article.source_metadata, Boolean(input.e2eApproval),
+      const sourceMetadata = pin ? jsonObject(article.source_metadata) : approvalSourceMetadata(article.source_metadata, Boolean(input.e2eApproval),
         spainExact?.e2eApproval.policyVersion === SPAIN_PRIORITY_CORRECTION_POLICY,
         spainExact?.e2eApproval.policyVersion === SPAIN_REMAINING_POLICY);
       const errorMetadata = safeErrorMetadata(article.error_metadata, article.error_class);
@@ -1285,7 +1292,12 @@ async function transitionArticlePublication(
       versionRevision = asNumber(version.revision);
     }
     if (!version || !versionId) return { ok: false, error: articlePublicationError("internal") };
-    if(supplement&&(!versionCreated||versionRevision!==2||currentPublicationRevision!==1||
+    if (pin && (!versionCreated || versionRevision !== pin.previousRevision + 1 ||
+      currentPublicationRevision !== pin.previousRevision || publication?.state !== "published" ||
+      publication.version_id !== pin.versionId || p3Head?.current_version_id !== pin.versionId ||
+      v4Head?.current_version_id !== pin.versionId))
+      return { ok: false, error: articlePublicationError("ineligible") };
+    if(supplement&&!pin&&(!versionCreated||versionRevision!==2||currentPublicationRevision!==1||
       publication?.state!=="published"||publication.version_id!==NEURIS_DISSENT_TARGET.versionId||
       p3Head?.current_version_id!==NEURIS_DISSENT_TARGET.versionId||v4Head?.current_version_id!==NEURIS_DISSENT_TARGET.versionId))
       return {ok:false,error:articlePublicationError("ineligible")};

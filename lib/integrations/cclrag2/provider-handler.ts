@@ -5,6 +5,7 @@ import { normalizeEcliQuery } from "@/lib/search/ecli";
 import { assertPublicSearchFreshness, overlayPublicGenerationRows } from "@/lib/cloudflare/e2e/public-freshness";
 import { HUMAN_APPROVAL_POLICY, NEURIS_OPERATOR_APPROVAL_POLICY } from "@/lib/cloudflare/e2e/contracts";
 import { NEURIS_DISSENT_SUPPLEMENT_POLICY, NEURIS_DISSENT_TARGET } from "@/lib/ingest/neuris-dissent-supplement";
+import { pinpointTarget, readPinpointRelease } from "@/lib/ingest/neuris-pinpoint";
 import { e2eRows, hasE2ETable } from "@/lib/cloudflare/e2e/generation-state";
 import { normalizeEmbeddingVector } from "@/lib/ai/embedding-vector";
 import { guardedQueryEmbedding } from "@/lib/ai/embedding-query-gate";
@@ -242,6 +243,13 @@ async function releasedNeurisUrls(binding: D1RuntimeDatabase | null | undefined,
       AND v.canonical_url=json_extract(input.value,'$.url') AND v.original_url=v.canonical_url`,
     JSON.stringify(candidates.map(row => ({ id: row.id, url: row.canonical_url, hash: row.content_hash }))), HUMAN_APPROVAL_POLICY, NEURIS_OPERATOR_APPROVAL_POLICY);
   const result=new Map(releases.map(row => [String(row.article_id), String(row.canonical_url)]));
+  for (const candidate of candidates) {
+    const target = pinpointTarget(candidate.id);
+    if (!target || target.hold || result.has(target.articleId) || candidate.content_hash === target.versionHash) continue;
+    const release = await readPinpointRelease(binding, target.articleId);
+    if (release && release.hash === candidate.content_hash && release.url === candidate.canonical_url)
+      result.set(target.articleId, release.url);
+  }
   const t=NEURIS_DISSENT_TARGET,candidate=candidates.find(row=>row.id===t.articleId&&row.canonical_url===t.apiUrl);
   if(candidate&&!result.has(t.articleId)){
     // The first NeuRIS release is immutable. A later official-source repair
