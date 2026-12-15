@@ -3,6 +3,7 @@ import { e2eRows } from "../../../lib/cloudflare/e2e/generation-state";
 import { parseRobotsTxt, robotsDelayMs } from "../../../lib/crawler/robots";
 import { bverfgOfficialDecisionUrl } from "../../../lib/ingest/official-source-verify";
 import { NEURIS_OFFICIAL_HTML_MAX_BYTES } from "./neuris-source-integrity";
+import { NEURIS_TEXT_POLICY, protectPinpoints, type NeurisTextPolicy } from "./neuris-text";
 
 export const NEURIS_POLICY = "bverfg-neuris-private-v1";
 export const NEURIS_ORIGIN = "https://testphase.rechtsinformationen.bund.de";
@@ -154,7 +155,8 @@ function plainText(html: string) {
 
 const NORMALIZED_BODY_FIELDS = ["leitsatz", "tenor", "tatbestand", "entscheidungsgruende", "gruende", "abweichendeMeinung"] as const;
 
-export function parseNeurisDetail(value: unknown, expected: NeurisIdentity, forPrivateNormalization = false) {
+export function parseNeurisDetail(value: unknown, expected: NeurisIdentity,
+  forPrivateNormalization = false, textPolicy: NeurisTextPolicy = NEURIS_TEXT_POLICY) {
   const data = object(value);
   if (data.gericht !== "BVerfG" || data.courtName !== "BVerfG") throw Error("neuris.wrong_detail_court");
   rejectProvisional(data.vorabdokument);
@@ -166,9 +168,10 @@ export function parseNeurisDetail(value: unknown, expected: NeurisIdentity, forP
     const field = data[key];
     if (field == null) return [];
     if (typeof field !== "string") throw Error("neuris.invalid_body_field");
+    const markup = protectPinpoints(field, textPolicy);
     const text = plainText(forPrivateNormalization
-      ? field.replace(/<(blockquote|figure|iframe|object|svg|template|script|style|noscript)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi, "")
-      : field);
+      ? markup.replace(/<(blockquote|figure|iframe|object|svg|template|script|style|noscript)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi, "")
+      : markup);
     return text ? [{ field: key, text }] : [];
   });
   const body = [...new Set(parts.map(part => part.text))].join("\n\n");

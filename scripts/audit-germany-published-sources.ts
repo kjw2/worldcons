@@ -10,6 +10,7 @@ import { publishedGermanJoinedDockets } from "../lib/ingest/germany-joined-docke
 import { NEURIS_DISSENT_TARGET as supplementTarget, NEURIS_DISSENT_SUPPLEMENT_POLICY as supplementPolicy,
   extractVerifiedDissentAppendix, verifyNeurisDissentSupplementSnapshot } from "../lib/ingest/neuris-dissent-supplement";
 import { parseNeurisDetail, type NeurisIdentity } from "../workers/async-pipeline/src/neuris-bverfg";
+import { receiptTextPolicy } from "../workers/async-pipeline/src/neuris-text";
 import { BoundedCourtReader, auditTextKey, dockets, inspectCourtText, inspectOfficialSections, officialMainText, sha } from "./lib/germany-audit-official";
 
 const run = promisify(execFile);
@@ -137,7 +138,7 @@ async function neurisArchive(row: Row, expected: string) {
         !Array.isArray(rawDockets) || !rawDockets.length || rawDockets.some(d => typeof d !== "string") || typeof documentType !== "string")
       throw Error("neuris_archive_identity_conflict");
     const expectedIdentity: NeurisIdentity = { documentNumber, decisionDate, ecli: archivedEcli, dockets: rawDockets, documentType };
-    const parsed = parseNeurisDetail(raw, expectedIdentity, true);
+    const parsed = parseNeurisDetail(raw, expectedIdentity, true, receiptTextPolicy(receipt));
     const ecli = s(identity, "ecli")?.toLowerCase();
     const docketList = Array.isArray(identity.dockets) ? dockets(identity.dockets.join(" ")) : [];
     const official = json(receipt.officialSource);

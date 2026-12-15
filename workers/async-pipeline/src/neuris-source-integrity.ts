@@ -1,4 +1,5 @@
 import { load } from "cheerio";
+import { NEURIS_TEXT_POLICY, protectPinpoints, type NeurisTextPolicy } from "./neuris-text";
 import { bverfgOfficialDecisionUrl } from "../../../lib/ingest/official-source-verify";
 
 /** Narrow, fail-closed comparisons; no body or personal information is logged. */
@@ -83,10 +84,10 @@ function lexicalText(value: string) {
   return words(value).match(/\p{N}+(?:[.,]\p{N}+)+|[\p{L}\p{M}\p{N}]+|[^\s]/gu)?.join(" ") ?? "";
 }
 
-function apiLines(value: string) {
+function apiLines(value: string, policy: NeurisTextPolicy) {
   // NeuRIS plain text often includes legal pinpoints such as "<C>" and "<64>".
   return /<\/(?:p|div|span|strong|em|b|i|a|h[1-6]|ol|ul|li)\s*>|<br\s*\/?>/iu.test(value)
-    ? fragmentLines(value) : textLines(value);
+    ? fragmentLines(protectPinpoints(value, policy)) : textLines(value);
 }
 
 function signedNames(text: string[]) {
@@ -178,6 +179,7 @@ export function compareNeurisOfficialSource(
   identity: { ecli: string | null; decisionDate: string; dockets: string[] },
   api: Record<string, unknown>,
   official: { url: string; html: string },
+  textPolicy: NeurisTextPolicy = NEURIS_TEXT_POLICY,
 ): { state: "rejected"; reason: IntegrityMismatch } |
   { state: "equal" | "supplemented_missing_dissent" | "supplemented_title_only_dissent" |
     "supplemented_partial_dissent" | "supplemented_multiple_dissent"; body: string; appendix: string; dissentParagraphs: number } {
@@ -255,7 +257,7 @@ export function compareNeurisOfficialSource(
   if (fields.some(field => api[field] != null && (typeof api[field] !== "string" ||
     /[\u0000\ufffd]/u.test(api[field]) || load(api[field], {}, false)(UNSUPPORTED_MARKUP).length)))
     return reject("official_structure");
-  const parts = Object.fromEntries(fields.map(field => [field, apiLines(String(api[field] ?? ""))]));
+  const parts = Object.fromEntries(fields.map(field => [field, apiLines(String(api[field] ?? ""), textPolicy)]));
   if (String(api.sonstigerLangtext ?? "").trim()) return reject("official_structure");
   if (Object.values(screenNeurisPrivateAiSource([...Object.values(parts).flat(), decision.text()].join("\n"))).some(Boolean))
     return reject("source_identifiers_require_review");

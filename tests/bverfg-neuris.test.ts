@@ -12,7 +12,8 @@ import { readDiscoverySnapshot } from "../lib/cloudflare/ingest-stages/discovery
 import { INGEST_STAGE_QUEUES, type IngestStage, type IngestStageQueueMessage } from "../lib/cloudflare/ingest-stages/contracts";
 import { dispatchIngestStagePass } from "../lib/cloudflare/ingest-stages/dispatcher";
 import { ingestStageGateFromEnvironment } from "../lib/cloudflare/ingest-stages/flags";
-import { registerIngestStageJob } from "../lib/cloudflare/ingest-stages/repository";
+import { getIngestStageJobById, registerIngestStageJob } from "../lib/cloudflare/ingest-stages/repository";
+import { NEURIS_TEXT_POLICY } from "../workers/async-pipeline/src/neuris-text";
 import { runDiscoveryCoverageScheduled } from "../workers/async-pipeline/src/discovery-coverage-scheduled";
 import { consumeIngestStageBatch } from "../workers/async-pipeline/src/ingest-stage-consumer";
 import { enqueueDailyStageDiscovery } from "../workers/async-pipeline/src/ingest-stage-discovery-scheduled";
@@ -27,7 +28,7 @@ import {
 } from "../workers/async-pipeline/src/neuris-bverfg";
 import {
   archiveNeuris, compareNeurisCore, compareNeurisInventory, NEURIS_PROCESSING_POLICY, neurisStageCandidate, sha256Bytes,
-  readBverfgCoreIdentities, registerArchivedNeurisNormalization,
+  readBverfgCoreIdentities, registerArchivedNeurisNormalization, verifyArchivedNeuris,
 } from "../workers/async-pipeline/src/neuris-bverfg-stage";
 import { SqliteD1 } from "./helpers/e2e-core-fixture";
 import { neurisOfficialFixture } from "./helpers/neuris-official-fixture";
@@ -99,6 +100,25 @@ function detail(overrides: Record<string, unknown> = {}) {
 function firstIdentity() {
   return parseNeurisSearchPage(searchPage(), window, 0, 50).rows[0];
 }
+
+test("NeuRIS preserves literal legal pinpoints without retaining tags or script content", () => {
+  const refs = ["<255>", "<66>", "<238>", "<219 f.>", "<337 f. Rn. 4>", "<C>", "<13 ff.>", "<101 Rn. 2>",
+    "<288ff.>", "<368, 379>", "<3, 45>", "<102 f.Rn. 206 ff.>"];
+  const gruende = "<p>" + refs.join(" ") + " &lt;42&gt; <strong>Text</strong></p><script>private <15></script>";
+  const raw = detail({ tenor: null, gruende });
+  for (const normalize of [false, true]) {
+    const current = parseNeurisDetail(raw, firstIdentity(), normalize);
+    assert.equal(current.body, refs.join(" ") + " <42> Text");
+    assert.equal(parseNeurisDetail(raw, firstIdentity(), normalize, "legacy").body, "<42> Text");
+  }
+  const columns = detail({ tenor: null, gruende: "Plenarprotokoll S. 22284 <B>) und S. 53 <C>." });
+  assert.equal(parseNeurisDetail(columns, firstIdentity(), true).body, "Plenarprotokoll S. 22284 <B>) und S. 53 <C>.");
+  const bold = detail({ tenor: null, gruende: "S. 22284 <B>Text</B> <a href='/'>Link</a>" });
+  assert.equal(parseNeurisDetail(bold, firstIdentity(), true).body, "S. 22284 Text Link");
+  const special = detail({ tenor: null, gruende: "<p>A <C> &amp; &lt;66&gt;</p><iframe>discard <42></iframe>" });
+  assert.equal(parseNeurisDetail(special, firstIdentity(), true).body, "A <C> & <66>");
+  assert.equal(parseNeurisDetail(detail({ tenor: "<p>Tenor <17></p>" }), firstIdentity(), true).content, "order_only");
+});
 
 function fixture(t: { after(callback: () => void): void }) {
   const ingest = new SqliteD1("ingest");
@@ -479,6 +499,55 @@ test("archived and new receipts enter the same bounded private normalize lane wi
     assert.deepEqual(f.core.rows("articles"), coreBefore);
     assert.deepEqual(f.ingest.rows("ingest_stage_jobs").map(job => job.stage).sort(), ["crawl", "discovery", "normalize"]);
   });
+});
+
+test("private receipts pin the parser and unmarked historical receipts replay their exact previous digest", async t => {
+  const f = fixture(t);
+  const gruende = "Das Gericht hat den Vortrag geprüft <219 f.> <337 f. Rn. 4>. ".repeat(18).trim();
+  const api = detail({ gruende });
+  const handlers = registry(f, "primary", async input => {
+    const url = String(input);
+    if (!url.startsWith(NEURIS_ORIGIN)) return new Response("User-agent: *\nDisallow: /");
+    return Response.json(url.includes("?") ? searchPage() : api);
+  });
+  await enqueueDailyStageDiscovery(f.ingest, f.bucket, { sources: [source], now, limit: 1, mode: "primary" });
+  await runStage(f, "discovery", handlers);
+  await runDiscoveryCoverageScheduled({ ...online, WORLDCONS_BVERFG_NEURIS_MODE: "primary", WORLDCONS_INGEST: f.ingest,
+    WORLDCONS_RAW: f.bucket }, () => now);
+  assert.equal((await runStage(f, "crawl", handlers)).completed, 1);
+  const crawl = f.ingest.rows("ingest_stage_jobs").find(row => row.stage === "crawl")!;
+  const id = String(f.ingest.rows("ingest_stage_jobs").find(row => row.stage === "normalize")!.id);
+  const job = await getIngestStageJobById(f.ingest, id);
+  assert.ok(job);
+  const receipt = f.getJson(String(crawl.result_ref));
+  assert.equal(receipt.textPolicy, NEURIS_TEXT_POLICY);
+  const verify = () => verifyArchivedNeuris({ job, ingestDb: f.ingest }, f.bucket);
+  const current = await verify();
+  assert.ok(current.body.endsWith(gruende));
+  assert.equal(current.lineage.textPolicy, NEURIS_TEXT_POLICY);
+  const previous = parseNeurisDetail(api, firstIdentity(), true, "legacy");
+  assert.notEqual(previous.body, current.body);
+  const replay = async (value: Record<string, unknown>) => {
+    const ref = await archiveNeuris(f.bucket, "receipt", value);
+    f.ingest.db.prepare("UPDATE ingest_stage_jobs SET result_ref=? WHERE id=?").run(ref, String(crawl.id));
+    return verifyArchivedNeuris({ job: { ...job, payload_ref: ref, content_hash: ref.split("/").at(-1)!.slice(0,64) },
+      ingestDb: f.ingest }, f.bucket);
+  };
+  const historical = { ...receipt, bodyLength: previous.body.length };
+  delete historical.textPolicy;
+  // The separate court comparison already preserved plain-text references.
+  // Unmarked receipts with court evidence must still use that proof.
+  const withCourt = await replay(historical);
+  assert.equal(withCourt.body, current.body);
+  assert.equal(Object.hasOwn(withCourt.lineage, "textPolicy"), false);
+  // The earlier private receipts predate that independent court evidence.
+  delete historical.officialSource;
+  const legacy = await replay(historical);
+  assert.equal(legacy.body, previous.body);
+  assert.equal(Object.hasOwn(legacy.lineage, "textPolicy"), false);
+  assert.equal(legacy.bodySha256, await sha256Bytes(new TextEncoder().encode(previous.body).buffer));
+  await assert.rejects(replay({ ...historical, textPolicy: "future" }), /invalid_text_policy/);
+  await assert.rejects(replay({ ...historical, textPolicy: NEURIS_TEXT_POLICY }), /invalid_receipt_content/);
 });
 
 const ownershipMigration = new URL("../d1/worldcons_core/0017_bverfg_neuris_private_ownership.sql", import.meta.url);

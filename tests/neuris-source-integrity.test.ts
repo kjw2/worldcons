@@ -30,6 +30,20 @@ const api = { tenor, gruende };
 const html = neurisOfficialFixture({ ...identity, tenor: "<p>" + tenor + "</p>",
   reasons: '<h3>I.</h3><p class="is-anchor" id="1">1</p><p>' + gruende.replace("<C>", "&lt;C&gt;") + "</p>", dissent });
 
+test("mixed markup keeps literal pinpoints and changed citations still block comparison", () => {
+  const text = "Das Gericht prüft <C>, <255>, <219 f.> und <337 f. Rn. 4>, <288ff.>, <3, 45> und <102 f.Rn. 206 ff.>.";
+  const render = (s: string) => neurisOfficialFixture({ ...identity, tenor,
+    reasons: "<p>" + s.replaceAll("<", "&lt;").replaceAll(">", "&gt;") + "</p>" });
+  const raw = { tenor, gruende: "<p>" + text + "</p>" };
+  const checked = compareNeurisOfficialSource(identity, raw, { url, html: render(text) });
+  assert.equal(checked.state, "equal");
+  assert.ok("body" in checked && checked.body.endsWith(text));
+  for (const changed of [text.replace("255", "256"), text.replace("<C>", ""), text.replace("Rn. 4", "Rn. 5")])
+    assert.deepEqual(compareNeurisOfficialSource(identity, raw, { url, html: render(changed) }),
+      { state: "rejected", reason: "reasons_mismatch" });
+  assert.equal(compareNeurisOfficialSource(identity, raw, { url, html: render(text) }, "legacy").state, "rejected");
+});
+
 test("derives a single allowlisted HTTPS URL from the ECLI and calendar date", () => {
   assert.equal(url, "https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/2026/11/rs20261103_1bvr006726.html?nn=68112");
   assert.equal(bverfgOfficialDecisionUrl(identity.ecli, "2026-11-04"), null);
