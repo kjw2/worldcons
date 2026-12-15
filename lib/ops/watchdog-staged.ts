@@ -1,3 +1,4 @@
+import type { ReviewedTerminal } from "./stage-evidence";
 import { latestM8ScheduledSlot } from "@/lib/cloudflare/async-pipeline/contracts";
 import type { D1RuntimeDatabase } from "@/lib/cloudflare/d1/runtime-binding";
 import { resolveM8CrawlerSourcePolicy } from "@/lib/cloudflare/async-pipeline/crawler-source-ownership";
@@ -43,6 +44,7 @@ function exactManifestPath(prefix: string) {
 export interface WatchdogStageBacklog {
   stage: string;
   terminalCount: number;
+  alertCount: number;
   stalledCount: number;
   oldestStalledAt: string | null;
 }
@@ -150,33 +152,38 @@ export function resolveCollectionOwners(environment: Record<string, string | und
   };
 }
 
-export async function readWatchdogStageBacklog(db: D1RuntimeDatabase, source: string, now: Date) {
+export async function readWatchdogStageBacklog(db: D1RuntimeDatabase, source: string, now: Date, reviewed: ReviewedTerminal[] = []) {
   const cutoff = new Date(now.getTime() - 2 * 3_600_000).toISOString();
   const due = `CASE
     WHEN status='leased' THEN COALESCE(lease_expires_at,updated_at)
     WHEN status IN ('pending','failed') THEN COALESCE(next_attempt_at,updated_at) END`;
-  const result = await watchdogRows<{ stage: string; terminal_count: number; stalled_count: number; oldest_stalled_at: string | null }>(db, `
-    WITH downstream AS (
+  const result = await watchdogRows<{ stage: string; terminal_count: number; alert_count: number; stalled_count: number; oldest_stalled_at: string | null }>(db, `
+    WITH reviewed AS MATERIALIZED (SELECT value AS item FROM json_each(?)), downstream AS (
       SELECT stage,${due} AS due_at,
-        CASE WHEN status='dead_letter' OR (status='failed' AND last_failure_retryable=0) THEN 1 ELSE 0 END AS terminal
-      FROM ingest_stage_jobs WHERE source_key=? AND stage<>'discovery'
-        AND status IN ('pending','leased','failed','dead_letter')
+        CASE WHEN status='dead_letter' OR (status='failed' AND last_failure_retryable IS NOT 1) THEN 1 ELSE 0 END AS terminal,
+        CASE WHEN status='dead_letter' AND EXISTS (SELECT 1 FROM reviewed
+          WHERE json_extract(item,'$.id')=j.id AND json_extract(item,'$.stage')=j.stage
+            AND json_extract(item,'$.fence')=j.claimed_fencing_token AND json_extract(item,'$.completed')=j.completed_at
+            AND json_extract(item,'$.code')=j.last_error_code AND json_extract(item,'$.key')=j.idempotency_key)
+          THEN 1 ELSE 0 END AS tracked
+      FROM ingest_stage_jobs j WHERE source_key=?
+        AND (stage<>'discovery' OR status='dead_letter') AND status IN ('pending','leased','failed','dead_letter')
       UNION ALL
-      SELECT 'discovery-reservation',COALESCE(lease_expires_at,updated_at),0 FROM ingest_discovery_scans_v1
+      SELECT 'discovery-reservation',COALESCE(lease_expires_at,updated_at),0,0 FROM ingest_discovery_scans_v1
         WHERE source_key=? AND status<>'reserved'
       UNION ALL
-      SELECT 'dispatch-outbox',NULL,1 FROM ingest_stage_dispatch_outbox o JOIN ingest_stage_jobs j ON j.id=o.job_id
+      SELECT 'dispatch-outbox',NULL,1,0 FROM ingest_stage_dispatch_outbox o JOIN ingest_stage_jobs j ON j.id=o.job_id
         WHERE j.source_key=? AND o.dead_lettered_at IS NOT NULL
       UNION ALL
-      SELECT 'core-bridge',NULL,1 FROM ingest_core_bridge_outbox WHERE source_key=? AND dead_lettered_at IS NOT NULL
+      SELECT 'core-bridge',NULL,1,0 FROM ingest_core_bridge_outbox WHERE source_key=? AND dead_lettered_at IS NOT NULL
     )
-    SELECT stage,SUM(terminal) AS terminal_count,
+    SELECT stage,SUM(terminal) AS terminal_count,SUM(terminal-tracked) AS alert_count,
       SUM(CASE WHEN terminal=0 AND due_at<=? THEN 1 ELSE 0 END) AS stalled_count,
       MIN(CASE WHEN terminal=0 AND due_at<=? THEN due_at END) AS oldest_stalled_at
     FROM downstream GROUP BY stage HAVING terminal_count>0 OR stalled_count>0 ORDER BY stage`,
-  source, source, source, source, cutoff, cutoff);
+  JSON.stringify(reviewed.filter(r => r.source === source)), source, source, source, source, cutoff, cutoff);
   return result.map((row): WatchdogStageBacklog => ({
-    stage: row.stage, terminalCount: row.terminal_count,
+    stage: row.stage, terminalCount: row.terminal_count, alertCount: row.alert_count,
     stalledCount: row.stalled_count, oldestStalledAt: row.oldest_stalled_at,
   }));
 }

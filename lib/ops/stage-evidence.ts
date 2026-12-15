@@ -70,7 +70,17 @@ export async function readStageReceipts(db: StageDatabases, ids: string[], now: 
 
 const failureLimit = 96;
 const emptySignals = () => ({ recovery: 0, duplicate: 0, policyHold: 0, externalWait: 0, unresolved: 0, unknown: 0 });
-type Signals = ReturnType<typeof emptySignals>;
+// Private to one evaluation. Never expose job keys in public metrics.
+export interface ReviewedTerminal {
+  id: string;
+  source: string;
+  stage: string;
+  fence: string;
+  completed: string;
+  code: string;
+  key: string;
+  reason: "recovery" | "duplicate" | "policyHold" | "externalWait";
+}
 type Failure = Terminal & { matched: number };
 
 // Inventory includes discovery and every source. A cap or failed read must
@@ -79,13 +89,19 @@ async function inventory(db: D1RuntimeDatabase) {
   return watchdogRows<Failure>(db, `SELECT j.id,j.stage,j.source_key,j.article_id,j.source_version,j.content_hash,
       j.idempotency_key,j.created_at,j.completed_at,j.last_failure_retryable,j.last_error_code,
       CASE WHEN j.last_error_summary='official_source_unavailable' THEN j.last_error_summary END last_error_summary,
-      j.payload_ref,e.id event_id,(${terminalMatchesEvent}) matched
+      j.claimed_fencing_token,j.payload_ref,e.id event_id,(${terminalMatchesEvent}) matched
     ${terminalFrom}
     WHERE j.status='dead_letter' LIMIT ${failureLimit + 1}`);
 }
 
 async function classify(db: StageDatabases, jobs: Failure[], now: string) {
   const signals = emptySignals();
+  const reviewed: ReviewedTerminal[] = [];
+  function track(j: Failure, reason: ReviewedTerminal["reason"]) {
+    signals[reason]++;
+    reviewed.push({ id: j.id, source: j.source_key!, stage: j.stage, fence: j.claimed_fencing_token!,
+      completed: j.completed_at!, code: j.last_error_code!, key: j.idempotency_key, reason });
+  }
   const ids = [...new Set(jobs.map(j => j.article_id).filter(id => /^[a-f0-9-]{36}$/.test(id)))];
   if (!db.core || !db.search) throw Error("health.authority_unavailable");
   const owners = ids.length ? await e2eRows(db.core, articleReviewSql +
@@ -106,41 +122,55 @@ async function classify(db: StageDatabases, jobs: Failure[], now: string) {
     }
     if (j.source_key === "de-bverfg" && j.article_id.startsWith("native:") && ["crawl","translate"].includes(j.stage)) {
       if (remaining-- <= 0) { signals.unknown++; continue; }
-      const kind = disposition((await assessDeadLetter(db, j, now)).reason);
-      if (kind === "success") signals.recovery++;
-      else if (kind === "external_wait") signals.externalWait++;
-      else if (kind === "policy_hold") signals.policyHold++;
+      const { reason } = await assessDeadLetter(db, j, now);
+      const kind = disposition(reason);
+      // An exhausted transport failure still needs attention. A proven
+      // official-body wait is a separate observation, not an active fault.
+      if (reason === "transport_wait") signals.externalWait++;
+      else if (kind === "success") track(j, "recovery");
+      else if (kind === "external_wait") track(j, "externalWait");
+      else if (kind === "policy_hold") track(j, "policyHold");
       else signals.unresolved++;
       continue;
     }
     const a = byId.get(j.article_id), r = receipts.get(j.article_id);
     if (!a || a.source_key !== j.source_key || j.source_version !== j.content_hash || a.content_hash !== j.content_hash
       || !reviewedCodes[j.stage]?.includes(j.last_error_code)) signals.unresolved++;
-    else if (a.owner_id && ["translate","public-judgment"].includes(j.stage)) signals.duplicate++;
-    else if (a.awaiting === 1 && j.stage === "translate" && j.source_key === "es-tribunal-constitucional") signals.externalWait++;
+    else if (a.owner_id && ["translate","public-judgment"].includes(j.stage)) track(j, "duplicate");
+    else if (a.awaiting === 1 && j.stage === "translate" && j.source_key === "es-tribunal-constitucional") track(j, "externalWait");
     else if (!a.history || !a.version_hash || !r || r.generation_id !== a.generation_id || r.source_key !== j.source_key
       || !(Date.parse(String(r.verified_at)) > Date.parse(j.completed_at!))) signals.unresolved++;
-    else if (a.state === "withdrawn" && r.result === "withdrawal_verified") signals.policyHold++;
+    else if (a.state === "withdrawn" && r.result === "withdrawal_verified") track(j, "policyHold");
     else if (a.state === "published" && a.eligible && r.result === "completed_verified"
       && (j.stage !== "public-judgment" || Date.parse(String(r.approved_at)) > Date.parse(j.completed_at!))
-      && (j.stage !== "publish" || Date.parse(String(r.created_at)) > Date.parse(j.completed_at!))) signals.recovery++;
+      && (j.stage !== "publish" || Date.parse(String(r.created_at)) > Date.parse(j.completed_at!))) track(j, "recovery");
     else signals.unresolved++;
   }
-  return signals;
+  return { signals, reviewed };
 }
 
-export async function readStageFailures(db: StageDatabases, now: string) {
+// Alerting is a current operational signal only. No M4 resolution, approval,
+// retry or deletion is implied. Incomplete evidence never silences an alert.
+export async function readStageFailureReview(db: StageDatabases, now: string) {
   const jobs = await inventory(db.ingest);
-  if (jobs.length > failureLimit) return { total: null, atLeast: jobs.length, bySource: null, currentSignals: null, open: null };
+  if (jobs.length > failureLimit) return {
+    summary: { total: null, atLeast: jobs.length, bySource: null, currentSignals: null, open: null, alerting: null },
+    reviewed: [] as ReviewedTerminal[],
+  };
   const bySource = INCREMENTAL_SOURCE_KEYS.map(sourceKey => ({
     sourceKey, count: jobs.filter(job => job.source_key === sourceKey).length,
   }));
-  let currentSignals: Signals | null = emptySignals();
-  if (jobs.length) {
-    currentSignals = await classify(db, jobs, now).catch(() => null);
-    if (JSON.stringify(jobs) !== JSON.stringify(await inventory(db.ingest))) throw Error("health.inventory_changed");
-  }
+  const review = jobs.length ? await classify(db, jobs, now).catch(() => null)
+    : { signals: emptySignals(), reviewed: [] };
+  if (jobs.length && JSON.stringify(jobs) !== JSON.stringify(await inventory(db.ingest))) throw Error("health.inventory_changed");
+  const currentSignals = review?.signals ?? null;
   const open = currentSignals ? currentSignals.unresolved + currentSignals.policyHold + currentSignals.externalWait
     + currentSignals.unknown : null;
-  return { total: jobs.length, atLeast: jobs.length, bySource, currentSignals, open };
+  const alerting = review ? jobs.length - review.reviewed.length : null;
+  return { summary: { total: jobs.length, atLeast: jobs.length, bySource, currentSignals, open, alerting },
+    reviewed: review?.reviewed ?? [] };
+}
+
+export async function readStageFailures(db: StageDatabases, now: string) {
+  return (await readStageFailureReview(db, now)).summary;
 }

@@ -12,7 +12,8 @@ import { readStageFailures } from "@/lib/ops/stage-evidence";
 import { readStageCohort } from "@/lib/ops/stage-cohort";
 import { readWatchdogDiscovery } from "@/lib/ops/watchdog-staged";
 import { enqueueIngestStageDiscovery } from "../workers/async-pipeline/src/ingest-stage-handlers";
-import { articleId, SqliteD1 } from "./helpers/e2e-core-fixture";
+import { digestText } from "@/lib/cloudflare/ingest-stages/dead-letter-guard";
+import { articleId, publish, SqliteD1 } from "./helpers/e2e-core-fixture";
 
 const de = "de-bverfg", fr = "fr-conseil-constitutionnel", es = "es-tribunal-constitucional";
 const env = JSON.parse(readFileSync("wrangler.jsonc","utf8")).vars;
@@ -23,12 +24,12 @@ const hash = "b".repeat(64);
 const secret = "PRIVATE_URL?session=SECRET_TOKEN";
 const raw = { put: async () => null, get: async () => null };
 
-async function fixture(t: TestContext) {
+async function fixture(t: TestContext, keepOwner = false) {
   const ingest = new SqliteD1("ingest"), core = new SqliteD1(), ops = new SqliteD1("ops"), search = new SqliteD1("search");
   t.after(() => { for (const db of [ingest,core,ops,search]) db.close(); });
   for (const file of ["0008_e2e_core_writer_guards", "0009_e2e_source_ownership", "0028_published_embedding_repair"])
     core.db.exec(readFileSync(`d1/worldcons_core/${file}.sql`,"utf8"));
-  core.db.exec("DELETE FROM articles");
+  if (!keepOwner) core.db.exec("DELETE FROM articles");
   const bindings = { worldcons_ingest: ingest, worldcons_core: core, worldcons_ops: ops, worldcons_search: search };
   const db = { ingest, core, search };
   const insert = ingest.db.prepare(`INSERT INTO ingestion_runs(id,source_key,status,started_at,finished_at,metadata,error_message)
@@ -53,24 +54,26 @@ async function fixture(t: TestContext) {
     const source = (key: string) => result.bySource.find(s => s.sourceKey === key)!;
     return { ...result, source };
   };
-  async function chain() {
-    const id = ids.get(fr)!;
-    const candidate = "native:" + hash.slice(0,32);
-    const {job} = await registerIngestStageJob(ingest, { articleId: candidate, stage: "crawl", sourceKey: fr,
+  async function chain(stop?: { source: typeof fr | typeof es; url: string }) {
+    const source = stop?.source ?? fr;
+    const id = ids.get(source)!;
+    const candidate = "native:" + (stop ? await digestText(source + "\u001f" + stop.url) : hash).slice(0,32);
+    const {job} = await registerIngestStageJob(ingest, { articleId: candidate, stage: "crawl", sourceKey: source,
       sourceVersion: hash, contentHash: hash, now: at(4) });
     ingest.db.prepare("UPDATE ingest_stage_jobs SET result_ref=? WHERE id=?").run("discovery-snapshot:" + id + ":2", id);
     ingest.db.prepare("UPDATE ingest_discovery_scans_v1 SET observed_count=2 WHERE job_id=?").run(id);
     const item = ingest.db.prepare(`INSERT INTO ingest_discovery_items_v1(job_id,candidate_id,snapshot_hash,canonical_url,
       artifact_ref,source_version,priority,status,existing_article_id,crawl_job_id,updated_at) VALUES (?,?,?,?,?,?,0,?,?,?,?)`);
-    item.run(id,candidate,hash,secret,secret,hash,"reserved",null,job.id,at(4));
+    item.run(id,candidate,hash,stop?.url ?? secret,secret,hash,"reserved",null,job.id,at(4));
     item.run(id,"other",hash,secret,secret,hash,"covered_existing",articleId,null,at(4));
     let minute = 5;
     for (const stage of ["crawl","normalize","translate","public-judgment","publish","search"] as const) {
       const [row] = await claimIngestStageJobs(ingest,{stage,workerId:"fixture",limit:1,now:at(minute),leaseSeconds:300});
       const result = await completeStageAndRegisterNext({ingestDb:ingest, jobId:row.id, fencingToken:row.claimed_fencing_token!,
         nextArticleId:stage==="normalize"?articleId:undefined, resultRef:stage==="search"?"generation:"+hash:articleId,
-        now:at(++minute)});
+        registerNext: !(stop && stage === "normalize"), now:at(++minute)});
       assert.ok(result.completed);
+      if (stop && stage === "normalize") break;
     }
   }
   return { ingest, core, ops, db, bindings, ids, run, chain };
@@ -163,6 +166,8 @@ test("이전 수집 재사용과 정규화 종료를 새 번역 또는 공개로
   assert.equal(cohort.stages[0].reused,1);
   assert.equal(cohort.stages[0].succeeded,0);
   assert.equal(cohort.stopped,1);
+  assert.equal(cohort.unexplainedStops,1);
+  assert.equal(cohort.status,"stopped");
   assert.equal(cohort.stages[2].succeeded,0);
   assert.equal(cohort.stages[4].succeeded,0);
 });
@@ -330,4 +335,66 @@ test("Workerd D1에서 과거 5000건과 무관하게 지정한 예약만 읽고
   assert.equal(queries,3);
   assert.equal(writes,0);
   assert.ok(reads<500);
+});
+
+test("공식 HJ 원문 대기는 정상 종료하되 완료 증거나 원문 대기 사유가 사라지면 경고한다",async t=>{
+  const f = await fixture(t,true);
+  const url = "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32174";
+  f.core.db.prepare(`UPDATE articles SET source_key=?,canonical_url=?,status='metadata_only',review_state='needs_triage',
+    lifecycle_collection_state='metadata_only',lifecycle_processing_state='not_ready',lifecycle_review_state='needs_review',
+    lifecycle_attention_code='collection.metadata_only',summary_json=NULL,source_metadata=?`).run(es,url,
+    JSON.stringify({hjId:"32174",sourceTextStatus:"awaiting_hj_full_text",review:{reason:"official_source_body_unavailable"}}));
+  await f.chain({source:es,url});
+  const result = await f.run(), cohort = result.source(es).cohort!;
+  assert.equal(cohort.awaitingSource,1);
+  assert.equal(cohort.stopped,1);
+  assert.equal(cohort.currentSearch,0);
+  assert.equal(result.degraded,false);
+  assert.ok(!JSON.stringify(result).includes(url));
+  f.ingest.db.exec("SAVEPOINT proof; UPDATE ingest_stage_job_events SET fencing_token='9' WHERE stage='normalize' AND event_type='job_succeeded'");
+  assert.equal((await f.run()).source(es).healthy,false);
+  f.ingest.db.exec("ROLLBACK TO proof; RELEASE proof");
+  f.core.db.exec("UPDATE articles SET source_metadata='{}'");
+  assert.equal((await f.run()).source(es).cohort?.unexplainedStops,1);
+});
+
+test("기존 공개 판례는 동일 출처와 현행 공개·검색 근거가 있어야 정상 종료로 인정한다",async t=>{
+  const f = await fixture(t,true);
+  const url = String(f.core.rows("articles")[0].canonical_url);
+  t.mock.timers.enable({apis:["Date"],now:Date.parse(at(-1))});
+  await publish(f.core,"owner",{e2eApproval:undefined});
+  f.db.search.db.prepare("INSERT INTO search_documents(article_id,source_key,publication_state,updated_at) VALUES (?,?,'published',?)")
+    .run(articleId,fr,at(-1));
+  await f.chain({source:fr,url});
+  const result = await f.run(), cohort = result.source(fr).cohort!;
+  assert.equal(cohort.existingOwner,1);
+  assert.equal(cohort.stages[2].succeeded,0);
+  assert.equal(cohort.currentSearch,0);
+  assert.equal(result.degraded,false);
+  f.db.search.db.prepare("UPDATE search_documents SET source_key=?").run(es);
+  assert.equal((await f.run()).source(fr).healthy,false);
+});
+
+test("미종결 원문 대기는 감사 건수에 남고 새 실패와 판독 불명만 경보에 반영한다",async t=>{
+  const f = await fixture(t,true);
+  f.core.db.prepare(`UPDATE articles SET source_key=?,canonical_url='https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32174',
+    content_hash=?,status='metadata_only',review_state='needs_triage',lifecycle_collection_state='metadata_only',
+    lifecycle_processing_state='not_ready',lifecycle_review_state='needs_review',lifecycle_attention_code='collection.metadata_only',
+    summary_json=NULL,source_metadata=?`).run(es,hash,JSON.stringify({hjId:"32174",sourceTextStatus:"awaiting_hj_full_text",
+    review:{reason:"official_source_body_unavailable"}}));
+  await registerIngestStageJob(f.ingest,{stage:"translate",articleId,sourceKey:es,sourceVersion:hash,contentHash:hash,now:at(-15)});
+  const [job] = await claimIngestStageJobs(f.ingest,{stage:"translate",workerId:"fixture",limit:1,now:at(-14),leaseSeconds:300});
+  await failIngestStageJob(f.ingest,{jobId:job.id,stage:"translate",fencingToken:job.claimed_fencing_token!,
+    errorCode:"ingest_stage.translate_skipped",retry:false,now:at(-13)});
+  const r = await f.run();
+  assert.equal(r.deadLetters?.total,1);
+  assert.equal(r.deadLetters?.open,1);
+  assert.equal(r.deadLetters?.alerting,0);
+  assert.equal(r.degraded,false);
+  assert.ok(!JSON.stringify(r).includes(job.id));
+  f.ingest.db.exec("DELETE FROM ingest_stage_job_events WHERE event_type='job_dead_lettered'");
+  const changed = await f.run();
+  assert.equal(changed.deadLetters?.alerting,1);
+  assert.equal(changed.deadLetters?.currentSignals?.unknown,1);
+  assert.equal(changed.degraded,true);
 });

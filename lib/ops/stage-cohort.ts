@@ -1,5 +1,8 @@
 import { INGEST_STAGE_NAMES, INGEST_STAGE_NEXT, isIngestStageJobStatus, type IngestStage } from "@/lib/cloudflare/ingest-stages/contracts";
-import { readStageReceipts, type StageDatabases } from "./stage-evidence";
+import { e2eRows } from "@/lib/cloudflare/e2e/generation-state";
+import { articleReviewSql } from "@/lib/cloudflare/ingest-stages/dead-letter-authority";
+import { digestText } from "@/lib/cloudflare/ingest-stages/dead-letter-guard";
+import { readStageReceipts, type ReviewedTerminal, type StageDatabases } from "./stage-evidence";
 import { healthTimestamp, watchdogRows, type DiscoveryRow } from "./watchdog-staged";
 
 const limit = 128;
@@ -20,13 +23,19 @@ interface Step {
   result_generation: string | null;
   advanced: number;
   valid: number;
+  canonical_url: string;
+  result_ref: string | null;
+  confirmed: number;
+  fence: string;
+  code: string | null;
+  job_key: string;
 }
 
 // A daily observation may reuse a two-week-old job. Walk only the reservation
 // and fenced nextKey edges, never a time range of unrelated stage successes.
 // Both event and child are unique indexed point reads, even for a corrupt cycle.
 const chainSql = `WITH RECURSIVE items AS MATERIALIZED (
-    SELECT candidate_id,status,crawl_job_id,source_version,snapshot_hash FROM ingest_discovery_items_v1
+    SELECT candidate_id,canonical_url,status,crawl_job_id,source_version,snapshot_hash FROM ingest_discovery_items_v1
     WHERE job_id=? LIMIT ${limit + 1}
   ), chain(candidate,item,depth,id,valid) AS (
     SELECT i.candidate_id,i.status,1,c.id,
@@ -51,16 +60,67 @@ const chainSql = `WITH RECURSIVE items AS MATERIALIZED (
     j.last_failure_retryable retryable,CASE WHEN j.status='leased' THEN j.lease_expires_at ELSE j.next_attempt_at END due_at,
     CASE WHEN substr(j.result_ref,1,11)='generation:' THEN substr(j.result_ref,12) END result_generation,
     EXISTS(SELECT 1 FROM ingest_stage_job_events WHERE id='job-advanced:'||j.id||':'||j.claimed_fencing_token) advanced,
+    j.claimed_fencing_token fence,j.last_error_code code,j.idempotency_key job_key,
+    CASE WHEN j.stage IN ('normalize','translate') THEN j.result_ref END result_ref,
+    i.canonical_url,
+    EXISTS(SELECT 1 FROM ingest_stage_job_events e
+      WHERE e.id='job-succeeded:'||j.id||':'||j.claimed_fencing_token AND e.job_id=j.id
+        AND e.event_type='job_succeeded' AND e.fencing_token=j.claimed_fencing_token AND e.stage=j.stage
+        AND e.occurred_at=j.completed_at AND j.claimed_fencing_token=CAST(j.attempt_count AS TEXT)
+        AND j.attempt_count>0 AND j.completed_at=j.updated_at AND j.lease_expires_at IS NULL) confirmed,
     x.valid AND j.source_key=? AND j.idempotency_key='ingest-stage'||char(31)||j.article_id||char(31)||j.stage||
       char(31)||j.source_version||char(31)||j.content_hash AS valid
-  FROM chain x LEFT JOIN ingest_stage_jobs j ON j.id=x.id ORDER BY x.candidate,x.depth LIMIT ${limit * 6 + 1}`;
+  FROM chain x JOIN items i ON i.candidate_id=x.candidate LEFT JOIN ingest_stage_jobs j ON j.id=x.id ORDER BY x.candidate,x.depth LIMIT ${limit * 6 + 1}`;
 
 function stageCounts(stage: IngestStage) {
   return { stage, succeeded: 0, reused: 0, pending: 0, leased: 0, retrying: 0, failed: 0,
     overdue: 0, stopped: 0, lastCompletedAt: null as string | null, oldestDueAt: null as string | null };
 }
 
-export async function readStageCohort(db: StageDatabases, discovery: DiscoveryRow, now: string) {
+// A missing advance alone never proves a legitimate stop. Check the fenced
+// completion, candidate URL, source and current Core owner in bounded batches.
+// A pre-existing publication is not a new publish or search success.
+async function explainStops(db: StageDatabases, source: string, stops: Step[], now: string) {
+  const counts = { existingOwner: 0, awaitingSource: 0 };
+  if (!stops.length || !db.core || !db.search) return counts;
+  const candidates = [];
+  for (const s of stops) {
+    if (s.confirmed !== 1 || !s.result_ref || !s.canonical_url || s.candidate !== s.article_id
+      || "native:" + (await digestText(source + "\u001f" + s.canonical_url)).slice(0,32) !== s.candidate) continue;
+    const owner = s.stage === "translate" && source === "de-bverfg"
+      ? /^(?:existing_owner|already_verified):([a-f0-9-]+)$/.exec(s.result_ref)?.[1]
+      : s.stage === "normalize" ? s.result_ref : null;
+    if (owner && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(owner)) candidates.push({ s, owner });
+  }
+  if (!candidates.length) return counts;
+  const ids = [...new Set(candidates.map(c => c.owner))];
+  const rows = await e2eRows(db.core, `WITH reviewed AS (${articleReviewSql}
+      WHERE a.id IN (SELECT value FROM json_each(?)))
+    SELECT r.*,a.canonical_url,a.created_at,p.updated_at publication_at
+    FROM reviewed r JOIN articles a ON a.id=r.id
+    LEFT JOIN article_publications_p3 p ON p.article_id=r.id LIMIT 129`, JSON.stringify(ids));
+  const owners = new Map(rows.map(row => [row.id, row]));
+  if (owners.size !== rows.length || rows.length > ids.length) throw Error("health.ambiguous_owner");
+  const published = rows.filter(r => r.state === "published");
+  const receipts = await readStageReceipts(db, published.filter(r => r.generation_id).map(r => String(r.id)), now);
+  const docs = await e2eRows(db.search, `SELECT article_id,source_key,publication_state FROM search_documents
+    WHERE article_id IN (SELECT value FROM json_each(?)) LIMIT 129`, JSON.stringify(ids));
+  const documents = new Map(docs.map(row => [row.article_id, row]));
+  for (const { s, owner } of candidates) {
+    const a = owners.get(owner), doc = documents.get(owner), receipt = receipts.get(owner);
+    if (!a || a.source_key !== source || a.canonical_url !== s.canonical_url
+      || !(Date.parse(String(a.created_at)) <= Date.parse(s.completed_at!))) continue;
+    if (source === "es-tribunal-constitucional" && a.awaiting === 1 && !doc) counts.awaitingSource++;
+    else if (a.state === "published" && a.history && a.version_hash && doc?.source_key === source
+      && doc.publication_state === "published" && Date.parse(String(a.publication_at)) <= Date.parse(s.created_at)
+      && (a.generation_id ? receipt?.result === "completed_verified" && receipt.source_key === source
+        && receipt.generation_id === a.generation_id : a.eligible === 1)) counts.existingOwner++;
+  }
+  return counts;
+}
+
+export async function readStageCohort(db: StageDatabases, discovery: DiscoveryRow, now: string,
+  reviewed: ReviewedTerminal[] = []) {
   const start = Date.parse(discovery.created_at), end = Date.parse(now);
   if (discovery.observed_count === null || discovery.observed_count > limit || !discovery.scan_status
     || !["pending","leased","reserved"].includes(discovery.scan_status) || !healthTimestamp(discovery.scan_updated_at)
@@ -76,7 +136,9 @@ export async function readStageCohort(db: StageDatabases, discovery: DiscoveryRo
 
   const stages = INGEST_STAGE_NAMES.slice(1).map(stageCounts);
   const seen = new Set<string>();
-  const searches: Step[] = [];
+  const searches: Step[] = [], stops: Step[] = [];
+  const tracked = new Map(reviewed.map(r => [r.id, r]));
+  let trackedTerminals = 0;
   let unknown = 0, failed = 0, retrying = 0, inFlight = pending, stopped = 0, overdue = 0;
   let maxSearchSeconds: number | null = null;
   let previous: Step | undefined;
@@ -108,11 +170,15 @@ export async function readStageCohort(db: StageDatabases, discovery: DiscoveryRo
       } else if (!step.advanced) {
         // Preserved/private material can intentionally stop here. No claim
         // about a translation, public version, or search result follows.
-        if (step.stage === "normalize" || step.stage === "translate") { stage.stopped++; stopped++; }
+        if (step.stage === "normalize" || step.stage === "translate") { stage.stopped++; stopped++; stops.push(step); }
         else unknown++;
       } else if (steps[index + 1]?.candidate !== step.candidate) unknown++;
     } else if (step.status === "dead_letter" || step.status === "cancelled" || (step.status === "failed" && step.retryable !== 1)) {
-      stage.failed++; failed++;
+      const match = tracked.get(step.id);
+      if (step.status === "dead_letter" && match && match.source === discovery.source_key && match.stage === step.stage
+        && match.fence === step.fence && match.completed === step.completed_at && match.code === step.code
+        && match.key === step.job_key) trackedTerminals++;
+      else { stage.failed++; failed++; }
     } else {
       inFlight++;
       if (step.status === "leased") stage.leased++;
@@ -133,12 +199,15 @@ export async function readStageCohort(db: StageDatabases, discovery: DiscoveryRo
   });
   const verified = currentSearch?.length ?? null;
   if (verified !== searches.length) unknown += searches.length - (verified ?? 0);
+  const reasons = await explainStops(db, discovery.source_key, stops, now)
+    .catch(() => ({ existingOwner: 0, awaitingSource: 0 }));
+  const unexplainedStops = stopped - reasons.existingOwner - reasons.awaitingSource;
   const waiting = inFlight > 0 || discovery.scan_status !== "reserved";
   const delayed = overdue > 0 || (waiting && end - start > targetMs) || (maxSearchSeconds ?? 0) > targetMs / 1000;
   const status = failed ? "failed" : unknown ? "unknown" : delayed ? "delayed" : retrying ? "retrying"
-    : waiting ? "running" : stopped ? "stopped" : "complete";
+    : unexplainedStops ? "stopped" : waiting ? "running" : "complete";
   return { status, covered, reserved, pending, stages, inFlight, retrying, stopped, failed, unknown, overdue, delayed,
-    maxSearchSeconds, currentSearch: verified,
+    ...reasons, unexplainedStops, trackedTerminals, maxSearchSeconds, currentSearch: verified,
     reusedCurrentSearch: currentSearch?.filter(s => Date.parse(s.created_at) < start).length ?? null,
     ageSeconds: Math.floor((end - start) / 1000) };
 }

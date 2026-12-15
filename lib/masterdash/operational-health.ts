@@ -3,7 +3,7 @@ import { latestM8ScheduledSlot } from "@/lib/cloudflare/async-pipeline/contracts
 import { getRuntimeD1Binding, type D1RuntimeDatabase } from "@/lib/cloudflare/d1/runtime-binding";
 import { INCREMENTAL_SOURCE_KEYS } from "@/lib/ingest/incremental";
 import { readStageCohort } from "@/lib/ops/stage-cohort";
-import { readStageFailures, type StageDatabases } from "@/lib/ops/stage-evidence";
+import { readStageFailureReview, type ReviewedTerminal, type StageDatabases } from "@/lib/ops/stage-evidence";
 import {
   discoveryObservedCount, discoverySuccessful, healthTimestamp, readNativeScheduledCollection, readWatchdogDiscovery,
   resolveCollectionOwners, watchdogRows,
@@ -40,7 +40,7 @@ function nativeRun(row: NativeRow, source: string, now: string) {
 }
 
 async function sourceHealth(db: StageDatabases, source: string, path: "native" | "staged" | "unassigned",
-  now: Date, paused: boolean, warning: number) {
+  now: Date, paused: boolean, warning: number, reviewed: ReviewedTerminal[]) {
   const end = now.toISOString(), start = new Date(now.getTime() - 7 * 86_400_000).toISOString();
   const due = new Date(latestM8ScheduledSlot("crawler-daily", now.getTime() - 2 * 3_600_000)!).toISOString();
   const missing = { source_key: source };
@@ -65,7 +65,7 @@ async function sourceHealth(db: StageDatabases, source: string, path: "native" |
     const [metrics] = collectionHealthBySource(runs.length ? runs : [missing]);
     const freshnessSeconds = success && healthTimestamp(success.scheduled)
       ? Math.floor((now.getTime() - Date.parse(success.scheduled)) / 1000) : null;
-    const cohort = row && latest.status === "success" ? await readStageCohort(db, row, end).catch(() => null) : null;
+    const cohort = row && latest.status === "success" ? await readStageCohort(db, row, end, reviewed).catch(() => null) : null;
     const retrying = latest?.status === "running" && row?.attempt_count > 0 && row.status !== "leased";
     const state = !latest || !healthTimestamp(latest.scheduled) || latest.scheduled < due ? "missing"
       : latest.status === "running" && latest.scheduled <= due ? "delayed"
@@ -109,13 +109,14 @@ export async function readOperationalHealth(now: Date, paused: boolean, environm
   const db = { ingest, core: getRuntimeD1Binding("worldcons_core"), search: getRuntimeD1Binding("worldcons_search") };
   const { nativeSources, stagedSources } = resolveCollectionOwners(environment);
   const policy = resolveP5OperationalPolicy(environment);
-  const [sources, deadLetters, stageQueue] = await Promise.all([
+  const review = await readStageFailureReview(db, now.toISOString()).catch(() => null);
+  const deadLetters = review?.summary ?? null;
+  const [sources, stageQueue] = await Promise.all([
     Promise.all(INCREMENTAL_SOURCE_KEYS.map(source => {
       const native = nativeSources.includes(source), staged = stagedSources.includes(source);
       return sourceHealth(db, source, native === staged ? "unassigned" : native ? "native" : "staged", now, paused,
-        (policy.sourceFreshnessOverrides[source] ?? policy.sourceFreshnessSeconds).warning);
+        (policy.sourceFreshnessOverrides[source] ?? policy.sourceFreshnessSeconds).warning, review?.reviewed ?? []);
     })),
-    readStageFailures(db, now.toISOString()).catch(() => null),
     queue(ingest, now).catch(() => null),
   ]);
   const bySource = sources.map(result => result.source);
@@ -123,12 +124,10 @@ export async function readOperationalHealth(now: Date, paused: boolean, environm
     .sort((a,b) => String(b.started_at).localeCompare(String(a.started_at)));
   const successful = recent.filter(row => row.status === "success")
     .sort((a,b) => String(b.finished_at).localeCompare(String(a.finished_at)))[0] ?? null;
-  // The advisory split cannot clear an M4 alert. Only an exact operator
-  // review reads full immutable versions, Search documents and FTS bytes.
+  // The audit inventory stays open independently of current operational alerts.
   const issues = [
     ...bySource.filter(s => !s.healthy).map(s => "source." + s.sourceKey),
-    ...(!deadLetters?.currentSignals ? ["dead_letter.unknown"] : deadLetters.open ? ["dead_letter.open"]
-      : deadLetters.total ? ["dead_letter.review"] : []),
+    ...(deadLetters?.alerting == null ? ["dead_letter.unknown"] : deadLetters.alerting ? ["dead_letter.open"] : []),
     ...(!stageQueue ? ["stage_queue.unknown"] : stageQueue.overdue || stageQueue.failed ? ["stage_queue.blocked"] : []),
   ];
   return { latest: recent[0] ?? null, successful, recent, bySource, deadLetters, stageQueue, issues, degraded: issues.length > 0 };

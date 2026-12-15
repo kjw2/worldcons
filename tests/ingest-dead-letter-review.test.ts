@@ -15,7 +15,8 @@ import { verifySearchRepair } from "@/lib/cloudflare/e2e/search-verification";
 import { handleWorldconsSearchRequest } from "@/lib/integrations/cclrag2/provider-handler";
 import { digestText } from "@/lib/cloudflare/ingest-stages/dead-letter-guard";
 import { reviewDeadLetter } from "@/lib/cloudflare/ingest-stages/dead-letter-review";
-import { readStageFailures } from "@/lib/ops/stage-evidence";
+import { readWatchdogStageBacklog } from "@/lib/ops/watchdog-staged";
+import { readStageFailureReview, readStageFailures } from "@/lib/ops/stage-evidence";
 import { redriveIngestStageDeadLetter } from "@/lib/cloudflare/ingest-stages/redrive";
 import { registerIngestStageJob, claimIngestStageJobs, failIngestStageJob } from "@/lib/cloudflare/ingest-stages/repository";
 import { parseAdminIngestStageRedriveBody } from "@/lib/security/admin-api-validation";
@@ -191,10 +192,12 @@ test("운영 집계는 현행 영수증과 검색 펜스를 재확인하고 조�
   const read = () => readStageFailures(db, new Date().toISOString());
   const first = await read();
   assert.equal(first.total, 1);
+  assert.equal(first.alerting, 0);
   assert.equal(first.currentSignals?.recovery, 1);
   assert.ok(!JSON.stringify(first).includes(articleId));
   db.search.db.exec("UPDATE e2e_search_generation_guards_v1 SET fencing_token=fencing_token+1");
   assert.equal((await read()).currentSignals?.unresolved, 1);
+  assert.equal((await read()).alerting, 1);
   db.search.beforeStatement = () => { throw Error("private"); };
   assert.equal((await read()).currentSignals, null);
   db.search.beforeStatement = () => { db.ingest.db.exec("UPDATE ingest_stage_jobs SET content_hash='changed'"); };
@@ -245,7 +248,10 @@ test("verified withdrawal stays private and cannot restore an old approval", asy
   assert.equal(v.status,"withdrawal_verified");
   const held = await review();
   assert.equal(held.disposition,"policy_hold");
-  assert.equal((await readStageFailures({ingest,core,search},new Date().toISOString())).currentSignals?.policyHold,1);
+  const history = await readStageFailures({ingest,core,search},new Date().toISOString());
+  assert.equal(history.currentSignals?.policyHold,1);
+  assert.equal(history.open,1);
+  assert.equal(history.alerting,0);
   assert.equal(held.resolved,false);
   assert.equal(held.reviewToken,null);
 });
@@ -289,6 +295,7 @@ test("an HJ alias requires matching official ID, text, hash, date and an eligibl
   const review=()=>reviewDeadLetter(db,"public-judgment",id,now);
   assert.equal((await review()).disposition,"duplicate");
   assert.equal((await readStageFailures(db,now)).currentSignals?.duplicate,1);
+  assert.equal((await readStageFailures(db,now)).alerting,0);
   core.db.prepare("UPDATE articles SET cleaned_text='drift' WHERE id=?").run(articleId);
   assert.equal((await readStageFailures(db,now)).currentSignals?.unresolved,1);
   assert.equal((await review()).resolved,false);
@@ -305,6 +312,20 @@ test("HJ pending body stays on hold without inferring a recovery from translate_
   const r=await reviewDeadLetter(db,"translate",id,now);
   assert.equal(r.disposition,"external_wait");
   assert.equal((await readStageFailures(db,now)).currentSignals?.externalWait,1);
+  assert.equal((await readStageFailures(db,now)).alerting,0);
   assert.equal(r.resolved,false);
   assert.equal(r.reviewToken,null);
+});
+
+test("Watchdog keeps historical counts, rechecks the terminal fence and alerts independently for discovery", async t => {
+  const db = await verified(t);
+  const time = new Date();
+  const review = await readStageFailureReview(db,time.toISOString());
+  const backlog = () => readWatchdogStageBacklog(db.ingest,fr,time,review.reviewed);
+  const [recovered] = await backlog();
+  assert.equal(recovered.terminalCount,1);
+  assert.equal(recovered.alertCount,0);
+  await fail(db.ingest,"discovery","ingest_stage.discovery_failed");
+  db.ingest.db.exec("UPDATE ingest_stage_jobs SET claimed_fencing_token='8' WHERE stage='search'");
+  assert.deepEqual((await backlog()).map(s=>[s.stage,s.alertCount]),[["discovery",1],["search",1]]);
 });

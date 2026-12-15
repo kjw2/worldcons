@@ -25,9 +25,10 @@ import {
 } from "@/lib/cloudflare/ops-write/admin-ops-events-client";
 import { latestM8ScheduledSlot } from "@/lib/cloudflare/async-pipeline/contracts";
 import { enabledNativeWorkflowKinds, readNativeWorkflowIssues } from "@/lib/cloudflare/ops-write/native-workflow-runs";
+import { readStageFailureReview } from "./stage-evidence";
 import { getCollectionControlState } from "@/lib/masterdash/store";
 import {
-  discoveryObservedCount, readNativeScheduledCollection, readWatchdogDiscovery, readWatchdogStageBacklog, resolveCollectionOwners, watchdogRows,
+  discoveryObservedCount, readNativeScheduledCollection, readWatchdogDiscovery, readWatchdogStageBacklog, resolveCollectionOwners,
   type WatchdogStageBacklog,
 } from "./watchdog-staged";
 
@@ -278,6 +279,14 @@ export async function evaluateWatchdog(
     violations.push({ key: "summary-backlog-unavailable", severity: "warning", summary: "요약 대기열을 조회할 수 없습니다." });
   }
 
+  const review = stagedSources.length ? await readStageFailureReview({
+    ingest: ingestBinding, core: nativeD1, search: getRuntimeD1Binding("worldcons_search"),
+  }, generatedAt).catch(() => null) : null;
+  if (stagedSources.length && (!review?.summary.currentSignals || review.summary.currentSignals.unknown > 0
+    || review.summary.bySource?.some(s => s.count && !stagedSources.includes(s.sourceKey)))) {
+    violations.push({ key: "staged-review-unavailable", severity: "warning", summary: "종료 작업의 현재 상태를 일부 확인할 수 없습니다." });
+  }
+
   const sources: WatchdogSourceStatus[] = [];
   let lastCompletedRunAt: string | null = null;
   for (const sourceKey of INCREMENTAL_SOURCE_KEYS) {
@@ -351,10 +360,10 @@ export async function evaluateWatchdog(
     }
 
     if (staged) {
-      stagedBacklog = await readWatchdogStageBacklog(ingestBinding, sourceKey, now).catch(() => null);
+      stagedBacklog = await readWatchdogStageBacklog(ingestBinding, sourceKey, now, review?.reviewed).catch(() => null);
       if (!stagedBacklog) report("staged-backlog-unavailable", "warning", "단계별 후속 처리 상태를 조회할 수 없습니다.");
       for (const stage of stagedBacklog ?? []) {
-        if (stage.terminalCount > 0) report(`staged-failure:${stage.stage}`, "warning", `${stage.stage} 최종 실패 ${stage.terminalCount}건.`);
+        if (stage.alertCount > 0) report(`staged-failure:${stage.stage}`, "warning", `${stage.stage} 누적 종료 ${stage.terminalCount}건 중 확인 필요 ${stage.alertCount}건.`);
         if (stage.stalledCount > 0) report(`staged-backlog:${stage.stage}`, "warning", `${stage.stage} 처리 기한을 2시간 이상 넘긴 작업 ${stage.stalledCount}건.`);
       }
     }
