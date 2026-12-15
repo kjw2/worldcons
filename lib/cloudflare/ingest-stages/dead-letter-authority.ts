@@ -6,6 +6,7 @@ import { CURRENT_OUTBOX_SQL } from "../e2e/search-repair-dispatcher";
 import { ELIGIBLE_PUBLISHED_PREDICATE } from "../search-projection/d1-sync";
 import type { SearchProjectionDocument, SearchProjectionFtsDocument } from "../search-projection/types";
 import type { Terminal } from "./dead-letter-guard";
+import { readPinpointRelease } from "@/lib/ingest/neuris-pinpoint";
 
 // M1's verified ACTION alias predicate plus an exact HJ identifier, current
 // published owner, no competing approval and no publication of the alias.
@@ -178,6 +179,39 @@ export async function inspectPublication(core: D1RuntimeDatabase, search: D1Runt
   if (!proof || await sha256Canonical(a) !== await sha256Canonical(await operatorArticle(core, id))) return null;
   return { articleId: id, source: a.source_key, contentHash: a.content_hash,
     versionId: a.version_id, generationId: a.generation_id, ...proof };
+}
+
+// Only this operator check can follow a verified correction from the original
+// private NeuRIS owner. Keep general eligibility and alert rules unchanged.
+export async function inspectCorrectedPublication(core: D1RuntimeDatabase, search: D1RuntimeDatabase,
+  id: string, promotionHash: string) {
+  const release = await readPinpointRelease(core, id);
+  if (!release) return null;
+  const snapshot = () => e2eRows(core, `SELECT a.id,a.source_key,a.content_hash,a.updated_at,
+      p.state,p.version_id,p.revision,p.id publication_id,v.content_hash version_hash,h.generation_id,
+      EXISTS (SELECT 1 FROM article_publication_history_p3 ph WHERE ph.article_id=a.id AND ph.publication_id=p.id
+        AND ph.publication_revision=p.revision AND ph.to_state=p.state AND ph.to_version_id=p.version_id) history,
+      (${ELIGIBLE_PUBLISHED_PREDICATE}) eligible
+    FROM articles a JOIN article_publications_p3 p ON p.article_id=a.id AND p.state='published'
+    JOIN article_content_versions_p3 v ON v.id=p.version_id AND v.article_id=a.id AND v.source_key=a.source_key
+    JOIN bverfg_neuris_promotions_v1 m ON m.article_id=a.id AND m.evidence_hash=? AND m.canonical_url=a.canonical_url
+      AND m.normalize_job_id=json_extract(a.source_metadata,'$.neurisPromotion.normalizeJobId')
+    JOIN e2e_generation_heads_v1 h ON h.article_id=a.id AND h.generation_id=?
+    JOIN article_embedding_artifacts em ON em.article_id=a.id AND em.article_version_id=v.id AND em.content_hash=v.content_hash
+    JOIN published_embedding_repairs_v1 ep ON ep.article_id=a.id AND ep.version_id=v.id AND ep.verified_at IS NOT NULL
+    WHERE a.id=? AND v.id=? AND v.content_hash=? AND a.source_key='de-bverfg'
+      AND a.status='summarized' AND a.translation_status='translated' AND a.review_state='approved'
+      AND a.lifecycle_collection_state='source_text_ready' AND a.lifecycle_processing_state='complete'
+      AND a.lifecycle_review_state='approved' AND a.lifecycle_attention_state='clear'
+      AND json_extract(a.source_metadata,'$.collection.publishable')=1 AND a.catalog_ai_stale_v4=0
+      AND a.cleaned_text IS NULL AND a.summary_json IS NULL AND length(v.cleaned_text)>0 AND length(v.summary_json)>0
+      AND v.canonical_url=a.canonical_url AND v.original_published_at=a.original_published_at`,
+    promotionHash, release.generationId, id, release.versionId, release.hash);
+  const rows = await snapshot();
+  if (rows.length !== 1) return null;
+  const check = await verified(core, search, rows[0]);
+  if (!check || await sha256Canonical(rows) !== await sha256Canonical(await snapshot())) return null;
+  return { ...release, ...check };
 }
 
 export async function reviewArticle(core: D1RuntimeDatabase, search: D1RuntimeDatabase, job: Terminal) {

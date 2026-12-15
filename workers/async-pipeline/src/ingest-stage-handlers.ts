@@ -61,6 +61,7 @@ import {
 import { isOfficialHost } from "../../../lib/ingest/official-source-verify";
 import { WEBSITE_DUPLICATE_JOB,verifyKnownWebsiteDuplicate } from "./neuris-known-website-recovery";
 import { shortDuplicateTarget, verifyShortDuplicate } from "./neuris-short-duplicate";
+import { pinpointDuplicateTarget, verifyPinpointDuplicate } from "./neuris-pinpoint-duplicate";
 import { NEURIS_DISSENT_TARGET } from "@/lib/ingest/neuris-dissent-supplement";
 import { verifyPublishedDissentSupplement } from "./neuris-dissent-supplement";
 import { readArticleLifecycleFromD1, transitionArticleLifecycleInD1 } from "../../../lib/cloudflare/core-write/authority";
@@ -1015,7 +1016,28 @@ function buildStageHandlers(deps: IngestStageHandlerDependencies): IngestStageHa
     };
   };
 
+  const replayCorrection: IngestStageHandler = async context => {
+    if (germanMode !== "primary" || !deps.e2e?.search || context.job.status !== "leased" ||
+        context.message.fencingToken !== context.job.claimed_fencing_token) return privateEvidenceOnly;
+    try {
+      const proof = await verifyPinpointDuplicate({ coreDb: context.coreDb, ingestDb: context.ingestDb,
+        bucket: deps.rawBucket }, deps.e2e.search, context.job);
+      const digest = await sha256Canonical(proof);
+      const ref = "stages/private-neuris/" + proof.policy + "/" + digest + ".json";
+      await deps.rawBucket.put(ref, new TextEncoder().encode(JSON.stringify(proof)),
+        { httpMetadata: { contentType: "application/json" } });
+      const saved = await readJsonArtifact(deps.rawBucket, ref);
+      if (!saved || await sha256Canonical(saved) !== digest) throw Error("neuris.pinpoint_duplicate_receipt");
+      return { status: "succeeded", resultRef: "existing_owner:" + proof.articleId + ":" + ref, registerNext: false };
+    } catch (error) {
+      const code = error instanceof Error && /^neuris\.pinpoint_duplicate_[a-z_]+$/.test(error.message)
+        ? error.message : "neuris.pinpoint_duplicate_unavailable";
+      return { status: "blocked", errorCode: code, errorSummary: "Corrected publication duplicate proof unavailable." };
+    }
+  };
+
   const normalize: IngestStageHandler = async (context) => {
+    if (pinpointDuplicateTarget(context.job.id)) return replayCorrection(context);
     if (!context.job.payload_ref) {
       return { status: "blocked", errorCode: "ingest_stage.normalize_payload_missing", errorSummary: "Normalize job has no crawl artifact payload_ref." };
     }
@@ -1386,6 +1408,7 @@ function buildStageHandlers(deps: IngestStageHandlerDependencies): IngestStageHa
   };
 
   const holdPrivateNeuris = (handler: IngestStageHandler): IngestStageHandler => async context => {
+    if (pinpointDuplicateTarget(context.job.id)) return replayCorrection(context);
     // The special lane performs its own exact, leased-job/source validation
     // inside the private Root service. Ordinary handlers remain sealed.
     if (context.job.source_version.startsWith(NEURIS_AUTO_PREFIX)) return autoStage(context);

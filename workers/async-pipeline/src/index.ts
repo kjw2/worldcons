@@ -77,6 +77,7 @@ import { parseGermanyRecoveryCommand, recoverGermanLegacySummary } from "./germa
 import { WEBSITE_DUPLICATE_JOB,verifyKnownWebsiteDuplicate } from "./neuris-known-website-recovery";
 import { sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
 import { shortDuplicateTarget, shortOperator, shortReason, verifyShortDuplicate } from "./neuris-short-duplicate";
+import { pinpointDuplicateTarget, duplicateOperator, duplicateReason, verifyPinpointDuplicate } from "./neuris-pinpoint-duplicate";
 import { NEURIS_DISSENT_TARGET } from "@/lib/ingest/neuris-dissent-supplement";
 import { pinpointCommand, runPinpointCommand } from "./neuris-pinpoint";
 import { publishNeurisDissentSupplement,verifyPublishedDissentSupplement } from "./neuris-dissent-supplement";
@@ -747,6 +748,42 @@ export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, Ope
         limit:1,leaseSeconds:300,now:new Date().toISOString(),jobId:NEURIS_DISSENT_TARGET.websiteJobId
       }));
       return {state:"verified_supplement_redriven",proof:verified.proof,dispatch};
+    }
+    if (website?.mode === "inspect-neuris-pinpoint-duplicate" || website?.mode === "resolve-neuris-pinpoint-duplicate") {
+      const target = pinpointDuplicateTarget(website.jobId);
+      const inspect = website.mode === "inspect-neuris-pinpoint-duplicate";
+      const expectedKeys = inspect ? "jobId,mode" : "jobId,mode,proofHash";
+      const flags = ingestStageGateFromEnvironment(this.env as unknown as Record<string,string|undefined>);
+      if (!target || !isIngestStageEnabled(flags, target.stage) ||
+          this.env.WORLDCONS_INGEST_STAGE_ENVIRONMENT !== "production" ||
+          this.env.WORLDCONS_NEURIS_AUTO_ENABLED !== "true" ||
+          !resolveIngestBootstrapSources(this.env.WORLDCONS_INGEST_STAGE_SOURCE_ALLOWLIST,NATIVE_CRAWLER_SOURCES).includes("de-bverfg") ||
+          !String(this.env.M8_CRAWLER_SOURCE_EXCLUDE ?? "").split(",").map(s => s.trim()).includes("de-bverfg") ||
+          Object.keys(website).sort().join(",") !== expectedKeys ||
+          this.env.WORLDCONS_BVERFG_NEURIS_MODE !== "primary" ||
+          this.env.WORLDCONS_E2E_STAGED_APPROVAL_ENABLED !== "true" || this.env.WORLDCONS_E2E_VERIFIER_ENABLED !== "true")
+        throw new NonRetryableError("neuris.pinpoint_duplicate_invalid_command");
+      const bindings = { coreDb: this.env.WORLDCONS_CORE, ingestDb: this.env.WORLDCONS_INGEST,
+        bucket: this.env.WORLDCONS_RAW as unknown as NeurisBindings["bucket"] };
+      const verified = await step.do("verify-pinpoint-duplicate", { timeout: "2 minutes", retries: { limit: 0, delay: "1 second" } }, async () => {
+        const job = await getIngestStageJobById(bindings.ingestDb, target.job);
+        if (job?.status !== "dead_letter") throw new NonRetryableError("neuris.pinpoint_duplicate_not_terminal");
+        const proof = await verifyPinpointDuplicate(bindings, this.env.WORLDCONS_SEARCH, job);
+        return { fence: job.claimed_fencing_token, proofHash: await sha256Canonical(proof), proof };
+      });
+      if (inspect) return { state: "verified_pinpoint_duplicate", ...verified };
+      if (verified.proofHash !== (website as { proofHash?: unknown }).proofHash)
+        throw new NonRetryableError("neuris.pinpoint_duplicate_proof_changed");
+      const redrive = await step.do("redrive-pinpoint-duplicate", { timeout: "1 minute", retries: { limit: 0, delay: "1 second" } },
+        () => redriveIngestStageDeadLetter(bindings.ingestDb, { jobId: target.job, stage: target.stage,
+          expectedFencingToken: verified.fence, operatorId: duplicateOperator, reason: duplicateReason + " " + verified.proofHash, now: new Date().toISOString() }));
+      if (redrive.outcome !== "redriven") return { state: redrive.outcome };
+      const dispatch = await step.do("dispatch-pinpoint-duplicate", { timeout: "1 minute" }, () => dispatchIngestStagePass({
+        ingestDb: bindings.ingestDb, queue: stageQueueSender(this.env, target.stage), stage: target.stage,
+        workerId: "german-recovery:" + event.instanceId, limit: 1, leaseSeconds: 300,
+        now: new Date().toISOString(), jobId: target.job,
+      }));
+      return { state: "pinpoint_duplicate_redriven", ...verified, dispatch };
     }
     if (website?.mode === "inspect-neuris-short-duplicate" || website?.mode === "resolve-neuris-short-duplicate") {
       const target = shortDuplicateTarget(website.jobId);
