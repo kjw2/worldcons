@@ -105,7 +105,7 @@ export async function assessDeadLetter({ ingest, core, search }: ReviewBindings,
 export function disposition(reason: string) {
   switch (reason) {
     case "current_verified": case "crawl_recovered": return "success";
-    case "verified_alias": return "duplicate";
+    case "verified_alias": case "verified_existing_publication": return "duplicate";
     case "withdrawal_verified": case "closed_private": return "policy_hold";
     case "awaiting_hj_full_text": case "official_source_wait": case "transport_wait": return "external_wait";
     default: return "unresolved";

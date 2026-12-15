@@ -6,6 +6,7 @@ import { buildIngestStageIdempotencyKey, isIngestStage } from "@/lib/cloudflare/
 import { articleReviewSql, receiptReviewJoins } from "@/lib/cloudflare/ingest-stages/dead-letter-authority";
 import { terminalFrom, terminalMatchesEvent, type Terminal } from "@/lib/cloudflare/ingest-stages/dead-letter-guard";
 import { assessDeadLetter, disposition, reviewedCodes } from "@/lib/cloudflare/ingest-stages/dead-letter-review";
+import { currentHistoricalReceipt, historicalJob, HISTORY_POLICY } from "@/lib/cloudflare/e2e/german-publication-snapshot";
 import { INCREMENTAL_SOURCE_KEYS, isIncrementalSourceKey } from "@/lib/ingest/incremental";
 import { readSuccessors } from "./stage-successor";
 import { watchdogRows } from "./watchdog-staged";
@@ -149,6 +150,12 @@ async function classify(db: StageDatabases, jobs: Failure[], now: string) {
     else if (!a.history || !a.version_hash || !r || r.generation_id !== a.generation_id || r.source_key !== j.source_key
       || !(Date.parse(String(r.verified_at)) > Date.parse(j.completed_at!))) signals.unresolved++;
     else if (a.state === "withdrawn" && r.result === "withdrawal_verified") track(j, "policyHold");
+    else if (historicalJob(j) && r.policy_version === HISTORY_POLICY) {
+      try {
+        if (await currentHistoricalReceipt(core, r)) track(j, "duplicate");
+        else signals.unresolved++;
+      } catch { signals.unresolved++; }
+    }
     else if (a.state === "published" && a.eligible && r.result === "completed_verified"
       && (j.stage !== "public-judgment" || Date.parse(String(r.approved_at)) > Date.parse(j.completed_at!))
       && (j.stage !== "publish" || Date.parse(String(r.created_at)) > Date.parse(j.completed_at!))) track(j, "recovery");

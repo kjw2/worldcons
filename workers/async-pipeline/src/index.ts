@@ -80,6 +80,7 @@ import { shortDuplicateTarget, shortOperator, shortReason, verifyShortDuplicate 
 import { pinpointDuplicateTarget, duplicateOperator, duplicateReason, verifyPinpointDuplicate } from "./neuris-pinpoint-duplicate";
 import { NEURIS_DISSENT_TARGET } from "@/lib/ingest/neuris-dissent-supplement";
 import { pinpointCommand, runPinpointCommand } from "./neuris-pinpoint";
+import { historyCommand, restorePublishedSearch } from "@/lib/cloudflare/core-write/german-publication-search";
 import { publishNeurisDissentSupplement,verifyPublishedDissentSupplement } from "./neuris-dissent-supplement";
 import {NEUBAUER_RECOVERY_ARTICLE,recoverNeubauerCatalogEnrichment} from "./german-catalog-enrichment-recovery";
 import {repairPublishedSpainSummary} from "./spain-published-correction";
@@ -709,6 +710,35 @@ export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, Ope
       const prepared=await step.do("scotus-policy-migration-"+articleId,{timeout:"2 minutes",retries:{limit:0,delay:"1 second"}},()=>app.runScotusAutoRecovery({articleId}));
       const publication=await step.do("scotus-automatic-publication-"+articleId,{timeout:"2 minutes",retries:{limit:1,delay:"10 seconds"}},()=>app.runPublishArticle({articleId}));
       return {prepared,publication};
+    }
+    const historical = historyCommand(event.payload);
+    if (historical) {
+      if (this.env.WORLDCONS_INGEST_STAGE_ENVIRONMENT !== "production" ||
+          this.env.WORLDCONS_E2E_VERIFIER_ENABLED !== "true" || !this.env.E2E_PUBLIC_API ||
+          this.env.WORLDCONS_E2E_SEARCH_DISPATCH_ENABLED !== "true" ||
+          this.env.WORLDCONS_E2E_SEARCH_CONSUMER_READY !== "true" ||
+          this.env.WORLDCONS_E2E_SEARCH_CONSUMER_ENABLED !== "true")
+        throw new NonRetryableError("german_publication.disabled");
+      const result = await step.do("verify-existing-de-publication", { timeout: "2 minutes", retries: { limit: 0, delay: "1 second" } },
+        () => restorePublishedSearch(this.env.WORLDCONS_CORE, this.env.WORLDCONS_INGEST, this.env.WORLDCONS_RAW,
+          historical.seal));
+      if (!historical.seal || !("outboxId" in result) || !result.outboxId || result.state !== "recorded") return result;
+      const message = { schemaVersion: 1, type: "e2e-search-repair", outboxId: result.outboxId };
+      const projection = await step.do("project-existing-de-publication", { timeout: "2 minutes", retries: { limit: 1, delay: "15 seconds" } },
+        () => consumeSearchRepair(this.env.WORLDCONS_CORE, this.env.WORLDCONS_SEARCH, message));
+      if (projection.status !== "awaiting_verification") return { result, projection };
+      const verification = await step.do("verify-existing-de-search", { timeout: "2 minutes", retries: { limit: 0, delay: "1 second" } },
+        () => verifySearchRepair(this.env.WORLDCONS_CORE, this.env.WORLDCONS_SEARCH, message, {
+          apiBaseUrl: this.env.WORLDCONS_E2E_VERIFIER_API_BASE_URL,
+          deploymentRef: this.env.WORLDCONS_E2E_DEPLOYMENT_REF,
+          transport: "root-public-provider-service-binding",
+          fetch: ((input, init) => {
+            const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+            url.pathname = url.pathname.replace(/^\/api\/cclrag2(?=\/|$)/, "/api");
+            return this.env.E2E_PUBLIC_API.fetch(new Request(url, init));
+          }) as typeof fetch,
+        }));
+      return { result, projection, verification };
     }
     const pinpoint = pinpointCommand(event.payload);
     if (pinpoint) {

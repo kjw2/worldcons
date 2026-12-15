@@ -1,4 +1,5 @@
 import { canonicalOfficialArticleUrl } from "@/lib/search/official-case-url";
+import { HISTORY_POLICY, verifyHistoricalSearch } from "./german-publication-snapshot";
 import { SCOTUS_AUTOMATIC_POLICY,scotusAutomaticSnapshot } from "@/lib/ingest/scotus-automatic-policy";
 import { SPAIN_PUBLISHED_CORRECTION_POLICY,verifySpainCorrectionSnapshot } from "@/lib/ingest/spain-published-correction";
 import { SPAIN_PRIORITY_APPROVAL_SCHEMA, SPAIN_PRIORITY_CORRECTION_POLICY, spainPriorityTarget, verifySpainPriorityVersion } from "@/lib/ingest/spain-priority-correction";
@@ -279,7 +280,8 @@ export async function verifySearchRepair(core:D1RuntimeDatabase,search:D1Runtime
         }
       }
     }
-    if(!automatic&&!human&&!neurisOperator&&!removal&&!dateOnly&&!scotus&&!spainCorrection&&!neurisSupplement&&!pinpoint&&!spainPriority&&!spainRemaining&&!germanLegacy)throw new Error("e2e.approval_evidence_mismatch");
+    const historical = g.policy_version === HISTORY_POLICY && await verifyHistoricalSearch(core, g, approval);
+    if(!automatic&&!human&&!neurisOperator&&!removal&&!dateOnly&&!scotus&&!spainCorrection&&!neurisSupplement&&!pinpoint&&!spainPriority&&!spainRemaining&&!germanLegacy&&!historical)throw new Error("e2e.approval_evidence_mismatch");
     if((human||neurisOperator||removal||scotus)&&(await sha256Canonical(proof.sourceArtifact)!==approval.source_artifact_hash
       ||record(proof.sourceArtifact).cleanedText!==version.cleaned_text||record(proof.sourceArtifact).canonicalUrl!==version.canonical_url))throw new Error("e2e.approval_evidence_mismatch");
     const projection=await desiredSearchProjection(core,g),fingerprints=await projectionFingerprints(projection.document,projection.fts);
@@ -301,7 +303,7 @@ export async function verifySearchRepair(core:D1RuntimeDatabase,search:D1Runtime
       const matches=items.filter(item=>record(item).id===g.article_id);
       if (matches.length!==1) throw new Error("e2e.search_api_set_mismatch");
       checkItem(record(matches[0]),version,base);
-      if (germanLegacy && (detail.body.originalPublishedAt !== version.original_published_at ||
+      if ((germanLegacy || historical) && (detail.body.originalPublishedAt !== version.original_published_at ||
           record(matches[0]).originalPublishedAt !== version.original_published_at ||
           projection.document?.original_published_at !== version.original_published_at)) throw Error("e2e.decision_date_mismatch");
       if ((germanLegacy?.target.kind === "joined" ||
@@ -328,6 +330,7 @@ export async function verifySearchRepair(core:D1RuntimeDatabase,search:D1Runtime
     if (germanLegacy && !await verifyGermanApproval(core, germanLegacy.target, version, germanLegacy.previous, approval, proof)) {
       throw Error("e2e.approval_evidence_mismatch");
     }
+    if (historical && !await verifyHistoricalSearch(core, latest, approval)) throw Error("e2e.approval_evidence_mismatch");
     const settled=clock(),resultKind=g.expected_publication_state==="published"?"completed_verified":"withdrawal_verified";
     const columns=Object.keys(version);
     if (columns.some(c=>!/^[_a-z][_a-z0-9]*$/.test(c))) throw new Error("e2e.invalid_snapshot_column");

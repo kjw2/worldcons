@@ -7,6 +7,7 @@ import { ELIGIBLE_PUBLISHED_PREDICATE } from "../search-projection/d1-sync";
 import type { SearchProjectionDocument, SearchProjectionFtsDocument } from "../search-projection/types";
 import type { Terminal } from "./dead-letter-guard";
 import { readPinpointRelease } from "@/lib/ingest/neuris-pinpoint";
+import { HISTORY_POLICY, historicalJob, verifyHistoricalSearch } from "../e2e/german-publication-snapshot";
 
 // M1's verified ACTION alias predicate plus an exact HJ identifier, current
 // published owner, no competing approval and no publication of the alias.
@@ -88,7 +89,8 @@ export const receiptReviewJoins = `FROM e2e_generations_v1 g
 // verifier, creates an approval, probes an API or treats Queue ACK as success.
 async function verified(core: D1RuntimeDatabase, search: D1RuntimeDatabase, a: GenerationRow, job?: Terminal) {
   const removed = a.state === "withdrawn";
-  if (!a.generation_id || !a.version_hash || !a.history || (!removed && !a.eligible)) return null;
+  const historical = job && historicalJob(job) && a.state === "published";
+  if (!a.generation_id || !a.version_hash || !a.history || (!removed && !a.eligible && !historical)) return null;
   const receipt = () => e2eRows(core, `SELECT g.*,b.created_at approved_at,e.evidence_id,e.verified_at,e.evidence_document,e.result,
       e.applied_fence,e.verification_fence,e.document_fingerprint,e.fts_fingerprint
     ${receiptReviewJoins}
@@ -102,6 +104,12 @@ async function verified(core: D1RuntimeDatabase, search: D1RuntimeDatabase, a: G
       || (job && !removed && job.stage === "publish" && !(Date.parse(String(r.created_at)) > Date.parse(job.completed_at!)))
       || (job && !(Date.parse(String(r.verified_at)) > Date.parse(job.completed_at!)))) return null;
 
+  // Different summaries cannot satisfy ordinary publication eligibility.
+  // Only the exact prior publication may qualify as a duplicate, with a live proof.
+  if (historical) {
+    const [evidence] = await e2eRows(core, "SELECT * FROM e2e_approval_evidence_v1 WHERE approval_key=?", r.approval_key);
+    if (!evidence || !await verifyHistoricalSearch(core, r, evidence)) return null;
+  }
   const proof = JSON.parse(String(r.evidence_document));
   if (proof.schema !== "worldcons.verification.v1" || await sha256Canonical(proof) !== r.evidence_id
       || proof.generationId !== r.generation_id || proof.articleId !== a.id || proof.versionId !== a.version_id
@@ -230,5 +238,7 @@ export async function reviewArticle(core: D1RuntimeDatabase, search: D1RuntimeDa
   // Search and Core reads are separate observations. Discard a changed review.
   if (await sha256Canonical(a) !== await sha256Canonical(await article(core, job.article_id)))
     return { reason: "authority_changed" };
+  if (proof.policy === HISTORY_POLICY && historicalJob(job))
+    return { reason: "verified_existing_publication", anchor: { ...anchor, ...proof, candidatePublished: false } };
   return { reason: a.state === "withdrawn" ? "withdrawal_verified" : "current_verified", anchor: { ...anchor, ...proof } };
 }
