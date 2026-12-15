@@ -12,6 +12,7 @@ export interface M8NativeEnvironment {
   WORLDCONS_OPS: D1RuntimeDatabase;
   WORLDCONS_CORE: D1RuntimeDatabase;
   WORLDCONS_INGEST: D1RuntimeDatabase;
+  WORLDCONS_SEARCH?: D1RuntimeDatabase;
   TRANSLATION_DRAIN_LIMIT?: string;
   TRANSLATION_DRAIN_MAX_PASSES?: string;
   PUBLICATION_DRAIN_LIMIT?: string;
@@ -171,6 +172,8 @@ export async function executeM8TaskNative(
     worldcons_ops: env.WORLDCONS_OPS,
     worldcons_core: env.WORLDCONS_CORE,
     worldcons_ingest: env.WORLDCONS_INGEST,
+    // The binding set replaces the entrypoint scope, including Search evidence for Watchdog.
+    worldcons_search: env.WORLDCONS_SEARCH ?? null,
   });
   if (message.kind === "embedding-backfill") return runNativeEmbeddingMaintenance(env, step);
   const execute = async () => {

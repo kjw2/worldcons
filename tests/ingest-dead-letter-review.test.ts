@@ -4,7 +4,10 @@ import { mkdtempSync, readFileSync, unlinkSync, rmdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
-import type { D1RuntimeDatabase } from "@/lib/cloudflare/d1/runtime-binding";
+import { executeM8TaskNative } from "@/lib/cloudflare/async-pipeline/native-executor";
+import { buildM8TaskMessage } from "@/lib/cloudflare/async-pipeline/contracts";
+import type { WatchdogEvaluation } from "@/lib/ops/watchdog";
+import { runWithRuntimeD1Bindings, type D1RuntimeDatabase } from "@/lib/cloudflare/d1/runtime-binding";
 import { appendResolution } from "../scripts/audit-ingest-dead-letter";
 import { recordRemovalAuthority } from "@/lib/cloudflare/e2e/manual-approval";
 import { SqliteD1, articleId, publish } from "./helpers/e2e-core-fixture";
@@ -328,4 +331,28 @@ test("Watchdog keeps historical counts, rechecks the terminal fence and alerts i
   await fail(db.ingest,"discovery","ingest_stage.discovery_failed");
   db.ingest.db.exec("UPDATE ingest_stage_jobs SET claimed_fencing_token='8' WHERE stage='search'");
   assert.deepEqual((await backlog()).map(s=>[s.stage,s.alertCount]),[["discovery",1],["search",1]]);
+});
+
+test("native Watchdog uses Search evidence and reverts to a warning when the binding is absent", async t => {
+  const { core, ingest, search } = await verified(t);
+  const ops = new SqliteD1("ops");
+  t.after(() => ops.close());
+  const settings = JSON.parse(readFileSync("workers/async-pipeline/wrangler.jsonc","utf8")).vars;
+  const message = buildM8TaskMessage("watchdog", Date.now());
+  const execute = async (binding?: SqliteD1) => {
+    const result = await runWithRuntimeD1Bindings({worldcons_search:search}, () => executeM8TaskNative({
+      ...settings, WORLDCONS_CORE:core, WORLDCONS_INGEST:ingest, WORLDCONS_SEARCH:binding, WORLDCONS_OPS:ops,
+      WORLDCONS_APP_SERVICE:{} as never,
+    },message, {
+      async do<T>(_name:string,_opts:unknown,callback:()=>Promise<T>) { return callback(); },
+      async sleep() { throw Error("unexpected sleep"); },
+    }));
+    const { evaluation } = result as { evaluation: WatchdogEvaluation };
+    const entry = evaluation.sources.find(s=>s.sourceKey===fr)?.stagedBacklog?.find(s=>s.stage==="search");
+    return [entry?.terminalCount, entry?.alertCount,
+      evaluation.violations.some(v=>v.key==="staged-review-unavailable"),
+      evaluation.violations.some(v=>v.key==="staged-failure:search:"+fr)];
+  };
+  assert.deepEqual(await execute(search),[1,0,false,false]);
+  assert.deepEqual(await execute(),[1,1,true,true]);
 });
