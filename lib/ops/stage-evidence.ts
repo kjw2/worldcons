@@ -7,6 +7,7 @@ import { articleReviewSql, receiptReviewJoins } from "@/lib/cloudflare/ingest-st
 import { terminalFrom, terminalMatchesEvent, type Terminal } from "@/lib/cloudflare/ingest-stages/dead-letter-guard";
 import { assessDeadLetter, disposition, reviewedCodes } from "@/lib/cloudflare/ingest-stages/dead-letter-review";
 import { INCREMENTAL_SOURCE_KEYS, isIncrementalSourceKey } from "@/lib/ingest/incremental";
+import { readSuccessors } from "./stage-successor";
 import { watchdogRows } from "./watchdog-staged";
 
 export interface StageDatabases {
@@ -26,6 +27,7 @@ export async function readStageReceipts(db: StageDatabases, ids: string[], now: 
   const heads = await currentGenerations(core, articles, { jsonBatching: true });
   const keys = [...heads.values()].filter(g => g.input_current).map(g => g.generation_id);
   const read = () => e2eRows(core, `SELECT g.article_id,g.generation_id,g.source_key,g.created_at,b.created_at approved_at,
+      g.policy_version,g.discovery_candidate_id,g.source_evidence_ref,b.source_artifact_hash,
       e.verified_at,e.result,e.applied_fence,e.document_fingerprint,e.fts_fingerprint,e.evidence_id,
       e.evidence_document,e.verification_fence
     ${receiptReviewJoins}
@@ -69,7 +71,7 @@ export async function readStageReceipts(db: StageDatabases, ids: string[], now: 
 }
 
 const failureLimit = 96;
-const emptySignals = () => ({ recovery: 0, duplicate: 0, policyHold: 0, externalWait: 0, unresolved: 0, unknown: 0 });
+const emptySignals = () => ({ recovery: 0, duplicate: 0, policyHold: 0, externalWait: 0, superseded: 0, unresolved: 0, unknown: 0 });
 // Private to one evaluation. Never expose job keys in public metrics.
 export interface ReviewedTerminal {
   id: string;
@@ -79,7 +81,7 @@ export interface ReviewedTerminal {
   completed: string;
   code: string;
   key: string;
-  reason: "recovery" | "duplicate" | "policyHold" | "externalWait";
+  reason: "recovery" | "superseded" | "duplicate" | "policyHold" | "externalWait";
 }
 type Failure = Terminal & { matched: number };
 
@@ -104,8 +106,11 @@ async function classify(db: StageDatabases, jobs: Failure[], now: string) {
   }
   const ids = [...new Set(jobs.map(j => j.article_id).filter(id => /^[a-f0-9-]{36}$/.test(id)))];
   if (!db.core || !db.search) throw Error("health.authority_unavailable");
-  const owners = ids.length ? await e2eRows(db.core, articleReviewSql +
-    " WHERE a.id IN (SELECT value FROM json_each(?)) LIMIT 97", JSON.stringify(ids)) : [];
+  const core = db.core;
+  const readOwners = () => e2eRows(core, articleReviewSql +
+    " WHERE a.id IN (SELECT value FROM json_each(?)) ORDER BY a.id LIMIT 97", JSON.stringify(ids));
+  const owners = ids.length ? await readOwners() : [];
+  const changed: { job: Failure; article: GenerationRow; receipt: GenerationRow }[] = [];
   const byId = new Map(owners.map(row => [row.id, row]));
   const receipts = await readStageReceipts(db, ids, now);
   // These few non-article NeuRIS cases have a different identity model.
@@ -134,9 +139,12 @@ async function classify(db: StageDatabases, jobs: Failure[], now: string) {
       continue;
     }
     const a = byId.get(j.article_id), r = receipts.get(j.article_id);
-    if (!a || a.source_key !== j.source_key || j.source_version !== j.content_hash || a.content_hash !== j.content_hash
+    if (!a || a.source_key !== j.source_key || j.source_version !== j.content_hash
       || !reviewedCodes[j.stage]?.includes(j.last_error_code)) signals.unresolved++;
-    else if (a.owner_id && ["translate","public-judgment"].includes(j.stage)) track(j, "duplicate");
+    else if (a.content_hash !== j.content_hash) {
+      if (r) changed.push({ job: j, article: a, receipt: r });
+      else signals.unresolved++;
+    } else if (a.owner_id && ["translate","public-judgment"].includes(j.stage)) track(j, "duplicate");
     else if (a.awaiting === 1 && j.stage === "translate" && j.source_key === "es-tribunal-constitucional") track(j, "externalWait");
     else if (!a.history || !a.version_hash || !r || r.generation_id !== a.generation_id || r.source_key !== j.source_key
       || !(Date.parse(String(r.verified_at)) > Date.parse(j.completed_at!))) signals.unresolved++;
@@ -145,6 +153,15 @@ async function classify(db: StageDatabases, jobs: Failure[], now: string) {
       && (j.stage !== "public-judgment" || Date.parse(String(r.approved_at)) > Date.parse(j.completed_at!))
       && (j.stage !== "publish" || Date.parse(String(r.created_at)) > Date.parse(j.completed_at!))) track(j, "recovery");
     else signals.unresolved++;
+  }
+  if (changed.length) {
+    const successors = await readSuccessors(db.ingest, changed);
+    if (successors.size && JSON.stringify(owners) !== JSON.stringify(await readOwners()))
+      throw Error("health.owner_changed");
+    for (const { job } of changed) {
+      if (successors.has(job.id)) track(job, "superseded");
+      else signals.unresolved++;
+    }
   }
   return { signals, reviewed };
 }
@@ -165,7 +182,7 @@ export async function readStageFailureReview(db: StageDatabases, now: string) {
   if (jobs.length && JSON.stringify(jobs) !== JSON.stringify(await inventory(db.ingest))) throw Error("health.inventory_changed");
   const currentSignals = review?.signals ?? null;
   const open = currentSignals ? currentSignals.unresolved + currentSignals.policyHold + currentSignals.externalWait
-    + currentSignals.unknown : null;
+    + currentSignals.superseded + currentSignals.unknown : null;
   const alerting = review ? jobs.length - review.reviewed.length : null;
   return { summary: { total: jobs.length, atLeast: jobs.length, bySource, currentSignals, open, alerting },
     reviewed: review?.reviewed ?? [] };

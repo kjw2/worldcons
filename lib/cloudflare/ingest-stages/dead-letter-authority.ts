@@ -21,6 +21,7 @@ const owner = `SELECT b.id FROM articles b
     AND ${ELIGIBLE_PUBLISHED_PREDICATE}`;
 
 export const articleReviewSql = `SELECT a.id,a.source_key,a.content_hash,a.updated_at,
+    a.canonical_url,CAST(json_extract(a.source_metadata,'$.hjId') AS TEXT) hj_id,
     p.state,p.version_id,p.revision,p.id publication_id,v.content_hash version_hash,h.generation_id,
     CASE WHEN a.source_key='es-tribunal-constitucional' AND p.id IS NULL AND h.generation_id IS NULL
       AND NOT EXISTS (SELECT 1 FROM e2e_approval_evidence_v1 ae WHERE ae.article_id=a.id)
@@ -84,7 +85,7 @@ export const receiptReviewJoins = `FROM e2e_generations_v1 g
 
 // Reuse the existing final verifier's durable result. This never invokes a
 // verifier, creates an approval, probes an API or treats Queue ACK as success.
-async function verified(core: D1RuntimeDatabase, search: D1RuntimeDatabase, job: Terminal, a: GenerationRow) {
+async function verified(core: D1RuntimeDatabase, search: D1RuntimeDatabase, a: GenerationRow, job?: Terminal) {
   const removed = a.state === "withdrawn";
   if (!a.generation_id || !a.version_hash || !a.history || (!removed && !a.eligible)) return null;
   const receipt = () => e2eRows(core, `SELECT g.*,b.created_at approved_at,e.evidence_id,e.verified_at,e.evidence_document,e.result,
@@ -96,9 +97,9 @@ async function verified(core: D1RuntimeDatabase, search: D1RuntimeDatabase, job:
       || r.expected_publication_id !== a.publication_id || r.expected_publication_state !== a.state
       || r.result !== (removed ? "withdrawal_verified" : "completed_verified")
       || (removed && r.policy_version !== REMOVAL_AUTHORITY_POLICY)
-      || (!removed && job.stage === "public-judgment" && !(Date.parse(String(r.approved_at)) > Date.parse(job.completed_at!)))
-      || (!removed && job.stage === "publish" && !(Date.parse(String(r.created_at)) > Date.parse(job.completed_at!)))
-      || !(Date.parse(String(r.verified_at)) > Date.parse(job.completed_at!))) return null;
+      || (job && !removed && job.stage === "public-judgment" && !(Date.parse(String(r.approved_at)) > Date.parse(job.completed_at!)))
+      || (job && !removed && job.stage === "publish" && !(Date.parse(String(r.created_at)) > Date.parse(job.completed_at!)))
+      || (job && !(Date.parse(String(r.verified_at)) > Date.parse(job.completed_at!)))) return null;
 
   const proof = JSON.parse(String(r.evidence_document));
   if (proof.schema !== "worldcons.verification.v1" || await sha256Canonical(proof) !== r.evidence_id
@@ -113,7 +114,7 @@ async function verified(core: D1RuntimeDatabase, search: D1RuntimeDatabase, job:
   const [version] = await e2eRows(core, "SELECT * FROM article_content_versions_p3 WHERE id=?", a.version_id);
   if (!version || version.article_id !== a.id || version.content_hash !== a.version_hash
       || Number(version.revision) !== r.expected_version_revision) return null;
-  const identity = await approvalIdentity(job.article_id, version, String(r.policy_version), String(r.approval_hash_schema));
+  const identity = await approvalIdentity(String(a.id), version, String(r.policy_version), String(r.approval_hash_schema));
   if (identity.approvalKey !== r.approval_key || identity.approvalSnapshotHash !== r.approval_snapshot_hash
       || identity.sourceContentHash !== r.source_content_hash) return null;
 
@@ -132,10 +133,21 @@ async function verified(core: D1RuntimeDatabase, search: D1RuntimeDatabase, job:
     removed ? null : fts[0] as unknown as SearchProjectionFtsDocument);
   if (actual.documentFingerprint !== r.document_fingerprint || actual.ftsFingerprint !== r.fts_fingerprint) return null;
 
-  const latest = (await currentGenerations(core, [job.article_id])).get(job.article_id);
+  const latest = (await currentGenerations(core, [String(a.id)])).get(String(a.id));
   if (!latest?.input_current || latest.generation_id !== r.generation_id
       || await sha256Canonical(await receipt()) !== await sha256Canonical([r])) return null;
   return { evidenceId: r.evidence_id, verifiedAt: r.verified_at, approvalKey: r.approval_key, policy: r.policy_version };
+}
+
+// Operator-only check of the current publication. Independent of historical
+// job resolution. The health endpoint never reads full versions or FTS text.
+export async function inspectPublication(core: D1RuntimeDatabase, search: D1RuntimeDatabase, id: string) {
+  const a = await article(core, id);
+  if (!a || a.state !== "published") return null;
+  const proof = await verified(core, search, a);
+  if (!proof || await sha256Canonical(a) !== await sha256Canonical(await article(core, id))) return null;
+  return { articleId: id, source: a.source_key, contentHash: a.content_hash,
+    versionId: a.version_id, generationId: a.generation_id, ...proof };
 }
 
 export async function reviewArticle(core: D1RuntimeDatabase, search: D1RuntimeDatabase, job: Terminal) {
@@ -149,7 +161,7 @@ export async function reviewArticle(core: D1RuntimeDatabase, search: D1RuntimeDa
   }
   if (a.awaiting === 1 && job.stage === "translate" && job.source_key === "es-tribunal-constitucional")
     return { reason: "awaiting_hj_full_text", anchor };
-  const proof = await verified(core, search, job, a);
+  const proof = await verified(core, search, a, job);
   if (!proof) return { reason: "authority_unconfirmed", anchor };
   // Search and Core reads are separate observations. Discard a changed review.
   if (await sha256Canonical(a) !== await sha256Canonical(await article(core, job.article_id)))

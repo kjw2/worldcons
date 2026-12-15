@@ -8,6 +8,7 @@ import type { D1RuntimeDatabase } from "../lib/cloudflare/d1/runtime-binding";
 import { sha256Canonical } from "../lib/cloudflare/e2e/contracts";
 import { isIngestStage, type IngestStage } from "../lib/cloudflare/ingest-stages/contracts";
 import { reviewDeadLetter } from "../lib/cloudflare/ingest-stages/dead-letter-review";
+import { inspectPublication } from "../lib/cloudflare/ingest-stages/dead-letter-authority";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 
@@ -61,6 +62,13 @@ export async function appendResolution(directory: string, stage: IngestStage, jo
 
 async function main() {
   const [flag, stage, jobId, record, ...rest] = process.argv.slice(2);
+  if (flag === "--remote" && stage === "--current" && /^[0-9a-f-]{36}$/.test(jobId ?? "")
+      && record === undefined && !rest.length) {
+    const current = await inspectPublication(reader("core"), reader("search"), jobId);
+    console.log(JSON.stringify({ current }));
+    if (!current) process.exitCode = 1;
+    return;
+  }
   if (flag !== "--remote" || !isIngestStage(stage) || !/^[0-9a-f-]{36}$/.test(jobId ?? "")
       || (record !== undefined && record !== "--record") || rest.length) throw Error("review.arguments");
   const review = await reviewDeadLetter({ ingest: reader("ingest"), core: reader("core"), search: reader("search") },

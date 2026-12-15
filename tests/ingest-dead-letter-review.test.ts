@@ -16,7 +16,9 @@ import { recordAutomaticApproval } from "@/lib/cloudflare/e2e/automatic-approval
 import { consumeSearchRepair } from "@/lib/cloudflare/e2e/search-repair-consumer";
 import { verifySearchRepair } from "@/lib/cloudflare/e2e/search-verification";
 import { handleWorldconsSearchRequest } from "@/lib/integrations/cclrag2/provider-handler";
-import { digestText } from "@/lib/cloudflare/ingest-stages/dead-letter-guard";
+import { digestText, readTerminal } from "@/lib/cloudflare/ingest-stages/dead-letter-guard";
+import { readSuccessors } from "@/lib/ops/stage-successor";
+import { inspectPublication } from "@/lib/cloudflare/ingest-stages/dead-letter-authority";
 import { reviewDeadLetter } from "@/lib/cloudflare/ingest-stages/dead-letter-review";
 import { readWatchdogStageBacklog } from "@/lib/ops/watchdog-staged";
 import { readStageFailureReview, readStageFailures } from "@/lib/ops/stage-evidence";
@@ -165,17 +167,20 @@ test("unknown failure, missing event, wrong stage, D1 errors and an identity blo
   assert.doesNotMatch(JSON.stringify(r),/private/);
 });
 
-async function verified(t: test.TestContext) {
+async function verified(t: test.TestContext, successor = false) {
   const db = databases(t);
   const { core, search, ingest } = db;
   const id = await fail(ingest,"search","e2e.staged_dead_letter");
   const url = "https://www.conseil-constitutionnel.fr/decision/2026/2026912QPC.htm";
   const title = "Décision n° 2026-912 QPC";
+  const candidate = "native:" + (await digestText(fr + "\u001f" + url)).slice(0, 32);
+  const currentHash = successor ? "c".repeat(64) : hash;
   core.db.prepare(`UPDATE articles SET original_title=?,canonical_url=?,original_url=?,content_hash=?,summary_json=?,
     korean_title=?,source_metadata=json_set(source_metadata,'$.caseNumber','2026-912 QPC')`)
-    .run(title,url,url,hash,JSON.stringify(validSummary),validSummary.koreanTitle);
-  const approval = await recordAutomaticApproval(core,{articleId,sourceKey:fr,candidateId:"native:fixture",pipelineRunId:"fixture",
-    sourceArtifactRef:"stages/ingest-crawl/fixture.json",sourceArtifactHash:hash,cleanedSourceText:String(core.rows("articles")[0].cleaned_text),
+    .run(title,url,url,currentHash,JSON.stringify(validSummary),validSummary.koreanTitle);
+  const approval = await recordAutomaticApproval(core,{articleId,sourceKey:fr,candidateId:candidate,pipelineRunId:"fixture",
+    sourceArtifactRef:"stages/ingest-crawl/" + fr + "/" + currentHash + ".json",sourceArtifactHash:currentHash,
+    cleanedSourceText:String(core.rows("articles")[0].cleaned_text),
     candidateUrl:url,canonicalUrl:url,candidateTitle:title,now});
   const result = await publish(core,"dead-letter",{e2eApproval:approval});
   const message = {schemaVersion:1,type:"e2e-search-repair",outboxId:result.generation!.searchRepairOutboxId};
@@ -187,8 +192,121 @@ async function verified(t: test.TestContext) {
     fetch:async input=>handleWorldconsSearchRequest(new Request(String(input)),{
       ENVIRONMENT:"test",PUBLIC_BASE_URL:apiBaseUrl},{coreBinding:core,searchBinding:search})});
   assert.equal(response.status,"completed_verified",JSON.stringify(response));
-  return {...db,review,id};
+  return {...db,review,id,url,candidate};
 }
+
+async function addPath(ingest: SqliteD1, url: string, candidate: string, current: boolean, source = fr) {
+  const at = current ? "2026-10-12T03:00:00.000Z" : terminal;
+  const contentHash = current ? "c".repeat(64) : hash;
+  const payloadRef = "stages/ingest-crawl/" + source + "/" + contentHash + ".json";
+  const stages: IngestStage[] = ["crawl", "normalize", "translate"];
+  if (!current) stages.push("public-judgment", "publish", "search");
+  let previous;
+  for (const stage of stages) {
+    const { job } = await registerIngestStageJob(ingest, {
+      articleId: ["crawl","normalize"].includes(stage) ? candidate : articleId, sourceKey: source,
+      stage, contentHash, sourceVersion: contentHash, payloadRef, now: at,
+    });
+    if (previous) {
+      const details = { nextStage: stage, nextKey: job.idempotency_key,
+        ...(stage === "translate" ? { fromArticleId: candidate, resolvedArticleId: articleId } : {}) };
+      ingest.db.prepare(`INSERT INTO ingest_stage_job_events
+        (id,job_id,event_type,stage,fencing_token,safe_details,occurred_at)
+        VALUES (?,?,'job_stage_advanced',?,'1',?,?)`).run("job-advanced:" + previous.id + ":1",
+          previous.id,previous.stage,JSON.stringify(details),at);
+    }
+    if (stage !== "search") ingest.db.prepare(`UPDATE ingest_stage_jobs SET status='succeeded',
+      attempt_count=1,claimed_fencing_token='1',result_ref=?,completed_at=? WHERE id=?`)
+      .run(stage === "crawl" ? url : articleId,at,job.id);
+    previous = job;
+  }
+}
+
+test("후속 버전은 운영 경보에서만 분리하고 과거 실패의 재시도·종결 권한을 주지 않는다", async t => {
+  const db = await verified(t, true);
+  const read = () => readStageFailureReview(db, new Date().toISOString());
+  assert.equal((await read()).summary.alerting, 1);
+  await addPath(db.ingest, db.url, db.candidate, true);
+  assert.equal((await read()).summary.alerting, 1);
+  await addPath(db.ingest, db.url, db.candidate, false);
+  const before = [db.ingest, db.core, db.search].map(d => d.db.prepare("SELECT total_changes() n").get());
+  const { summary, reviewed } = await read();
+  assert.equal(summary.total, 1);
+  assert.equal(summary.open, 1);
+  assert.equal(summary.alerting, 0);
+  assert.equal(summary.currentSignals?.superseded, 1);
+  assert.equal(summary.currentSignals?.recovery, 0);
+  assert.equal(reviewed[0].id, db.id);
+  assert.equal(reviewed[0].reason, "superseded");
+  assert.ok(!JSON.stringify(summary).includes(articleId));
+  const exact = await db.review();
+  assert.equal(exact.reason, "stale_source");
+  assert.equal(exact.resolved, false);
+  assert.equal(exact.reviewToken, null);
+  assert.ok(await inspectPublication(db.core, db.search, articleId));
+  assert.deepEqual([db.ingest, db.core, db.search].map(d => d.db.prepare("SELECT total_changes() n").get()), before);
+  db.search.db.exec("UPDATE search_fts SET title='different'");
+  assert.equal(await inspectPublication(db.core, db.search, articleId), null);
+});
+
+test("경로·시각·정본·이벤트 또는 검색 펜스가 달라지면 후속 버전 경보를 다시 연다", async t => {
+  const db = await verified(t, true);
+  await addPath(db.ingest, db.url, db.candidate, false);
+  await addPath(db.ingest, db.url, db.candidate, true);
+  const read = () => readStageFailures(db, new Date().toISOString());
+  assert.equal((await read()).alerting, 0);
+  for (const [target, sql] of [
+    [db.ingest, "UPDATE ingest_stage_jobs SET result_ref=result_ref||'?x' WHERE stage='crawl'"],
+    [db.ingest, "UPDATE ingest_stage_jobs SET created_at='2025-01-01' WHERE stage='crawl'"],
+    [db.ingest, "UPDATE ingest_stage_jobs SET result_ref='foreign' WHERE stage='normalize'"],
+    [db.ingest, "UPDATE ingest_stage_jobs SET payload_ref='other' WHERE stage='translate'"],
+    [db.ingest, "UPDATE ingest_stage_job_events SET fencing_token='9' WHERE stage='normalize'"],
+    [db.ingest, "DELETE FROM ingest_stage_job_events WHERE stage='publish'"],
+    [db.core, "UPDATE articles SET catalog_ai_stale_v4=1"],
+    [db.search, "UPDATE e2e_search_generation_guards_v1 SET fencing_token=fencing_token+1"],
+  ] as const) {
+    target.db.exec("SAVEPOINT change");
+    try {
+      target.db.exec(sql);
+      const summary = await read();
+      assert.equal(summary.alerting, 1, sql);
+      assert.equal(summary.currentSignals?.unresolved, 1, sql);
+    } finally { target.db.exec("ROLLBACK TO change; RELEASE change"); }
+  }
+});
+
+test("스페인 HJ 별칭은 과거 경로에만 허용하며 현행 정본과 심사 정책이 모두 일치해야 한다", async t => {
+  const { ingest } = databases(t);
+  const id = await fail(ingest, "search", "e2e.staged_dead_letter", articleId, es);
+  const job = await readTerminal(ingest, id);
+  assert.ok(job);
+  const url = "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/30123";
+  const alias = url + "?ACTION=disposiciones-citadas";
+  const key = async (address: string) => "native:" + (await digestText(es + "\u001f" + address)).slice(0, 32);
+  await addPath(ingest, alias, await key(alias), false, es);
+  await addPath(ingest, url, await key(url), true, es);
+  const article = { id: articleId, source_key: es, content_hash: "c".repeat(64), state: "published",
+    generation_id: "gen", history: 1, eligible: 1, version_hash: hash, canonical_url: url, hj_id: "30123" };
+  const receipt = { article_id: articleId, source_key: es, generation_id: "gen", result: "completed_verified",
+    approved_at: now, created_at: now, verified_at: now, discovery_candidate_id: "hj-remaining:30123",
+    policy_version: "worldcons.spain-p3-3-remaining-review.v1", source_artifact_hash: hash,
+    source_evidence_ref: "core:spain-remaining-source:" + hash };
+  const matches = async (a = article, r = receipt) =>
+    (await readSuccessors(ingest, [{ job, article: a, receipt: r }])).has(id);
+  assert.equal(await matches(), true);
+  assert.equal(await matches({ ...article, hj_id: "30124" }), false);
+  assert.equal(await matches({ ...article, canonical_url: alias }), false);
+  assert.equal(await matches(article, { ...receipt, approved_at: terminal }), false);
+  assert.equal(await matches(article, { ...receipt, policy_version: "unknown" }), false);
+  assert.equal(await matches(article, { ...receipt, source_artifact_hash: "d".repeat(64) }), false);
+  assert.equal(await matches(article, { ...receipt, discovery_candidate_id: "hj-remaining:30124" }), false);
+  let reads = 0;
+  ingest.beforeStatement = sql => {
+    if (sql.includes("FROM json_each(?) k") && ++reads === 2)
+      ingest.db.exec("DELETE FROM ingest_stage_job_events WHERE stage='normalize'");
+  };
+  await assert.rejects(matches(), /successor_changed/);
+});
 
 test("운영 집계는 현행 영수증과 검색 펜스를 재확인하고 조회 실패나 변경을 종결로 간주하지 않는다", async t => {
   const db = await verified(t);
