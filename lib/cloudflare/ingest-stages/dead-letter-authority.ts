@@ -1,5 +1,5 @@
 import type { D1RuntimeDatabase } from "../d1/runtime-binding";
-import { approvalIdentity, REMOVAL_AUTHORITY_POLICY, sha256Canonical } from "../e2e/contracts";
+import { approvalIdentity, NEURIS_OPERATOR_APPROVAL_POLICY, REMOVAL_AUTHORITY_POLICY, sha256Canonical } from "../e2e/contracts";
 import { currentGenerations, e2eRows, type GenerationRow } from "../e2e/generation-state";
 import { projectionFingerprints } from "../e2e/search-generation-guard";
 import { CURRENT_OUTBOX_SQL } from "../e2e/search-repair-dispatcher";
@@ -139,13 +139,43 @@ async function verified(core: D1RuntimeDatabase, search: D1RuntimeDatabase, a: G
   return { evidenceId: r.evidence_id, verifiedAt: r.verified_at, approvalKey: r.approval_key, policy: r.policy_version };
 }
 
+// The operator-approved NeuRIS release stores text and summary in P3 only.
+// Keep the generic dead-letter and health checks on their own Core predicate.
+async function operatorArticle(core: D1RuntimeDatabase, id: string): Promise<GenerationRow | null> {
+  const base = await article(core, id);
+  if (!base || base.state !== "published" || base.source_key !== "de-bverfg" || base.eligible) return base;
+  const rows = await e2eRows(core, `SELECT a.id,a.source_key,a.content_hash,a.updated_at,a.canonical_url,
+      p.state,p.version_id,p.revision,p.id publication_id,v.content_hash version_hash,h.generation_id,
+      m.normalize_job_id,m.evidence_hash,r.approval_key release_approval,
+      EXISTS (SELECT 1 FROM article_publication_history_p3 ph WHERE ph.article_id=a.id AND ph.publication_id=p.id
+        AND ph.publication_revision=p.revision AND ph.to_state=p.state AND ph.to_version_id=p.version_id) history,
+      (${ELIGIBLE_PUBLISHED_PREDICATE}) eligible
+    FROM articles a JOIN article_publications_p3 p ON p.article_id=a.id AND p.state='published'
+    JOIN article_content_versions_p3 v ON v.id=p.version_id AND v.article_id=a.id AND v.source_key=a.source_key
+    JOIN bverfg_neuris_promotions_v1 m ON m.article_id=a.id AND m.canonical_url=a.canonical_url
+      AND m.normalize_job_id=json_extract(a.source_metadata,'$.neurisPromotion.normalizeJobId')
+    JOIN bverfg_neuris_releases_v1 r ON r.article_id=a.id AND r.version_id=v.id AND r.version_hash=v.content_hash
+    JOIN e2e_generation_heads_v1 h ON h.article_id=a.id
+    JOIN e2e_generations_v1 g ON g.generation_id=h.generation_id AND g.article_id=a.id
+      AND g.approval_key=r.approval_key AND g.policy_version=?
+    WHERE a.id=? AND a.source_key='de-bverfg' AND a.status='summarized' AND a.translation_status='translated'
+      AND a.lifecycle_collection_state='source_text_ready' AND a.lifecycle_processing_state='complete'
+      AND a.lifecycle_review_state='approved' AND a.lifecycle_attention_state='clear'
+      AND json_extract(a.source_metadata,'$.collection.publishable')=1 AND a.catalog_ai_stale_v4=0
+      AND a.cleaned_text IS NULL AND a.summary_json IS NULL AND length(v.cleaned_text)>0 AND length(v.summary_json)>0
+      AND v.canonical_url=a.canonical_url AND v.original_published_at=a.original_published_at`,
+    NEURIS_OPERATOR_APPROVAL_POLICY, id);
+  return rows.length === 1 && rows[0].version_id === base.version_id &&
+    rows[0].generation_id === base.generation_id ? rows[0] : null;
+}
+
 // Operator-only check of the current publication. Independent of historical
 // job resolution. The health endpoint never reads full versions or FTS text.
 export async function inspectPublication(core: D1RuntimeDatabase, search: D1RuntimeDatabase, id: string) {
-  const a = await article(core, id);
+  const a = await operatorArticle(core, id);
   if (!a || a.state !== "published") return null;
   const proof = await verified(core, search, a);
-  if (!proof || await sha256Canonical(a) !== await sha256Canonical(await article(core, id))) return null;
+  if (!proof || await sha256Canonical(a) !== await sha256Canonical(await operatorArticle(core, id))) return null;
   return { articleId: id, source: a.source_key, contentHash: a.content_hash,
     versionId: a.version_id, generationId: a.generation_id, ...proof };
 }

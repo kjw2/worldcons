@@ -60,6 +60,7 @@ import {
 } from "../../../lib/cloudflare/ingest-stages/canary-discovery";
 import { isOfficialHost } from "../../../lib/ingest/official-source-verify";
 import { WEBSITE_DUPLICATE_JOB,verifyKnownWebsiteDuplicate } from "./neuris-known-website-recovery";
+import { shortDuplicateTarget, verifyShortDuplicate } from "./neuris-short-duplicate";
 import { NEURIS_DISSENT_TARGET } from "@/lib/ingest/neuris-dissent-supplement";
 import { verifyPublishedDissentSupplement } from "./neuris-dissent-supplement";
 import { readArticleLifecycleFromD1, transitionArticleLifecycleInD1 } from "../../../lib/cloudflare/core-write/authority";
@@ -1037,6 +1038,18 @@ function buildStageHandlers(deps: IngestStageHandlerDependencies): IngestStageHa
     if (isNeurisCandidate(candidate)) return privateEvidenceOnly;
     if (candidate.sourceKey === BVERFG_SOURCE && germanMode === "invalid") return invalidGermanMode;
     try {
+      if (shortDuplicateTarget(context.job.id)) {
+        if (germanMode !== "primary" || !deps.e2e?.search) return privateEvidenceOnly;
+        const proof = await verifyShortDuplicate({ coreDb: context.coreDb, ingestDb: context.ingestDb,
+          bucket: deps.rawBucket }, deps.e2e.search, context.job);
+        const digest = await sha256Canonical(proof);
+        const ref = "stages/private-neuris/" + proof.policy + "/" + digest + ".json";
+        await deps.rawBucket.put(ref, new TextEncoder().encode(JSON.stringify(proof)),
+          { httpMetadata: { contentType: "application/json" } });
+        const saved = await readJsonArtifact(deps.rawBucket, ref);
+        if (!saved || await sha256Canonical(saved) !== digest) throw Error("neuris.short_duplicate_receipt");
+        return { status: "succeeded", resultRef: "existing_owner:" + proof.articleId + ":" + ref, registerNext: false };
+      }
       if(context.job.id===WEBSITE_DUPLICATE_JOB){
         if(germanMode!=="primary")return privateEvidenceOnly;
         const proof=await verifyKnownWebsiteDuplicate({coreDb:context.coreDb,ingestDb:context.ingestDb,bucket:deps.rawBucket},context.job);

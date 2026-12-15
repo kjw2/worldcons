@@ -75,6 +75,8 @@ import { parseFranceRecoveryCommand, seedFranceRecovery, advanceFranceRecovery, 
 import { parseFranceAuditRetryCommand, prepareFranceAuditRetry, applyFranceAuditRetry } from "./france-enfance-audit-retry";
 import { parseGermanyRecoveryCommand, recoverGermanLegacySummary } from "./germany-legacy-recovery";
 import { WEBSITE_DUPLICATE_JOB,verifyKnownWebsiteDuplicate } from "./neuris-known-website-recovery";
+import { sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
+import { shortDuplicateTarget, shortOperator, shortReason, verifyShortDuplicate } from "./neuris-short-duplicate";
 import { NEURIS_DISSENT_TARGET } from "@/lib/ingest/neuris-dissent-supplement";
 import { publishNeurisDissentSupplement,verifyPublishedDissentSupplement } from "./neuris-dissent-supplement";
 import {NEUBAUER_RECOVERY_ARTICLE,recoverNeubauerCatalogEnrichment} from "./german-catalog-enrichment-recovery";
@@ -732,6 +734,36 @@ export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, Ope
         limit:1,leaseSeconds:300,now:new Date().toISOString(),jobId:NEURIS_DISSENT_TARGET.websiteJobId
       }));
       return {state:"verified_supplement_redriven",proof:verified.proof,dispatch};
+    }
+    if (website?.mode === "inspect-neuris-short-duplicate" || website?.mode === "resolve-neuris-short-duplicate") {
+      const target = shortDuplicateTarget(website.jobId);
+      const inspect = website.mode === "inspect-neuris-short-duplicate";
+      const expectedKeys = inspect ? "jobId,mode" : "jobId,mode,proofHash";
+      if (!target || Object.keys(website).sort().join(",") !== expectedKeys ||
+          this.env.WORLDCONS_BVERFG_NEURIS_MODE !== "primary" ||
+          this.env.WORLDCONS_E2E_STAGED_APPROVAL_ENABLED !== "true" || this.env.WORLDCONS_E2E_VERIFIER_ENABLED !== "true")
+        throw new NonRetryableError("neuris.short_duplicate_invalid_command");
+      const bindings = { coreDb: this.env.WORLDCONS_CORE, ingestDb: this.env.WORLDCONS_INGEST,
+        bucket: this.env.WORLDCONS_RAW as unknown as NeurisBindings["bucket"] };
+      const verified = await step.do("verify-short-duplicate", { timeout: "2 minutes", retries: { limit: 0, delay: "1 second" } }, async () => {
+        const job = await getIngestStageJobById(bindings.ingestDb, target.job);
+        if (job?.status !== "dead_letter") throw new NonRetryableError("neuris.short_duplicate_not_terminal");
+        const proof = await verifyShortDuplicate(bindings, this.env.WORLDCONS_SEARCH, job);
+        return { fence: job.claimed_fencing_token, proofHash: await sha256Canonical(proof), proof };
+      });
+      if (inspect) return { state: "verified_short_duplicate", ...verified };
+      if (verified.proofHash !== (website as { proofHash?: unknown }).proofHash)
+        throw new NonRetryableError("neuris.short_duplicate_proof_changed");
+      const redrive = await step.do("redrive-short-duplicate", { timeout: "1 minute", retries: { limit: 0, delay: "1 second" } },
+        () => redriveIngestStageDeadLetter(bindings.ingestDb, { jobId: target.job, stage: "normalize",
+          expectedFencingToken: verified.fence, operatorId: shortOperator, reason: shortReason + " " + verified.proofHash, now: new Date().toISOString() }));
+      if (redrive.outcome !== "redriven") return { state: redrive.outcome };
+      const dispatch = await step.do("dispatch-short-duplicate", { timeout: "1 minute" }, () => dispatchIngestStagePass({
+        ingestDb: bindings.ingestDb, queue: stageQueueSender(this.env, "normalize"), stage: "normalize",
+        workerId: "german-recovery:" + event.instanceId, limit: 1, leaseSeconds: 300,
+        now: new Date().toISOString(), jobId: target.job,
+      }));
+      return { state: "short_duplicate_redriven", ...verified, dispatch };
     }
     if(website?.mode==="resolve-known-neuris-website-duplicate"){
       if(Object.keys(website).sort().join(",")!=="jobId,mode"||website.jobId!==WEBSITE_DUPLICATE_JOB||
