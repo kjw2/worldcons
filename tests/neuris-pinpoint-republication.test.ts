@@ -103,6 +103,40 @@ test("archived court HTML to corrected P3, rollback, public search verification 
  assert.equal(res.length,tables.length);
  const data=Object.fromEntries(tables.map((t,i)=>{assert.equal(res[i].success,true,t);return [t,res[i].results as Row[]]}));
 
+ // Check a live successor before rebuilding the prior state only in the isolated fixture.
+ const first=data.article_publication_history_p3.find(x=>Number(x.publication_revision)===1);
+ const generation=data.e2e_generations_v1.find(x=>x.generation_id===T.generation);
+ const publication=data.article_publications_p3[0];
+ assert.ok(first && generation && first.to_version_id===T.versionId && first.to_state==="published");
+ assert.equal(generation.expected_version_id,T.versionId);
+ assert.equal(generation.expected_publication_id,first.publication_id);
+ assert.equal(publication.id,first.publication_id);
+ if(Number(publication.revision)===2){
+   const live=data.article_content_versions_p3.find(x=>x.id===publication.version_id);
+   const head=data.e2e_generations_v1.find(x=>x.generation_id===data.e2e_generation_heads_v1[0].generation_id);
+   const approval=data.e2e_approval_evidence_v1.find(x=>x.approval_key===head?.approval_key);
+   const parent=data.article_content_versions_p3.find(x=>x.id===T.versionId);
+   assert.ok(live && parent && head && approval && head.expected_version_id===live.id &&
+     head.policy_version===PINPOINT_POLICY && await verifyPinpointRelease(parent,live,approval));
+ }else{
+   assert.equal(Number(publication.revision),1);
+   assert.equal(publication.version_id,T.versionId);
+ }
+ data.article_content_versions_p3=data.article_content_versions_p3.filter(x=>x.id===T.versionId);
+ data.article_publication_history_p3=[first];
+ data.article_audit_ledger_p3=data.article_audit_ledger_p3.filter(x=>x.article_version_id===T.versionId ||
+   Number(x.publication_revision)===1);
+ data.legacy_version_freshness_classifications_v4=data.legacy_version_freshness_classifications_v4.filter(x=>x.version_id===T.versionId);
+ data.e2e_generations_v1=[generation];
+ data.e2e_approval_evidence_v1=data.e2e_approval_evidence_v1.filter(x=>x.approval_key===generation.approval_key);
+ assert.equal(data.e2e_approval_evidence_v1.length,1);
+ Object.assign(publication,{version_id:first.to_version_id,revision:first.publication_revision,state:first.to_state,
+   decided_by_type:first.actor_type,decided_by_id:first.actor_id,reason:first.reason,published_at:first.occurred_at,
+   withdrawn_at:null,updated_at:first.occurred_at});
+ for(const table of ["article_version_heads_p3","article_revision_heads_v4"])
+   Object.assign(data[table][0],{current_version_id:T.versionId,current_revision:1,updated_at:first.occurred_at});
+ Object.assign(data.e2e_generation_heads_v1[0],{generation_id:T.generation,generation_seq:generation.generation_seq,
+   updated_at:generation.created_at});
  const db=new SqliteD1(),search=new SqliteD1("search"),ingest=new SqliteD1("ingest");
  try{
   migrate(db);

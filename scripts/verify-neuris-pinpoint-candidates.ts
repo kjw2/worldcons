@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { getObject, select } from "./audit-germany-published-sources";
 import { sha } from "./lib/germany-audit-official";
+import { verifyPinpointRelease } from "../lib/ingest/neuris-pinpoint";
 import { parseNeurisDetail, type NeurisIdentity } from "../workers/async-pipeline/src/neuris-bverfg";
 import { NEURIS_TEXT_POLICY } from "../workers/async-pipeline/src/neuris-text";
 
@@ -57,13 +58,42 @@ async function active(rows: Candidate[]) {
     JOIN article_content_versions_p3 v ON v.id=p.version_id AND v.article_id=p.article_id
     WHERE p.state='published' AND a.source_key='de-bverfg' AND p.article_id IN (` + ids + ")");
   check(found.length === rows.length, "missing_publication");
-  return rows.map(r => {
-    const item = found.find(v => v.article === r.articleId && v.version === r.versionId);
+  const snapshots: { version: string; body: string }[] = [];
+  for (const r of rows) {
+    const item = found.find(v => v.article === r.articleId);
     check(item && item.ref === r.normalizedRef && item.doc ===
-      "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/" + r.doc &&
-      sha(item.body) === r.beforeSha256, "owner_changed");
-    return item.body;
-  });
+      "https://testphase.rechtsinformationen.bund.de/v1/rechtsprechung/" + r.doc, "owner_changed");
+    if (item.version === r.versionId) {
+      check(sha(item.body) === r.beforeSha256, "publication_changed");
+      snapshots.push({ version: item.version, body: item.body });
+      continue;
+    }
+    // A correction must be the exact approved child of the pinned version.
+    // Keep replaying edits against its immutable parent, never the new text.
+    check(uuid.test(item.version) && sha(item.body) === r.afterSha256, "unrecognized_successor");
+    const versions = await select<Record<string, unknown>>(`SELECT * FROM article_content_versions_p3
+      WHERE article_id='${r.articleId}' AND id IN ('${r.versionId}','${item.version}')`);
+    const parent = versions.find(v => v.id === r.versionId);
+    const next = versions.find(v => v.id === item.version);
+    const evidence = await select<Record<string, unknown>>(`SELECT e.* FROM article_publications_p3 p
+      JOIN e2e_generation_heads_v1 h ON h.article_id=p.article_id
+      JOIN e2e_generations_v1 g ON g.article_id=h.article_id AND g.generation_id=h.generation_id
+        AND g.expected_version_id=p.version_id AND g.expected_publication_id=p.id
+        AND g.expected_publication_revision=CAST(p.revision AS INTEGER)
+        AND g.expected_version_revision=CAST(p.revision AS INTEGER) AND g.expected_publication_state=p.state
+        AND g.approval_mode='automatic'
+      JOIN e2e_approval_evidence_v1 e ON e.approval_key=g.approval_key AND e.article_id=p.article_id
+        AND e.policy_version=g.policy_version AND e.evidence_ref=g.approval_evidence_ref
+        AND e.source_artifact_ref=g.source_evidence_ref AND e.approval_snapshot_hash=g.approval_snapshot_hash
+        AND e.source_content_hash=g.source_content_hash AND e.pipeline_run_id=g.pipeline_run_id
+      JOIN e2e_generation_progress_v1 z ON z.generation_id=g.generation_id AND z.state='completed_verified'
+      JOIN e2e_verification_evidence_v1 ev ON ev.generation_id=g.generation_id AND ev.result='completed_verified'
+      WHERE p.article_id='${r.articleId}' AND p.version_id='${item.version}' AND p.state='published'`);
+    check(parent && typeof parent.cleaned_text === "string" && next && next.cleaned_text === item.body &&
+      evidence.length === 1 && await verifyPinpointRelease(parent, next, evidence[0]), "unverified_successor");
+    snapshots.push({ version: item.version, body: parent.cleaned_text });
+  }
+  return snapshots;
 }
 
 async function main() {
@@ -78,11 +108,14 @@ async function main() {
     const normalized = await sealed<{ identity: NeurisIdentity; rawRef: string }>(r.normalizedRef);
     check(normalized.rawRef === r.apiRef && normalized.identity.documentNumber === r.doc, "lineage_changed");
     const raw = await sealed<unknown>(r.apiRef);
-    verifyCandidate(r, before[i], parseNeurisDetail(raw, normalized.identity, true, "legacy").body,
+    verifyCandidate(r, before[i].body, parseNeurisDetail(raw, normalized.identity, true, "legacy").body,
       parseNeurisDetail(raw, normalized.identity, true, NEURIS_TEXT_POLICY).body);
   }
-  await active(rows);
+  const after = await active(rows);
+  check(before.every((v, i) => v.version === after[i].version && v.body === after[i].body), "publication_changed");
+  const corrected = rows.filter((r, i) => r.versionId !== after[i].version);
   console.log(JSON.stringify({ ledgerSha256: digest, verified: rows.length, publishedChanges: 0,
+    verifiedSuccessors: corrected.length, restoredReferences: corrected.reduce((n, r) => n + r.references, 0),
     references: rows.reduce((n, r) => n + r.references, 0),
     preservedSuffixChars: rows.reduce((n, r) => n + r.unchangedSuffixLength, 0) }));
 }
