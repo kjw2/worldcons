@@ -77,6 +77,7 @@ export const spainRemainingAliases: Readonly<Record<number, string>> = {
   32103: "facb3a5f-21d9-4cf4-a936-f63b6c7a2e5c",
   32106: "bac3c408-6e60-4cdb-b489-c3ed06146b71",
   32107: "a314a607-112d-4c52-912f-b7ff51489c0e",
+  32109: "1d16aaba-01d8-4be9-a6d1-638a1b974d49",
   32119: "4989743b-b2df-41c8-a082-eb0212265d9e",
 };
 

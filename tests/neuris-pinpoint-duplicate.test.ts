@@ -6,9 +6,29 @@ import { createIngestStageHandlers } from "../workers/async-pipeline/src/ingest-
 import { comparePinpointCourt, pinpointDuplicateTarget, verifyPinpointDuplicate } from "../workers/async-pipeline/src/neuris-pinpoint-duplicate";
 import { parseNeurisDetail, type NeurisIdentity } from "../workers/async-pipeline/src/neuris-bverfg";
 import { compareNeurisOfficialSource } from "../workers/async-pipeline/src/neuris-source-integrity";
-import { PINPOINT_ARCHIVED_COURT, pinpointHash, pinpointTarget } from "@/lib/ingest/neuris-pinpoint";
+import { PINPOINT_ARCHIVED_COURT, pinpointHash, pinpointTarget, applyReviewedReasons, reasonReview } from "@/lib/ingest/neuris-pinpoint";
 import { sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
 import type { IngestStageJobRow } from "@/lib/cloudflare/ingest-stages/repository";
+
+test("the section-number retry preserves its legacy receipt and applies edits only to the new parser body",
+  {skip:!process.env.WORLDCONS_TEST_PINPOINT_DUPLICATE_REMOTE},async()=>{
+  const job=pinpointDuplicateTarget("b927ff0c-1fa7-44ca-9c78-3ffc83c231e1")!;
+  assert.ok("articleId" in job);
+  const target=pinpointTarget(job.articleId)!;
+  const n=JSON.parse((await getObject(job.ref)).toString());
+  const detail=JSON.parse((await getObject(n.rawRef)).toString());
+  const receipt=JSON.parse((await getObject(n.receiptRef)).toString());
+  const legacy=parseNeurisDetail(detail,n.identity,true,"legacy").body;
+  const current=parseNeurisDetail(detail,n.identity,true).body;
+  assert.equal(n.textPolicy,undefined);
+  assert.equal(receipt.textPolicy,undefined);
+  assert.equal(receipt.bodyLength,legacy.length);
+  assert.equal(await pinpointHash(legacy),target.beforeSha256);
+  assert.equal(await pinpointHash(current),target.afterSha256);
+  await assert.rejects(applyReviewedReasons(target,legacy),/reason_parent/);
+  const corrected=await applyReviewedReasons(target,current);
+  assert.equal(await pinpointHash(corrected),reasonReview(job.articleId)!.expected);
+});
 
 const owner = pinpointTarget("cdca1193-49ee-47d1-a8d6-51181c047016")!;
 const web = pinpointDuplicateTarget("8313916e-403a-445b-8ac4-867fca23bf0f")!;

@@ -1,0 +1,217 @@
+{
+  "ledgerHash": "b5d9e7efb6bb5ef4e39e5e7b4ff24da42942fb9d25e82119c6fd6f4c543a928e",
+  "entries": [
+    {
+      "draft": {
+        "koreanTitle": "헌법소원 각하에 관여한 재판관 3인의 국가배상 관련 별도 절차 회피 인용",
+        "summary": {
+          "coreSummary": [
+            "스페인 헌법재판소 전원재판부는 헌법소원 제6762-2025호와 관련한 헌법재판소의 비정상적 기능 수행 여부를 판단하는 별도 절차에서 재판관 3인의 회피 신청을 인용했다.",
+            "이에 따라 발라게르, 사에스, 아르날도 재판관은 그 별도 절차의 심리에서 최종적으로 배제됐다."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Spain",
+              "lawName": "Ley Orgánica del Poder Judicial",
+              "article": "Artículo 219.10",
+              "description": "사건에 대한 직접 또는 간접의 이해관계를 회피·기피 사유로 규정한다.",
+              "confidence": "high"
+            }
+          ],
+          "background": "청구인은 2026년 1월 8일 제4부가 자신의 헌법소원을 각하한 것이 유럽연합법을 위반했다고 주장했다. 청구인은 국가가 배상금을 지급할 경우 세 재판관이 그 금액을 국가에 상환하도록 이들의 고의 또는 중과실을 확인해 달라고 요청했다.",
+          "caseStructure": "헌법소원을 각하한 세 재판관이 회피를 신청했다. 전원재판부는 이들이 해당 절차의 결과에 이해관계를 갖는지를 심사했다.",
+          "implications": "청구가 받아들여지면 재판관 개인에게 상환 책임이 문제 될 수 있다는 점이 회피 사유를 인정한 근거였다.",
+          "practicalNotes": "2026년 1월 8일의 헌법소원 각하와 6월 9일의 회피 결정을 구분해야 한다. 이번 결정은 국가배상 책임이나 재판관의 고의·중과실에 대한 판단을 담고 있지 않다."
+        },
+        "reasonAnchors": [
+          "se estima justificada la solicitud de abstención",
+          "la declaración de existencia de dolo o culpa grave"
+        ],
+        "opinionAnchors": []
+      },
+      "evidence": {
+        "id": "448fa96e-7514-4684-8c15-f1f40c135797",
+        "hj": 32109,
+        "versionId": "6d4b229a-5a59-5f36-a94f-36313f38d45a",
+        "versionRevision": 2,
+        "publicationId": "40fb37e9-43a3-4785-9b0f-70a58f579cd8",
+        "publicationRevision": 2,
+        "priorGenerationId": null,
+        "priorPolicy": null,
+        "snapshots": {
+          "gh": null,
+          "g": null,
+          "pr": null,
+          "ev": null,
+          "out": null,
+          "catalog": null,
+          "p": "6ad31fc64ed06375c9e076d577e74492c948dcbd72225cfab2963e4e723b1697",
+          "a": "3562db278a88549c8fc1a65f015e7719eb8f560562af7a4d54d554fd2144c4f0",
+          "h": "7c529883022fe4dabfd5123ab9a32ec6274470414c47c64c82c68b399206cf2b",
+          "h4": "a7a57f2c02f3eea664aaa2c797f26c3680f95b2bbe29f3210c774d5e2a5ae4a1",
+          "v": "d892789847fb2c98040de1323d9942aa6105a3f6687ad5f8898c7d741160ed27"
+        },
+        "alias": {
+          "id": "1d16aaba-01d8-4be9-a6d1-638a1b974d49",
+          "snapshots": {
+            "p": null,
+            "v": null,
+            "h": null,
+            "h4": null,
+            "gh": null,
+            "g": null,
+            "pr": null,
+            "ev": null,
+            "out": null,
+            "catalog": null,
+            "a": "c21ab4dbfcfa9e67719e0589bdbdacfe9751f0ae09ce716292ac8c6ad5b55a91"
+          },
+          "search": {
+            "docs": 0,
+            "fts": 0
+          }
+        },
+        "reviewHash": "ba943f50dc55ec6ba464b16ee9af767b73eeec6d0f11aeefd24dd5881bc8b330",
+        "source": {
+          "identity": {
+            "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32109",
+            "coreOriginalUrl": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32109",
+            "coreTitle": "AUTO 32/2026",
+            "archivedTitle": "AUTO 32/2026, de 9 de junio de 2026",
+            "date": "2026-06-09T00:00:00.000Z",
+            "caseNumber": "32/2026",
+            "storedEcli": "ECLI:ES:TC:2026:32",
+            "storedEcliBasis": "legacy-derived-auto",
+            "coreMetadataHash": "fd3bd191c1627d5a661669e177a6fc9080b7bf35ebc5796c4d2d434453225611",
+            "officialTitle": "AUTO 32/2026, 2026-06-09",
+            "officialDetailIdentity": {
+              "heading": "AUTO 32/2026, de 9 de junio",
+              "ecli": "ECLI:ES:TC:2026:32A",
+              "decisionDate": "2026-06-09"
+            }
+          },
+          "mode": "exact-api",
+          "archivedFormat": "html",
+          "coreBodyHash": "a605a337c63589b51068ca4248337bc4d657b521377804534f9eb3cda42b0214",
+          "archivedBodyHash": "55b149b4ac9f05793c0e115201d7ad335a6951aa58dff4516543c8d55c82ec1a",
+          "officialBodyHash": "a605a337c63589b51068ca4248337bc4d657b521377804534f9eb3cda42b0214",
+          "officialContentHash": "e0d89564e5b2e005230c0838855244454be6cae5db598f75ebbb6f7a5bb9c24f",
+          "officialOrderHash": "4af7b0341d28036de3d24e6c7a007b4ca61c260b21b924c9e4da73a563b1e36b",
+          "archivedOrderHash": "4af7b0341d28036de3d24e6c7a007b4ca61c260b21b924c9e4da73a563b1e36b",
+          "officialSectionsHash": "2c2086262b5e25ea4891928b5f7b2fdfb6c137ed6e5dda120cd5436fe2de7ba4",
+          "archivedSectionsHash": "a0d3416f9bf4b2946f342d2f091b65075f5a4d3ce391850cccba34287a6dfed5",
+          "anchorsHash": "788414063675729ab026ad713e452977831628249896c9ea375980845509e8a9",
+          "orderReconciliationHash": null,
+          "archivedCoverage": {
+            "chars": 5240,
+            "chunks": 1,
+            "manifestHash": "d1b4bbabedd1a8c6f87a982fe61de613ab008db4b7ee4f760c81c76eefe3e8c0"
+          },
+          "officialCoverage": {
+            "chars": 4523,
+            "chunks": 1,
+            "manifestHash": "8479076facc7ee3202cc4dcdde3a69971b6e048fae4d02f95744c70fb62ec38e"
+          }
+        },
+        "correctedSummaryHash": "6a96f1c321cac5d4335278947e155f54f1f3118073bb731bb10c652b16cc4afb"
+      }
+    },
+    {
+      "draft": {
+        "koreanTitle": "헌법소원 제2807-2026호에서 재판관 회피 인용과 헌법재판소장 기피 신청의 심리 전 각하",
+        "summary": {
+          "coreSummary": [
+            "스페인 헌법재판소 전원재판부는 세고비아노 재판관의 회피를 인정하고 헌법소원 제2807-2026호와 그에 딸린 모든 절차의 심리에서 해당 재판관을 최종적으로 배제했다.",
+            "콘데펌피도 헌법재판소장에 대한 기피 신청은 심리 전에 각하했다.",
+            "사건 기록을 헌법재판소 제1부(Sección Primera)에 돌려보냈다."
+          ],
+          "referencedProvisions": [
+            {
+              "jurisdiction": "Spain",
+              "lawName": "Ley Orgánica del Poder Judicial",
+              "article": "Artículo 219.10",
+              "description": "사건에 대한 직접 또는 간접의 이해관계를 회피·기피 사유로 규정한다.",
+              "confidence": "high"
+            }
+          ],
+          "background": "청구인은 세고비아노 재판관 등이 대법원에서 근무하던 당시 이들을 상대로 진정을 제기했다. 진정 관련 조사를 종결한 결정에 불복한 행정소송이 각하되자 대법원의 관련 재판들을 대상으로 헌법소원을 제기했다.",
+          "caseStructure": "세고비아노 재판관은 자신을 상대로 한 진정의 처리와 관련된 사건이라는 이유로 회피를 신청했다. 청구인은 헌법재판소장에 대해서도 기피를 신청했다.",
+          "implications": "전원재판부는 세고비아노 재판관의 직접적인 이해관계를 인정했다. 반면 헌법재판소장에 대해서는 이 사건과의 관련성이나 구체적인 이해관계를 뒷받침하는 근거가 명백히 부족하다고 판단했다.",
+          "practicalNotes": "회피의 효력은 해당 사건과 그 부수 절차에 한정된다. 재판관의 직위는 유지되며 헌법소원 본안의 결론도 이 결정에서 정하지 않았다."
+        },
+        "reasonAnchors": [
+          "estima justificada la causa de abstención formulada",
+          "esta causa de recusación también resulta manifiestamente infundada"
+        ],
+        "opinionAnchors": []
+      },
+      "evidence": {
+        "id": "23db1158-ec4f-4499-8000-cf4288f0a723",
+        "hj": 32110,
+        "versionId": "d818bb79-da4b-562d-ad65-c77e433ad0bb",
+        "versionRevision": 2,
+        "publicationId": "0ffa5aa8-dace-4051-9c1f-a70b3d88db48",
+        "publicationRevision": 2,
+        "priorGenerationId": null,
+        "priorPolicy": null,
+        "snapshots": {
+          "gh": null,
+          "g": null,
+          "pr": null,
+          "ev": null,
+          "out": null,
+          "catalog": null,
+          "a": "76e85582ae98704f5e826b99311d10d8f59bf4418f8473e39e69bfe45bef7dff",
+          "p": "57ac27f7fb4a7309d906154e88559edaee18addf4e527048e3d093c3e4576591",
+          "h": "09d0d4bd2436a53602829bce010372eb86f546cecc585409354ed062457e688f",
+          "h4": "ac783600363eaf64ce5f46d007ff144ebcb1a84692eee4d3d1c839127199bec2",
+          "v": "4a3dded5837a8abdbbc9cd79522abdcdea9077dd32e32f979368516ea92915f2"
+        },
+        "alias": null,
+        "reviewHash": "af971f105b971a20ab833c22274d4926a9b3b3985fea2f6458584dcbca1340d2",
+        "source": {
+          "identity": {
+            "url": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32110",
+            "coreOriginalUrl": "https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32110",
+            "coreTitle": "AUTO 33/2026, 2026-06-09",
+            "archivedTitle": "AUTO 33/2026, de 9 de junio de 2026",
+            "date": "2026-06-09T00:00:00.000Z",
+            "caseNumber": "33/2026",
+            "storedEcli": "ECLI:ES:TC:2026:33",
+            "storedEcliBasis": "legacy-derived-auto",
+            "coreMetadataHash": "55628499f988fba61ee4b4d1a9fb34a2d9f76927af5fd34833346381faa9b898",
+            "officialTitle": "AUTO 33/2026, 2026-06-09",
+            "officialDetailIdentity": {
+              "heading": "AUTO 33/2026, de 9 de junio",
+              "ecli": "ECLI:ES:TC:2026:33A",
+              "decisionDate": "2026-06-09"
+            }
+          },
+          "mode": "exact-api",
+          "archivedFormat": "html",
+          "coreBodyHash": "d8761f58041a88a15aad09bf4eb1915f989439ad8feda9955505107641253de2",
+          "archivedBodyHash": "829b04ef82818a1f35dad62fe3320af843a843362e0b56c7e2c45b8dfed88198",
+          "officialBodyHash": "d8761f58041a88a15aad09bf4eb1915f989439ad8feda9955505107641253de2",
+          "officialContentHash": "e99df9f33fd9b438225d9d245e42fa55ef038774bea96594dcb0165bd27b0c11",
+          "officialOrderHash": "f2d29924bdf67726bc4e0b316199415b7409571539bdaf0135fbacc65c421e7a",
+          "archivedOrderHash": "f2d29924bdf67726bc4e0b316199415b7409571539bdaf0135fbacc65c421e7a",
+          "officialSectionsHash": "506d6c3424e63f24c6609e48337841aac46235ede18fff76131f5bc4de30ff3c",
+          "archivedSectionsHash": "2b05002486b30859208d6d953c6ea5b2566030463970050843c0d069f822af82",
+          "anchorsHash": "c281d74e8ea5b374133d9572efdcba51d1e93b53698cecd785064e9604c6be2c",
+          "orderReconciliationHash": null,
+          "archivedCoverage": {
+            "chars": 14409,
+            "chunks": 1,
+            "manifestHash": "109a6d55ee8bd05373a32b82b38abe6711bb45c0a7a1c3f1c80e43b42b5b7ff2"
+          },
+          "officialCoverage": {
+            "chars": 13631,
+            "chunks": 1,
+            "manifestHash": "e43c2cfc7bfd6624200e2287a5fbdd160f78d29c6fa717f19933aaa5cbe7aad3"
+          }
+        },
+        "correctedSummaryHash": "26d72e04f633e5b892021d948b2418d4aa9b5b10246b9607111258c1d785a840"
+      }
+    }
+  ]
+}

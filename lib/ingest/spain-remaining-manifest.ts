@@ -1,4 +1,5 @@
 import bundle from "../../docs/operations/worldcons-spain-p3-3-remaining-review.json";
+import june from "../../docs/operations/worldcons-spain-june-review-20261216.json";
 import { sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
 import { SummarySchema } from "@/lib/ai/schema";
 import { SPAIN_CORRECTION_SOURCE, spainCorrectionObject as object, spainCorrectionSha } from "./spain-published-correction";
@@ -10,7 +11,28 @@ import { spainRemainingAliases, type SpainSnapshotRow } from "@/lib/cloudflare/c
 
 export type SpainRemainingTarget = SpainRemainingEntry & { ledgerHash: string; correctionHash: string };
 
+const juneLedger = "b5d9e7efb6bb5ef4e39e5e7b4ff24da42942fb9d25e82119c6fd6f4c543a928e";
+const juneOrders = [
+  { id: "448fa96e-7514-4684-8c15-f1f40c135797", hj: 32109, versionId: "6d4b229a-5a59-5f36-a94f-36313f38d45a" },
+  { id: "23db1158-ec4f-4499-8000-cf4288f0a723", hj: 32110, versionId: "d818bb79-da4b-562d-ad65-c77e433ad0bb" },
+];
+
 export async function spainRemainingTarget(articleId: unknown, requestedLedgerHash?: string): Promise<SpainRemainingTarget | null> {
+  const index = juneOrders.findIndex(row => row.id === articleId);
+  if (index !== -1) {
+    if (requestedLedgerHash !== undefined && requestedLedgerHash !== juneLedger) return null;
+    const entries = june.entries as unknown as SpainRemainingEntry[];
+    if (june.ledgerHash !== juneLedger || entries.length !== juneOrders.length
+      || await sha256Canonical(entries) !== juneLedger || entries.some(({ evidence: e }, i) =>
+        e.id !== juneOrders[i].id || e.hj !== juneOrders[i].hj || e.versionId !== juneOrders[i].versionId
+        || e.priorGenerationId !== null || e.priorPolicy !== null || e.source.mode !== "exact-api"
+        || (e.alias?.id ?? null) !== (spainRemainingAliases[e.hj] ?? null)
+        || (e.alias && (e.alias.search.docs !== 0 || e.alias.search.fts !== 0)))) {
+      throw Error("spain_remaining.invalid_june_ledger");
+    }
+    const selected = entries[index];
+    return { ...selected, ledgerHash: juneLedger, correctionHash: await sha256Canonical(selected) };
+  }
   const manifest = bundle as unknown as SpainRemainingBundle;
   const { ledger, ledgerHash, corrections } = manifest;
   if (typeof articleId !== "string" || !ledger || !ledgerHash
@@ -46,7 +68,7 @@ export async function spainRemainingTarget(articleId: unknown, requestedLedgerHa
 export function spainRemainingProof(target: SpainRemainingTarget) {
   const { evidence, ledgerHash, correctionHash } = target;
   return {
-    policy: SPAIN_REMAINING_POLICY, base: SPAIN_REMAINING_BASE, hj: evidence.hj,
+    policy: SPAIN_REMAINING_POLICY, base: ledgerHash === juneLedger ? "6b8ba90" : SPAIN_REMAINING_BASE, hj: evidence.hj,
     ledgerHash, correctionHash, reviewHash: evidence.reviewHash,
     previousVersionId: evidence.versionId, previousGenerationId: evidence.priorGenerationId,
     previousSnapshots: evidence.snapshots, alias: evidence.alias, source: evidence.source,

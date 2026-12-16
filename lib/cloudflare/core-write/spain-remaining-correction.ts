@@ -5,7 +5,7 @@ import { e2eRows } from "@/lib/cloudflare/e2e/generation-state";
 import { spainCorrectionObject as object } from "@/lib/ingest/spain-published-correction";
 import type { SpainPriorityOfficial } from "@/lib/ingest/spain-priority-correction";
 import {
-  buildSpainRemainingSummary, inspectSpainRemainingSource, SPAIN_REMAINING_APPROVAL_SCHEMA, SPAIN_REMAINING_CHECKS,
+  buildSpainRemainingSummary, juneSummaryReview, inspectSpainRemainingSource, SPAIN_REMAINING_APPROVAL_SCHEMA, SPAIN_REMAINING_CHECKS,
   SPAIN_REMAINING_POLICY, validateSpainRemainingAlias, validateSpainRemainingCore,
 } from "@/lib/ingest/spain-remaining-review";
 import { spainRemainingProof, verifySpainRemainingVersion, type SpainRemainingTarget } from "@/lib/ingest/spain-remaining-manifest";
@@ -105,8 +105,11 @@ export async function prepareSpainRemainingCorrection(
   if (await sha256Canonical(summary) !== e.correctedSummaryHash) throw Error("spain_remaining.draft_summary_changed");
   const proof = spainRemainingProof(target);
   const now = new Date().toISOString();
+  const recordReview = juneSummaryReview(article, e.hj, e.versionId);
   const revised = {
     ...article, korean_title: summary.koreanTitle, summary_json: JSON.stringify(summary),
+    ...(recordReview ? { lifecycle_review_state: "approved", lifecycle_revision: "5",
+      lifecycle_changed_at: now, lifecycle_review_changed_at: now } : {}),
     source_metadata: JSON.stringify({ ...object(article.source_metadata), spainRemainingCorrection: proof }),
     summarized_at: now, translated_at: now, updated_at: now,
   };
@@ -147,6 +150,17 @@ export async function prepareSpainRemainingCorrection(
         THEN 1 ELSE 0 END)`)
         .bind(token, ...spainRemainingOwnerArgs(e.hj), JSON.stringify(ownersFor(target)), e.id, aliasId,
           Number(Boolean(snapshot.gh)), e.id, Number(Boolean(alias && !alias.p)), aliasId, aliasId, aliasId, aliasId, aliasId, aliasId));
+      // Both the prior review and the private ACTION alias were just
+      // snapshot-checked. Persist the new review in the P3 transaction.
+      if (recordReview) {
+        if (!alias || alias.p || e.hj !== 32109 || snapshot.gh) throw Error("spain_remaining.june_review");
+        guards.push(db.prepare(`INSERT INTO article_lifecycle_events_p2
+          (id,article_id,idempotency_key,from_revision,to_revision,actor_type,actor_id,transition_source,
+           reason_code,applied,collection_state,processing_state,review_state,attention_state,occurred_at)
+          VALUES (?,?,?,'4','5','system',?,'publication.review','spain.hj_order_review',1,
+          'source_text_ready','complete','approved','clear',?)`)
+          .bind(crypto.randomUUID(),e.id,"hj-review:" + identity.approvalKey,POLICY,now));
+      }
       const document = {
         schema: SPAIN_REMAINING_APPROVAL_SCHEMA, ...identity, articleId: e.id, policyVersion: POLICY,
         sourceArtifact: proof, sourceArtifactHash, sourceArtifactRef: e2eApproval.sourceEvidenceRef,
@@ -161,10 +175,12 @@ export async function prepareSpainRemainingCorrection(
           VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`).bind(identity.approvalKey, e.id, identity.approvalSnapshotHash, identity.sourceContentHash,
           POLICY, e2eApproval.evidenceRef, e2eApproval.sourceEvidenceRef, sourceArtifactHash, e2eApproval.discoveryCandidateId,
           e2eApproval.pipelineRunId, canonicalJson(document), now),
-        update: db.prepare(`UPDATE articles SET summary_json=?,korean_title=?,source_metadata=?,summarized_at=?,translated_at=?,updated_at=?,
+        update: db.prepare(`UPDATE articles SET ${recordReview
+          ? "lifecycle_review_state='approved',lifecycle_revision='5',lifecycle_changed_at=?,lifecycle_review_changed_at=?,"
+          : ""}summary_json=?,korean_title=?,source_metadata=?,summarized_at=?,translated_at=?,updated_at=?,
           translation_provider=NULL,translation_model=NULL,embedding_provider=NULL,embedding_model=NULL,embedding_dimensions=NULL,
           embedding_input_hash=NULL,embedding_generated_at=NULL WHERE id=?`)
-          .bind(revised.summary_json, revised.korean_title, revised.source_metadata, now, now, now, e.id),
+          .bind(...(recordReview ? [now, now] : []), revised.summary_json, revised.korean_title, revised.source_metadata, now, now, now, e.id),
         cleanup: db.prepare("DELETE FROM e2e_commit_guards_v1 WHERE token=? OR token GLOB ?").bind(token, token + ":*"),
       };
     },

@@ -148,15 +148,22 @@ async function verifyReacquired(b: NeurisBindings, search: D1RuntimeDatabase, t:
   const detail = raw.rawDetail as Record<string, unknown>;
   const compare = (value: Record<string, unknown>) => compareNeurisOfficialSource(identity, value, {html:decode(html), url:court.url});
   let compared = compare(detail);
-  let approvedBody = raw.body;
+  // Only the pinned section-number receipt predates the pinpoint parser.
+  // Reconstruct both editions before applying the reviewed insertions.
+  const legacy = parseNeurisDetail(detail,identity,true,"legacy").body;
+  const current = parseNeurisDetail(detail,identity,true).body;
+  const archivedLegacy = t.job === sections.job;
+  requireMatch((archivedLegacy ? raw.lineage.textPolicy === undefined : raw.lineage.textPolicy === "bverfg-neuris-pinpoints-v2") &&
+    raw.body === (archivedLegacy ? legacy : current) &&
+    raw.bodySha256 === (archivedLegacy ? target.beforeSha256 : target.afterSha256) &&
+    await pinpointHash(legacy) === target.beforeSha256 && await pinpointHash(current) === target.afterSha256, "body");
+  let approvedBody = current;
   if (plan) {
     requireMatch(plan.job === t.job && compared.state === "rejected" && compared.reason === "reasons_mismatch", "reason");
     compared = compare({ ...detail, gruende: correctedReasons(target.doc, detail.gruende) });
-    approvedBody = await applyReviewedReasons(target, raw.body);
+    approvedBody = await applyReviewedReasons(target, current);
   }
-  requireMatch(compared.state === "equal" && !compared.appendix && compared.body === approvedBody &&
-    parseNeurisDetail(detail,identity,true).body === raw.body && raw.bodySha256 === target.afterSha256 &&
-    await pinpointHash(parseNeurisDetail(detail,identity,true,"legacy").body) === target.beforeSha256, "body");
+  requireMatch(compared.state === "equal" && !compared.appendix && compared.body === approvedBody, "court_body");
   const promotion = await runNeurisCorePromotion(b, target.normalizeJob, new Date().toISOString());
   requireMatch(promotion.state === "promoted_private" && promotion.replay && promotion.articleId === t.articleId, "owner");
   const release = await inspectCorrectedPublication(b.coreDb, search, t.articleId, promotion.evidenceHash);

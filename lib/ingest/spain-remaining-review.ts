@@ -71,25 +71,38 @@ const caseIdentity = (title: unknown) => typeof title === "string"
   ? title.normalize("NFD").replace(/\p{M}/gu, "").match(/^(SENTENCIA|AUTO|DECLARACION)\s+(\d+\/\d{4})(?=\b)/iu)
   : null;
 
-function publishableMetadata(value: unknown, isCore: boolean) {
+// This archived decision was cleared only for summarization. The later
+// publication requires its own ledger, approval and lifecycle transition.
+export function juneSummaryReview(a: Row, hj: number, versionId: string) {
+  if (hj !== 32109 || a.id !== "448fa96e-7514-4684-8c15-f1f40c135797" || versionId !== "6d4b229a-5a59-5f36-a94f-36313f38d45a" ||
+    a.lifecycle_review_state !== "approved_for_processing" || Number(a.lifecycle_revision) !== 4) return false;
+  const m = object(a.source_metadata);
+  const v = object(m.review);
+  return Object.keys(v).length === 3 && v.decision === "approved_for_summary" && v.previousStatus === "cleaned" &&
+    v.reviewedAt === "2026-07-15T00:40:15.395Z" && Array.isArray(m.reviewHistory) && m.reviewHistory.length === 1 &&
+    JSON.stringify(m.reviewHistory[0]) === JSON.stringify(v);
+}
+
+function publishableMetadata(value: unknown, isCore: boolean, checkedSummaryReview = false) {
   const metadata = object(value);
   const collection = object(metadata.collection);
   const safety = object(metadata.collectionSafety);
   return collection.publishable === true && collection.sourceTextAvailable === true && collection.sourceUrlVerified === true
     && collection.robotsDisallowed !== true && safety.publishable !== false && safety.contenidoIrrelevanteParaInternet !== true
     && (!isCore || (safety.publishable === true && safety.contenidoIrrelevanteParaInternet === false))
-    && metadata.review == null && metadata.reviewHistory == null && metadata.sourceTextStatus !== "not_available"
+    && (checkedSummaryReview || (metadata.review == null && metadata.reviewHistory == null)) && metadata.sourceTextStatus !== "not_available"
     && ![true, 1, "1"].includes(object(metadata.catalog).sourceOnly as never);
 }
 
 export async function validateSpainRemainingCore(snapshot: SpainSnapshot, id: string, hj: number, versionId: string) {
   const { a, p, v, h, h4, gh, g, pr, ev, out, catalog } = snapshot;
+  const reviewed = !!a && juneSummaryReview(a, hj, versionId);
   if (!a || a.id !== id || a.source_key !== SPAIN_CORRECTION_SOURCE
     || !forHj(a.original_url, hj) || a.canonical_url !== officialUrl(hj)
-    || String(object(a.source_metadata).hjId) !== String(hj) || !publishableMetadata(a.source_metadata, true)
+    || String(object(a.source_metadata).hjId) !== String(hj) || !publishableMetadata(a.source_metadata, true, reviewed)
     || a.status !== "summarized" || a.translation_status !== "translated" || a.collection_publishable !== 1
     || a.lifecycle_collection_state !== "source_text_ready" || a.lifecycle_processing_state !== "complete"
-    || a.lifecycle_review_state !== "unreviewed" || a.lifecycle_attention_state !== "clear"
+    || (!reviewed && a.lifecycle_review_state !== "unreviewed") || a.lifecycle_attention_state !== "clear"
     || ![null, "summarized"].includes(a.review_state as never)) throw Error("spain_remaining.core_ineligible");
   if (catalog) throw Error("spain_remaining.catalog_protected");
   if (!v || v.id !== versionId || v.article_id !== id || v.source_key !== SPAIN_CORRECTION_SOURCE || v.version_role != null
@@ -132,7 +145,11 @@ export function validateSpainRemainingAlias(snapshot: SpainSnapshot, id: string,
   const { a, p, v, h, h4, gh, g, pr, ev, out, catalog } = snapshot;
   if (!a || a.id !== id || a.source_key !== SPAIN_CORRECTION_SOURCE || catalog
     || ![a.original_url, a.canonical_url].some(url => forHj(url, hj))) throw Error("spain_remaining.alias_identity");
-  if (hj === 32086) {
+  if (hj === 32109 && (id !== "1d16aaba-01d8-4be9-a6d1-638a1b974d49" ||
+    a.original_url !== officialUrl(hj) + "?ACTION=disposiciones-citadas" || a.canonical_url !== a.original_url ||
+    a.collection_publishable !== 0 || a.status !== "failed_summary" || a.review_state !== "needs_triage"))
+    throw Error("spain_remaining.alias_not_private");
+  if (hj === 32086 || hj === 32109) {
     if ([p, v, h, h4, gh, g, pr, ev, out].some(Boolean)) throw Error("spain_remaining.alias_unpublished_state");
     return;
   }
@@ -301,7 +318,10 @@ export async function inspectSpainRemainingSource(
 export async function buildSpainRemainingSummary(article: Row, archive: Row, draft: SpainRemainingDraft) {
   const old = spainRemainingOldSummaries(article, archive);
   const revised = SummarySchema.parse({
-    ...old.core, aiMetadata: undefined, originalTitle: article.original_title, koreanTitle: draft.koreanTitle,
+    ...old.core,
+    ...(article.id === "23db1158-ec4f-4499-8000-cf4288f0a723" ?
+      { tags: ["스페인 헌법재판소", "헌법소원", "재판관 회피", "기피 신청", "심리 전 각하"] } : {}),
+    aiMetadata: undefined, originalTitle: article.original_title, koreanTitle: draft.koreanTitle,
     summary: draft.summary, riskFlags: [],
   });
   const editorialContent = ({ koreanTitle, summary }: typeof revised) => ({ koreanTitle, summary });

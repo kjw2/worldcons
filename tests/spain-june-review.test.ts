@@ -1,0 +1,97 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import june from "../docs/operations/worldcons-spain-june-review-20261216.json";
+import { captureJune, juneReviews } from "../scripts/compile-spain-june-review";
+import { publishSpainRemainingCorrectionInD1 } from "@/lib/cloudflare/core-write/authority";
+import { spainSnapshotTables, type SpainSnapshot, type SpainSnapshotRow } from "@/lib/cloudflare/core-write/spain-remaining-snapshots";
+import { sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
+import { consumeSearchRepair } from "@/lib/cloudflare/e2e/search-repair-consumer";
+import { verifySearchRepair } from "@/lib/cloudflare/e2e/search-verification";
+import { spainRemainingTarget } from "@/lib/ingest/spain-remaining-manifest";
+import { handleWorldconsSearchRequest } from "@/lib/integrations/cclrag2/provider-handler";
+import { SqliteD1 } from "./helpers/e2e-core-fixture";
+
+function insert(db: SqliteD1, table: string, row: SpainSnapshotRow) {
+  const columns = Object.keys(row);
+  db.db.prepare(`INSERT INTO ${table} (${columns.join(",")}) VALUES (${columns.map(() => "?").join(",")})`)
+    .run(...Object.values(row) as never[]);
+}
+
+function seedSnapshot(db: SqliteD1, snapshot: SpainSnapshot) {
+  for (const key of ["a", "v", "p", "h", "h4", "ev", "g", "gh", "pr", "out", "catalog"] as const) {
+    const row = snapshot[key];
+    if (row) insert(db, spainSnapshotTables[key][0], row);
+  }
+}
+
+function localVerificationOptions(f: {core: SqliteD1; search: SqliteD1; id: string}) {
+  const apiBaseUrl = "https://fixture.example/api";
+  return {
+    apiBaseUrl, deploymentRef: "fixture:spain-remaining-review",
+    fetch: (async url => handleWorldconsSearchRequest(new Request(String(url)), {
+      ENVIRONMENT: "test", PUBLIC_BASE_URL: apiBaseUrl,
+    }, { coreBinding: f.core, searchBinding: f.search })) as typeof fetch,
+  };
+}
+
+async function verifyLocally(f: {core: SqliteD1; search: SqliteD1; id: string}, outboxId: string) {
+  const message = { schemaVersion: 1, type: "e2e-search-repair", outboxId };
+  const projected = await consumeSearchRepair(f.core, f.search, message);
+  assert.equal(projected.status, "awaiting_verification", JSON.stringify(projected));
+  const result = await verifySearchRepair(f.core, f.search, message, localVerificationOptions(f));
+  assert.equal(result.status, "completed_verified", JSON.stringify(result));
+  assert.equal(f.search.rows("search_documents").filter(row => row.article_id === f.id).length, 1);
+  assert.equal(f.search.rows("search_fts").filter(row => row.article_id === f.id).length, 1);
+}
+
+test("only the two pinned June orders and their exact ledger can be selected",async()=>{
+  assert.equal(await sha256Canonical(june.entries),june.ledgerHash);
+  assert.equal(june.entries.length,2);
+  for(const row of juneReviews) {
+    assert.equal(await spainRemainingTarget(row.id,"0".repeat(64)),null);
+    const target=await spainRemainingTarget(row.id,june.ledgerHash);
+    assert.equal(target?.evidence.hj,row.hj);
+    assert.equal(target?.evidence.versionId,row.versionId);
+    assert.equal(target?.evidence.reviewHash,await sha256Canonical(row));
+    assert.equal(target?.draft.koreanTitle,row.draft.koreanTitle);
+  }
+  assert.equal(await spainRemainingTarget("1d16aaba-01d8-4be9-a6d1-638a1b974d49",june.ledgerHash),null);
+});
+
+// Read the official and pre-publication snapshots only on explicit request.
+// All writes, including the forced rollback and replays, are local SQLite.
+for(const row of juneReviews) test("preflight June order "+row.hj,
+  { skip: !process.env.WORLDCONS_TEST_JUNE_REMOTE },async t=>{
+  const {entry,snap,alias,official}=await captureJune(row);
+  const id=row.id;
+  const target=await spainRemainingTarget(id,june.ledgerHash);
+  assert.equal(await sha256Canonical(entry),target?.correctionHash);
+  const core = new SqliteD1();
+  const search = new SqliteD1("search");
+  t.after(() => { core.close(); search.close(); });
+  core.db.exec("ALTER TABLE articles ADD COLUMN raw_text TEXT");
+  core.db.exec("ALTER TABLE article_content_versions_p3 ADD COLUMN raw_text TEXT");
+  seedSnapshot(core, snap);
+  if (alias) seedSnapshot(core, alias);
+  for (const file of ["0008_e2e_core_writer_guards.sql", "0009_e2e_source_ownership.sql"]) {
+    core.db.exec(readFileSync(new URL(`../d1/worldcons_core/${file}`, import.meta.url), "utf8"));
+  }
+  core.db.exec("UPDATE e2e_source_policies_v1 SET required=1");
+  const apply=()=>publishSpainRemainingCorrectionInD1(core,search,id,june.ledgerHash,official);
+  core.failAtEnd=true;
+  await assert.rejects(apply());
+  assert.equal(core.rows("article_content_versions_p3").filter(v=>v.article_id===id).length,1);
+  assert.equal(core.rows("article_lifecycle_events_p2").length,0);
+  core.failAtEnd=false;
+  const result=await apply();
+  assert.equal(result.replay,false);
+  assert.deepEqual(await apply(),{...result,replay:true});
+  assert.equal(core.rows("article_lifecycle_events_p2").length,alias ? 1 : 0);
+  await verifyLocally({core,search,id},result.outboxId);
+  if(alias){
+    assert.equal(core.rows("articles").find(a=>a.id===id)?.lifecycle_review_state,"approved");
+    assert.ok(!core.rows("article_publications_p3").some(p=>p.article_id===alias.a?.id));
+    assert.ok(!search.rows("search_documents").some(s=>s.article_id===alias.a?.id));
+  }
+});
