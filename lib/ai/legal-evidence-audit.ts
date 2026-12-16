@@ -1,4 +1,5 @@
 import type { SummaryJson } from "@/lib/db/types";
+import { germanNonAcceptance } from "@/lib/ingest/bverfg-docket";
 
 /** Deterministic P3 pre-cutover review signals, NOT a legal truth classifier.
  * Never return source or summary text; a clean result is not a correctness signoff.
@@ -9,6 +10,7 @@ export type LegalEvidenceCode =
   | "case_number_not_in_source"
   | "unsubstantiated_child_claim"
   | "unreliable_legal_terminology"
+  | "german_nonacceptance_misstated"
   | "unsupported_deportation_direction"
   | "applicant_nationality_attribution_review"
   | "judgment_effective_date_ambiguous"
@@ -72,6 +74,12 @@ export function auditLegalEvidence(source: SourceForLegalAudit, summary: Summary
     (/\bAsyl(?:antrag|verfahren|bewerber|recht)?\b/i.test(original) && /아스일/.test(narrative))
     || (/\bSenat(?:s)?\b/i.test(original) && /제\s*\d+\s*센트/.test(narrative))
   )) add("unreliable_legal_terminology", "block");
+  // A reason (e.g. partial inadmissibility) must not replace the dispositive
+  // non-acceptance order. Avoid matching the disposition of a lower-court suit.
+  if (source.sourceKey === "de-bverfg" && germanNonAcceptance(source.cleanedText ?? "") &&
+      [summary.koreanTitle, ...summary.summary.coreSummary].some(line =>
+        /헌법소원(?:심판)?(?:\s*청구)?(?:을|를|에\s*(?:대해|대하여))\s*(?:이를\s*)?(?:기각|각하)(?:\s*(?:및|·|하고|와|과)\s*(?:기각|각하))?\s*(?:결정(?:함|했|하였|한다)|함|했|하였|한다|한\s*것으로|[.。]|$)/.test(line)))
+    add("german_nonacceptance_misstated", "block");
   // Specific direction-of-removal error observed in the published Korean
   // baseline: the German court barred deportation OF the applicant, without
   // ordering or identifying "deportation TO Germany" in its holding.

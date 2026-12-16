@@ -1,5 +1,5 @@
 import type { NormalizedArticle } from "@/lib/sources/types";
-import { germanPanel } from "@/lib/ingest/bverfg-docket";
+import { germanNonAcceptance, germanPanel } from "@/lib/ingest/bverfg-docket";
 import { SUMMARY_ENTITY_TYPES, SUMMARY_RISK_FLAGS, applicableSummaryRiskFlags, hasInstitutionalConstitutionalScope } from "@/lib/ai/schema";
 
 const SUMMARY_SCHEMA_RULES = `Schema rules:
@@ -87,7 +87,11 @@ function buildSummaryPromptWithText(article: NormalizedArticle, sourceText: stri
     ? "\nSpain HJ: summarize the actual resolution, including procedural orders and decisions that add no new constitutional doctrine. Do not use doctrinal novelty or an advisory about constitutional doctrine as a source-incompleteness or relevance criterion. Consider the whole supplied text, including the operative order and any separate opinions. Retain appropriate risk flags for actual missing or incomplete source text and other genuine uncertainty. " + CONSTITUTIONAL_SCOPE_RULE + "\n"
     : hasInstitutionalConstitutionalScope(article.sourceKey) ? "\n" + CONSTITUTIONAL_SCOPE_RULE + "\n" : "";
   const panel = article.sourceKey === "de-bverfg" ? germanPanel(sourceText) : undefined;
-  const guidance = panel ? "\nUse this exact Korean designation when referring to the deciding panel in this case: " + panel + ". Do not apply it to a cited case. Distinguish non-acceptance for decision (Nichtannahme) from a rejection on the merits.\n" : "";
+  const guidance = [
+    panel && "Use this exact Korean designation for this deciding panel only: " + panel + ".",
+    article.sourceKey === "de-bverfg" && germanNonAcceptance(sourceText) &&
+      "The operative order is 헌법소원을 심판 대상으로 받아들이지 않았다(불수리). State this in coreSummary[0]. Do not describe the order as 기각 or 각하. Explain any inadmissibility or lack of merit separately as reasons. Distinguish lower court rulings from this order.",
+  ].filter(Boolean).map(line => "\n" + line + "\n").join("");
   return `Source jurisdiction: ${article.jurisdiction}
 Institution: ${article.institutionName}
 Content type: ${article.contentType}

@@ -9,6 +9,7 @@ import { redriveIngestStageDeadLetter } from "@/lib/cloudflare/ingest-stages/red
 import { readTerminal } from "@/lib/cloudflare/ingest-stages/dead-letter-guard";
 import { verifyBverfgOfficialText, isOfficialHost } from "@/lib/ingest/official-source-verify";
 import { matchingBverfgDocket, germanPanel } from "@/lib/ingest/bverfg-docket";
+import { correctHeldGermanDraft, heldDraftHash } from "./german-548-disposition";
 
 // One failed translation. No query, content, article or review-state override via the operator payload.
 export const germanJob = "d2a0afbf-fdd7-4823-9b44-45de446f0965";
@@ -91,6 +92,7 @@ async function snapshot(ctx: Context) {
       events.some((e,i) => Number(e.to_revision) !== i + 2 || (i > 0 && (e.attention_code !== CODE || e.review_state !== "needs_review"))) ||
       (fresh && (!workerEvent(events[2], "legacy.summary.started") || !workerEvent(events[3], "legacy.summary.completed"))))
     throw Error("de_terminology.lifecycle_changed");
+  let corrected: string | null = null;
   if (fresh) {
     const summary = SummarySchema.safeParse(record(a.summary_json));
     if (a.status !== "summarized" || a.review_state !== "summarized" || a.lifecycle_processing_state !== "complete" ||
@@ -98,16 +100,25 @@ async function snapshot(ctx: Context) {
         !summary.success || summary.data.aiMetadata?.provider !== "cloudflare-ai-gateway" ||
         !(Date.parse(summary.data.aiMetadata.generatedAt ?? "") > Date.parse(job.completed_at!)) ||
         applicableSummaryRiskFlags(SOURCE, summary.data.riskFlags).length ||
-        /1\s*BvQ\s*68\s*\/\s*26/i.test(String(a.summary_json)) ||
-        auditLegalEvidence({sourceKey: SOURCE, originalTitle: String(a.original_title), cleanedText: a.cleaned_text}, summary.data).status !== "pass")
+        /1\s*BvQ\s*68\s*\/\s*26/i.test(String(a.summary_json))) throw Error("de_terminology.audit_failed");
+    const source = {sourceKey:SOURCE, originalTitle:String(a.original_title), cleanedText:a.cleaned_text};
+    const audit = auditLegalEvidence(source, summary.data);
+    if (await sha256Canonical(a.summary_json) === heldDraftHash) {
+      if (audit.findings.length !== 1 || audit.findings[0].code !== "german_nonacceptance_misstated")
+        throw Error("de_terminology.unexpected_findings");
+      const edited = SummarySchema.parse(correctHeldGermanDraft(summary.data, a.cleaned_text));
+      if (auditLegalEvidence(source, edited).status !== "pass") throw Error("de_terminology.correction_failed");
+      corrected = JSON.stringify(edited);
+    } else if (audit.status !== "pass")
       throw Error("de_terminology.audit_failed");
   }
   const guard = {contentHash, updatedAt: String(a.updated_at), summaryHash: await sha256Canonical(a.summary_json),
     metadataHash: await sha256Canonical(a.source_metadata)};
   const source = await sha256Canonical([articleId, job.id, job.event_id, job.claimed_fencing_token, job.payload_ref,
     a.original_url, a.original_title, proof.ecli, proof.publishedAt, a.cleaned_text, guard.metadataHash, contentHash]);
-  const seal = await sha256Canonical([POLICY, source, guard, fresh, events]);
-  return {a, guard, source, seal, fresh, docket, panel, ecli:proof.ecli};
+  const outputHash = corrected ? await sha256Canonical(corrected) : guard.summaryHash;
+  const seal = await sha256Canonical([POLICY, source, guard, fresh, events, outputHash]);
+  return {a, guard, source, seal, fresh, docket, panel, ecli:proof.ecli, corrected, outputHash};
 }
 
 // The gateway step never clears the machine hold. A second command must present
@@ -117,7 +128,7 @@ export async function recoverGermanTerminology(ctx: Context, cmd: Command,
   const before = await snapshot(ctx);
   const {a, guard, docket, panel, ecli} = before;
   if (cmd.mode === "inspect-de-terminology") return {state: before.fresh ? "held" : "ready", articleId,
-    docket, panel, ecli, seal:before.seal, summaryHash:guard.summaryHash};
+    docket, panel, ecli, seal:before.seal, summaryHash:guard.summaryHash, outputHash:before.outputHash};
   if (cmd.seal !== before.seal) throw Error("de_terminology.stale_seal");
   if (cmd.mode === "retry-de-terminology") {
     if (before.fresh) throw Error("de_terminology.already_generated");
@@ -129,7 +140,12 @@ export async function recoverGermanTerminology(ctx: Context, cmd: Command,
   if (!before.fresh) throw Error("de_terminology.no_summary");
   const meta = {...record(a.source_metadata), caseNumber:docket, summaryAuditRecheck:{
     policy:POLICY, priorFinding:"unreliable_legal_terminology", priorMetadataHash:guard.metadataHash, sourceHash:contentHash,
-    newSummaryHash:guard.summaryHash, verifiedAt:new Date().toISOString(), humanApproval:false}};
+    ...(before.corrected ? {draftHash:guard.summaryHash,correction:"de-bverfg-548-disposition-v1",sourceParagraphs:[14,15,16,21,30,31,34,35,36,37]} : {}),
+    newSummaryHash:before.outputHash, verifiedAt:new Date().toISOString(), humanApproval:false}};
+  // A vector computed from the rejected wording cannot be published as the corrected one.
+  const correction = before.corrected ? [ctx.coreDb.prepare(
+    "UPDATE articles SET summary_json=?,korean_title=?,embedding_provider=NULL,embedding_model=NULL,embedding_dimensions=NULL,embedding_input_hash=NULL,embedding_generated_at=NULL WHERE id=? AND summary_json IS ?"
+  ).bind(before.corrected, record(before.corrected).koreanTitle, articleId, a.summary_json)] : [];
   const result=await transitionArticleLifecycleInD1(ctx.coreDb,{
     articleId,expectedRevision:Number(a.lifecycle_revision),idempotencyKey:POLICY+":"+articleId+":"+guard.contentHash,
     actorType:"ingestion",actorId:POLICY,source:"backfill.reconcile",reasonCode:"german_terminology_reverified",
@@ -137,13 +153,14 @@ export async function recoverGermanTerminology(ctx: Context, cmd: Command,
   },[
     ctx.coreDb.prepare("SELECT CASE WHEN EXISTS(SELECT 1 FROM articles a WHERE a.id=? AND a.content_hash=? AND a.source_metadata IS ? AND a.cleaned_text IS ? AND a.summary_json IS ? AND a.updated_at=? AND CAST(a.lifecycle_revision AS INTEGER)=? AND a.status='summarized' AND a.review_state='summarized' AND a.lifecycle_review_state='needs_review' AND a.lifecycle_attention_state='active' AND a.lifecycle_attention_code=? AND "+noPublication+") THEN 1 ELSE json('de_terminology_stale') END assertion")
       .bind(articleId,guard.contentHash,a.source_metadata,a.cleaned_text,a.summary_json,a.updated_at,Number(a.lifecycle_revision),CODE),
+    ...correction,
     ctx.coreDb.prepare("UPDATE articles SET source_metadata=?,updated_at=? WHERE id=? AND source_metadata IS ?")
       .bind(JSON.stringify(meta),new Date().toISOString(),articleId,a.source_metadata),
   ]);
   if(!result.ok)throw Error("de_terminology.release_failed:"+result.error.code);
   const saved=await read(ctx,articleId);
   if(!saved||saved.lifecycle_review_state!=="unreviewed"||saved.lifecycle_attention_state!=="clear"||
-    saved.summary_json!==a.summary_json||saved.content_hash!==guard.contentHash||saved.source_metadata!==JSON.stringify(meta))
+    saved.summary_json!==(before.corrected ?? a.summary_json)||saved.content_hash!==guard.contentHash||saved.source_metadata!==JSON.stringify(meta))
     throw Error("de_terminology.release_not_verified");
   const terminal = await readTerminal(ctx.ingestDb, germanJob);
   if (!terminal || terminal.claimed_fencing_token !== "1" || terminal.content_hash !== contentHash ||

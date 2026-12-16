@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { SqliteD1 } from "./helpers/e2e-core-fixture";
+import { auditLegalEvidence } from "@/lib/ai/legal-evidence-audit";
+import { correctHeldGermanDraft } from "../workers/async-pipeline/src/german-548-disposition";
+import { buildSummaryUserPrompt } from "@/lib/ai/prompts";
+import type { NormalizedArticle } from "@/lib/sources/types";
 import { buildIngestStageIdempotencyKey } from "@/lib/cloudflare/ingest-stages/contracts";
 import { germanJob, germanRetryCommand, recoverGermanTerminology } from "../workers/async-pipeline/src/german-terminology-retry";
 
@@ -55,6 +59,27 @@ function fixture() {
   }
   return {coreDb,ingestDb,generate,close:()=>{coreDb.close();ingestDb.close();}};
 }
+test("separate the non-acceptance order from both the grounds and lower-court outcomes", async t=>{
+  const ctx=fixture(); t.after(ctx.close);
+  await ctx.generate("독일 연방헌법재판소는 헌법소원에 대해 이를 기각 및 각하 결정함.");
+  const draft=JSON.parse(String(ctx.coreDb.rows("articles")[0].summary_json));
+  const body=text+" beschlossen:\nDie Verfassungsbeschwerde wird nicht zur Entscheidung angenommen.\nG r ü n d e :\n"+
+    "Sie ist teilweise unzulässig (1) und im Übrigen offensichtlich unbegründet (2). "+
+    "Willkürlich ist die gegenteilige Annahme des Oberlandesgerichts aber nicht.";
+  const source={sourceKey:"de-bverfg",cleanedText:body,originalTitle:"Beschluss"};
+  assert.match(buildSummaryUserPrompt(source as NormalizedArticle),/불수리/);
+  assert.equal(auditLegalEvidence(source,draft).findings[0].code,"german_nonacceptance_misstated");
+  assert.equal(auditLegalEvidence({...source,cleanedText:"Gründe: "+body},draft).status,"pass");
+  assert.equal(auditLegalEvidence({...source,sourceKey:"us-scotus"},draft).status,"pass");
+  const edited=correctHeldGermanDraft(draft,body);
+  assert.equal(auditLegalEvidence(source,edited).status,"pass");
+  assert.match(edited.koreanTitle,/불수리/);
+  assert.throws(()=>correctHeldGermanDraft(draft,body.replace("Willkürlich","")),/grounds_changed/);
+  for(const value of ["1심은 청구를 기각했다.", "헌법소원을 기각한 것이 아니다.", "헌법소원 중 일부는 부적법하다."]) {
+    draft.summary.coreSummary=[value];
+    assert.equal(auditLegalEvidence(source,draft).status,"pass");
+  }
+});
 const inspect = germanRetryCommand({mode:"inspect-de-terminology",jobId:germanJob})!;
 const unexpected = async () => {throw Error("unexpected RPC");};
 test("reject tampered operator commands and changed source or intervention before generation",async t=>{

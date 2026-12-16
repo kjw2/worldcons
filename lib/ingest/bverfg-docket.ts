@@ -13,6 +13,12 @@ export function matchingBverfgDocket(text: string, url: string): string | undefi
   }
 }
 
+// Limit the match to the operative formula, not a quotation in the reasons.
+export function germanNonAcceptance(text: string): boolean {
+  const opening = text.slice(0, 8000).split(/\bG\s*r\s*ü\s*n\s*d\s*e\s*:/i)[0];
+  return /beschlossen\s*:\s*Die\s+Verfassungsbeschwerde\s+wird\s+nicht\s+zur\s+Entscheidung\s+angenommen\s*\./i.test(opening);
+}
+
 export function germanPanel(text: string): string | undefined {
   // Use only the signature formula in the opening, never a cited decision in the reasons.
   const m = /\bhat\s+die\s+([1-9])\.\s+Kammer\s+des\s+(Ersten|Zweiten)\s+Senats\s+des\s+Bundesverfassungsgerichts\s+durch\b/i.exec(text.slice(0, 4000));
