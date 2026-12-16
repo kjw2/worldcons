@@ -282,7 +282,7 @@ export async function reserveDiscoveryCandidates(db:D1RuntimeDatabase,bucket:Dis
       // newer recheck revision may already exist, so all decisions use the
       // newest row for the article, never merely the pinned registration.
       const newest=await e2eRows(db,"SELECT * FROM ingest_stage_jobs WHERE stage='crawl' AND article_id=? ORDER BY created_at DESC,id DESC LIMIT 1",String(item.candidate_id));
-      let crawlJob=(newest[0] as unknown as IngestStageJobRow|undefined)??registration.job,live=true,defer=false;
+      let crawlJob=(newest[0] as unknown as IngestStageJobRow|undefined)??registration.job,live=true;
       if(crawlJob.status==="dead_letter") {
         live=false;
         // `max_attempts > INGEST_STAGE_MAX_ATTEMPTS` proves the row was already
@@ -298,7 +298,7 @@ export async function reserveDiscoveryCandidates(db:D1RuntimeDatabase,bucket:Dis
             if(outcome==="recovered") {crawlJob={...crawlJob,status:"pending",last_error_code:null,last_error_summary:null};live=true;recovered++;}
             else if(outcome==="deferred_rate_limited") {deferred=true;deferredRateLimited++;}
             else if(outcome==="deferred_ledger") {deferred=true;deferredLedgerUnavailable++;}
-            else if(outcome==="deferred_racing") defer=true;
+            else if(outcome==="deferred_racing") deferred=true;
           }
         } else if(isOfficialUnavailableForRecheck(crawlJob)) {
           // A final official 404/410 can become collectable later. Recheck it at

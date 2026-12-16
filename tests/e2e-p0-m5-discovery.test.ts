@@ -279,6 +279,32 @@ test("M5 reservation recovers an exact transient dead-lettered crawl job in plac
   assert.equal(ledger.length,1);assert.equal(ledger[0].outcome,"redriven");assert.equal(ledger[0].job_id,dead.jobId);
 });
 
+test("M5 competing crawl recovery defers the reservation until the winning row is read",async t=>{
+  const f=fixture(t),ctx=await f.context();
+  await captureDiscoverySnapshot(f.ingest,f.core,f.bucket,f.owner(ctx),
+    {sourceKey:SOURCE,candidates:[candidate(1201)],rangeDays:14,recheckLimit:1});
+  const item=f.ingest.rows("ingest_discovery_items_v1")[0];
+  const dead=await deadLetterCapturedItem(f,item,"crawler.source_unavailable_transport","2026-10-17T00:00:00.000Z");
+  let competed=false;
+  f.ingest.beforeStatement=sql=>{
+    if(!competed&&sql.includes("FROM ingest_stage_redrive_records WHERE job_id=")){
+      competed=true;
+      f.ingest.db.prepare("UPDATE ingest_stage_jobs SET status='pending',max_attempts=attempt_count+8,claimed_fencing_token=NULL,completed_at=NULL WHERE id=?").run(dead.jobId);
+    }
+  };
+  const run=(owner:string)=>reserveDiscoveryCandidates(f.ingest,f.bucket,{sources:[SOURCE],now:NOW,owner});
+  const first=await run("first");
+  assert.ok(competed);
+  assert.equal(first.pendingCount,1);
+  assert.equal(first.terminalLinked,0);
+  assert.equal(f.ingest.rows("ingest_discovery_items_v1")[0].status,"pending");
+  const second=await run("second");
+  assert.equal(second.pendingCount,0);
+  assert.equal(second.reserved,1);
+  assert.equal(second.recovered,0);
+  assert.equal(f.ingest.rows("ingest_discovery_items_v1")[0].crawl_job_id,dead.jobId);
+});
+
 test("M5 transient crawl recovery is limited to one automatic redrive per job",async t=>{
   const f=fixture(t),day2="2026-11-21T00:00:00.000Z",day3="2026-11-22T00:00:00.000Z",prior="2026-10-20T00:00:00.000Z",only={...candidate(1201),title:'Décision n° 2026-1201 QPC du 20 novembre 2026'};
   const fetcher:typeof fetch=async input=>{const url=String(input);if(url.endsWith("robots.txt"))return new Response("User-agent: *\nAllow: /\nCrawl-delay: 0");
