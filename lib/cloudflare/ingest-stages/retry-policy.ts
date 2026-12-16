@@ -1,6 +1,17 @@
 import type { IngestStage } from "./contracts";
 import type { IngestStageJobRow } from "./repository";
 
+// A delayed first dispatch must not consume the recovery window. The durable
+// outbox keeps its original created_at across retries and replacement leases.
+export const STAGE_RETRY_WINDOW_EXHAUSTED = "ingest_stage.retry_window_exhausted";
+export function scheduledRetryPolicy(stage: IngestStage, attempt: number) {
+  const search = stage === "search";
+  return {
+    windowMs: (search ? 2 : 24) * 60 * 60_000,
+    delaySeconds: Math.min(search ? 900 : 1800, 60 * 2 ** Math.min(6,Math.max(0,attempt-1))),
+  };
+}
+
 /**
  * Retry classification for the staged pipeline.
  *

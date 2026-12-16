@@ -44,6 +44,65 @@ function fixture(t: TestContext) {
   return { db, core, search, env, sent, tick, add, cooldown, consume, queueFor, outage(value: boolean) { down = value; } };
 }
 
+test("scheduled retries back off, obey a longer provider hold and stop at the time budget",async t=>{
+  const f=fixture(t);
+  const work=await f.add("normalize",es,"budget");
+  const failure=(minutes?:number)=>({normalize:async()=>({status:"retry" as const,errorCode:"crawler.transient",
+    ...(minutes?{retryNotBefore:Date.parse(at(minutes))}:{})})});
+  for(const [m,due] of [[1,2],[15,17],[30,80]]) {
+    await f.tick(m);
+    assert.equal((await f.consume(f.sent.shift()!,m,failure(m===30?80:undefined))).retried,1);
+    assert.equal((await getIngestStageJobById(f.db,work.id))?.next_attempt_at,at(due));
+  }
+  await f.tick(75);
+  assert.equal(f.sent.length,0);
+  await f.tick(90);
+  const stopped=await f.consume(f.sent.shift()!,90,failure(1500));
+  assert.equal(stopped.blockedJobs,1);
+  const final=await getIngestStageJobById(f.db,work.id);
+  assert.equal(final?.status,"dead_letter");
+  assert.equal(final?.last_error_code,"ingest_stage.retry_window_exhausted");
+  assert.match(final?.last_error_summary??"",/crawler.transient/);
+  assert.equal(final?.last_failure_retryable,0);
+  await f.tick(1515);
+  assert.equal(f.sent.length,0);
+});
+
+test("an expired lease after the search recovery window never sends a late queue message",async t=>{
+  const f=fixture(t);
+  const work=await f.add("search",de,"lost");
+  await f.tick(1);
+  assert.equal(f.sent.length,1);
+  await f.tick(135);
+  assert.equal(f.sent.length,1);
+  const final=await getIngestStageJobById(f.db,work.id);
+  assert.equal(final?.status,"dead_letter");
+  assert.equal(final?.last_error_code,"ingest_stage.retry_window_exhausted");
+  assert.equal(final?.attempt_count,1);
+  assert.equal(f.db.rows("ingest_stage_job_events").filter(r=>r.event_type==="job_dead_lettered").length,1);
+});
+
+test("a scheduled summary cannot advance a newer text written during the RPC, even on a lost response",async t=>{
+  for (const lost of [false,true]) {
+    const f=fixture(t);
+    f.core.db.exec("UPDATE articles SET status='cleaned',content_hash='hash',translation_status='pending'");
+    await f.add("translate",fr,articleId);
+    const handlers=createIngestStageHandlers({
+      now:()=>at(1),crawlerBindings:f.env,rawBucket:{async get(){return null;},async put(){}},
+      translation:{async summarize(){
+        f.core.db.exec("UPDATE articles SET content_hash='changed',status='summarized',translation_status='translated'");
+        if(lost)throw Error("RPC timeout");
+        return {status:"summarized"};
+      }},
+    });
+    await f.tick(1);
+    const result=await f.consume(f.sent.shift()!,1,handlers);
+    assert.equal(result.blockedJobs,1);
+    assert.equal(f.db.rows("ingest_stage_jobs")[0].last_error_code,"ingest_stage.translate_summary_write_stale");
+    assert.equal(f.db.rows("ingest_stage_jobs").length,1);
+  }
+});
+
 test("minute preflight is one covering-index statement with future work, no writes or legacy fanout", async t => {
   const f = fixture(t);
   f.db.db.exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<10000)

@@ -14,7 +14,8 @@
  *   matching token, so a stale worker whose lease expired cannot complete work.
  */
 import type { D1RuntimeDatabase, D1RuntimePreparedStatement } from "@/lib/cloudflare/d1/runtime-binding";
-import { scheduledClaimPolicy, stampScheduledClaim, type ScheduledStagePolicy } from "./scheduled-claim";
+import { SCHEDULED_OWNER_PREFIX, scheduledClaimPolicy, stampScheduledClaim, type ScheduledStagePolicy } from "./scheduled-claim";
+import { scheduledRetryPolicy, STAGE_RETRY_WINDOW_EXHAUSTED } from "./retry-policy";
 import {
   buildIngestStageIdempotencyKey,
   ingestStageQueueMessageId,
@@ -151,6 +152,25 @@ export async function getIngestStageJobByIdempotencyKey(
   return rows[0] ?? null;
 }
 
+async function retryDeadline(db: D1RuntimeDatabase, job: IngestStageJobRow) {
+  const messageId = await ingestStageQueueMessageId({stage: job.stage, idempotencyKey: job.idempotency_key});
+  const [outbox] = ensureRows(await db.prepare(
+    "SELECT created_at FROM ingest_stage_dispatch_outbox WHERE message_id=? AND job_id=?",
+  ).bind(messageId,job.id).all<{created_at:string}>());
+  let anchor = outbox?.created_at ?? job.created_at;
+  // Only a recorded operator decision can start a new window. Re-observation
+  // through discovery and ordinary retries retain the original deadline.
+  if (job.max_attempts > INGEST_STAGE_MAX_ATTEMPTS) {
+    const [grant] = ensureRows(await db.prepare(
+      `SELECT created_at FROM ingest_stage_redrive_records WHERE job_id=? AND outcome='redriven'
+       AND operator_id NOT LIKE 'discovery-reservation:%' ORDER BY created_at DESC LIMIT 1`,
+    ).bind(job.id).all<{created_at:string}>());
+    if (grant && grant.created_at > anchor) anchor = grant.created_at;
+  }
+  const start=Date.parse(anchor);
+  return Number.isFinite(start) ? start + scheduledRetryPolicy(job.stage,job.attempt_count).windowMs : 0;
+}
+
 export interface ClaimIngestStageJobsInput {
   stage: IngestStage;
   workerId: string;
@@ -242,7 +262,11 @@ export async function claimIngestStageJobs(
     // expired lease is still claimable, but a job at its attempt budget must
     // not be re-leased forever (potentially repeating paid translation work).
     // Terminalize it conditionally and retain the diagnostic in D1.
-    if (candidate.attempt_count >= candidate.max_attempts) {
+    const deadline = input.scheduled && candidate.attempt_count > 0
+      ? await retryDeadline(db,candidate) : Infinity;
+    const expired = Date.parse(input.now) >= deadline;
+    if (expired || candidate.attempt_count >= candidate.max_attempts) {
+      const reason = expired ? STAGE_RETRY_WINDOW_EXHAUSTED : "ingest_stage.lease_attempts_exhausted";
       const changes = ensureWrite(
         await run(
           db.prepare(
@@ -250,15 +274,17 @@ export async function claimIngestStageJobs(
                 SET status = 'dead_letter',
                     claimed_by = NULL, claimed_attempt_id = NULL,
                     lease_expires_at = NULL, next_attempt_at = NULL,
-                    last_error_code = 'ingest_stage.lease_attempts_exhausted',
-                    last_error_summary = 'Lease expired after the maximum number of attempts.',
+                    last_error_code = ?, last_error_summary = ?, last_failure_retryable = 0,
                     completed_at = ?, updated_at = ?
               WHERE id = ? AND claimed_fencing_token IS ?
                 AND (next_attempt_at IS NULL OR next_attempt_at <= ?)
-                AND attempt_count >= max_attempts
+                AND attempt_count = ? AND max_attempts = ? AND updated_at = ?
                 AND (status = 'pending'
                   OR (status = 'leased' AND lease_expires_at <= ?))`,
-          ).bind(input.now, input.now, candidate.id, candidate.claimed_fencing_token, input.now, input.now),
+          ).bind(reason, expired ? "Recovery deadline elapsed. Last failure: " + (candidate.last_error_code ?? "lease_expired")
+            : "Lease expired after the maximum number of attempts.",
+            input.now, input.now, candidate.id, candidate.claimed_fencing_token, input.now,
+            candidate.attempt_count, candidate.max_attempts, candidate.updated_at,input.now),
         ),
       );
       if (changes === 1) {
@@ -267,7 +293,7 @@ export async function claimIngestStageJobs(
           stage: input.stage,
           eventType: "job_dead_lettered",
           fencingToken: candidate.claimed_fencing_token,
-          safeDetails: { reason: "ingest_stage.lease_attempts_exhausted" },
+          safeDetails: { reason, attemptCount: candidate.attempt_count, previousError: candidate.last_error_code },
           occurredAt: input.now,
         });
       }
@@ -275,7 +301,7 @@ export async function claimIngestStageJobs(
     }
     const attemptId = newIngestStageId();
     const fencingToken = String(candidate.attempt_count + 1);
-    const leaseExpiresAt = new Date(Date.parse(input.now) + input.leaseSeconds * 1000).toISOString();
+    const leaseExpiresAt = new Date(Math.min(deadline,Date.parse(input.now) + input.leaseSeconds * 1000)).toISOString();
     // First attempts have no dispatch history. Check that invariant by the
     // unique message index for just the winner, so a backlog of terminal
     // outboxes cannot turn a minute tick into a scan. Recovery owns all replays.
@@ -403,14 +429,19 @@ export async function failIngestStageJob(
   input: FailIngestStageJobInput,
 ): Promise<{ status: IngestStageJobStatus; attemptCount: number } | null> {
   const job = await getIngestStageJobById(db, input.jobId);
+  const scheduled = job?.claimed_by?.startsWith(SCHEDULED_OWNER_PREFIX);
+  const deadline = job && scheduled && input.retry ? await retryDeadline(db,job) : Infinity;
   const now = input.clock?.() ?? input.now;
   if (!job || job.claimed_fencing_token !== input.fencingToken || job.status !== "leased"
     || !job.lease_expires_at || !(Date.parse(job.lease_expires_at) > Date.parse(now))) return null;
   const exhausted = job.attempt_count >= job.max_attempts;
-  const deadLetter = !input.retry || exhausted;
-  const nextAttemptAt = deadLetter
-    ? null
-    : new Date(Date.parse(now) + (input.backoffSeconds ?? 60) * 1000).toISOString();
+  const floor = scheduled ? scheduledRetryPolicy(job.stage,job.attempt_count).delaySeconds : 0;
+  const delay = Math.max(floor,input.backoffSeconds ?? 60);
+  const due = Date.parse(now) + delay * 1000;
+  const expired = input.retry && (!Number.isFinite(due) || due >= deadline || due > Date.UTC(9999,11,31));
+  const deadLetter = !input.retry || exhausted || expired;
+  const nextAttemptAt = deadLetter ? null : new Date(due).toISOString();
+  const code = expired ? STAGE_RETRY_WINDOW_EXHAUSTED : input.errorCode;
   const status: IngestStageJobStatus = deadLetter ? "dead_letter" : "pending";
   const changes = ensureWrite(
     await run(
@@ -435,9 +466,9 @@ export async function failIngestStageJob(
         .bind(
           status,
           nextAttemptAt,
-          input.errorCode,
-          input.errorSummary ?? null,
-          input.retry ? 1 : 0,
+          code,
+          expired ? ("No retry within deadline. Last failure: " + input.errorCode).slice(0,500) : input.errorSummary ?? null,
+          input.retry && !expired ? 1 : 0,
           deadLetter ? now : null,
           now,
           input.jobId,
@@ -452,7 +483,8 @@ export async function failIngestStageJob(
     stage: input.stage,
     eventType: deadLetter ? "job_dead_lettered" : "job_retry_scheduled",
     fencingToken: input.fencingToken,
-    safeDetails: { errorCode: input.errorCode, attemptCount: job.attempt_count },
+    safeDetails: { errorCode: code, attemptCount: job.attempt_count, nextAttemptAt,
+      ...(expired ? { previousError: input.errorCode } : {}) },
     occurredAt: now,
   });
   return { status, attemptCount: job.attempt_count };

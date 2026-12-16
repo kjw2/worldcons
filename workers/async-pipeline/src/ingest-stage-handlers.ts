@@ -1177,7 +1177,7 @@ function buildStageHandlers(deps: IngestStageHandlerDependencies): IngestStageHa
     }
     const scheduled = context.job.claimed_by?.startsWith(SCHEDULED_OWNER_PREFIX);
     const alreadyDurable = await verifyTranslationDurableEffect(context.coreDb, articleId, scheduled ? context.job : undefined);
-    if (alreadyDurable.ok) {
+    const completeTranslation = async (verified: DurableEffectCheck): Promise<IngestStageHandlerOutcome> => {
       const synchronized = await synchronizeTranslationLifecycle(context.coreDb, articleId);
       if (!synchronized.ok) {
         return { status: synchronized.retry ? "retry" : "blocked", errorCode: synchronized.code, errorSummary: synchronized.summary };
@@ -1186,11 +1186,12 @@ function buildStageHandlers(deps: IngestStageHandlerDependencies): IngestStageHa
         status: "succeeded",
         resultRef: articleId,
         nextArticleId: articleId,
-        nextSourceVersion: alreadyDurable.contentHash,
-        nextContentHash: alreadyDurable.contentHash,
+        nextSourceVersion: verified.contentHash,
+        nextContentHash: verified.contentHash,
         ...(carriesApprovalArtifact(context.job.source_key) ? { nextPayloadRef: context.job.payload_ref } : {}),
       };
-    }
+    };
+    if (alreadyDurable.ok) return completeTranslation(alreadyDurable);
     // A targeted RPC does not select through the Core batch drain's due filter.
     // Never spend a scheduled call on an unreadable, held or cooling article.
     if (scheduled) {
@@ -1211,43 +1212,23 @@ function buildStageHandlers(deps: IngestStageHandlerDependencies): IngestStageHa
       // An RPC/storage response may be lost after the Core write commits. Treat
       // the durable row as authority and finish lifecycle synchronization before
       // classifying the call error.
-      const recovered = await verifyTranslationDurableEffect(context.coreDb, articleId);
-      if (recovered.ok) {
-        const synchronized = await synchronizeTranslationLifecycle(context.coreDb, articleId);
-        if (!synchronized.ok) {
-          return { status: synchronized.retry ? "retry" : "blocked", errorCode: synchronized.code, errorSummary: synchronized.summary };
-        }
-        return {
-          status: "succeeded",
-          resultRef: articleId,
-          nextArticleId: articleId,
-          nextSourceVersion: recovered.contentHash,
-          nextContentHash: recovered.contentHash,
-          ...(carriesApprovalArtifact(context.job.source_key) ? { nextPayloadRef: context.job.payload_ref } : {}),
-        };
-      }
+      const recovered = await verifyTranslationDurableEffect(context.coreDb, articleId, scheduled ? context.job : undefined);
+      if (recovered.ok) return completeTranslation(recovered);
+      if (scheduled && !recovered.retry) return { status:"blocked",errorCode:recovered.code,errorSummary:recovered.summary };
       const classified = classifyTranslateCallFailure(message);
-      return { status: classified.retry ? "retry" : "blocked", errorCode: classified.code, errorSummary: message.slice(0, 500) };
+      return { status: classified.retry ? "retry" : "blocked", errorCode: classified.code, errorSummary: message.slice(0, 500),
+        ...(scheduled && Number.isFinite(recovered.retryNotBefore) ? {retryNotBefore:recovered.retryNotBefore} : {}) };
     }
-    if (outcome.status === "summarized") {
-      // Durable-effect proof: only a *verified* translated/summarized row is a
-      // success. A successful API response alone is never sufficient.
-      const verified = await verifyTranslationDurableEffect(context.coreDb, articleId);
-      if (!verified.ok) {
-        return { status: "retry", errorCode: verified.code, errorSummary: verified.summary };
+    // A timeout or a non-success response can race with a committed write.
+    // Match the original source and hash again before advancing this attempt.
+    if (scheduled || outcome.status === "summarized") {
+      const verified = await verifyTranslationDurableEffect(context.coreDb, articleId, scheduled ? context.job : undefined);
+      if (verified.ok) return completeTranslation(verified);
+      if (scheduled && !verified.retry) return {status:"blocked",errorCode:verified.code,errorSummary:verified.summary};
+      if (outcome.status === "summarized" || (scheduled && outcome.retryable !== false && Number.isFinite(verified.retryNotBefore))) {
+        return { status:"retry",errorCode:outcome.errorCode ?? verified.code,errorSummary:outcome.errorSummary ?? verified.summary,
+          ...(Number.isFinite(verified.retryNotBefore) ? {retryNotBefore:verified.retryNotBefore} : {}) };
       }
-      const synchronized = await synchronizeTranslationLifecycle(context.coreDb, articleId);
-      if (!synchronized.ok) {
-        return { status: synchronized.retry ? "retry" : "blocked", errorCode: synchronized.code, errorSummary: synchronized.summary };
-      }
-      return {
-        status: "succeeded",
-        resultRef: articleId,
-        nextArticleId: articleId,
-        nextSourceVersion: verified.contentHash,
-        nextContentHash: verified.contentHash,
-        ...(carriesApprovalArtifact(context.job.source_key)?{nextPayloadRef:context.job.payload_ref}:{}),
-      };
     }
     if (outcome.status === "skipped" || outcome.status === "unavailable") {
       return {
