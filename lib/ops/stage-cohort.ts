@@ -2,6 +2,7 @@ import { INGEST_STAGE_NAMES, INGEST_STAGE_NEXT, isIngestStageJobStatus, type Ing
 import { e2eRows } from "@/lib/cloudflare/e2e/generation-state";
 import { articleReviewSql } from "@/lib/cloudflare/ingest-stages/dead-letter-authority";
 import { digestText } from "@/lib/cloudflare/ingest-stages/dead-letter-guard";
+import { reviewedOwner, reviewedSearch, replacedSearch, reviewWait } from "./stage-reviewed-links";
 import { readStageReceipts, type ReviewedTerminal, type StageDatabases } from "./stage-evidence";
 import { healthTimestamp, watchdogRows, type DiscoveryRow } from "./watchdog-staged";
 
@@ -61,7 +62,7 @@ const chainSql = `WITH RECURSIVE items AS MATERIALIZED (
     CASE WHEN substr(j.result_ref,1,11)='generation:' THEN substr(j.result_ref,12) END result_generation,
     EXISTS(SELECT 1 FROM ingest_stage_job_events WHERE id='job-advanced:'||j.id||':'||j.claimed_fencing_token) advanced,
     j.claimed_fencing_token fence,j.last_error_code code,j.idempotency_key job_key,
-    CASE WHEN j.stage IN ('normalize','translate') THEN j.result_ref END result_ref,
+    CASE WHEN j.stage IN ('normalize','translate','search') THEN j.result_ref END result_ref,
     i.canonical_url,
     EXISTS(SELECT 1 FROM ingest_stage_job_events e
       WHERE e.id='job-succeeded:'||j.id||':'||j.claimed_fencing_token AND e.job_id=j.id
@@ -87,16 +88,19 @@ async function explainStops(db: StageDatabases, source: string, stops: Step[], n
   for (const s of stops) {
     if (s.confirmed !== 1 || !s.result_ref || !s.canonical_url || s.candidate !== s.article_id
       || "native:" + (await digestText(source + "\u001f" + s.canonical_url)).slice(0,32) !== s.candidate) continue;
-    const owner = s.stage === "translate" && source === "de-bverfg"
+    const archive = source==="de-bverfg" ? reviewedOwner(s) : undefined;
+    const owner = archive ? archive.owner : s.stage === "translate" && source === "de-bverfg"
       ? /^(?:existing_owner|already_verified):([a-f0-9-]+)$/.exec(s.result_ref)?.[1]
       : s.stage === "normalize" ? s.result_ref : null;
-    if (owner && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(owner)) candidates.push({ s, owner });
+    if (owner && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(owner)) candidates.push({ s, owner, archive });
   }
   if (!candidates.length) return counts;
   const ids = [...new Set(candidates.map(c => c.owner))];
   const rows = await e2eRows(db.core, `WITH reviewed AS (${articleReviewSql}
       WHERE a.id IN (SELECT value FROM json_each(?)))
-    SELECT r.*,a.canonical_url,a.created_at,p.updated_at publication_at
+    SELECT r.*,a.canonical_url,a.created_at,p.updated_at publication_at,
+      (SELECT min(x.occurred_at) FROM article_publication_history_p3 x
+        WHERE x.article_id=a.id AND x.to_state='published') first_publication
     FROM reviewed r JOIN articles a ON a.id=r.id
     LEFT JOIN article_publications_p3 p ON p.article_id=r.id LIMIT 129`, JSON.stringify(ids));
   const owners = new Map(rows.map(row => [row.id, row]));
@@ -106,13 +110,15 @@ async function explainStops(db: StageDatabases, source: string, stops: Step[], n
   const docs = await e2eRows(db.search, `SELECT article_id,source_key,publication_state FROM search_documents
     WHERE article_id IN (SELECT value FROM json_each(?)) LIMIT 129`, JSON.stringify(ids));
   const documents = new Map(docs.map(row => [row.article_id, row]));
-  for (const { s, owner } of candidates) {
+  for (const { s, owner, archive } of candidates) {
     const a = owners.get(owner), doc = documents.get(owner), receipt = receipts.get(owner);
-    if (!a || a.source_key !== source || a.canonical_url !== s.canonical_url
+    if (archive && (a?.version_id!==archive.version || a.version_hash!==archive.hash ||
+      !(Date.parse(String(a.first_publication))<=Date.parse(s.completed_at!)))) continue;
+    if (!a || a.source_key !== source || a.canonical_url !== (archive?.ownerUrl ?? s.canonical_url)
       || !(Date.parse(String(a.created_at)) <= Date.parse(s.completed_at!))) continue;
     if (source === "es-tribunal-constitucional" && a.awaiting === 1 && !doc) counts.awaitingSource++;
     else if (a.state === "published" && a.history && a.version_hash && doc?.source_key === source
-      && doc.publication_state === "published" && Date.parse(String(a.publication_at)) <= Date.parse(s.created_at)
+      && doc.publication_state === "published" && (archive || Date.parse(String(a.publication_at)) <= Date.parse(s.created_at))
       && (a.generation_id ? receipt?.result === "completed_verified" && receipt.source_key === source
         && receipt.generation_id === a.generation_id : a.eligible === 1)) counts.existingOwner++;
   }
@@ -193,21 +199,43 @@ export async function readStageCohort(db: StageDatabases, discovery: DiscoveryRo
     }
   }
   const receipts = await readStageReceipts(db, searches.map(s => s.article_id), now).catch(() => null);
-  const currentSearch = receipts && searches.filter(s => {
-    const r = receipts.get(s.article_id);
-    return r && r.source_key === discovery.source_key && r.generation_id === s.result_generation && r.result === "completed_verified";
+  // A replacement counts only when the current receipt is complete and
+  // the old search is independently tied to that exact publication.
+  const candidates = searches.flatMap(step=>{
+    const receipt=receipts?.get(step.article_id);
+    return receipt && receipt.source_key===discovery.source_key && receipt.result==="completed_verified"
+      ? [{step,receipt}] : [];
   });
+  const replacements = db.core && discovery.source_key==="es-tribunal-constitucional"
+    ? await replacedSearch(db.core,candidates,start).catch(()=>new Set<string>()) : new Set<string>();
+  const linked = new Set<string>();
+  const waits = new Map<string,number>();
+  for(const {step,receipt} of candidates) {
+    if(step.result_generation===receipt.generation_id || replacements.has(step.id)) continue;
+    if(await reviewedSearch(step,receipt).catch(()=>false)){
+      linked.add(step.id);
+      const wait=await reviewWait(db.ingest,step,start).catch(()=>0);
+      if(wait>0) waits.set(step.id,wait);
+    }
+  }
+  const currentSearch = receipts && candidates.filter(({step,receipt})=>
+    step.result_generation===receipt.generation_id || replacements.has(step.id) || linked.has(step.id)).map(x=>x.step);
   const verified = currentSearch?.length ?? null;
   if (verified !== searches.length) unknown += searches.length - (verified ?? 0);
+  const elapsed=searches.filter(s=>Date.parse(s.created_at)>=start).map(s=>
+    Math.floor((Date.parse(s.completed_at!)-start-(waits.get(s.id)??0))/1000));
+  const eligibleMaxSearchSeconds=elapsed.length ? Math.max(...elapsed) : null;
   const reasons = await explainStops(db, discovery.source_key, stops, now)
     .catch(() => ({ existingOwner: 0, awaitingSource: 0 }));
   const unexplainedStops = stopped - reasons.existingOwner - reasons.awaitingSource;
   const waiting = inFlight > 0 || discovery.scan_status !== "reserved";
-  const delayed = overdue > 0 || (waiting && end - start > targetMs) || (maxSearchSeconds ?? 0) > targetMs / 1000;
+  const delayed = overdue > 0 || (waiting && end - start > targetMs) || (eligibleMaxSearchSeconds ?? 0) > targetMs / 1000;
   const status = failed ? "failed" : unknown ? "unknown" : delayed ? "delayed" : retrying ? "retrying"
     : unexplainedStops ? "stopped" : waiting ? "running" : "complete";
   return { status, covered, reserved, pending, stages, inFlight, retrying, stopped, failed, unknown, overdue, delayed,
-    ...reasons, unexplainedStops, trackedTerminals, maxSearchSeconds, currentSearch: verified,
+    ...reasons, unexplainedStops, trackedTerminals, maxSearchSeconds, eligibleMaxSearchSeconds,
+    reviewWaitSeconds:Math.floor([...waits.values()].reduce((sum,value)=>sum+value,0)/1000),
+    replacedSearchCount:replacements.size, reviewedSearchCount:linked.size, currentSearch: verified,
     reusedCurrentSearch: currentSearch?.filter(s => Date.parse(s.created_at) < start).length ?? null,
     ageSeconds: Math.floor((end - start) / 1000) };
 }
