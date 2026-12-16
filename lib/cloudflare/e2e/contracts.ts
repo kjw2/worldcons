@@ -11,6 +11,7 @@ export const HUMAN_APPROVAL_POLICY = "worldcons.human-reviewed-publication.v1";
 export const NEURIS_OPERATOR_APPROVAL_POLICY = "worldcons.neuris-operator-publication.v1";
 export const REMOVAL_AUTHORITY_POLICY = "worldcons.private-transition.v1";
 export const STAGED_APPROVAL_POLICY = "worldcons.fr-es-staged-approval.v1";
+export const GERMAN_WEBSITE_POLICY = "worldcons.de-bverfg-website-staged-approval.v1";
 /** Narrow automatic policy: only an official date changes on an otherwise identical immutable snapshot. */
 export const OFFICIAL_DATE_ONLY_POLICY = "worldcons.official-date-only-correction.v1";
 

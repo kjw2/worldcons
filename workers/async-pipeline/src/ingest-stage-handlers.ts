@@ -7,7 +7,7 @@ import { AutomaticApprovalBlocked, recordAutomaticApproval } from "../../../lib/
 import { approvalIdentity, HUMAN_APPROVAL_POLICY, sha256Canonical, type E2EApprovalContext, type E2EGenerationReceipt } from "../../../lib/cloudflare/e2e/contracts";
 import { approvalSourceMetadata } from "../../../lib/cloudflare/core-write/authority";
 import { evaluateSameCaseManualApprovalReceipt, US_SOURCE_KEY } from "../../../lib/cloudflare/ingest-stages/us-cutover-readiness";
-import { publishStagedApproved, finishStagedSearch, type StagedE2EOptions } from "./staged-e2e";
+import { publishStagedApproved, currentWebsiteSearch, finishStagedSearch, type StagedE2EOptions } from "./staged-e2e";
 import { createNeurisBverfgClient, NEURIS_POLICY, NEURIS_RANGE_DAYS, neurisDailyWindow, neurisMode, validNeurisDate, type NeurisTransportOptions } from "./neuris-bverfg";
 import { NEURIS_AUTO_PREFIX, neurisAutoVersion, type NeurisAutoRequest } from "./neuris-auto-contract";
 import {
@@ -659,12 +659,12 @@ function buildStageHandlers(deps: IngestStageHandlerDependencies): IngestStageHa
     createNeurisBverfgClient(context.ingestDb, { fetch: deps.fetch, ...deps.neurisTransport });
   const invalidGermanMode = { status: "blocked", errorCode: "neuris.invalid_mode" } as const;
   const privateEvidenceOnly = { status: "blocked", errorCode: "neuris.source_approval_required" } as const;
-  // Sources that carry a single-case approval artifact forward across stages.
-  // FR/ES staged E2E plus the explicit operator-canary sources. This only
-  // preserves the crawl candidate/artifact references; it never grants approval
-  // (auto-approval/publish/search stay strictly FR/ES below).
+  // The court website is a separate supplement to the primary NeuRIS inventory.
+  // Only the scheduled, fenced normalize/judgment pair can grant its approval.
+  const germanWebsite = (key: string | null | undefined) => key === BVERFG_SOURCE && germanMode === "primary";
   const carriesApprovalArtifact = (sourceKey: string | null | undefined) =>
-    sourceKey != null && (deps.e2e?.sources.includes(sourceKey) === true || deps.canarySources?.includes(sourceKey) === true);
+    sourceKey != null && (deps.e2e?.sources.includes(sourceKey) === true || deps.canarySources?.includes(sourceKey) === true ||
+      (!!deps.e2e && germanWebsite(sourceKey)));
 
   /**
    * The discover-one canary runner. It performs a GENUINE official discovery for
@@ -1289,7 +1289,8 @@ function buildStageHandlers(deps: IngestStageHandlerDependencies): IngestStageHa
         ? { status: "retry", errorCode: gate.code, errorSummary: gate.summary }
         : { status: "blocked", errorCode: gate.code, errorSummary: gate.summary };
     }
-    if (deps.e2e?.sources.includes(context.job.source_key??"")) {
+    const website = germanWebsite(context.job.source_key);
+    if (deps.e2e && (website || deps.e2e.sources.includes(context.job.source_key??""))) {
       try {
         const artifact=context.job.payload_ref?await readJsonArtifact(deps.rawBucket,context.job.payload_ref):null;
         const candidate=parseNativeStageCandidate(artifact?.candidate);
@@ -1298,7 +1299,9 @@ function buildStageHandlers(deps: IngestStageHandlerDependencies): IngestStageHa
           candidateId:await nativeStageCandidateId(candidate.sourceKey,candidate.url),pipelineRunId:`ingest-stage:${context.job.id}`,
           sourceArtifactRef:context.job.payload_ref!,sourceArtifactHash:await sha256Canonical(artifact),
           cleanedSourceText:normalizeNativeSourceText(artifact.text),candidateUrl:canonicalNativeArticleUrl(candidate.sourceKey,candidate.url),canonicalUrl:canonicalNativeArticleUrl(candidate.sourceKey,artifact.canonicalUrl),
-          candidateTitle:candidate.title,now:context.now});
+          candidateTitle:candidate.title,now:context.now,
+          ...(website ? {germanWebsite:{ingest:context.ingestDb,jobId:context.job.id,
+            fence:context.message.fencingToken,candidateMetadata:candidate.metadata}} : {})});
         const key=`stages/e2e-approval/${articleId}/${await sha256Canonical(approval)}.json`;
         await deps.rawBucket.put(key,new TextEncoder().encode(JSON.stringify({articleId,approval})),{httpMetadata:{contentType:"application/json"}});
         return {status:"succeeded",resultRef:approval.evidenceRef,nextArticleId:articleId,nextPayloadRef:key};
@@ -1311,11 +1314,16 @@ function buildStageHandlers(deps: IngestStageHandlerDependencies): IngestStageHa
 
   const publish: IngestStageHandler = async (context) => {
     if (context.job.source_version.startsWith(NEURIS_AUTO_PREFIX)) return autoStage(context);
-    if (deps.e2e?.sources.includes(context.job.source_key??"")) {
+    const website = germanWebsite(context.job.source_key);
+    if (deps.e2e && (website || deps.e2e.sources.includes(context.job.source_key??""))) {
       try {
         const payload=context.job.payload_ref?await readJsonArtifact(deps.rawBucket,context.job.payload_ref):null;
         if (payload?.articleId!==context.job.article_id) throw new Error("e2e.staged_approval_missing");
-        const result=await publishStagedApproved(context.coreDb,context.job.article_id,payload.approval as E2EApprovalContext);
+        if (website && (!payload.approval ||
+          context.job.payload_ref !== `stages/e2e-approval/${context.job.article_id}/${await sha256Canonical(payload.approval)}.json`))
+          return {status:"blocked",errorCode:"e2e.website_approval_reference_mismatch"};
+        const result=await publishStagedApproved(context.coreDb,context.job.article_id,payload.approval as E2EApprovalContext,
+          website ? {ingest:context.ingestDb,contentHash:context.job.content_hash} : undefined);
         const key=`stages/e2e-publication/${result.generation!.generationId}.json`;
         await deps.rawBucket.put(key,new TextEncoder().encode(JSON.stringify({articleId:context.job.article_id,generation:result.generation})),{httpMetadata:{contentType:"application/json"}});
         return {status:"succeeded",resultRef:`generation:${result.generation!.generationId}`,nextPayloadRef:key};
@@ -1366,11 +1374,16 @@ function buildStageHandlers(deps: IngestStageHandlerDependencies): IngestStageHa
 
   const search: IngestStageHandler = async (context) => {
     if (context.job.source_version.startsWith(NEURIS_AUTO_PREFIX)) return autoStage(context);
-    if (deps.e2e?.sources.includes(context.job.source_key??"")) {
+    const website = germanWebsite(context.job.source_key);
+    if (deps.e2e && (website || deps.e2e.sources.includes(context.job.source_key??""))) {
       try {
         const payload=context.job.payload_ref?await readJsonArtifact(deps.rawBucket,context.job.payload_ref):null;
         if (payload?.articleId!==context.job.article_id||!payload.generation) throw new Error("e2e.staged_generation_missing");
-        const result=await finishStagedSearch(context.coreDb,deps.e2e,payload.generation as E2EGenerationReceipt);
+        const generation = payload.generation as E2EGenerationReceipt;
+        if (website && (context.job.payload_ref !== `stages/e2e-publication/${generation.generationId}.json` ||
+          !await currentWebsiteSearch(context.coreDb,context.job.article_id,context.job.content_hash,generation)))
+          return {status:"blocked",errorCode:"e2e.website_generation_mismatch"};
+        const result=await finishStagedSearch(context.coreDb,deps.e2e,generation);
         if (result.status==="completed_verified"||result.status==="already_verified") return {status:"succeeded",resultRef:`generation:${(payload.generation as E2EGenerationReceipt).generationId}`};
         // A terminal Core verification already recorded the exact reason (API
         // outage, identity/content drift, budget exhaustion). Preserve that
@@ -1423,7 +1436,10 @@ function buildStageHandlers(deps: IngestStageHandlerDependencies): IngestStageHa
     if (context.job.source_key === BVERFG_SOURCE) {
       const read = await readOne(context.coreDb, "SELECT source_metadata FROM articles WHERE id=?", [context.job.article_id]);
       if (!read.ok) return { status: "retry", errorCode: "neuris.core_hold_read_failed" };
-      if (parseMetadata(read.row?.source_metadata).neurisPromotion) {
+      const metadata = parseMetadata(read.row?.source_metadata);
+      if (metadata.bverfgOfficialSupplement === true && (!germanWebsite(context.job.source_key) || !deps.e2e))
+        return { status: "blocked", errorCode: "e2e.website_policy_unavailable" };
+      if (metadata.neurisPromotion) {
         return { status: "blocked", errorCode: "neuris.private_core_hold" };
       }
     }

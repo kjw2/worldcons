@@ -22,7 +22,8 @@ import { allPredicates } from "./sql-predicates";
 import type { D1RuntimeDatabase } from "../d1/runtime-binding";
 import { canonicalJson } from "@/lib/backfill/canonical-json";
 import { canonicalArticleCaseNumber, normalizeCaseNumber } from "@/lib/search/case-number";
-import { approvalIdentity, sha256Canonical, HUMAN_APPROVAL_POLICY, NEURIS_OPERATOR_APPROVAL_POLICY, OFFICIAL_DATE_ONLY_POLICY, REMOVAL_AUTHORITY_POLICY, STAGED_APPROVAL_POLICY } from "./contracts";
+import { approvalIdentity, sha256Canonical, HUMAN_APPROVAL_POLICY, NEURIS_OPERATOR_APPROVAL_POLICY, OFFICIAL_DATE_ONLY_POLICY, REMOVAL_AUTHORITY_POLICY, GERMAN_WEBSITE_POLICY, STAGED_APPROVAL_POLICY } from "./contracts";
+import { websiteProofMatches } from "./german-website-approval";
 import { currentGenerations, e2eRows, type GenerationRow } from "./generation-state";
 import { desiredSearchProjection } from "./search-repair-consumer";
 import { projectionFingerprints, projectionMatches, inspectSearchProjection, searchIdentity } from "./search-generation-guard";
@@ -175,7 +176,10 @@ export async function verifySearchRepair(core:D1RuntimeDatabase,search:D1Runtime
         applicableSummaryRiskFlags(String(version.source_key),summary.data.riskFlags).length===0&&
         canonicalJson(proof.ignoredRiskFlags)===canonicalJson(summary.data.riskFlags);
     })();
-    const automatic=proof.schema==="worldcons.automatic-approval.v1"&&g.policy_version===STAGED_APPROVAL_POLICY&&g.approval_mode==="automatic"
+    const stagedPolicy = (g.policy_version===STAGED_APPROVAL_POLICY &&
+      ["fr-conseil-constitutionnel","es-tribunal-constitucional"].includes(String(version.source_key))) ||
+      (g.policy_version===GERMAN_WEBSITE_POLICY && websiteProofMatches(version,proof));
+    const automatic=proof.schema==="worldcons.automatic-approval.v1"&&stagedPolicy&&g.approval_mode==="automatic"
       &&["sourceTextMatches","officialHost","publicPermission","translationPersisted","summarySchema","noReviewBlock"].every(key=>checks[key]===true)
       &&(checks.noRiskFlags===true||scopeException);
     const human=proof.schema==="worldcons.human-approval.v1"&&g.policy_version===HUMAN_APPROVAL_POLICY&&g.approval_mode==="human"&&typeof proof.actorId==="string"&&proof.actorId.length>0

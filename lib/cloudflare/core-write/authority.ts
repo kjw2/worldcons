@@ -22,7 +22,8 @@ import { PINPOINT_POLICY, PINPOINT_ACTOR, pinpointTarget, reasonReview, verifyPi
 import {
   automaticPublicationCandidates, GERMAN_STAGE_OWNERSHIP,
 } from "../publication/automatic-eligibility";
-import {HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,OFFICIAL_DATE_ONLY_POLICY,REMOVAL_AUTHORITY_POLICY,STAGED_APPROVAL_POLICY} from "../e2e/contracts";
+import {HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,OFFICIAL_DATE_ONLY_POLICY,REMOVAL_AUTHORITY_POLICY,GERMAN_WEBSITE_POLICY,STAGED_APPROVAL_POLICY} from "../e2e/contracts";
+import { websiteSnapshot, websiteProofMatches } from "../e2e/german-website-approval";
 import { hasE2ETable } from "@/lib/cloudflare/e2e/generation-state";
 import {
   assertSpainDateOnlyAuthorization,
@@ -872,9 +873,9 @@ async function transitionArticlePublication(
     const managed=await hasE2ETable(binding,"e2e_generation_heads_v1")?await one<Row>(binding,
       "SELECT g.* FROM e2e_generation_heads_v1 h JOIN e2e_generations_v1 g ON g.generation_id=h.generation_id WHERE h.article_id=?",[input.articleId]):null;
     if(input.e2eApproval&&((input.e2eApproval.policyVersion===HUMAN_APPROVAL_POLICY&&input.e2eApproval.mode!=="human")
-      ||([STAGED_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,SCOTUS_AUTOMATIC_POLICY,SPAIN_PUBLISHED_CORRECTION_POLICY].includes(input.e2eApproval.policyVersion)&&input.e2eApproval.mode!=="automatic")))return {ok:false,error:articlePublicationError("invalid_input")};
+      ||([GERMAN_WEBSITE_POLICY,STAGED_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,SCOTUS_AUTOMATIC_POLICY,SPAIN_PUBLISHED_CORRECTION_POLICY].includes(input.e2eApproval.policyVersion)&&input.e2eApproval.mode!=="automatic")))return {ok:false,error:articlePublicationError("invalid_input")};
     if(input.e2eApproval?.policyVersion===REMOVAL_AUTHORITY_POLICY&&input.targetState==="published")return {ok:false,error:articlePublicationError("ineligible")};
-    if(Number(sourceRule?.required)===1&&input.e2eApproval&&![RELEASE_POLICY,STAGED_APPROVAL_POLICY,HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,OFFICIAL_DATE_ONLY_POLICY,SCOTUS_AUTOMATIC_POLICY,SPAIN_PUBLISHED_CORRECTION_POLICY,NEURIS_DISSENT_SUPPLEMENT_POLICY,PINPOINT_POLICY,SPAIN_PRIORITY_CORRECTION_POLICY,SPAIN_REMAINING_POLICY].includes(input.e2eApproval.policyVersion))return {ok:false,error:articlePublicationError("ineligible")};
+    if(Number(sourceRule?.required)===1&&input.e2eApproval&&![RELEASE_POLICY,GERMAN_WEBSITE_POLICY,STAGED_APPROVAL_POLICY,HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,OFFICIAL_DATE_ONLY_POLICY,SCOTUS_AUTOMATIC_POLICY,SPAIN_PUBLISHED_CORRECTION_POLICY,NEURIS_DISSENT_SUPPLEMENT_POLICY,PINPOINT_POLICY,SPAIN_PRIORITY_CORRECTION_POLICY,SPAIN_REMAINING_POLICY].includes(input.e2eApproval.policyVersion))return {ok:false,error:articlePublicationError("ineligible")};
     let reusedApproval=false;
     if(!input.e2eApproval&&!input.officialDateOnlyCorrection&&protectedSource&&input.targetState==="published") {
       if(!managed||managed.expected_publication_state!=="published")return {ok:false,error:articlePublicationError("ineligible")};
@@ -947,6 +948,21 @@ async function transitionArticlePublication(
       (input.targetState!=="published"||input.e2eApproval.mode!=="automatic"||!await verifySpainCorrectionSnapshot(article)))return {ok:false,error:articlePublicationError("ineligible")};
     if(input.e2eApproval?.policyVersion===SCOTUS_AUTOMATIC_POLICY&&
       (input.targetState!=="published"||input.e2eApproval.mode!=="automatic"||!await scotusAutomaticSnapshot(article)))return {ok:false,error:articlePublicationError("ineligible")};
+    const website = input.e2eApproval?.policyVersion === GERMAN_WEBSITE_POLICY;
+    if (website) {
+      const identity = websiteSnapshot(article);
+      if (!identity || input.actorType !== "compatibility" || input.actorId !== "ingest-stage-e2e" ||
+        input.targetState !== "published" || !input.captureLegacy || input.versionId || input.officialDateOnlyCorrection)
+        return { ok: false, error: articlePublicationError("ineligible") };
+      const evidence = await one<Row>(binding,
+        "SELECT evidence_document FROM e2e_approval_evidence_v1 WHERE approval_key=? AND article_id=? AND evidence_ref=? AND policy_version=?",
+        [input.e2eApproval!.evidenceRef.slice('core:e2e-approval:'.length), input.articleId, input.e2eApproval!.evidenceRef, GERMAN_WEBSITE_POLICY]);
+      const proof = jsonObject(evidence?.evidence_document);
+      if (!websiteProofMatches(article,proof) || identity.normalizeJobId !== proof.normalizeJobId ||
+        identity.contentHash !== proof.contentHash || proof.sourceArtifactRef !== input.e2eApproval!.sourceEvidenceRef ||
+        proof.pipelineRunId !== input.e2eApproval!.pipelineRunId || proof.candidateId !== input.e2eApproval!.discoveryCandidateId)
+        return { ok: false, error: articlePublicationError("ineligible") };
+    }
     if (input.expectedLegacyUpdatedAt && String(article.updated_at ?? "") !== input.expectedLegacyUpdatedAt) {
       return { ok: false, error: articlePublicationError("stale_revision") };
     }
@@ -964,7 +980,7 @@ async function transitionArticlePublication(
       if (input.e2eApproval.mode === "automatic") {
         // M1 accepts recorded approval evidence only for the initial FR/ES
         // legacy cohort. Full content/provenance policy validation is M4.
-        const host = germanExact && article.source_key === GERMANY_LEGACY_SOURCE ? "www.bundesverfassungsgericht.de"
+        const host = website || (germanExact && article.source_key === GERMANY_LEGACY_SOURCE) ? "www.bundesverfassungsgericht.de"
           : article.source_key === "de-bverfg" && ((input.e2eApproval.policyVersion===NEURIS_OPERATOR_APPROVAL_POLICY && (neuris || reusedApproval))||
           ((input.e2eApproval.policyVersion===NEURIS_DISSENT_SUPPLEMENT_POLICY || input.e2eApproval.policyVersion===PINPOINT_POLICY)&&(supplement||reusedApproval)))
           ? "testphase.rechtsinformationen.bund.de"
@@ -982,6 +998,8 @@ async function transitionArticlePublication(
       }
     }
     const publication = await one<Row>(binding, "SELECT * FROM article_publications_p3 WHERE article_id=?", [input.articleId]);
+    if (website && publication && publication.state !== "published")
+      return { ok: false, error: articlePublicationError("ineligible") };
     const currentPublicationRevision = asNumber(publication?.revision);
     if (currentPublicationRevision !== input.expectedPublicationRevision) {
       return { ok: false, error: articlePublicationError("stale_revision") };
