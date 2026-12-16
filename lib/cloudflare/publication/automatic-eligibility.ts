@@ -35,12 +35,19 @@ export const AUTOMATIC_PUBLICATION_ELIGIBILITY = `
     AND ${jsonValue("sourceTextStatus")} IS NOT 'not_available'
     AND COALESCE(${jsonValue("catalog.sourceOnly")},0) NOT IN (1,'1')`;
 
+// Ownership starts at normalize, before approval evidence or a generation exists.
+// Use this same predicate at candidate selection and in the publication transaction.
+export const GERMAN_STAGE_OWNERSHIP = `(a.source_key='de-bverfg' AND (
+  COALESCE(${jsonValue("bverfgOfficialSupplement")},0) IN (1,'1','true')
+  OR instr(COALESCE(${jsonValue("ingestion.runId")},''),'ingest-stage:')=1))`;
+
 export async function automaticPublicationOwnership(db: D1RuntimeDatabase) {
   const [sourcePolicies, generationHeads] = await Promise.all([
     hasE2ETable(db, "e2e_source_policies_v1"),
     hasE2ETable(db, "e2e_generation_heads_v1"),
   ]);
   return `a.source_key <> 'us-scotus'
+    AND NOT ${GERMAN_STAGE_OWNERSHIP}
     ${sourcePolicies ? "AND NOT EXISTS (SELECT 1 FROM e2e_source_policies_v1 owner WHERE owner.source_key=a.source_key AND owner.required=1)" : ""}
     ${generationHeads ? "AND NOT EXISTS (SELECT 1 FROM e2e_generation_heads_v1 owner WHERE owner.article_id=a.id)" : ""}`;
 }

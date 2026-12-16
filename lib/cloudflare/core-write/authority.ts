@@ -20,7 +20,7 @@ import { GERMANY_SOURCE_FLAG_SUMMARY_POLICY, germanSourceFlagSummaryTarget } fro
 import {NEURIS_DISSENT_SUPPLEMENT_POLICY,NEURIS_DISSENT_TARGET,verifyNeurisDissentSupplementSnapshot} from "@/lib/ingest/neuris-dissent-supplement";
 import { PINPOINT_POLICY, PINPOINT_ACTOR, pinpointTarget, reasonReview, verifyPinpointSnapshot, pinpointArtifact, type CourtProof } from "@/lib/ingest/neuris-pinpoint";
 import {
-  automaticPublicationCandidates,
+  automaticPublicationCandidates, GERMAN_STAGE_OWNERSHIP,
 } from "../publication/automatic-eligibility";
 import {HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,OFFICIAL_DATE_ONLY_POLICY,REMOVAL_AUTHORITY_POLICY,STAGED_APPROVAL_POLICY} from "../e2e/contracts";
 import { hasE2ETable } from "@/lib/cloudflare/e2e/generation-state";
@@ -907,6 +907,11 @@ async function transitionArticlePublication(
     }
     const storedArticle = await one<Row>(binding, "SELECT * FROM articles WHERE id=?", [input.articleId]);
     if (!storedArticle) return { ok: false, error: articlePublicationError("not_found") };
+    if (!input.e2eApproval && input.actorType === "compatibility" && input.targetState === "published" &&
+      storedArticle.source_key === "de-bverfg" && await one<Row>(binding,
+        `SELECT a.id FROM articles a WHERE a.id=? AND ${GERMAN_STAGE_OWNERSHIP}`, [input.articleId])) {
+      return { ok: false, error: articlePublicationError("ineligible") };
+    }
     if (neuris && (input.targetState !== "published" ||
       !((input.actorType==="human"&&input.e2eApproval?.policyVersion===HUMAN_APPROVAL_POLICY) ||
         (input.actorType==="system"&&input.e2eApproval?.policyVersion===NEURIS_OPERATOR_APPROVAL_POLICY&&input.e2eApproval.mode==="automatic")) ||
