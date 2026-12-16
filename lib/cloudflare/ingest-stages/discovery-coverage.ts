@@ -122,10 +122,19 @@ export async function readDiscoverySnapshot(db:D1RuntimeDatabase,bucket:Discover
 }
 /** Persist ALL observed candidates before the parent job can succeed. Replays use the pinned first snapshot. */
 export async function captureDiscoverySnapshot(db:D1RuntimeDatabase,core:D1RuntimeDatabase,bucket:DiscoveryBucket,owner:DiscoveryOwner,
-  input:{sourceKey:string;candidates:NativeStageCandidate[];recheckLimit:number;rangeDays:number;window?:string;evidenceRef?:string;coverage?:DiscoverySnapshot["scope"]["coverage"]}):Promise<DiscoverySnapshot> {
+  input:{sourceKey:string;candidates:NativeStageCandidate[];recheckLimit:number;rangeDays:number;window?:string;evidenceRef?:string;coverage?:DiscoverySnapshot["scope"]["coverage"];
+    coveredOnly?:ReadonlyMap<string,string>}):Promise<DiscoverySnapshot> {
   owner={...owner,sourceKey:input.sourceKey};
   let snapshot=await readDiscoverySnapshot(db,bucket,owner.jobId);
   if(snapshot&&snapshot.sourceKey!==input.sourceKey)throw Error("discovery.parent_source_mismatch");
+  // Replaying a verified listing must never reserve new articles or recheck bodies.
+  const assertCovered=(s:DiscoverySnapshot)=>{
+    const expected=input.coveredOnly;
+    if(expected&&(!expected.size||s.scope.evidenceRef!==input.evidenceRef||s.items.length!==expected.size||
+      new Set(s.items.map(x=>x.snapshotHash)).size!==expected.size||
+      s.items.some(x=>!x.coveredExisting||!x.existingArticleId||expected.get(x.snapshotHash)!==x.existingArticleId)))
+      throw Error("discovery.coverage_changed");
+  };
   if(!snapshot) {
     if(input.candidates.some(c=>c.sourceKey!==input.sourceKey||(c.sourceKey==="es-tribunal-constitucional"&&spainOfficialDecisionId(c.url)===null)))throw Error("discovery.invalid_candidate_identity");
     // HJ can expose metadata before it includes the decision in the public
@@ -232,6 +241,7 @@ export async function captureDiscoverySnapshot(db:D1RuntimeDatabase,core:D1Runti
       scope:{rangeDays:input.rangeDays,countryCorpusComplete:false,
         window:input.window??"official listing; ES search at most four pages per type/year or bounded HJ tail; observed window only",
         ...(input.evidenceRef?{evidenceRef:input.evidenceRef}:{}), ...(input.coverage?{coverage:input.coverage}:{})},items};
+    assertCovered(proposed);
     const hash=await sha256Canonical(proposed),ref="stages/ingest-discovery-snapshot/"+input.sourceKey+"/"+hash+".json";
     await bucket.put(ref,new TextEncoder().encode(canonicalJson(proposed)),{httpMetadata:{contentType:"application/json"}});
     const token=crypto.randomUUID();
@@ -239,6 +249,7 @@ export async function captureDiscoverySnapshot(db:D1RuntimeDatabase,core:D1Runti
       .bind(owner.jobId,input.sourceKey,ref,hash,items.length,owner.now,owner.now),cleanup(db,token)]);
     snapshot=(await readDiscoverySnapshot(db,bucket,owner.jobId))!;
   }
+  assertCovered(snapshot);
   for(let offset=0;offset<snapshot.items.length;offset+=40) {
     const token=crypto.randomUUID(),statements=[parentGuard(db,owner,token)];
     for(const item of snapshot.items.slice(offset,offset+40))statements.push(db.prepare("INSERT INTO ingest_discovery_items_v1(job_id,candidate_id,snapshot_hash,canonical_url,artifact_ref,source_version,priority,status,existing_article_id,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT(job_id,candidate_id) DO NOTHING")

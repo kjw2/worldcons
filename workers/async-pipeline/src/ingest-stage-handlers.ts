@@ -1,4 +1,5 @@
 import {captureDiscoverySnapshot,readDiscoverySnapshot,type DiscoverySnapshot} from "../../../lib/cloudflare/ingest-stages/discovery-coverage";
+import { consumeFranceWindow, franceReplayWindow } from "./france-window-replay";
 import { franceApiFailure } from "./france-legifrance-governor";
 import { runPacedStage } from "./ingest-stage-pacing";
 import { SCHEDULED_OWNER_PREFIX } from "@/lib/cloudflare/ingest-stages/scheduled-claim";
@@ -868,6 +869,13 @@ function buildStageHandlers(deps: IngestStageHandlerDependencies): IngestStageHa
           ...(request.sourceKey==="fr-conseil-constitutionnel"&&deps.crawlerBindings.WORLDCONS_FRANCE_LEGIFRANCE_MODE==="api"?{window:"official CONSTIT API counted date-window inventory; provider publication delay possible"}:{})});
       return {status:"succeeded" as const,resultRef:"discovery-snapshot:"+snapshot.jobId+":"+snapshot.items.length,registerNext:false};
     };
+    // Historical replays must never substitute today's rolling window.
+    if (franceReplayWindow(context.job.id)) {
+      if (!protectedSource || deps.crawlerBindings.WORLDCONS_FRANCE_LEGIFRANCE_MODE !== "api" ||
+          request.sourceKey !== "fr-conseil-constitutionnel" || request.limit !== 1 || request.rangeDays !== undefined)
+        return { status: "blocked", errorCode: "france.window_disabled" };
+      return consumeFranceWindow(context, deps.rawBucket, clock);
+    }
     // A retry resumes the committed snapshot even if the official page has changed.
     if(protectedSource&&await readDiscoverySnapshot(context.ingestDb,deps.rawBucket,context.job.id))return capture([]);
     let candidates: NativeStageCandidate[];

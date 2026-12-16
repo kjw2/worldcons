@@ -39,6 +39,7 @@ import {
 } from "./contracts";
 import type { IngestStageJobRow } from "./repository";
 import { discoveryRedriveGuard, readTerminal } from "./dead-letter-guard";
+import { FR_WINDOW_ACTOR, franceReplayGuard } from "./france-window-guard";
 
 /** Default redrive cap: 10 accepted redrives per operator per rolling hour. */
 export const INGEST_STAGE_REDRIVE_MAX_PER_WINDOW = 10;
@@ -287,6 +288,8 @@ export interface RedriveIngestStageDeadLetterInput {
   expectedFencingToken: string | null;
   /** Required by the general admin route. Dedicated workflows have their own admission checks. */
   reviewToken?: string;
+  /** Only set by the IAM replay after reading back the sealed inventory. */
+  franceWindowReplay?: true;
   maxPerWindow?: number;
   windowSeconds?: number;
   now: string;
@@ -463,9 +466,11 @@ export async function redriveIngestStageDeadLetter(
   const args = [INGEST_STAGE_MAX_ATTEMPTS, input.now, input.jobId, input.stage, input.expectedFencingToken];
   let acceptedId: string | undefined;
   let changes = 0;
-  if (input.reviewToken !== undefined) {
+  if (input.reviewToken !== undefined || input.franceWindowReplay) {
     const terminal = await readTerminal(db, input.jobId);
-    const guard = terminal && await discoveryRedriveGuard(terminal, input.now);
+    const guard = terminal && (input.franceWindowReplay
+      ? operatorId === FR_WINDOW_ACTOR && /^fr-window-v1 [a-f0-9]{64}$/u.test(reason) && await franceReplayGuard(terminal, input.now)
+      : await discoveryRedriveGuard(terminal, input.now));
     if (guard && guard.token === input.reviewToken && terminal.claimed_fencing_token === input.expectedFencingToken
         && terminal.stage === input.stage) {
       if (!db.batch) throw Error("ingest_stage.redrive_batch_unavailable");

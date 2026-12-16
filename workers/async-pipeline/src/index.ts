@@ -75,6 +75,7 @@ import { parseFranceRecoveryCommand, seedFranceRecovery, advanceFranceRecovery, 
 import { parseFranceAuditRetryCommand, prepareFranceAuditRetry, applyFranceAuditRetry } from "./france-enfance-audit-retry";
 import { germanRetryCommand, recoverGermanTerminology } from "./german-terminology-retry";
 import { parseTransportRetry, retryNeurisTransport } from "./neuris-transport-retry";
+import { parseFranceWindow, runFranceWindow } from "./france-window-replay";
 import { parseGermanyRecoveryCommand, recoverGermanLegacySummary } from "./germany-legacy-recovery";
 import { WEBSITE_DUPLICATE_JOB,verifyKnownWebsiteDuplicate } from "./neuris-known-website-recovery";
 import { sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
@@ -712,6 +713,19 @@ export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, Ope
       const prepared=await step.do("scotus-policy-migration-"+articleId,{timeout:"2 minutes",retries:{limit:0,delay:"1 second"}},()=>app.runScotusAutoRecovery({articleId}));
       const publication=await step.do("scotus-automatic-publication-"+articleId,{timeout:"2 minutes",retries:{limit:1,delay:"10 seconds"}},()=>app.runPublishArticle({articleId}));
       return {prepared,publication};
+    }
+    const frWindow = parseFranceWindow(event.payload);
+    if (frWindow) {
+      const flags = ingestStageGateFromEnvironment(this.env as unknown as Record<string,string|undefined>);
+      const queue = this.env.STAGE_QUEUE_DISCOVERY as unknown as IngestStageQueueSender | undefined;
+      const crawler = stageCrawlerBindings(this.env);
+      if (this.env.WORLDCONS_INGEST_STAGE_ENVIRONMENT !== "production" || franceCollectionMode(crawler) !== "api" ||
+          !franceApiConfigured(crawler) || !isIngestStageEnabled(flags,"discovery") || !queue ||
+          !this.env.WORLDCONS_INGEST_STAGE_SOURCE_ALLOWLIST?.split(",").map(s=>s.trim()).includes("fr-conseil-constitutionnel"))
+        throw new NonRetryableError("france.window_disabled");
+      return step.do("recheck-constit-window", {timeout:"3 minutes",retries:{limit:0,delay:"1 second"}},
+        () => runFranceWindow({core:this.env.WORLDCONS_CORE,ingest:this.env.WORLDCONS_INGEST,
+          search:this.env.WORLDCONS_SEARCH,bucket:this.env.WORLDCONS_RAW,crawler},frWindow,queue));
     }
     const transport = parseTransportRetry(event.payload);
     if (transport) {
