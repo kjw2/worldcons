@@ -83,6 +83,7 @@ import { shortDuplicateTarget, shortOperator, shortReason, verifyShortDuplicate 
 import { pinpointDuplicateTarget, duplicateOperator, duplicateReasonFor, verifyPinpointDuplicate } from "./neuris-pinpoint-duplicate";
 import { NEURIS_DISSENT_TARGET } from "@/lib/ingest/neuris-dissent-supplement";
 import { pinpointCommand, runPinpointCommand } from "./neuris-pinpoint";
+import { commitReviewedPublication } from "@/lib/cloudflare/core-write/authority";
 import { historyCommand, restorePublishedSearch } from "@/lib/cloudflare/core-write/german-publication-search";
 import { publishNeurisDissentSupplement,verifyPublishedDissentSupplement } from "./neuris-dissent-supplement";
 import {NEUBAUER_RECOVERY_ARTICLE,recoverNeubauerCatalogEnrichment} from "./german-catalog-enrichment-recovery";
@@ -676,6 +677,35 @@ export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, Ope
       const projection = await step.do("project-priority-correction", { timeout: "2 minutes", retries: { limit: 1, delay: "15 seconds" } },
         () => app.runProjectArticle({ articleId: id }));
       return { result, projection };
+    }
+    const reviewed = event.payload as unknown as {mode?:unknown;articleId?:unknown;seal?:unknown};
+    if (reviewed?.mode === "verify-reviewed-publication") {
+      if (Object.keys(reviewed).sort().join(",")!=="articleId,mode,seal" ||
+          typeof reviewed.articleId!=="string" || typeof reviewed.seal!=="string" ||
+          this.env.WORLDCONS_INGEST_STAGE_ENVIRONMENT!=="production" ||
+          this.env.WORLDCONS_E2E_VERIFIER_ENABLED!=="true" || this.env.WORLDCONS_E2E_SEARCH_DISPATCH_ENABLED!=="true" ||
+          this.env.WORLDCONS_E2E_SEARCH_CONSUMER_ENABLED!=="true" || this.env.WORLDCONS_E2E_SEARCH_CONSUMER_READY!=="true")
+        throw new NonRetryableError("reviewed_release.invalid_command");
+      const {articleId,seal}=reviewed;
+      const result=await step.do("apply-reviewed-publication",{timeout:"3 minutes",retries:{limit:0,delay:"1 second"}},
+        () => commitReviewedPublication(this.env.WORLDCONS_CORE,this.env.WORLDCONS_INGEST,this.env.WORLDCONS_RAW,articleId,seal));
+      if (result.replay) return {result};
+      const message = { schemaVersion: 1, type: "e2e-search-repair", outboxId: result.outboxId };
+      const projection = await step.do("project-reviewed-publication", { timeout: "2 minutes", retries: { limit: 1, delay: "15 seconds" } },
+        () => consumeSearchRepair(this.env.WORLDCONS_CORE, this.env.WORLDCONS_SEARCH, message));
+      if (projection.status !== "awaiting_verification") return { result, projection };
+      const verification = await step.do("verify-reviewed-search", { timeout: "2 minutes", retries: { limit: 0, delay: "1 second" } },
+        () => verifySearchRepair(this.env.WORLDCONS_CORE, this.env.WORLDCONS_SEARCH, message, {
+          apiBaseUrl: this.env.WORLDCONS_E2E_VERIFIER_API_BASE_URL,
+          deploymentRef: this.env.WORLDCONS_E2E_DEPLOYMENT_REF,
+          transport: "root-public-provider-service-binding",
+          fetch: ((input, init) => {
+            const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+            url.pathname = url.pathname.replace(/^\/api\/cclrag2(?=\/|$)/, "/api");
+            return this.env.E2E_PUBLIC_API.fetch(new Request(url, init));
+          }) as typeof fetch,
+        }));
+      return { result, projection, verification };
     }
     const remaining = event.payload as unknown as { mode?: unknown; articleId?: unknown; ledgerHash?: unknown };
     if (remaining?.mode === "repair-remaining-spain-snapshot") {

@@ -1,5 +1,6 @@
 import {
   caseNumberKey,
+  FRANCE_PATTERN,
   normalizeCaseNumber,
   type ConstitutionalSourceKey,
   type ExactCaseReference,
@@ -32,7 +33,7 @@ import {
 
 const ALIAS_PATTERN = /\b(neubauer|klimabeschluss)\b/iu;
 const BVERFG_DISPLAY_PATTERN = /\b([12]\s+Bv[A-Za-z]+\s+[0-9]+\s*\/\s*[0-9]{2,4})\b/iu;
-const FRANCE_PATTERN = /\b([0-9]{4}-[0-9]+(?:[/_-][0-9]+)*(?:\s+(?:QPC|DC|L|AN|SEN))?)\b/iu;
+// Share the complete typed identifier with projection and public detail.
 const SPAIN_PATTERN = /\b([0-9]{1,4}\s*\/\s*[0-9]{4})\b/u;
 const US_PATTERN = /\b(?:No\.\s*)?([0-9]{2,3}\s*-\s*[0-9]+)\b/iu;
 

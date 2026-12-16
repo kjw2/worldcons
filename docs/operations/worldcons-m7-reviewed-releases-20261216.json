@@ -1,0 +1,279 @@
+{
+  "seal": "0a202fec9dcf0c5da070703f2a71d6b650fe33dff219d23a4704bc6cc6c3787d",
+  "entries": [
+    {
+      "id": "34d90bf4-ee77-4df6-b4d8-3357fc32528e",
+      "version": "834784c4-e544-5f08-a26c-edcaa62ad325",
+      "number": "2026-1233 QPC",
+      "day": "2026-11-20",
+      "context": "CONSTEXT000055127821",
+      "ecli": "ECLI:FR:CC:2026:2026.1233.QPC",
+      "search": null,
+      "hashes": {
+        "catalog": null,
+        "a": "5e13b86059d08705f71576d066ab1a06f56ce8967d8049394d4732501b15a60c",
+        "p": "c06164d22b6b483a5dec9332b15c451e1f485d85a1eca889a8dd636706ba56fd",
+        "v": "9bdbe6829efa78145c5725bdfdb21f863310acb52561b91c6c946c3c3abce074",
+        "h": "ea0afa0b6d0ea778d5746bfd0782d34c9a6f24a7608d5c6cf29c6343679e77ea",
+        "h4": "ea0afa0b6d0ea778d5746bfd0782d34c9a6f24a7608d5c6cf29c6343679e77ea",
+        "gh": "3c30afe07bbb6600e50471982061ce4beb7e8a5aaaeea768ed59ae7bc3f9f4c5",
+        "g": "4747e4b871a8cc09af2be7faa31cad30ca0d99172d1466f89f837610749c4b55",
+        "pr": "e63b75fd17b6dae3266ab428b2a361c1b2fcb7e1b615a96f4ac5a987c49199e3",
+        "ev": "d375d06a4c80c61107c99d99ebf08ad4351a4627366eb1f5f0ee84926e2612e4",
+        "out": "9a8b9275b1f2d1be9fd39435ad8ec66534359ddb0bfca078311359567d9dd8fe"
+      }
+    },
+    {
+      "id": "16b4fc11-d9cc-4e5b-b8e5-acf687ab760e",
+      "version": "e5921576-ba25-577c-a51b-8217d60fef1e",
+      "number": "2026-335 L",
+      "day": "2026-10-08",
+      "context": "CONSTEXT000054998626",
+      "ecli": "ECLI:FR:CC:2026:2026.335.L",
+      "search": null,
+      "hashes": {
+        "catalog": null,
+        "a": "e093409c76ea1305246f3910dfd4b636e5f078bb2bc8ac71a0026a2b385d9c47",
+        "p": "6951d7e9abb938044bbe841043977385f44dc8e3ce433effb5c954dbc084b6c2",
+        "h": "8076402ec8b2039adfc2eedc47220d390c647b9801c89e9a49816ecd46c6018c",
+        "v": "fca1559cb59238d27f4b714a212edb24d2b442afcb14770d7acbeed2cdd7342b",
+        "h4": "8076402ec8b2039adfc2eedc47220d390c647b9801c89e9a49816ecd46c6018c",
+        "gh": "86b52c1a523312c47764a2dd7cd55230b7ab8bafd87ba988cef504feda0270da",
+        "g": "2d602f87d9d6d866dbdc9ed51ca78368ab2aaf58928b7b2f6494f0d4d26e4397",
+        "pr": "359e74d180caa6d98c593a1d1fe319b2613e8fe596165445e647473fc57e7912",
+        "ev": "d0b15c2a45b4d36f911eebf4faebb2e8454576784cc841dd842bb9325720334c",
+        "out": "5eb1719f4934465a745c5f91abff1a2d32f4752d3802bfdfdff8ba9a0be5a04b"
+      }
+    },
+    {
+      "id": "0e25c3b4-3449-46b5-9270-fd0e37f9e4b7",
+      "version": "c1535ad7-e42a-5add-afa7-b977d3e1225c",
+      "number": "2026-1223 QPC",
+      "day": "2026-10-01",
+      "context": "CONSTEXT000054952966",
+      "ecli": "ECLI:FR:CC:2026:2026.1223.QPC",
+      "search": null,
+      "hashes": {
+        "h4": null,
+        "gh": null,
+        "g": null,
+        "pr": null,
+        "ev": null,
+        "out": null,
+        "catalog": null,
+        "p": "f6eb5bcaa87e4484892a92f212f4a50122b4c3f158e0b002caf352097743968b",
+        "a": "0dcb4fc154cb4f3ddf5f358f1ba544f408cd89289dd4120cf6c81d39e52f3fc6",
+        "h": "cfdcfd7b8dd220adfb019e230fc60c5d2645dc9ae3ff26bc72f80cca7b1c0383",
+        "v": "24861ae75ae53069868bd24126143d14b4359f21eb5a47bc9991a2a7143acd88"
+      }
+    },
+    {
+      "id": "1deeea2e-776f-43fe-85cd-e4dfc266e336",
+      "version": "76c910f2-7764-5828-aa7d-370408317069",
+      "number": "2026-169 ORGA",
+      "day": "2026-10-08",
+      "context": "CONSTEXT000054998622",
+      "ecli": "ECLI:FR:CC:2026:2026.169.ORGA",
+      "search": null,
+      "hashes": {
+        "catalog": null,
+        "a": "57da72fc4458824f80042d0c64bdbab28aa427578d3551c1b1d296d0a77a098a",
+        "p": "96059be8f45c746d9703d1b8bd688d019eae272eebcffa053e2ddc61605f9df0",
+        "v": "42443bcd23457a91ae5d291e714b03cf9243f814f51bf0cd120a6be8e13d3e6d",
+        "h": "b6f737aed7b7d2bebd5670c24cab5bb77220d1c9d19985b6640baa01a39fdef3",
+        "h4": "b6f737aed7b7d2bebd5670c24cab5bb77220d1c9d19985b6640baa01a39fdef3",
+        "gh": "b139b960497ea51b98edf8198c999580c5782a08bcc68ef1ca87c92d70674bd0",
+        "g": "6f19ddb69c1b03216b78280323bb5446d61e93d1f2c19c7b310dda9580d6ac65",
+        "pr": "99abb266a0851a11f8ebaa69610bcf329e1981abbad96e9fc366e25329dd63a8",
+        "ev": "cce80f9bda5abd39b0091efc05ff1bd3e0a0f0e28492df0b73a7d143d2c24ba9",
+        "out": "57d3ff42956bb9b845c1760ec197201949e79ab361e11cf9ac76382b5f342acf"
+      }
+    },
+    {
+      "id": "9d750a2f-5263-4c48-ba56-e4e65b78ad12",
+      "version": "7c4c4f31-ffb6-50ff-ae1b-b449c8190be0",
+      "number": "2026-16 LOM",
+      "day": "2026-10-08",
+      "context": "CONSTEXT000054998623",
+      "ecli": "ECLI:FR:CC:2026:2026.16.LOM",
+      "search": null,
+      "hashes": {
+        "catalog": null,
+        "a": "c2d6ca31c2fd48515c1118d601fee0ab3caa766dc1bb4b9ec2ab137135be09df",
+        "p": "21068b4430c6d90f3f0c3dd7cd5626650fd1e1b13056d20f8d11571f5597b662",
+        "v": "ace03ebb1860e0b00d08f737bdfe38b3438ac3a0313d9ef52ea9e40d18ec80cf",
+        "h": "0d3b23ceb0dc9b81b833dcadfe60d881dc3e622893faf70994ca82e61b4b4951",
+        "h4": "0d3b23ceb0dc9b81b833dcadfe60d881dc3e622893faf70994ca82e61b4b4951",
+        "gh": "8dc47feb4d0c4a04e425661f95416ff7167fa4ee134baa44acd2b3b69a38b5e8",
+        "g": "b19995f1b8c82f230ae6d05120311d31629e3c8d9f50ab3b9034e9aca0aa9839",
+        "pr": "b528d6e79ac1d4797d1fdaaf41020417e276a3da707d08e289910706b5a85424",
+        "ev": "ba68dafc1464c4910ff243e1d6abaae6a4dfd641c897cf0444101675ceb19866",
+        "out": "5ee29e36a696d5ac02717351f3245e4eb4de0b8425be6cc7cb4ed7aeda5c373b"
+      }
+    },
+    {
+      "id": "e5aaaa08-86a8-466e-80b9-ac9d56fab0aa",
+      "version": "8cf45fff-c9b9-536f-adee-8c97527b7c4a",
+      "number": "2026-910-1 DR DC",
+      "day": "2026-08-14",
+      "context": "CONSTEXT000054952974",
+      "ecli": "ECLI:FR:CC:2026:2026.910.1.DR.DC",
+      "search": null,
+      "hashes": {
+        "gh": null,
+        "g": null,
+        "pr": null,
+        "ev": null,
+        "out": null,
+        "catalog": null,
+        "p": "5a742f317ef948c89350c3a751bf85157c45e20e603a1b7dc93898dc9414cb32",
+        "a": "d28828c3596f09e6b94f5f4036d4f480b12b88076b828cfa273bb3c1a133a9c9",
+        "h": "7fea393046778206bdaab10fb98e26013d0ff471c0c1cd5d9ef6f7e987104f1c",
+        "v": "9a19920126b2b06a27f3d7a028b8ec624aa2c66d647599ed99253915a367880b",
+        "h4": "7a4fe17b9ea61a6794cc76638e081cb78946ce5a6ab973832ae3cf89f24d59eb"
+      }
+    },
+    {
+      "id": "9b89e68e-7721-49ef-9dcb-d171360b9a20",
+      "version": "06890d7f-fb07-5cec-a69f-2a33189c9b3d",
+      "number": "2026-910-2 DR DC",
+      "day": "2026-08-14",
+      "context": "CONSTEXT000054952975",
+      "ecli": "ECLI:FR:CC:2026:2026.910.2.DR.DC",
+      "search": null,
+      "hashes": {
+        "gh": null,
+        "g": null,
+        "pr": null,
+        "ev": null,
+        "out": null,
+        "catalog": null,
+        "p": "fafd9aa4428c8743f1ccbac450f06670b161204e6fa6c13dcfd5ecff4a8a6fe0",
+        "a": "fffed831deb673bcd400b348f1eb517a3c7d29ef3c200d64ab8e6931e446750e",
+        "h": "900f1c22802dd3e504b33e0d549aaa4986fc4b46dd5f9910030179e687fc2de4",
+        "h4": "a82c3b7dc491081776e534e9575504cb4ad091e61f772f8a2d8ec2b70a7f1118",
+        "v": "59daa489393b1692ec9ba261ed89fd3a7b26f029be00ecc85f9818a264440a00"
+      }
+    },
+    {
+      "id": "ea4f85fe-63d8-49ef-adab-ce7cf4e9cea2",
+      "version": "ed91c558-25a7-5963-adab-8c9171a603d7",
+      "number": "2026-15 LOM",
+      "day": "2026-08-06",
+      "context": "CONSTEXT000054952967",
+      "ecli": "ECLI:FR:CC:2026:2026.15.LOM",
+      "search": null,
+      "hashes": {
+        "gh": null,
+        "g": null,
+        "pr": null,
+        "ev": null,
+        "out": null,
+        "catalog": null,
+        "p": "877900ab641901e653ec34e47768892a444d5329d0b81ac51904c8c54ce840fd",
+        "a": "47717595f26bafd5aa7528010b541ceba0bec0f8c144ec4feac09212fc3c9a63",
+        "h": "c2b72e74678887cea39ed1c9df9e085542e7db978f0b84b1be216db4b543ec4d",
+        "h4": "b839bf700bada54cfc21959776617b8b3b81b97456864987422f475d8e314960",
+        "v": "d6b1302db1a57c9f06369b24c21cfdda4b116c8f8322309811faf03f04b024ef"
+      }
+    },
+    {
+      "id": "a77ded64-bb65-4903-ade6-c264dfa3253b",
+      "version": "8f5b8c84-ef19-57da-a62c-5db9918e78a0",
+      "number": "2026-9 LP",
+      "day": "2026-07-09",
+      "context": "CONSTEXT000054617308",
+      "ecli": "ECLI:FR:CC:2026:2026.9.LP",
+      "search": null,
+      "hashes": {
+        "gh": null,
+        "g": null,
+        "pr": null,
+        "ev": null,
+        "out": null,
+        "catalog": null,
+        "p": "e0ab2f7ffc67423760a454123f784c572eaf3fff5556b25ed1555152209d7ec9",
+        "a": "3049006da1bed2ed36df9109e0b134564b41dd5a4acf6b88148a49ec715c605e",
+        "h": "e6a3eca62268c1c85a85706d078caa1ed90a08ad7e7a2da32ae0e3b9126de19f",
+        "h4": "8e086af1d54064ac439eb6f327bbf39f6e36ec793006c5e77a9f89f0128078f7",
+        "v": "1285fd36dee3890afb579a5a25b7e994300e7bf086403ce186abb10ed02b88a9"
+      }
+    },
+    {
+      "id": "f8da0812-905b-416d-be18-8cd00afebb6f",
+      "version": "c3294e3d-0dda-5e3b-a537-4a66c34c0a48",
+      "number": "2026-7 RIP",
+      "day": "2026-06-17",
+      "context": "CONSTEXT000054293154",
+      "ecli": "ECLI:FR:CC:2026:2026.7.RIP",
+      "search": null,
+      "hashes": {
+        "gh": null,
+        "g": null,
+        "pr": null,
+        "ev": null,
+        "out": null,
+        "catalog": null,
+        "p": "eedc0ca56a6732a9a598445c145ae9b29ec6674c975d41f8fef00b5467bdfdc6",
+        "a": "6932d33142d8121cfbfce733eab51f1c6e821970b6c490d84a8283c924663612",
+        "h": "0d8fedc173bd1586f53b5fe3e4402362100f1d09dd235b8dd8ec2f4388b74f9d",
+        "h4": "6ac71e1d15eefad9fbba4f905653a5fd318adf5bdba89ad3d61defda732c87b8",
+        "v": "c2935fc95131680248f92e24d8c7590b09211035d0539c192c7900616ed205ac"
+      }
+    },
+    {
+      "id": "10c1428f-0f4e-4656-a2fa-2fedb53bd7f2",
+      "version": "62412d1f-936d-5bcf-ae7a-5f808966dce2",
+      "number": "1 BvQ 68/26",
+      "day": "2026-11-19",
+      "context": null,
+      "ecli": "ECLI:DE:BVerfG:2026:qk20261119.1bvq006826",
+      "search": {
+        "job": "372e6862-eb9e-46e0-81cb-57d3a6eb103b",
+        "fence": "1",
+        "completed": "2026-12-15T21:13:34.946Z",
+        "hash": "9c9b0cd35560b3daa3029e2d957cc4ceb1e308161c0ca528fd19c9ee338298d3"
+      },
+      "hashes": {
+        "gh": null,
+        "g": null,
+        "pr": null,
+        "ev": null,
+        "out": null,
+        "catalog": null,
+        "a": "f9be79bc1de44ceac3093f7e2832e1bedc59ad99eab18c539505cd4506a40414",
+        "p": "270d003694e93cf226ec34b963871dbac78aa9b341448892b69b6588505c725c",
+        "h": "f54c5c88a055efd1cd5bd9997a52779788a4bf93afed39adfb887a572fb96c0f",
+        "h4": "f54c5c88a055efd1cd5bd9997a52779788a4bf93afed39adfb887a572fb96c0f",
+        "v": "279710ea99e11b4e058c49157c18cb2582901d04d8aaeb3cc7eaf66404f620bd"
+      }
+    },
+    {
+      "id": "c89f38a4-9e43-4981-8657-68c3661d2428",
+      "version": "9906df5e-f628-504c-afd2-ed8086b9879f",
+      "number": "1 BvR 548/26",
+      "day": "2026-10-21",
+      "context": null,
+      "ecli": "ECLI:DE:BVerfG:2026:rk20261021.1bvr054826",
+      "search": {
+        "job": "b849de84-6a9f-4b1a-83ec-9caec2fcf8f2",
+        "fence": "1",
+        "completed": "2026-12-16T01:18:29.291Z",
+        "hash": "9b72e11f68940fc9810a59b1f7f05a63e7b350b65c7bf92d2aaa07e11dd10c76"
+      },
+      "hashes": {
+        "gh": null,
+        "g": null,
+        "pr": null,
+        "ev": null,
+        "out": null,
+        "catalog": null,
+        "a": "6db18d073b969fbf7832e343a6449b38c99c202c2ad8804cb67a986af35dc764",
+        "p": "cf0dfc7cdb49d43e922f5753752706ca2d8340b8d2adda1f5fd394f0e21c959a",
+        "v": "403a076e2507eecffc6c98c940bdc1fa8013e832d6a389da4caadd0a54d37649",
+        "h": "0e1c93d5d83e48e2bff3967bd79a2d7a831bff8a5c33e550eb0facf99903fcfc",
+        "h4": "0e1c93d5d83e48e2bff3967bd79a2d7a831bff8a5c33e550eb0facf99903fcfc"
+      }
+    }
+  ]
+}

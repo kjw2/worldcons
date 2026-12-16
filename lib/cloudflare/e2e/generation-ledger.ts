@@ -1,3 +1,4 @@
+import { RELEASE_POLICY } from "./reviewed-release-policy";
 import { hasE2ETable } from "./generation-state";
 import { HISTORY_POLICY } from "./german-publication-snapshot";
 import { SCOTUS_AUTOMATIC_POLICY } from "@/lib/ingest/scotus-automatic-policy";
@@ -110,7 +111,7 @@ export async function prepareGenerationCommit(binding: D1RuntimeDatabase, input:
   values.push(input.articleId, previous ? JSON.stringify([previous.generation_id,previous.generation_seq]) : "null");
   predicates.push(`(${TAG_SNAPSHOT_SQL.replace(' AS snapshot','')})=?`);
   values.push(input.articleId, tagSnapshot);
-  if ([HISTORY_POLICY,STAGED_APPROVAL_POLICY,HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,OFFICIAL_DATE_ONLY_POLICY,SCOTUS_AUTOMATIC_POLICY,SPAIN_PUBLISHED_CORRECTION_POLICY,NEURIS_DISSENT_SUPPLEMENT_POLICY,PINPOINT_POLICY,SPAIN_PRIORITY_CORRECTION_POLICY,SPAIN_REMAINING_POLICY,GERMANY_LEGACY_POLICY,GERMANY_COMPLETE_SOURCE_POLICY,GERMANY_ECLI_POLICY,GERMANY_JOINED_POLICY,GERMANY_DISSENT_SUMMARY_POLICY,GERMANY_SOURCE_FLAG_SUMMARY_POLICY].includes(approval.policyVersion)) {
+  if ([RELEASE_POLICY,HISTORY_POLICY,STAGED_APPROVAL_POLICY,HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,OFFICIAL_DATE_ONLY_POLICY,SCOTUS_AUTOMATIC_POLICY,SPAIN_PUBLISHED_CORRECTION_POLICY,NEURIS_DISSENT_SUPPLEMENT_POLICY,PINPOINT_POLICY,SPAIN_PRIORITY_CORRECTION_POLICY,SPAIN_REMAINING_POLICY,GERMANY_LEGACY_POLICY,GERMANY_COMPLETE_SOURCE_POLICY,GERMANY_ECLI_POLICY,GERMANY_JOINED_POLICY,GERMANY_DISSENT_SUMMARY_POLICY,GERMANY_SOURCE_FLAG_SUMMARY_POLICY].includes(approval.policyVersion)) {
     predicates.push(`EXISTS (SELECT 1 FROM e2e_approval_evidence_v1 WHERE approval_key=? AND article_id=?
       AND approval_snapshot_hash=? AND source_content_hash=? AND policy_version=? AND evidence_ref=?
       AND source_artifact_ref=? AND pipeline_run_id=? AND discovery_candidate_id=?)`);

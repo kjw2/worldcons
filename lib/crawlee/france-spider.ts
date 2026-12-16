@@ -107,11 +107,14 @@ function contentTypeForUrl(url: string) {
 }
 
 function dateFromText(text: string) {
-  return text.match(/\b\d{1,2}\s+[a-zéûôîïçàèù]+\s+\d{4}\b/i)?.[0] ?? text.match(/\b20\d{2}\b/)?.[0];
+  const value = text.replace(/\b1\s*er\b/giu, "1");
+  const full = /\b\d{1,2}\s+[a-zéûôîïçàèù]+\s+\d{4}\b/iu;
+  const heading = value.match(/\b\d{4}-\d+(?:-\d+)*\s+[A-Z ]+\s+du\s+(\d{1,2}\s+[a-zéûôîïçàèù]+\s+\d{4})\b/iu);
+  return heading?.[1] ?? value.match(full)?.[0] ?? value.match(/\b20\d{2}\b/)?.[0];
 }
 
 function decisionNumberFromText(text: string) {
-  return text.match(/\b(?:Décision\s+)?n[°o]\s*[0-9]{4}-[0-9]+\s*(?:QPC|DC|AN|SEN)?\b/i)?.[0];
+  return text.match(/\b(?:Décision\s+)?n[°o]\s*[0-9]{4}-[0-9]+(?:-\d+)*\s*(?:DR\s+DC|ORGA|LOM|LP|RIP|QPC|DC|AN|SEN|L)?\b/i)?.[0];
 }
 
 function isCandidateUrl(url: string) {
@@ -129,7 +132,7 @@ function isCandidateUrl(url: string) {
 
 function itemFromUrl(url: string, strategy: CrawlStrategy, metadata: Record<string, unknown> = {}): DiscoveredItem {
   const title = typeof metadata.title === "string" && metadata.title ? metadata.title : titleFromUrl(url);
-  const text = [url, title, metadata.surroundingText].filter(Boolean).join(" ");
+  const text = [title, metadata.surroundingText, url].filter(Boolean).join(" ");
   return {
     sourceKey: "fr-conseil-constitutionnel",
     url,

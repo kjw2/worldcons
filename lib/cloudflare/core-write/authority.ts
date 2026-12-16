@@ -1,3 +1,5 @@
+import { releaseTarget, RELEASE_POLICY } from "../e2e/reviewed-release-policy";
+import { reviewPublication, type ReleaseArchive } from "./reviewed-release";
 import {protectedSourceRequired,recordRemovalAuthority} from "../e2e/manual-approval";
 import {franceConstitUrlId,franceLegifranceEvidenceMatches} from "@/lib/ingest/france-legifrance-identity";
 import {SCOTUS_AUTOMATIC_POLICY,scotusAutomaticSnapshot} from "@/lib/ingest/scotus-automatic-policy";
@@ -795,16 +797,41 @@ async function publishExactGermanCorrection(
     outboxId: generation.searchRepairOutboxId, replay: false };
 }
 
+export async function commitReviewedPublication(core: D1RuntimeDatabase, ingest: D1RuntimeDatabase,
+  bucket: ReleaseArchive, id: string, seal: string) {
+  const target = await releaseTarget(id,seal);
+  const plan = await reviewPublication(core,ingest,bucket,target);
+  if (plan.state === "recorded") return plan;
+  const result = await transitionArticlePublication(core,{
+    articleId:id, expectedVersionRevision:Number(plan.archived.revision), expectedPublicationRevision:plan.revision,
+    idempotencyKey:"official-identity:"+target.version, targetState:"published", captureLegacy:true,
+    actorType:"compatibility", actorId:RELEASE_POLICY, provenanceActorType:"import", provenanceActorId:RELEASE_POLICY,
+    reason:"Correct the exact published French decision identity using its official record and archived ECLI.",
+    safeMetadata:{previousVersionId:target.version,officialContext:target.context,humanApproval:false},
+    e2eApproval:plan.e2eApproval,
+  },undefined,undefined,plan);
+  if (!result.ok) throw Error("reviewed_release.publication:"+result.error.code);
+  const receipt=result.data.generation;
+  if(!receipt?.searchRepairOutboxId) throw Error("reviewed_release.missing_outbox");
+  return {state:"recorded",articleId:id,versionId:result.data.versionId,generationId:receipt.generationId,
+    outboxId:receipt.searchRepairOutboxId,replay:result.data.idempotent};
+}
+
 async function transitionArticlePublication(
   binding: D1RuntimeDatabase,
   input: ArticlePublicationTransitionInput,
   neuris?: NeurisPublicationCommit,
   supplement?: NeurisDissentSupplementCommit,
-  spainExact?: SpainPriorityCorrectionPlan | Awaited<ReturnType<typeof prepareSpainRemainingCorrection>>,
+  spainExact?: SpainPriorityCorrectionPlan | Awaited<ReturnType<typeof prepareSpainRemainingCorrection>> |
+    Extract<Awaited<ReturnType<typeof reviewPublication>>, {state:"prepare"}>,
   germanExact?: Awaited<ReturnType<typeof prepareGermanCorrection>>,
 ): Promise<ArticlePublicationResult<ArticlePublicationTransitionResult>> {
   try {
     const automatic = input.automaticLegacyPublication === true;
+    const identityReview = input.e2eApproval?.policyVersion === RELEASE_POLICY;
+    if (identityReview && (!spainExact || spainExact.e2eApproval !== input.e2eApproval ||
+      input.actorType !== "compatibility" || input.captureLegacy !== true || input.targetState !== "published" ||
+      input.officialDateOnlyCorrection)) return {ok:false,error:articlePublicationError("ineligible")};
     if (automatic && (input.targetState !== "published" || input.actorType !== "compatibility"
       || input.captureLegacy !== true || input.e2eApproval || input.officialDateOnlyCorrection)) {
       return { ok: false, error: articlePublicationError("invalid_input") };
@@ -847,7 +874,7 @@ async function transitionArticlePublication(
     if(input.e2eApproval&&((input.e2eApproval.policyVersion===HUMAN_APPROVAL_POLICY&&input.e2eApproval.mode!=="human")
       ||([STAGED_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,SCOTUS_AUTOMATIC_POLICY,SPAIN_PUBLISHED_CORRECTION_POLICY].includes(input.e2eApproval.policyVersion)&&input.e2eApproval.mode!=="automatic")))return {ok:false,error:articlePublicationError("invalid_input")};
     if(input.e2eApproval?.policyVersion===REMOVAL_AUTHORITY_POLICY&&input.targetState==="published")return {ok:false,error:articlePublicationError("ineligible")};
-    if(Number(sourceRule?.required)===1&&input.e2eApproval&&![STAGED_APPROVAL_POLICY,HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,OFFICIAL_DATE_ONLY_POLICY,SCOTUS_AUTOMATIC_POLICY,SPAIN_PUBLISHED_CORRECTION_POLICY,NEURIS_DISSENT_SUPPLEMENT_POLICY,PINPOINT_POLICY,SPAIN_PRIORITY_CORRECTION_POLICY,SPAIN_REMAINING_POLICY].includes(input.e2eApproval.policyVersion))return {ok:false,error:articlePublicationError("ineligible")};
+    if(Number(sourceRule?.required)===1&&input.e2eApproval&&![RELEASE_POLICY,STAGED_APPROVAL_POLICY,HUMAN_APPROVAL_POLICY,NEURIS_OPERATOR_APPROVAL_POLICY,REMOVAL_AUTHORITY_POLICY,OFFICIAL_DATE_ONLY_POLICY,SCOTUS_AUTOMATIC_POLICY,SPAIN_PUBLISHED_CORRECTION_POLICY,NEURIS_DISSENT_SUPPLEMENT_POLICY,PINPOINT_POLICY,SPAIN_PRIORITY_CORRECTION_POLICY,SPAIN_REMAINING_POLICY].includes(input.e2eApproval.policyVersion))return {ok:false,error:articlePublicationError("ineligible")};
     let reusedApproval=false;
     if(!input.e2eApproval&&!input.officialDateOnlyCorrection&&protectedSource&&input.targetState==="published") {
       if(!managed||managed.expected_publication_state!=="published")return {ok:false,error:articlePublicationError("ineligible")};
@@ -1168,7 +1195,7 @@ async function transitionArticlePublication(
         now, newVersionId, input.articleId, dateOnly.correctedOriginalPublishedAt,
       );
     } else if (input.captureLegacy === true) {
-      const sourceMetadata = pin ? jsonObject(article.source_metadata) : approvalSourceMetadata(article.source_metadata, Boolean(input.e2eApproval),
+      const sourceMetadata = pin || identityReview ? jsonObject(article.source_metadata) : approvalSourceMetadata(article.source_metadata, Boolean(input.e2eApproval),
         spainExact?.e2eApproval.policyVersion === SPAIN_PRIORITY_CORRECTION_POLICY,
         spainExact?.e2eApproval.policyVersion === SPAIN_REMAINING_POLICY);
       const errorMetadata = safeErrorMetadata(article.error_metadata, article.error_class);
