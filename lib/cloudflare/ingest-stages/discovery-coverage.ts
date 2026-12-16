@@ -75,9 +75,13 @@ async function attemptAutomatedRedrive(
 }
 
 /** True only for a dead-letter crawl job whose recorded failure is provably transient. */
-export function isTransientCrawlDeadLetter(job: Pick<IngestStageJobRow,"status"|"last_error_code">): boolean {
+export function isTransientCrawlDeadLetter(job: Pick<IngestStageJobRow,"status"|"last_error_code"> &
+  Partial<Pick<IngestStageJobRow,"stage"|"source_key"|"last_failure_retryable">>): boolean {
   if(job.status!=="dead_letter")return false;
   const code=job.last_error_code??"";
+  // A re-observed NeuRIS TLS transport failure gets the same single bounded
+  // reservation recovery as a crawler 5xx. Never match another host or a review.
+  if(code==="neuris.http_525")return job.stage==="crawl"&&job.source_key==="de-bverfg"&&job.last_failure_retryable===1;
   return TRANSIENT_CRAWL_ERROR_CODES.has(code)||TRANSIENT_CRAWL_ERROR_PATTERN.test(code);
 }
 

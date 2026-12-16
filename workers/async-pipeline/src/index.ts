@@ -74,6 +74,7 @@ import { seedSpainBodyArchiveRecovery,spainBodyArchiveTarget } from "./spain-bod
 import { parseFranceRecoveryCommand, seedFranceRecovery, advanceFranceRecovery, type FranceRecoveryProgress } from "./france-legifrance-recovery";
 import { parseFranceAuditRetryCommand, prepareFranceAuditRetry, applyFranceAuditRetry } from "./france-enfance-audit-retry";
 import { germanRetryCommand, recoverGermanTerminology } from "./german-terminology-retry";
+import { parseTransportRetry, retryNeurisTransport } from "./neuris-transport-retry";
 import { parseGermanyRecoveryCommand, recoverGermanLegacySummary } from "./germany-legacy-recovery";
 import { WEBSITE_DUPLICATE_JOB,verifyKnownWebsiteDuplicate } from "./neuris-known-website-recovery";
 import { sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
@@ -711,6 +712,18 @@ export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, Ope
       const prepared=await step.do("scotus-policy-migration-"+articleId,{timeout:"2 minutes",retries:{limit:0,delay:"1 second"}},()=>app.runScotusAutoRecovery({articleId}));
       const publication=await step.do("scotus-automatic-publication-"+articleId,{timeout:"2 minutes",retries:{limit:1,delay:"10 seconds"}},()=>app.runPublishArticle({articleId}));
       return {prepared,publication};
+    }
+    const transport = parseTransportRetry(event.payload);
+    if (transport) {
+      const flags = ingestStageGateFromEnvironment(this.env as unknown as Record<string,string|undefined>);
+      const queue = this.env.STAGE_QUEUE_CRAWL as unknown as IngestStageQueueSender | undefined;
+      if (this.env.WORLDCONS_INGEST_STAGE_ENVIRONMENT !== "production" ||
+          this.env.WORLDCONS_BVERFG_NEURIS_MODE !== "primary" || this.env.WORLDCONS_NEURIS_AUTO_ENABLED !== "true" ||
+          !this.env.WORLDCONS_INGEST_STAGE_SOURCE_ALLOWLIST?.split(",").map(s=>s.trim()).includes("de-bverfg") ||
+          !isIngestStageEnabled(flags,"crawl") || !queue) throw new NonRetryableError("neuris.transport_disabled");
+      return step.do("neuris-transport-recheck", {timeout:"2 minutes",retries:{limit:0,delay:"1 second"}},
+        () => retryNeurisTransport({core:this.env.WORLDCONS_CORE,ingest:this.env.WORLDCONS_INGEST,
+          search:this.env.WORLDCONS_SEARCH,bucket:this.env.WORLDCONS_RAW},transport,queue));
     }
     const terminology = germanRetryCommand(event.payload);
     if (terminology) {
