@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { recoverScheduledScotus, scotusTransport } from "../workers/async-pipeline/src/scotus-recovery";
 import test from "node:test";
 import { SqliteD1, articleId } from "./helpers/e2e-core-fixture";
 import { validSummary } from "./helpers/e2e-m4-summary";
@@ -342,6 +343,70 @@ test("SCOTUS letter dockets never cross-match a different or hyphenated docket",
     assert.equal(result.fetched, false, check.name);
     assert.equal(store.blobs.size, 0, check.name);
     assert.equal((result.candidate.metadata.collection as Record<string, unknown>).publishable, false, check.name);
+  }
+});
+
+test("scheduled SCOTUS respects a 429 and resumes only unfinished PDFs after a transient 503",async t=>{
+  const store=memoryBindings();
+  const governor=new SqliteD1("ingest");
+  t.after(()=>governor.close());
+  let at=now.getTime(),lists=0,first=0,other=0;
+  const waits:number[]=[];
+  const fetcher:typeof fetch=async input=>{
+    const url=String(input);
+    if(url.endsWith("/robots.txt"))return response(robots);
+    if(url.includes("/slipopinion/")){
+      if(++lists===1)return new Response("",{status:429,headers:{"Retry-After":"900"}});
+      return response("<table>"+["26-100","26-101"].map(docket=>
+        `<tr><td>Opinion</td><td>9/28/26</td><td>${docket}</td><td><a href="/opinions/25pdf/${docket}.pdf">Opinion ${docket}</a></td></tr>`
+      ).join("")+"</table>");
+    }
+    const docket=url.includes("26-100.pdf")?"26-100":"26-101";
+    if(docket==="26-100"){
+      if(++first===1)return new Response("offline",{status:503});
+      if(first===2)return new Response(new ReadableStream({start(controller){
+        controller.error(new DOMException("body timed out","AbortError"));
+      }}),{headers:{"content-type":"application/pdf"}});
+    }else other++;
+    return new Response(scotusPdfFixture(docket),{headers:{"content-type":"application/pdf"}});
+  };
+  const run=await recoverScheduledScotus({
+    execute:async(_name,work)=>work(),
+    wait:async(_name,until)=>{
+      waits.push(until-at);
+      if(waits.length===1){
+        const fresh=scotusTransport(governor,fetcher,()=>at);
+        await assert.rejects(fresh("https://www.supremecourt.gov/opinions/slipopinion/25"),/scotus.request_deferred/);
+      }else assert.equal(store.articles.size,1,"the other PDF progresses before the retry");
+      at=until;
+    },
+  },governor,(scotusPass,fetch)=>runNativeSourceCollection("us-scotus",store.bindings,{
+    now,idempotencyKey:"scheduled-scotus-network",scotusPass,fetch,limit:2,
+    browserNavigate:async()=>assert.fail("no fallback during 429"),
+  }),fetcher,()=>at);
+  assert.deepEqual(waits,[900000,240000,480000]);
+  assert.deepEqual([lists,first,other],[2,3,1]);
+  assert.deepEqual([run.discoveredCount,run.insertedCount,run.failedCount,run.fetchedCount],[2,2,0,2]);
+  assert.equal(run.status,"completed");
+  assert.ok([...store.articles.values()].every(a=>a.status==="cleaned"));
+  assert.equal(store.statements.some(x=>x.sql.includes("INSERT INTO article_publications_p3")),false);
+});
+
+test("scheduled SCOTUS limits timeouts and does not shorten a hold beyond the daily window",async t=>{
+  const db=new SqliteD1("ingest");
+  t.after(()=>db.close());
+  for(const long of [false,true]){
+    let calls=0,at=now.getTime();
+    const waits:number[]=[];
+    await assert.rejects(recoverScheduledScotus({
+      execute:async(_name,run)=>run(),wait:async(_name,until)=>{waits.push(until-at);at=until;},
+    },db,async(_pass,fetcher)=>fetcher("https://www.supremecourt.gov/robots.txt"),async()=>{
+      calls++;
+      if(long)return new Response("",{status:503,headers:{"Retry-After":"90000"}});
+      throw new DOMException("timed out","TimeoutError");
+    },()=>at),/scotus.recovery_exhausted/);
+    assert.equal(calls,long?1:4);
+    assert.deepEqual(waits,long?[]:[120000,240000,480000]);
   }
 });
 

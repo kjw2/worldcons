@@ -9,6 +9,7 @@ import { readArticleLifecycleFromD1, transitionArticleLifecycleInD1 } from "../.
 import type { D1RuntimeDatabase } from "../../../lib/cloudflare/d1/runtime-binding";
 import { shouldRetryBverfgCandidates, type BverfgTrackedCandidate } from "../../../lib/ingest/bverfg-candidate-retry";
 import { extractOfficialScotusPdf, isOfficialScotusPdfUrl, SCOTUS_PDF_MAX_BYTES } from "./scotus-pdf";
+import { ScotusTransportFailure, type ScotusPass } from "./scotus-recovery";
 import {scotusSourceProof,scotusKeywordRelevant,SCOTUS_AUTOMATIC_POLICY,scotusObject} from "../../../lib/ingest/scotus-automatic-policy";
 import {
   isOfficialHost,
@@ -65,6 +66,7 @@ export interface NativeCrawlerBindings extends FranceLegifranceEnvironment {
 }
 
 type CrawlerOptions = {
+  scotusPass?: ScotusPass;
   fetch?: typeof fetch;
   now?: Date;
   limit?: number;
@@ -1555,7 +1557,7 @@ async function discoverCandidates(source: NativeCrawlerSource, bindings: NativeC
   return [...merged.values()];
 }
 
-async function fetchCandidate(candidate: NativeArticleCandidate, bindings: NativeCrawlerBindings, fetcher: typeof fetch, robotsCache: Map<string, string>, lastRequest: Map<string, number>, allowBrowser: boolean, browserNavigate?: CrawlerOptions["browserNavigate"]) {
+async function fetchCandidate(candidate: NativeArticleCandidate, bindings: NativeCrawlerBindings, fetcher: typeof fetch, robotsCache: Map<string, string>, lastRequest: Map<string, number>, allowBrowser: boolean, browserNavigate?: CrawlerOptions["browserNavigate"], scheduledScotus = false) {
   if (candidate.sourceKey === "fr-conseil-constitutionnel" && (candidate.metadata.legifrance || franceConstitUrlId(candidate.url))) {
     const result = await crawlFranceLegifrance(candidate,bindings,fetcher,value=>normalizeNativeSourceText(htmlText(value)));
     candidate.title=result.candidate.title;
@@ -1595,6 +1597,10 @@ async function fetchCandidate(candidate: NativeArticleCandidate, bindings: Nativ
       }
       return { text: document.text, status: downloaded.status, fetched: true };
     } catch (error) {
+      if (error instanceof ScotusTransportFailure) throw error;
+      // The PDF body can time out after the response headers arrived.
+      if (scheduledScotus && error instanceof Error && ["AbortError","TimeoutError"].includes(error.name))
+        throw new ScotusTransportFailure("scotus.transport_timeout",0,false);
       delete candidate.metadata.scotusAutomatic;
       const reason = error instanceof Error ? error.message.slice(0, 120) : "scotus.pdf_extraction_failed";
       candidate.metadata.pdfExtractionError = reason;
@@ -1784,19 +1790,24 @@ export async function runNativeSourceCollection(source: NativeCrawlerSource, bin
   const rangeDays = effectiveRange(source, options.now ?? new Date(), options.rangeDays, bindings);
   const robotsCache = new Map<string, string>();
   const lastRequest = new Map<string, number>();
+  const pass=source==="us-scotus"?options.scotusPass:undefined;
+  const resume=pass?.resume;
   let discovered: NativeArticleCandidate[] = [];
-  let fetchedCount = 0;
-  let failedCount = 0;
-  let insertedCount = 0;
-  let refreshedCount = 0;
-  let unchangedCount = 0;
-  let preservedCount = 0;
-  let provenanceAttachedCount = 0;
-  let duplicateCount = 0;
-  let uncollectedCount = 0;
-  let lastVerifiedPublishedAt: string | null = null;
+  let fetchedCount = resume?.fetchedCount ?? 0;
+  let failedCount = resume?.failures.length ?? 0;
+  let insertedCount = resume?.insertedCount ?? 0;
+  let refreshedCount = resume?.refreshedCount ?? 0;
+  let unchangedCount = resume?.unchangedCount ?? 0;
+  let preservedCount = resume?.preservedCount ?? 0;
+  let provenanceAttachedCount = resume?.provenanceAttachedCount ?? 0;
+  let duplicateCount = resume?.duplicateCount ?? 0;
+  let uncollectedCount = resume?.uncollectedCount ?? 0;
+  let lastVerifiedPublishedAt: string | null = resume?.lastVerifiedPublishedAt ?? null;
   let discoveryUnavailableCode: string | null = null;
-  const failures: Array<{ url: string; code: string }> = [];
+  const failures: Array<{ url: string; code: string }> = [...(resume?.failures??[])];
+  const pending:NativeArticleCandidate[]=[];
+  const deferred:{url:string;code:string}[]=[];
+  let notBefore=0;
   const existingRun = options.idempotencyKey
     ? await bindings.WORLDCONS_INGEST.prepare("SELECT status, metadata FROM ingestion_runs WHERE id=?").bind(runId).first<{ status: string; metadata: string | null }>()
     : null;
@@ -1812,7 +1823,7 @@ export async function runNativeSourceCollection(source: NativeCrawlerSource, bin
     const effectiveStart = Date.parse(startedAt) - incrementalDays * 86_400_000;
     const bverfgDiscovery: BverfgDiscoverySelection = { selected: [], deferred: 0, alreadyFetched: 0 };
     try {
-      discovered = await discoverCandidates(source, bindings, fetcher, robotsCache, lastRequest, true, limit, effectiveStart, options.now ?? new Date(), options.browserNavigate, bverfgDiscovery);
+      discovered = resume ? [] : await discoverCandidates(source, bindings, fetcher, robotsCache, lastRequest, true, limit, effectiveStart, options.now ?? new Date(), options.browserNavigate, bverfgDiscovery);
     } catch (error) {
       if (source === "de-bverfg" && error instanceof Error && error.message === "crawler.bverfg_index_http_429") {
         discoveryUnavailableCode = "BVERFG_DISCOVERY_RATE_LIMITED_429";
@@ -1829,12 +1840,13 @@ export async function runNativeSourceCollection(source: NativeCrawlerSource, bin
     const revisions = source === "us-scotus"
       ? discovered.filter((item) => !withinRange(item.publishedAt, effectiveStart) && withinRange(typeof item.metadata.revisionDate === "string" ? item.metadata.revisionDate : undefined, Date.parse(startedAt) - 90 * 86_400_000)).slice(0, 100)
       : [];
-    const bounded = [...primary.slice(0, limit), ...revisions];
+    const bounded = resume?.pending ?? [...primary.slice(0, limit), ...revisions];
+    const discoveredCount=resume?.discoveredCount??bounded.length;
     for (const candidate of bounded) {
       const fetchedAt = new Date().toISOString();
       try {
         if (!officialHost(source, candidate.url)) throw new Error("crawler.non_official_host");
-        const fetched = await fetchCandidate(candidate, bindings, fetcher, robotsCache, lastRequest, true, options.browserNavigate);
+        const fetched = await fetchCandidate(candidate, bindings, fetcher, robotsCache, lastRequest, true, options.browserNavigate, !!pass);
         const collection = candidate.metadata.collection as Record<string, unknown>;
         if (!fetched.fetched) {
           uncollectedCount += 1;
@@ -1864,27 +1876,46 @@ export async function runNativeSourceCollection(source: NativeCrawlerSource, bin
         else if (outcome === "duplicate") duplicateCount += 1;
         if (collection.sourceTextAvailable === true && candidate.publishedAt && (!lastVerifiedPublishedAt || candidate.publishedAt > lastVerifiedPublishedAt)) lastVerifiedPublishedAt = candidate.publishedAt;
       } catch (error) {
+        if(pass && error instanceof ScotusTransportFailure){
+          const code=error.message;
+          deferred.push({url:candidate.url,code});
+          pending.push(candidate);
+          notBefore=Math.max(notBefore,error.notBefore);
+          await upsertCandidate(bindings.WORLDCONS_INGEST,source,candidate.url,code,code,false);
+          if(error.sourceWide){
+            pending.push(...bounded.slice(bounded.indexOf(candidate)+1));
+            break;
+          }
+          continue;
+        }
         failedCount += 1;
         const code = error instanceof Error ? error.message.slice(0, 120) : "crawler.unknown_error";
         failures.push({ url: candidate.url, code });
         await upsertCandidate(bindings.WORLDCONS_INGEST, source, candidate.url, code, code, false).catch(() => undefined);
       }
     }
-    const status = discoveryUnavailableCode
+    if(pass && pending.length){
+      pass.deferred={code:deferred[0].code,notBefore,resume:{pending,discoveredCount,fetchedCount,insertedCount,
+        refreshedCount,unchangedCount,preservedCount,provenanceAttachedCount,duplicateCount,uncollectedCount,
+        lastVerifiedPublishedAt,failures:[...failures]}};
+      failures.push(...deferred);
+      failedCount+=deferred.length;
+    }
+    const status = pending.length ? "failed" : discoveryUnavailableCode
       ? "completed"
       : failedCount > 0 && fetchedCount === 0 && uncollectedCount === 0 ? "failed" : "completed";
     const outcome = discoveryUnavailableCode
       ? "degraded"
       : failedCount === 0 && uncollectedCount === 0 ? "success" : fetchedCount + insertedCount + refreshedCount + provenanceAttachedCount > 0 ? "partial" : "degraded";
-    const metadata = { crawler: "worldcons-ingest-native-v1", limit, rangeDays, incrementalRangeDays: Math.ceil((Date.parse(startedAt) - effectiveStart) / 86_400_000), discoveredCount: bounded.length, discoveredBeforeFilterCount: discovered.length, ...(source === "de-bverfg" ? { bverfgDiscovery: { scanWindow: BVERFG_INDEX_SCAN_WINDOW, selectedFromWindow: bverfgDiscovery.selected.length, deferredCooldown: bverfgDiscovery.deferred, alreadyFetched: bverfgDiscovery.alreadyFetched } } : {}), fetchedCount, insertedCount, refreshedCount, unchangedCount, preservedCount, provenanceAttachedCount, duplicateCount, uncollectedCount, failedCount, outcome, discoveryUnavailableCode, failures, lastVerifiedPublishedAt, revisionRecheckDays: source === "us-scotus" ? 90 : null, revisionRecheckLimit: source === "us-scotus" ? 100 : null, idempotencyKey: options.idempotencyKey ?? null };
+    const metadata = { crawler: "worldcons-ingest-native-v1", limit, rangeDays, ...(pending.length ? {pendingCount:pending.length,notBefore}:{}), incrementalRangeDays: Math.ceil((Date.parse(startedAt) - effectiveStart) / 86_400_000), discoveredCount, discoveredBeforeFilterCount: discovered.length, ...(source === "de-bverfg" ? { bverfgDiscovery: { scanWindow: BVERFG_INDEX_SCAN_WINDOW, selectedFromWindow: bverfgDiscovery.selected.length, deferredCooldown: bverfgDiscovery.deferred, alreadyFetched: bverfgDiscovery.alreadyFetched } } : {}), fetchedCount, insertedCount, refreshedCount, unchangedCount, preservedCount, provenanceAttachedCount, duplicateCount, uncollectedCount, failedCount, outcome, discoveryUnavailableCode, failures, lastVerifiedPublishedAt, revisionRecheckDays: source === "us-scotus" ? 90 : null, revisionRecheckLimit: source === "us-scotus" ? 100 : null, idempotencyKey: options.idempotencyKey ?? null };
     const errorMessage = discoveryUnavailableCode
       ?? (failures.length ? failures.slice(0, 5).map((failure) => `${failure.code}`).join("; ").slice(0, 2_000) : null);
-    await bindings.WORLDCONS_INGEST.prepare("UPDATE ingestion_runs SET finished_at=?, status=?, discovered_count=?, fetched_count=?, failed_count=?, error_message=?, metadata=? WHERE id=?").bind(new Date().toISOString(), status, bounded.length, fetchedCount, failedCount, errorMessage, JSON.stringify(metadata), runId).run();
-    return { sourceKey: source, runId, status, outcome, discoveredCount: bounded.length, fetchedCount, insertedCount, refreshedCount, unchangedCount, preservedCount, provenanceAttachedCount, duplicateCount, uncollectedCount, failedCount, discoveryUnavailableCode, failures, rangeDays, lastVerifiedPublishedAt };
+    await bindings.WORLDCONS_INGEST.prepare("UPDATE ingestion_runs SET finished_at=?, status=?, discovered_count=?, fetched_count=?, failed_count=?, error_message=?, metadata=? WHERE id=?").bind(new Date().toISOString(), status, discoveredCount, fetchedCount, failedCount, errorMessage, JSON.stringify(metadata), runId).run();
+    return { sourceKey: source, runId, status, outcome, discoveredCount, fetchedCount, insertedCount, refreshedCount, unchangedCount, preservedCount, provenanceAttachedCount, duplicateCount, uncollectedCount, failedCount, discoveryUnavailableCode, failures, rangeDays, lastVerifiedPublishedAt };
   } catch (error) {
     failedCount += 1;
     const message = error instanceof Error ? error.message.slice(0, 2_000) : String(error).slice(0, 2_000);
-    await bindings.WORLDCONS_INGEST.prepare("UPDATE ingestion_runs SET finished_at=?, status='failed', discovered_count=?, fetched_count=?, failed_count=?, error_message=?, metadata=? WHERE id=?").bind(new Date().toISOString(), discovered.length, fetchedCount, failedCount, message, JSON.stringify({ crawler: "worldcons-ingest-native-v1", rangeDays, limit, failures }), runId).run();
+    await bindings.WORLDCONS_INGEST.prepare("UPDATE ingestion_runs SET finished_at=?, status=?, discovered_count=?, fetched_count=?, failed_count=?, error_message=?, metadata=? WHERE id=?").bind(new Date().toISOString(), "failed", discovered.length, fetchedCount, failedCount, message, JSON.stringify({ crawler: "worldcons-ingest-native-v1", rangeDays, limit, failures }), runId).run();
     throw error;
   }
 }

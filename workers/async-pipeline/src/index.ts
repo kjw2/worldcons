@@ -102,6 +102,7 @@ import { getIngestStageJobById } from "../../../lib/cloudflare/ingest-stages/rep
 import { handleBrowserNavigate } from "./browser-navigate";
 import { runNativeAdminJobDrain } from "./admin-job-drain";
 import { readSpainOfficialAdvisorySnapshot, runNativeSourceCollection, NATIVE_CRAWLER_SOURCES } from "./native-crawler";
+import { checkScotusResponse, recoverScheduledScotus } from "./scotus-recovery";
 import { runNativeSearchProjectionSync } from "./search-projection-sync";
 import { runCheckpointedSearchProjectionSync, type SearchSyncCheckpointAdapter } from "./checkpointed-search-sync";
 import { needsSearchSyncAfterCrawler, needsSearchSyncAfterPublication } from "../../../lib/cloudflare/async-pipeline/search-sync-gate";
@@ -294,6 +295,23 @@ export class WorldconsAsyncWorkflow extends WorkflowEntrypoint<Env, M8TaskMessag
       }
       const results = [];
       for (const source of sourcePolicy.effective as readonly NativeCrawlerSource[]) {
+        if (source === "us-scotus") {
+          results.push(await recoverScheduledScotus({
+            execute:(name,run)=>step.do(name,{
+              retries:{limit:3,delay:"2 minutes",backoff:"exponential"},timeout:"25 minutes",
+            },run),
+            wait:async(name,until)=>{await step.sleepUntil(name,new Date(until));},
+          },this.env.WORLDCONS_INGEST,(scotusPass,fetcher)=>runNativeSourceCollection(source,this.env,{
+            limit:20,idempotencyKey:event.payload.idempotencyKey,scotusPass,fetch:fetcher,
+            browserNavigate:async input=>{
+              const result=await browserNavigate(input,this.env.BROWSER);
+              await checkScotusResponse(this.env.WORLDCONS_INGEST,result.status,new Headers(result.headers).get("retry-after"),Date.now());
+              if(result.status>=400)throw Error("crawler.http_"+result.status);
+              return result;
+            },
+          })));
+          continue;
+        }
         results.push(await step.do(
           `native-crawler-${source}`,
           { retries: { limit: 3, delay: "2 minutes", backoff: "exponential" }, timeout: "25 minutes" },
