@@ -1,5 +1,6 @@
 import { freshnessAwarePublicCache as unstable_cache } from "@/lib/public-freshness-cache";
 import { NextResponse } from "next/server";
+import { readPublicArticle } from "@/lib/public-article-response";
 import { PUBLIC_ARTICLES_CACHE_TAG } from "@/lib/public-content-cache";
 import { getArticleSourceTextBySlug } from "@/lib/db/queries";
 import { parseSlugParam, publicApiValidationErrorResponse } from "@/lib/security/public-api-validation";
@@ -24,7 +25,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   const parsed = parseSlugParam(slug);
   if (!parsed.ok) return publicApiValidationErrorResponse(parsed.error);
 
-  const snapshot = await getCachedArticleSourceText(parsed.data);
+  const snapshot = await readPublicArticle(() => getCachedArticleSourceText(parsed.data));
+  if (snapshot instanceof Response) return snapshot;
   if (!snapshot?.cleanedText) {
     return NextResponse.json({ error: "Source snapshot not found" }, { status: 404 });
   }

@@ -1,5 +1,6 @@
 import { freshnessAwarePublicCache as unstable_cache } from "@/lib/public-freshness-cache";
 import { NextResponse } from "next/server";
+import { readPublicArticle } from "@/lib/public-article-response";
 import { PUBLIC_ARTICLES_CACHE_TAG } from "@/lib/public-content-cache";
 import { getArticleBySlug } from "@/lib/db/queries";
 import { publishedGermanJoinedDockets } from "@/lib/ingest/germany-joined-dockets";
@@ -25,7 +26,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   const parsed = parseSlugParam(slug);
   if (!parsed.ok) return publicApiValidationErrorResponse(parsed.error);
 
-  const article = await getCachedArticle(parsed.data);
+  const article = await readPublicArticle(() => getCachedArticle(parsed.data));
+  if (article instanceof Response) return article;
 
   if (!article) {
     return NextResponse.json({ error: "Article not found" }, { status: 404 });
