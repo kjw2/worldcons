@@ -4,7 +4,7 @@ import { APPROVAL_HASH_SCHEMA, approvalIdentity, sha256Canonical } from "@/lib/c
 import { e2eRows } from "@/lib/cloudflare/e2e/generation-state";
 import { bverfgOfficialDecisionUrl } from "@/lib/ingest/official-source-verify";
 import { PINPOINT_ACTOR, PINPOINT_ARCHIVED_COURT, PINPOINT_POLICY, PINPOINT_SCHEMA, pinpointTarget, pinpointArtifact, readPinpointRelease,
-  requirePin, restorePinpoints, verifyPinpointSnapshot, type Pinpoint } from "@/lib/ingest/neuris-pinpoint";
+  applyReviewedReasons, reasonReview, requirePin, restorePinpoints, verifyPinpointSnapshot, type Pinpoint } from "@/lib/ingest/neuris-pinpoint";
 import { NEURIS_TEXT_POLICY } from "./neuris-text";
 import { createNeurisBverfgClient, NEURIS_MAX_BYTES, NeurisRequestError, parseNeurisDetail, type NeurisIdentity } from "./neuris-bverfg";
 import { readNeurisNormalized, sha256Bytes } from "./neuris-bverfg-stage";
@@ -24,14 +24,18 @@ async function read(bucket: NeurisBindings["bucket"], key: string, max: number) 
 
 export function pinpointCommand(payload: unknown) {
   const data = payload as Row | null;
-  if (data?.mode !== "inspect-neuris-pinpoints" && data?.mode !== "publish-neuris-pinpoints") return null;
+  const reasons = data?.mode === "inspect-neuris-reasons" || data?.mode === "publish-neuris-reasons";
+  if (!reasons && data?.mode !== "inspect-neuris-pinpoints" && data?.mode !== "publish-neuris-pinpoints") return null;
+  if (!data) return null;
   const t = pinpointTarget(data.articleId);
-  const publish = data.mode === "publish-neuris-pinpoints";
+  const publish = data.mode === "publish-neuris-pinpoints" || data.mode === "publish-neuris-reasons";
+  if (reasons) requirePin(t?.hold && reasonReview(t.articleId), "reason_command");
   requirePin(t && Object.keys(data).sort().join(",") === (publish ? "articleId,mode,reviewHash" : "articleId,mode"),
     "command");
-  if (!publish) return { articleId: t.articleId, reviewHash: null };
-  requirePin(!t.hold && typeof data.reviewHash === "string" && /^[a-f0-9]{64}$/u.test(data.reviewHash), "approval");
-  return { articleId: t.articleId, reviewHash: data.reviewHash };
+  const mode = reasons ? { reasons: true as const } : {};
+  if (!publish) return { articleId: t.articleId, reviewHash: null, ...mode };
+  requirePin((reasons || !t.hold) && typeof data.reviewHash === "string" && /^[a-f0-9]{64}$/u.test(data.reviewHash), "approval");
+  return { articleId: t.articleId, reviewHash: data.reviewHash, ...mode };
 }
 
 async function previousRelease(db: NeurisBindings["coreDb"], t: Pinpoint) {
@@ -54,10 +58,25 @@ async function previousRelease(db: NeurisBindings["coreDb"], t: Pinpoint) {
   return version;
 }
 
-async function review(bindings: NeurisBindings, t: Pinpoint, reviewHash: string | null) {
+// Require both dated API captures to reproduce the previous publication,
+// the same rejected comparison and finally the exact archived court result.
+export function correctedReasons(doc: string, value: unknown) {
+  requirePin(typeof value === "string", "reason_input");
+  if (doc === "KVRE467542601") {
+    const token = "Gerichtshofsnoch";
+    requirePin(value.indexOf(token) === 7616 && value.lastIndexOf(token) === 7616, "reason_boundary");
+    return value.replace(token, "Gerichtshofs noch");
+  }
+  const boundary = "sei. I. Der Antrag auf Unterbrechung der Strafvollstreckung";
+  requirePin(doc === "KVRE467412601" && value.startsWith("1. a) Das Landgericht Bonn ") &&
+    value.indexOf(boundary) === 4154 && value.lastIndexOf(boundary) === 4154, "reason_sections");
+  return "I. " + value.replace(boundary, boundary.replace(" I. ", " II. "));
+}
+
+async function review(bindings: NeurisBindings, t: Pinpoint, reviewHash: string | null, reasons: boolean) {
   const { bucket, coreDb } = bindings;
   const old = await previousRelease(coreDb, t);
-  const body = await restorePinpoints(t, old);
+  let body = await restorePinpoints(t, old);
   const n = await readNeurisNormalized(bucket, t.normalizedRef) as { identity: NeurisIdentity; rawRef: string };
   requirePin(n.rawRef === t.apiRef && n.identity.documentNumber === t.doc && n.identity.ecli === t.ecli &&
     n.identity.decisionDate === t.date.slice(0, 10) && t.textPolicy === NEURIS_TEXT_POLICY, "lineage");
@@ -68,16 +87,17 @@ async function review(bindings: NeurisBindings, t: Pinpoint, reviewHash: string 
   const corrected = parseNeurisDetail(raw, n.identity, true, NEURIS_TEXT_POLICY).body;
   const suffix = body.slice(body.length - t.unchangedSuffixLength);
   requirePin(legacy + suffix === old.cleaned_text && corrected + suffix === body, "parser_difference");
-  if (t.hold) return { state: "held" as const, reason: "prior_reasons_mismatch", references: t.references };
+  const plan = reasons ? reasonReview(t.articleId) : undefined;
+  if (t.hold && !plan) return { state: "held" as const, reason: "prior_reasons_mismatch", references: t.references };
   const url = bverfgOfficialDecisionUrl(t.ecli, n.identity.decisionDate);
   requirePin(url, "url");
   let html: ArrayBuffer;
   let sha: string;
-  if (reviewHash || t.doc === archived.doc) {
+  if (reviewHash || plan || t.doc === archived.doc) {
     const receipt = reviewHash && JSON.parse(decode(await read(bucket, receiptRef(reviewHash), 16384)));
-    sha = reviewHash ? receipt?.court?.htmlSha256 : archived.sha;
+    sha = reviewHash ? receipt?.court?.htmlSha256 : plan?.court ?? archived.sha;
     requirePin(typeof sha === "string" && /^[a-f0-9]{64}$/u.test(sha) &&
-      (t.doc !== archived.doc || sha === archived.sha), "court_ref");
+      (!plan || plan.court === sha) && (t.doc !== archived.doc || sha === archived.sha), "court_ref");
     html = await read(bucket, htmlRef(sha), NEURIS_OFFICIAL_HTML_MAX_BYTES);
     requirePin(await sha256Bytes(html) === sha, "court_hash");
   } else {
@@ -90,11 +110,33 @@ async function review(bindings: NeurisBindings, t: Pinpoint, reviewHash: string 
     html = new Uint8Array(site.bytes).buffer;
     sha = await sha256Bytes(html);
   }
-  const equal = compareNeurisOfficialSource(n.identity, raw, { url, html: decode(html) });
+  const compare = (detail: typeof raw) => compareNeurisOfficialSource(n.identity, detail, { url, html: decode(html) });
+  let equal = compare(raw);
+  if (plan) {
+    const later = await readNeurisNormalized(bucket, plan.normalization) as Record<string, unknown>;
+    const source = later.officialSource as Record<string, unknown>;
+    requirePin(later.collectionPublishable === false && later.state === "needs_review" &&
+      JSON.stringify(later.reviewReasons) === '["reasons_mismatch"]' && later.rawRef === plan.detail &&
+      plan.detail !== String(t.apiRef) && await sha256Canonical(later.identity) === await sha256Canonical(n.identity) &&
+      source.state === "fetched" && source.url === url && source.sha256 === sha && source.rawRef === htmlRef(sha) &&
+      source.comparison === "rejected" && source.reason === "reasons_mismatch", "reason_lineage");
+    const bytes = await read(bucket, plan.detail, NEURIS_MAX_BYTES);
+    requirePin(plan.detail.endsWith("/" + await sha256Bytes(bytes) + ".json"), "reason_api");
+    const next = JSON.parse(decode(bytes));
+    body = await applyReviewedReasons(t, body);
+    for (const detail of [raw, next]) {
+      const failure = compare(detail);
+      requirePin(failure.state === "rejected" && failure.reason === "reasons_mismatch" &&
+        parseNeurisDetail(detail, n.identity, true, "legacy").body === legacy &&
+        parseNeurisDetail(detail, n.identity, true, NEURIS_TEXT_POLICY).body === corrected, "reason_difference");
+      equal = compare({ ...detail, gruende: correctedReasons(t.doc, detail.gruende) });
+      requirePin(equal.state === "equal" && !equal.appendix && equal.body === body, "reason_comparison");
+    }
+  }
   if (equal.state === "rejected") return { state: "held" as const, reason: equal.reason, references: t.references };
   const full = equal.body + (equal.appendix ? "\n\n" + equal.appendix : "");
   if (full !== body) return { state: "held" as const, reason: "court_body_mismatch", references: t.references };
-  const court = { url, htmlSha256: sha, bodySha256: t.afterSha256, state: equal.state };
+  const court = { url, htmlSha256: sha, bodySha256: plan?.expected ?? t.afterSha256, state: equal.state };
   const artifact = pinpointArtifact(t, court);
   const seal = await sha256Canonical(artifact);
   if (reviewHash) {
@@ -104,7 +146,7 @@ async function review(bindings: NeurisBindings, t: Pinpoint, reviewHash: string 
     const write = async (ref: string, bytes: Uint8Array, contentType: string) => {
       await bucket.put(ref, bytes, { httpMetadata: { contentType } });
     };
-    if (t.doc !== archived.doc) await write(htmlRef(sha), new Uint8Array(html), "text/html");
+    if (!plan && t.doc !== archived.doc) await write(htmlRef(sha), new Uint8Array(html), "text/html");
     requirePin(await sha256Bytes(await read(bucket, htmlRef(sha), NEURIS_OFFICIAL_HTML_MAX_BYTES)) === sha, "html_changed");
     await write(receiptRef(seal), new TextEncoder().encode(canonicalJson(artifact)), "application/json");
     requirePin(await sha256Canonical(JSON.parse(decode(await read(bucket, receiptRef(seal), 16384)))) === seal,
@@ -117,17 +159,19 @@ async function review(bindings: NeurisBindings, t: Pinpoint, reviewHash: string 
 // A separate authenticated, single-article command must name a validated review.
 // No operation advances another article or changes the sealed initial release.
 export async function runPinpointCommand(bindings: NeurisBindings,
-  command: { articleId: string; reviewHash: string | null }, workflowId: string) {
+  command: { articleId: string; reviewHash: string | null; reasons?: true }, workflowId: string) {
   const { coreDb: db } = bindings;
   const t = pinpointTarget(command.articleId);
   const seal = command.reviewHash;
-  requirePin(t && (seal === null || (!t.hold && /^[a-f0-9]{64}$/u.test(seal))), "not_allowed");
+  const reasons = command.reasons === true;
+  requirePin(t && (!reasons || (t.hold && reasonReview(t.articleId))) &&
+    (seal === null || ((reasons || !t.hold) && /^[a-f0-9]{64}$/u.test(seal))), "not_allowed");
   const already = await readPinpointRelease(db, t.articleId);
   if (already) {
     requirePin(!seal || already.reviewHash === seal, "replay");
     return { state: "already_published", versionId: already.versionId, generationId: already.generationId };
   }
-  const checked = await review(bindings, t, seal);
+  const checked = await review(bindings, t, seal, reasons);
   if (checked.state === "held") return checked;
   if (!seal) return { state: "ready_for_review", articleId: t.articleId, versionId: t.versionId,
     reviewHash: checked.seal, references: t.references, courtState: checked.court.state };
@@ -150,7 +194,7 @@ export async function runPinpointCommand(bindings: NeurisBindings,
     expectedLegacyUpdatedAt: String(owner.updated_at), expectedVersionRevision: t.previousRevision,
     expectedPublicationRevision: t.previousRevision, captureLegacy: true, promptRef: PINPOINT_POLICY,
     provenanceActorType: "import", provenanceActorId: PINPOINT_ACTOR, e2eApproval: approval,
-    idempotencyKey: "neuris-pinpoint:" + identity.approvalKey, reason: "Restore verified citation pinpoints only.",
+    idempotencyKey: "neuris-pinpoint:" + identity.approvalKey, reason: reasons ? "Restore citations and verified court spacing or section labels." : "Restore verified citation pinpoints only.",
   }, undefined, {
     reviewedArticle: reviewed, pinpoint: { reviewHash: seal, court },
     onFailure(code) { reason = code; },
@@ -163,7 +207,7 @@ export async function runPinpointCommand(bindings: NeurisBindings,
         sourceArtifactRef: approval.sourceEvidenceRef, candidateId: t.normalizeJob,
         pipelineRunId: approval.pipelineRunId, observedAt: now, humanApproval: false, legalAccuracyVerified: false,
         checks: { previousReleasePreserved: true, archivedApiIntegrity: true, officialTextVerified: true,
-          pinpointDiffVerified: true, summaryUnchanged: true, metadataUnchanged: true } };
+          pinpointDiffVerified: true, ...(reasons ? { reasonComparisonVerified: true } : {}), summaryUnchanged: true, metadataUnchanged: true } };
       return db.prepare(`INSERT INTO e2e_approval_evidence_v1(approval_key,article_id,approval_snapshot_hash,
         source_content_hash,policy_version,evidence_ref,source_artifact_ref,source_artifact_hash,discovery_candidate_id,
         pipeline_run_id,evidence_document,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)`)

@@ -5,7 +5,8 @@ import { e2eRows } from "@/lib/cloudflare/e2e/generation-state";
 import { inspectCorrectedPublication } from "@/lib/cloudflare/ingest-stages/dead-letter-authority";
 import { getIngestStageJobById, type IngestStageJobRow } from "@/lib/cloudflare/ingest-stages/repository";
 import { verifyBverfgOfficialText } from "@/lib/ingest/official-source-verify";
-import { PINPOINT_ARCHIVED_COURT, PINPOINT_POLICY, pinpointHash, pinpointTarget } from "@/lib/ingest/neuris-pinpoint";
+import { PINPOINT_ARCHIVED_COURT, PINPOINT_POLICY, pinpointHash, pinpointTarget, reasonReview, applyReviewedReasons } from "@/lib/ingest/neuris-pinpoint";
+import { correctedReasons } from "./neuris-pinpoint";
 import { readNeurisNormalized, sha256Bytes, verifyArchivedNeuris } from "./neuris-bverfg-stage";
 import { parseNeurisDetail } from "./neuris-bverfg";
 import { compareNeurisOfficialSource, NEURIS_OFFICIAL_HTML_MAX_BYTES } from "./neuris-source-integrity";
@@ -46,8 +47,26 @@ const interim = {
   evidence: "7bb9002d58355e2d57ad66b77502343c297e1ae09368277d42adb63930b6e200",
   review: "7f686600471369744e78e839dedd4abd14783fa563cb17d6e3020c21c200c34c",
 } as const;
-export const pinpointDuplicateTarget = (id: unknown) => [web, api, interim].find(t => t.job === id);
+const sectionReview = reasonReview("1c913329-74f6-48c5-848e-824afff3d782")!;
+const spacingReview = reasonReview("6c1885ff-b137-4936-b190-ebf9d1862a5c")!;
+const sections = {
+  job: "b927ff0c-1fa7-44ca-9c78-3ffc83c231e1", stage: "translate", error: "neuris.identity_or_source_review_required",
+  candidate: "native:1bb2145efdfbbf67bfbb3a7d45061ae6", sourceVersion: "neuris-auto-v1:ca87473e-dc35-458e-97ad-72b4cdbd84c8",
+  hash: "60d254061154d1efc7fe48d10064147e200f12e1123bf093c9e8e3c1a6842cb3", ref: sectionReview.normalization,
+  articleId: "1c913329-74f6-48c5-848e-824afff3d782", docket: "2 BvR 1421/26",
+  courtHash: sectionReview.court, detailRef: sectionReview.detail,
+} as const;
+const spacing = {
+  job: "d98eba95-5d81-41a0-a315-490b3396dd9a", stage: "translate", error: "neuris.identity_or_source_review_required",
+  candidate: "native:483c33e09173c0216be441d7afe6aa59", sourceVersion: "neuris-auto-v1:f24d9fb8-b556-458e-b4d0-d68c6e6b4002",
+  hash: "dc6e7b1af94f5d35b73c1cc319522cd1c18bcb349f3954c41aa26babd0201f6d", ref: spacingReview.normalization,
+  articleId: "6c1885ff-b137-4936-b190-ebf9d1862a5c", docket: "1 BvR 833/26",
+  courtHash: spacingReview.court, detailRef: spacingReview.detail,
+} as const;
+export const pinpointDuplicateTarget = (id: unknown) => [web, api, interim, sections, spacing].find(t => t.job === id);
 export function duplicateReasonFor(id: string) {
+  if (id === sections.job || id === spacing.job)
+    return "Verified the court reason corrections and the independently approved publication.";
   return id === interim.job ? "Verified independently reacquired court text against the six-citation correction." : duplicateReason;
 }
 const clean = (s: string) => s.normalize("NFC").replace(/–/gu, "-").replace(/\s+/gu, " ").trim();
@@ -103,7 +122,9 @@ async function artifact(bucket: NeurisBindings["bucket"], ref: string, limit: nu
 
 // The later crawl has its own API and court captures. Both must independently
 // reproduce the exact approved body, even when the two HTML files differ.
-async function verifyInterim(b: NeurisBindings, search: D1RuntimeDatabase, t: typeof interim) {
+async function verifyReacquired(b: NeurisBindings, search: D1RuntimeDatabase, t: typeof interim | typeof sections | typeof spacing) {
+  const plan = reasonReview(t.articleId);
+  const expectedReasons = plan ? ["reasons_mismatch"] : [];
   const target = pinpointTarget(t.articleId)!;
   const parent = await getIngestStageJobById(b.ingestDb, t.sourceVersion.slice("neuris-auto-v1:".length));
   requireMatch(parent?.stage === "normalize" && parent.status === "succeeded" && parent.content_hash === t.hash &&
@@ -115,29 +136,41 @@ async function verifyInterim(b: NeurisBindings, search: D1RuntimeDatabase, t: ty
   const core = n.core as Record<string, unknown>;
   const owned = (x: unknown) => Array.isArray(x) && x.length === 1 && x[0] === target.articleId;
   const { identity, officialSource: court } = raw.lineage;
-  requireMatch(n.state === "existing_owner" && n.collectionPublishable === false &&
+  requireMatch(n.state === (plan ? "needs_review" : "existing_owner") && n.collectionPublishable === false &&
     core?.status === "existing" && owned(core.articleIds) && raw.receiptCoreStatus === "existing" &&
-    owned(raw.receiptCoreArticleIds) && !raw.reviewReasons.length && Array.isArray(n.reviewReasons) && !n.reviewReasons.length &&
+    owned(raw.receiptCoreArticleIds) && JSON.stringify(raw.reviewReasons) === JSON.stringify(expectedReasons) &&
+    JSON.stringify(n.reviewReasons) === JSON.stringify(expectedReasons) &&
     identity.ecli === target.ecli && identity.documentNumber === target.doc && identity.decisionDate === target.date.slice(0,10) &&
     identity.dockets.length === 1 && identity.dockets[0] === t.docket && raw.lineage.rawRef === t.detailRef &&
-    court?.state === "fetched" && court.comparison === "equal" && court.sha256 === t.courtHash, "identity");
+    court?.state === "fetched" && court.comparison === (plan ? "rejected" : "equal") && court.sha256 === t.courtHash, "identity");
   const html = await artifact(b.bucket, court.rawRef, NEURIS_OFFICIAL_HTML_MAX_BYTES);
   requireMatch(await sha256Bytes(html) === t.courtHash, "court_hash");
   const detail = raw.rawDetail as Record<string, unknown>;
-  const compared = compareNeurisOfficialSource(identity, detail, {html:decode(html), url:court.url});
-  requireMatch(compared.state === "equal" && !compared.appendix && compared.body === raw.body &&
+  const compare = (value: Record<string, unknown>) => compareNeurisOfficialSource(identity, value, {html:decode(html), url:court.url});
+  let compared = compare(detail);
+  let approvedBody = raw.body;
+  if (plan) {
+    requireMatch(plan.job === t.job && compared.state === "rejected" && compared.reason === "reasons_mismatch", "reason");
+    compared = compare({ ...detail, gruende: correctedReasons(target.doc, detail.gruende) });
+    approvedBody = await applyReviewedReasons(target, raw.body);
+  }
+  requireMatch(compared.state === "equal" && !compared.appendix && compared.body === approvedBody &&
     parseNeurisDetail(detail,identity,true).body === raw.body && raw.bodySha256 === target.afterSha256 &&
     await pinpointHash(parseNeurisDetail(detail,identity,true,"legacy").body) === target.beforeSha256, "body");
   const promotion = await runNeurisCorePromotion(b, target.normalizeJob, new Date().toISOString());
   requireMatch(promotion.state === "promoted_private" && promotion.replay && promotion.articleId === t.articleId, "owner");
   const release = await inspectCorrectedPublication(b.coreDb, search, t.articleId, promotion.evidenceHash);
-  requireMatch(release && release.versionId === t.version && release.generationId === t.generation &&
-    release.evidenceId === t.evidence && release.reviewHash === t.review && release.policy === PINPOINT_POLICY, "publication");
+  requireMatch(release && release.policy === PINPOINT_POLICY && (t.job === interim.job
+    ? release.versionId === t.version && release.generationId === t.generation &&
+      release.evidenceId === t.evidence && release.reviewHash === t.review
+    : !!plan && release.versionId !== target.versionId && release.generationId !== target.generation), "publication");
   return { policy: "bverfg-verified-pinpoint-duplicate-v1", jobId: t.job, stage: t.stage, articleId: t.articleId,
-    versionId: t.version, generationId: t.generation, evidenceId: t.evidence, approvalKey: release.approvalKey, reviewHash: t.review,
+    versionId: release.versionId, generationId: release.generationId, evidenceId: release.evidenceId,
+    approvalKey: release.approvalKey, reviewHash: release.reviewHash,
     normalizeJobId: parent.id, ownerNormalizeJobId: target.normalizeJob, ecli: target.ecli, doc: target.doc,
     normalizedRef: t.ref, apiRef: t.detailRef, courtHtmlHash: t.courtHash, originalBodyHash: target.beforeSha256,
-    correctedBodyHash: target.afterSha256, references: target.references };
+    correctedBodyHash: plan?.expected ?? target.afterSha256, references: target.references,
+    ...(plan ? { reasonInsertions: plan.edits, previousMismatch: "reasons_mismatch" } : {}) };
 }
 
 export async function verifyPinpointDuplicate(b: NeurisBindings, search: D1RuntimeDatabase, job: IngestStageJobRow) {
@@ -159,8 +192,10 @@ export async function verifyPinpointDuplicate(b: NeurisBindings, search: D1Runti
     reason = r.reason;
   }
 
-  if (t.job === interim.job) {
-    const proof = await verifyInterim(b, search, t);
+  if (t.job === interim.job || t.job === sections.job || t.job === spacing.job) {
+    if (job.status === "dead_letter" && t.job !== interim.job)
+      requireMatch(job.last_error_summary === "reasons_mismatch", "terminal");
+    const proof = await verifyReacquired(b, search, t);
     if (job.status === "leased")
       requireMatch(reason === duplicateReasonFor(t.job) + " " + await sha256Canonical(proof), "seal");
     return proof;

@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { getObject, select } from "./audit-germany-published-sources";
 import { sha } from "./lib/germany-audit-official";
-import { verifyPinpointRelease } from "../lib/ingest/neuris-pinpoint";
+import { reasonReview, verifyPinpointRelease } from "../lib/ingest/neuris-pinpoint";
 import { parseNeurisDetail, type NeurisIdentity } from "../workers/async-pipeline/src/neuris-bverfg";
 import { NEURIS_TEXT_POLICY } from "../workers/async-pipeline/src/neuris-text";
 
@@ -70,7 +70,7 @@ async function active(rows: Candidate[]) {
     }
     // A correction must be the exact approved child of the pinned version.
     // Keep replaying edits against its immutable parent, never the new text.
-    check(uuid.test(item.version) && sha(item.body) === r.afterSha256, "unrecognized_successor");
+    check(uuid.test(item.version) && sha(item.body) === (reasonReview(r.articleId)?.expected ?? r.afterSha256), "unrecognized_successor");
     const versions = await select<Record<string, unknown>>(`SELECT * FROM article_content_versions_p3
       WHERE article_id='${r.articleId}' AND id IN ('${r.versionId}','${item.version}')`);
     const parent = versions.find(v => v.id === r.versionId);

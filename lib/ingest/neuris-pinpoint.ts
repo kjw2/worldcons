@@ -53,23 +53,84 @@ export async function restorePinpoints(t: Pinpoint, previous: Row) {
   return body;
 }
 
+// Separate evidence for the two reason discrepancies. The original
+// citation-only proposals and their holds remain immutable.
+const reasonReviews = [
+  {
+    "articleId": "1c913329-74f6-48c5-848e-824afff3d782",
+    "doc": "KVRE467412601",
+    "job": "b927ff0c-1fa7-44ca-9c78-3ffc83c231e1",
+    "normalization": "stages/private-neuris/bverfg-neuris-normalize-private-v1/495d02e180d79aa4b2fa1119b1a47141a442dcd36f6caec0f79bcb8231b05e85.json",
+    "detail": "stages/private-neuris/bverfg-neuris-private-v1/detail/1ecf0fa9e66c442517ca0f80813f7062e2afd04ffcd1f64ab83212c68926e540.json",
+    "court": "21e61b3a4e1c70b0eedefb0eec4f56b1513278d04ba3235ba043c2d91ddea9ed",
+    "expected": "aeefcaf28d434341044ddde99c9590ae6fdee426a053ebffdb262d383e4f5e9e",
+    "edits": [
+      [
+        69,
+        "I. "
+      ],
+      [
+        4228,
+        "I"
+      ]
+    ]
+  },
+  {
+    "articleId": "6c1885ff-b137-4936-b190-ebf9d1862a5c",
+    "doc": "KVRE467542601",
+    "job": "d98eba95-5d81-41a0-a315-490b3396dd9a",
+    "normalization": "stages/private-neuris/bverfg-neuris-normalize-private-v1/e5cbdc849c90324c30d4946c1b556287bf72d2b7986129f86431f0ad694b5d2c.json",
+    "detail": "stages/private-neuris/bverfg-neuris-private-v1/detail/5bb761516529985334207dd5725260a8618dcec72863553cf2c2e78e86049bf0.json",
+    "court": "1355c421c0fc6f056e8f2cb522a2bd68ac2fcb032cbdb917bbd6a35b4a25fdf8",
+    "expected": "b76962d8db4a0561c16ef46161db4006363a71553593a25c87caac60bfef4f8c",
+    "edits": [
+      [
+        7695,
+        " "
+      ]
+    ]
+  }
+] as const;
+
+export function reasonReview(id: unknown) {
+  return reasonReviews.find(x => x.articleId === id);
+}
+
+// Coordinates are in the citation-restored body. Only insert at the three
+// inspected positions, never accept caller-provided edits.
+export async function applyReviewedReasons(t: Pinpoint, text: string) {
+  const plan = reasonReview(t.articleId);
+  requirePin(t.hold && plan && t.doc === plan.doc && await pinpointHash(text) === t.afterSha256, "reason_parent");
+  for (const [pos, value] of [...plan.edits].reverse()) text = text.slice(0, pos) + value + text.slice(pos);
+  requirePin(await pinpointHash(text) === plan.expected, "reason_body");
+  return text;
+}
+
+export async function publicationBody(t: Pinpoint, previous: Row) {
+  const base = await restorePinpoints(t, previous);
+  return t.hold ? applyReviewedReasons(t, base) : base;
+}
+
 export type CourtProof = { url: string; htmlSha256: string; bodySha256: string; state: string };
 export function pinpointArtifact(t: Pinpoint, court: CourtProof) {
-  requirePin(!t.hold && court.url === bverfgOfficialDecisionUrl(t.ecli, t.date.slice(0, 10)) &&
+  const plan = reasonReview(t.articleId);
+  requirePin((t.hold ? plan && plan.doc === t.doc && plan.court === court.htmlSha256 && court.state === "equal" : !plan) &&
+    court.url === bverfgOfficialDecisionUrl(t.ecli, t.date.slice(0, 10)) &&
     (t.doc !== PINPOINT_ARCHIVED_COURT.doc || court.htmlSha256 === PINPOINT_ARCHIVED_COURT.sha) &&
-    /^[a-f0-9]{64}$/u.test(court.htmlSha256) && court.bodySha256 === t.afterSha256 &&
+    /^[a-f0-9]{64}$/u.test(court.htmlSha256) && court.bodySha256 === (plan?.expected ?? t.afterSha256) &&
     (court.state === "equal" || (t.unchangedSuffixLength > 0 && court.state === "supplemented_title_only_dissent")),
   "independent_source");
-  return { schema: "worldcons.neuris-pinpoint-review.v1", ledger: PINPOINT_LEDGER,
+  return { schema: plan ? "worldcons.neuris-reviewed-reasons.v1" : "worldcons.neuris-pinpoint-review.v1", ledger: PINPOINT_LEDGER,
+    ...(plan ? { reasonReview: plan, citationBody: t.afterSha256 } : {}),
     articleId: t.articleId, doc: t.doc, versionId: t.versionId, versionHash: t.versionHash,
     generation: t.generation, verification: t.verification, sourceRef: t.apiRef, normalizedRef: t.normalizedRef,
-    before: t.beforeSha256, after: t.afterSha256, references: t.references, suffix: t.unchangedSuffixSha256,
+    before: t.beforeSha256, after: court.bodySha256, references: t.references, suffix: t.unchangedSuffixSha256,
     summary: t.summaryHash, metadata: t.metadataHash,
     court: { url: court.url, state: court.state, htmlSha256: court.htmlSha256, bodySha256: court.bodySha256 } };
 }
 
 export async function verifyPinpointSnapshot(t: Pinpoint, previous: Row, next: Row) {
-  if (t.hold || !previous || !next || next.cleaned_text !== await restorePinpoints(t, previous)) return false;
+  if (!previous || !next || next.cleaned_text !== await publicationBody(t, previous)) return false;
   return ["source_key", "slug", "jurisdiction", "institution_name", "content_type", "original_url",
     "canonical_url", "original_language", "original_title", "original_published_at", "korean_title",
     "discovered_at", "fetched_at", "summarized_at", "case_key", "summary_json", "source_metadata"]
@@ -80,7 +141,7 @@ export async function verifyPinpointSnapshot(t: Pinpoint, previous: Row, next: R
 export async function verifyPinpointRelease(previous: Row, next: Row, evidence: Row) {
   try {
     const t = pinpointTarget(next.article_id);
-    if (!t || t.hold || next.parent_version_id !== t.versionId || Number(next.revision) !== t.previousRevision + 1 ||
+    if (!t || (t.hold && !reasonReview(t.articleId)) || next.parent_version_id !== t.versionId || Number(next.revision) !== t.previousRevision + 1 ||
         next.provenance_actor_id !== PINPOINT_ACTOR || next.prompt_ref !== PINPOINT_POLICY ||
         evidence.article_id !== t.articleId || evidence.policy_version !== PINPOINT_POLICY) return false;
     const identity = await approvalIdentity(t.articleId, next, PINPOINT_POLICY);
@@ -96,6 +157,7 @@ export async function verifyPinpointRelease(previous: Row, next: Row, evidence: 
       doc.sourceContentHash === identity.sourceContentHash && evidence.evidence_ref === "core:e2e-approval:" + identity.approvalKey &&
       doc.checks?.previousReleasePreserved === true && doc.checks.archivedApiIntegrity === true &&
       doc.checks.officialTextVerified === true && doc.checks.pinpointDiffVerified === true &&
+      (!t.hold || doc.checks.reasonComparisonVerified === true) &&
       doc.checks.summaryUnchanged === true && doc.checks.metadataUnchanged === true &&
       doc.humanApproval === false && doc.legalAccuracyVerified === false && doc.operatorReviewHash === seal &&
       doc.sourceArtifactHash === seal && evidence.source_artifact_hash === seal &&
@@ -107,7 +169,7 @@ export async function verifyPinpointRelease(previous: Row, next: Row, evidence: 
 
 export async function readPinpointRelease(db: D1RuntimeDatabase, id: string) {
   const t = pinpointTarget(id);
-  if (!t || t.hold) return null;
+  if (!t || (t.hold && !reasonReview(t.articleId))) return null;
   const rows = await e2eRows(db, `SELECT v.*,g.generation_id,g.approval_key,g.source_content_hash AS approved_source_hash,g.approval_snapshot_hash AS approved_snapshot_hash,
       g.projection_input_hash,g.approval_evidence_ref,g.source_evidence_ref,g.pipeline_run_id,g.discovery_candidate_id,
       g.approval_hash_schema,g.policy_version

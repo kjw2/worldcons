@@ -11,7 +11,7 @@ import { getObject, select } from "../scripts/audit-germany-published-sources";
 import { pinpointCommand, runPinpointCommand } from "../workers/async-pipeline/src/neuris-pinpoint";
 import type { NeurisBindings } from "../workers/async-pipeline/src/neuris-core-promotion";
 import targets from "@/lib/ingest/neuris-pinpoint-targets.json";
-import { PINPOINT_POLICY, PINPOINT_LEDGER, pinpointHash, readPinpointRelease, restorePinpoints,
+import { PINPOINT_POLICY, PINPOINT_LEDGER, pinpointHash, readPinpointRelease, restorePinpoints, publicationBody, reasonReview,
   verifyPinpointRelease } from "@/lib/ingest/neuris-pinpoint";
 type Row=Record<string,unknown>;
 function migrate(db:SqliteD1){
@@ -90,8 +90,21 @@ test("eight immutable P3 bodies match the ledger and SQL independently reconstru
     }
   }finally{db.close();}
 });
-test("archived court HTML to corrected P3, rollback, public search verification and replay",
+test("only the two independently reviewed decisions can use the reason command", () => {
+ for(const t of targets){
+  const cmd={mode:"publish-neuris-reasons",articleId:t.articleId,reviewHash:"a".repeat(64)};
+  if(!t.hold) assert.throws(()=>pinpointCommand(cmd));
+  else {
+   assert.equal(pinpointCommand(cmd)?.reasons,true);
+   assert.throws(()=>pinpointCommand({...cmd,mode:"publish-neuris-pinpoints"}));
+   assert.throws(()=>pinpointCommand({...cmd,body:"other"}));
+   assert.throws(()=>pinpointCommand({...cmd,reviewHash:""}));
+  }
+ }
+});
+for (const target of [T,...targets.filter(t=>t.hold)]) test("archived court HTML to corrected P3, rollback, public search verification and replay "+target.doc,
  {skip:!process.env.WORLDCONS_TEST_NEURIS_PINPOINT_REMOTE},async()=>{
+ const T=target;
  const aid="'"+T.articleId+"'",tables=["articles","article_content_versions_p3","article_publications_p3","article_version_heads_p3","article_revision_heads_v4","bverfg_neuris_promotions_v1","bverfg_neuris_releases_v1","bverfg_neuris_ai_claims_v1","bverfg_neuris_ai_results_v1","e2e_generations_v1","e2e_generation_heads_v1","e2e_approval_evidence_v1","article_audit_ledger_p3","article_publication_history_p3","legacy_version_freshness_classifications_v4","article_tags"];
  const sql=tables.map(t=>"SELECT * FROM "+t+" WHERE "+(t==="articles"?"id":"article_id")+"="+aid);
  tables.push("e2e_generation_progress_v1","sources","tags");
@@ -154,7 +167,11 @@ test("archived court HTML to corrected P3, rollback, public search verification 
   db.db.exec("PRAGMA foreign_keys=ON");
 
   const previous=data.article_content_versions_p3.find(row=>row.id===T.versionId)!;
-  const body=await restorePinpoints(T,previous);
+  const body=await publicationBody(T,previous);
+  if(T.hold){
+    assert.equal(await pinpointHash(body),reasonReview(T.articleId)?.expected);
+    assert.notEqual(body,await restorePinpoints(T,previous));
+  }
   const cache=new Map<string,Buffer>();
   const bucket={
     async get(k:string){
@@ -165,12 +182,12 @@ test("archived court HTML to corrected P3, rollback, public search verification 
     async put(k:string,b:Uint8Array){cache.set(k,Buffer.from(b));}
   };
   const bindings={coreDb:db,ingestDb:ingest,bucket} as unknown as NeurisBindings;
-  const run=(reviewHash:string|null)=>runPinpointCommand(bindings,{articleId:T.articleId,reviewHash},"test-case");
+  const run=(reviewHash:string|null)=>runPinpointCommand(bindings,{articleId:T.articleId,reviewHash,...(T.hold?{reasons:true as const}:{})},"test-case");
   const ready=await run(null);
   assert.equal(ready.state,"ready_for_review",JSON.stringify(ready));
   if(!("reviewHash" in ready) || typeof ready.reviewHash!=="string")throw Error("missing seal");
   const seal=ready.reviewHash;
-  assert.equal(ready.references,4);
+  assert.equal(ready.references,T.references);
   await assert.rejects(run("a".repeat(64)),/missing_artifact/);
   const receipt=[...cache.keys()].find(k=>k.endsWith(seal+".json"))!;
   const backup=cache.get(receipt)!;
@@ -198,6 +215,12 @@ test("archived court HTML to corrected P3, rollback, public search verification 
   assert.equal(db.db.prepare("SELECT cleaned_text FROM articles WHERE id=?").get(T.articleId)!.cleaned_text,null);
   const proof=db.db.prepare("SELECT * FROM e2e_approval_evidence_v1 WHERE policy_version=?").get(PINPOINT_POLICY)!;
   assert.ok(await verifyPinpointRelease(previous,version,proof));
+  if(T.hold){
+    const doc=JSON.parse(String(proof.evidence_document));
+    doc.checks.reasonComparisonVerified=false;
+    assert.equal(await verifyPinpointRelease(previous,version,{...proof,evidence_document:JSON.stringify(doc)}),false);
+    assert.equal(await verifyPinpointRelease(previous,{...version,cleaned_text:await restorePinpoints(T,previous)},proof),false);
+  }
   assert.equal(await verifyPinpointRelease(previous,{...version,cleaned_text:body+"X"},proof),false);
   assert.equal(await verifyPinpointRelease(previous,version,{...proof,source_artifact_hash:"X"}),false);
   assert.equal((await readPinpointRelease(db,T.articleId))?.versionId,result.versionId);

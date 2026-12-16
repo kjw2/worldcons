@@ -16,7 +16,7 @@ import { GERMANY_ECLI_POLICY, germanEcliTarget } from "@/lib/ingest/germany-ecli
 import { GERMANY_DISSENT_SUMMARY_POLICY, germanDissentSummaryTarget } from "@/lib/ingest/germany-dissent-summary";
 import { GERMANY_SOURCE_FLAG_SUMMARY_POLICY, germanSourceFlagSummaryTarget } from "@/lib/ingest/germany-source-flag-summary";
 import {NEURIS_DISSENT_SUPPLEMENT_POLICY,NEURIS_DISSENT_TARGET,verifyNeurisDissentSupplementSnapshot} from "@/lib/ingest/neuris-dissent-supplement";
-import { PINPOINT_POLICY, PINPOINT_ACTOR, pinpointTarget, verifyPinpointSnapshot, pinpointArtifact, type CourtProof } from "@/lib/ingest/neuris-pinpoint";
+import { PINPOINT_POLICY, PINPOINT_ACTOR, pinpointTarget, reasonReview, verifyPinpointSnapshot, pinpointArtifact, type CourtProof } from "@/lib/ingest/neuris-pinpoint";
 import {
   automaticPublicationCandidates,
 } from "../publication/automatic-eligibility";
@@ -820,7 +820,7 @@ async function transitionArticlePublication(
       return { ok: false, error: articlePublicationError("ineligible") };
     }
     const pin = supplement?.pinpoint && pinpointTarget(input.articleId);
-    if (supplement?.pinpoint && (!pin || pin.hold || neuris || automatic || input.officialDateOnlyCorrection ||
+    if (supplement?.pinpoint && (!pin || (pin.hold && !reasonReview(pin.articleId)) || neuris || automatic || input.officialDateOnlyCorrection ||
       input.e2eApproval?.policyVersion !== PINPOINT_POLICY || input.e2eApproval.mode !== "automatic" ||
       input.targetState !== "published" || input.captureLegacy !== true || input.actorType !== "system" ||
       input.actorId !== PINPOINT_ACTOR || input.provenanceActorType !== "import" ||

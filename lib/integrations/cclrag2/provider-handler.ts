@@ -245,7 +245,7 @@ async function releasedNeurisUrls(binding: D1RuntimeDatabase | null | undefined,
   const result=new Map(releases.map(row => [String(row.article_id), String(row.canonical_url)]));
   for (const candidate of candidates) {
     const target = pinpointTarget(candidate.id);
-    if (!target || target.hold || result.has(target.articleId) || candidate.content_hash === target.versionHash) continue;
+    if (!target || result.has(target.articleId) || candidate.content_hash === target.versionHash) continue;
     const release = await readPinpointRelease(binding, target.articleId);
     if (release && release.hash === candidate.content_hash && release.url === candidate.canonical_url)
       result.set(target.articleId, release.url);
