@@ -80,7 +80,7 @@ import { parseGermanyRecoveryCommand, recoverGermanLegacySummary } from "./germa
 import { WEBSITE_DUPLICATE_JOB,verifyKnownWebsiteDuplicate } from "./neuris-known-website-recovery";
 import { sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
 import { shortDuplicateTarget, shortOperator, shortReason, verifyShortDuplicate } from "./neuris-short-duplicate";
-import { pinpointDuplicateTarget, duplicateOperator, duplicateReason, verifyPinpointDuplicate } from "./neuris-pinpoint-duplicate";
+import { pinpointDuplicateTarget, duplicateOperator, duplicateReasonFor, verifyPinpointDuplicate } from "./neuris-pinpoint-duplicate";
 import { NEURIS_DISSENT_TARGET } from "@/lib/ingest/neuris-dissent-supplement";
 import { pinpointCommand, runPinpointCommand } from "./neuris-pinpoint";
 import { historyCommand, restorePublishedSearch } from "@/lib/cloudflare/core-write/german-publication-search";
@@ -847,7 +847,7 @@ export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, Ope
         throw new NonRetryableError("neuris.pinpoint_duplicate_proof_changed");
       const redrive = await step.do("redrive-pinpoint-duplicate", { timeout: "1 minute", retries: { limit: 0, delay: "1 second" } },
         () => redriveIngestStageDeadLetter(bindings.ingestDb, { jobId: target.job, stage: target.stage,
-          expectedFencingToken: verified.fence, operatorId: duplicateOperator, reason: duplicateReason + " " + verified.proofHash, now: new Date().toISOString() }));
+          expectedFencingToken: verified.fence, operatorId: duplicateOperator, reason: duplicateReasonFor(target.job) + " " + verified.proofHash, now: new Date().toISOString() }));
       if (redrive.outcome !== "redriven") return { state: redrive.outcome };
       const dispatch = await step.do("dispatch-pinpoint-duplicate", { timeout: "1 minute" }, () => dispatchIngestStagePass({
         ingestDb: bindings.ingestDb, queue: stageQueueSender(this.env, target.stage), stage: target.stage,

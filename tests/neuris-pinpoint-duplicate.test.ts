@@ -13,6 +13,7 @@ import type { IngestStageJobRow } from "@/lib/cloudflare/ingest-stages/repositor
 const owner = pinpointTarget("cdca1193-49ee-47d1-a8d6-51181c047016")!;
 const web = pinpointDuplicateTarget("8313916e-403a-445b-8ac4-867fca23bf0f")!;
 const api = pinpointDuplicateTarget("24de5571-8533-4576-b524-9baf9e75d717")!;
+const interim = pinpointDuplicateTarget("09be552a-d792-415c-92e8-e86ac0900d0f")!;
 const header = ["Court", "Decision", "PDF", "BUNDESVERFASSUNGSGERICHT", "- 2 BvR 2197/26 -",
   "die Richterinnen Langenfeld, Fetzer und den Richter Offenloch", "am 10. November 2026 einstimmig beschlossen:"];
 const signs = ["Langenfeld","Fetzer","Kaufhold"];
@@ -51,10 +52,10 @@ function fixture(t:typeof web|typeof api) {
     content_hash:t.hash,payload_ref:t.ref,result_ref:null,status:"dead_letter",attempt_count:1,
     claimed_fencing_token:"1",last_error_code:t.error} as IngestStageJobRow;
 }
-test("only two immutable failures or their own audited leases can reach the archive",async()=>{
+test("only pinned failures or their own audited leases can reach the archive",async()=>{
   assert.equal(pinpointDuplicateTarget("3d98f862-c044-490f-ae66-b56c524cc2fa"),undefined);
   const empty={prepare:()=>({bind:()=>({all:async()=>({success:true,results:[]})})})};
-  for(const t of [web,api]){
+  for(const t of [web,api,interim]){
     const job=fixture(t);
     const run=(over:Partial<IngestStageJobRow>)=>verifyPinpointDuplicate({ingestDb:empty} as never,empty as never,{...job,...over});
     for(const over of [{id:"changed"},{source_key:"other"},{payload_ref:"other"},{content_hash:"changed"},
@@ -68,7 +69,7 @@ test("a missing redrive record cannot fall through to a new translation or ordin
   let calls=0;
   const handlers=createIngestStageHandlers({bverfgNeurisMode:"primary",e2e:{search:empty},
     neurisAutomatic:async()=>{calls++;throw Error("unexpected AI call");}} as never);
-  for(const t of [web,api]){
+  for(const t of [web,api,interim]){
     const input={job:{...fixture(t),status:"leased",attempt_count:2,claimed_fencing_token:"2"},
       ingestDb:empty,message:{fencingToken:"2"}};
     const result=await handlers[t.stage]!(input as never);

@@ -33,7 +33,23 @@ const api = {
 
 export const duplicateOperator = "operator:cloudflare-iam-german-recovery";
 export const duplicateReason = "Verified same decision including 21 reasons against the corrected publication. Panel discrepancy retained.";
-export const pinpointDuplicateTarget = (id: unknown) => [web, api].find(t => t.job === id);
+const interim = {
+  job: "09be552a-d792-415c-92e8-e86ac0900d0f", stage: "translate", error: "neuris.existing_owner_source_mismatch",
+  candidate: "native:2f226e1b550fa6cb1e6dcb1130c5e334", sourceVersion: "neuris-auto-v1:ce734ea9-8f68-4956-b4cb-943d3f26765c",
+  hash: "ca2e9a32b2adff21de3e37475550a281c9b98e23d760413c62595640ebfb0e64",
+  ref: "stages/private-neuris/bverfg-neuris-normalize-private-v1/2d1f5e7b51237f069a77d3b878fdd4758707482a2ad2922f0a7c753724ce7714.json",
+  articleId: "bfc1274b-98b7-4f64-8e40-f5abfe97fbbb", docket: "2 BvR 1788/26",
+  courtHash: "56aa2f013a0938f090d89f5d73e95010bc8196e3f7e4bce5cabde164a50c610d",
+  detailRef: "stages/private-neuris/bverfg-neuris-private-v1/detail/ad53d0d87950d2da4d89722503710273371ae490d7ea660788ec2e35565705df.json",
+  version: "62a1cea5-ce78-53a6-a7d0-333d3ae4f818",
+  generation: "9eaf2dd9a5488306937b8761bb52e0912f88dc93506c5d576a688d309e181e43",
+  evidence: "7bb9002d58355e2d57ad66b77502343c297e1ae09368277d42adb63930b6e200",
+  review: "7f686600471369744e78e839dedd4abd14783fa563cb17d6e3020c21c200c34c",
+} as const;
+export const pinpointDuplicateTarget = (id: unknown) => [web, api, interim].find(t => t.job === id);
+export function duplicateReasonFor(id: string) {
+  return id === interim.job ? "Verified independently reacquired court text against the six-citation correction." : duplicateReason;
+}
 const clean = (s: string) => s.normalize("NFC").replace(/–/gu, "-").replace(/\s+/gu, " ").trim();
 const decode = (v: ArrayBuffer) => new TextDecoder("utf-8", { fatal: true }).decode(v);
 function requireMatch(ok: unknown, reason: string): asserts ok {
@@ -85,6 +101,45 @@ async function artifact(bucket: NeurisBindings["bucket"], ref: string, limit: nu
   return bytes;
 }
 
+// The later crawl has its own API and court captures. Both must independently
+// reproduce the exact approved body, even when the two HTML files differ.
+async function verifyInterim(b: NeurisBindings, search: D1RuntimeDatabase, t: typeof interim) {
+  const target = pinpointTarget(t.articleId)!;
+  const parent = await getIngestStageJobById(b.ingestDb, t.sourceVersion.slice("neuris-auto-v1:".length));
+  requireMatch(parent?.stage === "normalize" && parent.status === "succeeded" && parent.content_hash === t.hash &&
+    parent.source_key === "de-bverfg" && parent.article_id === t.candidate && parent.result_ref === t.ref, "parent");
+  const raw = await verifyArchivedNeuris({ job: parent, ingestDb: b.ingestDb }, b.bucket);
+  const n = await readNeurisNormalized(b.bucket, t.ref) as Record<string, unknown>;
+  for (const [key, value] of Object.entries(raw.lineage))
+    requireMatch(Object.hasOwn(n, key) && await sha256Canonical(n[key]) === await sha256Canonical(value), "lineage");
+  const core = n.core as Record<string, unknown>;
+  const owned = (x: unknown) => Array.isArray(x) && x.length === 1 && x[0] === target.articleId;
+  const { identity, officialSource: court } = raw.lineage;
+  requireMatch(n.state === "existing_owner" && n.collectionPublishable === false &&
+    core?.status === "existing" && owned(core.articleIds) && raw.receiptCoreStatus === "existing" &&
+    owned(raw.receiptCoreArticleIds) && !raw.reviewReasons.length && Array.isArray(n.reviewReasons) && !n.reviewReasons.length &&
+    identity.ecli === target.ecli && identity.documentNumber === target.doc && identity.decisionDate === target.date.slice(0,10) &&
+    identity.dockets.length === 1 && identity.dockets[0] === t.docket && raw.lineage.rawRef === t.detailRef &&
+    court?.state === "fetched" && court.comparison === "equal" && court.sha256 === t.courtHash, "identity");
+  const html = await artifact(b.bucket, court.rawRef, NEURIS_OFFICIAL_HTML_MAX_BYTES);
+  requireMatch(await sha256Bytes(html) === t.courtHash, "court_hash");
+  const detail = raw.rawDetail as Record<string, unknown>;
+  const compared = compareNeurisOfficialSource(identity, detail, {html:decode(html), url:court.url});
+  requireMatch(compared.state === "equal" && !compared.appendix && compared.body === raw.body &&
+    parseNeurisDetail(detail,identity,true).body === raw.body && raw.bodySha256 === target.afterSha256 &&
+    await pinpointHash(parseNeurisDetail(detail,identity,true,"legacy").body) === target.beforeSha256, "body");
+  const promotion = await runNeurisCorePromotion(b, target.normalizeJob, new Date().toISOString());
+  requireMatch(promotion.state === "promoted_private" && promotion.replay && promotion.articleId === t.articleId, "owner");
+  const release = await inspectCorrectedPublication(b.coreDb, search, t.articleId, promotion.evidenceHash);
+  requireMatch(release && release.versionId === t.version && release.generationId === t.generation &&
+    release.evidenceId === t.evidence && release.reviewHash === t.review && release.policy === PINPOINT_POLICY, "publication");
+  return { policy: "bverfg-verified-pinpoint-duplicate-v1", jobId: t.job, stage: t.stage, articleId: t.articleId,
+    versionId: t.version, generationId: t.generation, evidenceId: t.evidence, approvalKey: release.approvalKey, reviewHash: t.review,
+    normalizeJobId: parent.id, ownerNormalizeJobId: target.normalizeJob, ecli: target.ecli, doc: target.doc,
+    normalizedRef: t.ref, apiRef: t.detailRef, courtHtmlHash: t.courtHash, originalBodyHash: target.beforeSha256,
+    correctedBodyHash: target.afterSha256, references: target.references };
+}
+
 export async function verifyPinpointDuplicate(b: NeurisBindings, search: D1RuntimeDatabase, job: IngestStageJobRow) {
   const t = pinpointDuplicateTarget(job.id);
   requireMatch(t && job.stage === t.stage && job.source_key === "de-bverfg" && job.article_id === t.candidate &&
@@ -102,6 +157,13 @@ export async function verifyPinpointDuplicate(b: NeurisBindings, search: D1Runti
       r.previous_status === "dead_letter" && r.previous_error_code === t.error &&
       r.previous_fencing_token === "1" && r.previous_attempt_count === 1, "redrive");
     reason = r.reason;
+  }
+
+  if (t.job === interim.job) {
+    const proof = await verifyInterim(b, search, t);
+    if (job.status === "leased")
+      requireMatch(reason === duplicateReasonFor(t.job) + " " + await sha256Canonical(proof), "seal");
+    return proof;
   }
 
   const archive = JSON.parse(decode(await artifact(b.bucket, web.ref, 1_000_000)));
