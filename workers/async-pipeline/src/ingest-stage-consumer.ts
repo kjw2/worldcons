@@ -33,6 +33,7 @@ import {
   type IngestStageQueueMessage,
 } from "../../../lib/cloudflare/ingest-stages/contracts";
 import { isIngestStageEnabled, type IngestStageRolloutGate } from "../../../lib/cloudflare/ingest-stages/flags";
+import { SCHEDULED_OWNER_PREFIX } from "../../../lib/cloudflare/ingest-stages/scheduled-claim";
 import {
   completeStageAndRegisterNext,
 } from "../../../lib/cloudflare/ingest-stages/dispatcher";
@@ -291,14 +292,17 @@ export async function consumeIngestStageBatch(
         `No consumer handler is registered for stage ${body.stage}.`);
       continue;
     }
-    const outcome = await handler({
-      env: deps.env,
-      ingestDb: deps.ingestDb,
-      coreDb: deps.coreDb,
-      message: body,
-      job,
-      now,
-    });
+    let outcome: IngestStageHandlerOutcome;
+    try {
+      outcome = await handler({ env:deps.env, ingestDb:deps.ingestDb, coreDb:deps.coreDb, message:body, job, now });
+    } catch (error) {
+      // Only recognized timeouts transfer ownership to the D1 retry path.
+      // A process crash or an unexpected failure still uses lease recovery.
+      if (!job.claimed_by?.startsWith(SCHEDULED_OWNER_PREFIX) || !(error instanceof Error) ||
+        !(error.name === "TimeoutError" || error.message === "crawler.fetch_timeout" ||
+          ("code" in error && error.code === "ETIMEDOUT"))) throw error;
+      outcome = { status:"retry", errorCode:"ingest_stage.transport_timeout" };
+    }
     result.processed += 1;
     if (outcome.status === "succeeded") {
       const nextStage = INGEST_STAGE_NEXT[body.stage];

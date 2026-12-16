@@ -65,7 +65,26 @@ export async function runPacedStage(
     SET next_request_not_before=MAX(next_request_not_before,?),updated_at=?
     WHERE source_key=? RETURNING source_key`, iso(until), iso(clock()), key);
   const spain = !summary && job.source_key === "es-tribunal-constitucional";
-  const paced: Transport = spain ? {
+  const german = !summary && job.source_key === "de-bverfg";
+  // NeuRIS and its manual-redirect court checks have their own transport
+  // governor. The ordinary BVerfG website otherwise loses Retry-After as
+  // soon as the crawler converts a response to an HTTP error code.
+  const paced: Transport = german ? {
+    ...transport,
+    providerStopped: () => retryAt > 0,
+    fetch: async (input,init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      const court = init?.redirect !== "manual" &&
+        ["www.bundesverfassungsgericht.de","www.bverfg.de"].includes(url.hostname);
+      if (court && retryAt) throw Error(errorCode);
+      const response = await (transport.fetch ?? fetch)(input,init);
+      const header = response.headers.get("retry-after");
+      // An isolated 5xx without provider instructions delays only this job.
+      if (court && (response.status === 429 || (response.status >= 500 && header)))
+        await observe(response.status,header);
+      return response;
+    },
+  } : spain ? {
     providerStopped: () => retryAt > 0,
     fetch: async (input, init) => {
       await before();

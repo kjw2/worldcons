@@ -11,7 +11,8 @@ import { createIngestStageHandlers } from "../workers/async-pipeline/src/ingest-
 import { runPacedStage } from "../workers/async-pipeline/src/ingest-stage-pacing";
 import { dispatchScheduledStages } from "../workers/async-pipeline/src/ingest-stage-scheduled";
 import { NEURIS_POLICY } from "../workers/async-pipeline/src/neuris-bverfg";
-import { FRANCE_API_GOVERNOR_KEY } from "../workers/async-pipeline/src/france-legifrance-governor";
+import { FRANCE_API_GOVERNOR_KEY, franceApiFailure, franceResponseError } from "../workers/async-pipeline/src/france-legifrance-governor";
+import { hasDiscoveryRecoveryBudget } from "@/lib/cloudflare/ingest-stages/discovery-coverage";
 import { SqliteD1, articleId } from "./helpers/e2e-core-fixture";
 
 const config = JSON.parse(readFileSync("workers/async-pipeline/wrangler.jsonc","utf8"));
@@ -66,6 +67,23 @@ test("scheduled retries back off, obey a longer provider hold and stop at the ti
   assert.equal(final?.last_failure_retryable,0);
   await f.tick(1515);
   assert.equal(f.sent.length,0);
+});
+
+test("a repeated priority-50 website failure cannot starve an older NeuRIS retry in the same source",async t=>{
+  const f=fixture(t);
+  const site=await f.add("crawl",de,"website",50);
+  const api=await f.add("crawl",de,"neuris",0);
+  const fail={crawl:async({job}:Parameters<NonNullable<IngestStageHandlerRegistry["crawl"]>>[0])=>({
+    status:"retry" as const,errorCode:job.id===site.id?"crawler.http_525":"neuris.transport",
+  })};
+  for(const [min,want] of [[5,site],[8,api],[15,site],[30,api]] as const){
+    await f.tick(min);
+    const body=f.sent.shift()!;
+    assert.equal(body.jobId,want.id,"wrong owner at minute "+min);
+    await f.consume(body,min,fail);
+  }
+  assert.equal((await getIngestStageJobById(f.db,site.id))?.attempt_count,2);
+  assert.equal((await getIngestStageJobById(f.db,api.id))?.attempt_count,2);
 });
 
 test("an expired lease after the search recovery window never sends a late queue message",async t=>{
@@ -309,6 +327,85 @@ test("accepted send with lost D1 receipt keeps its live lease and replays the sa
   assert.equal(replay.resent,1);
   assert.deepEqual(f.sent[0], f.sent[1]);
   assert.equal(f.db.rows("ingest_stage_dispatch_outbox").length,1);
+});
+
+test("a German court Retry-After prevents another court request but leaves Spain dispatchable",async t=>{
+  const f=fixture(t);
+  await f.add("crawl",de,"limited",50);
+  await f.tick(1);
+  const message=f.sent.shift()!,job=(await getIngestStageJobById(f.db,message.jobId))!;
+  const context={job,message,ingestDb:f.db,coreDb:f.core,now:at(1),env:f.env};
+  const target="https://www.bundesverfassungsgericht.de/SharedDocs/Entscheidungen/DE/fixture";
+  let calls=0;
+  const result=await runPacedStage(context,{fetch:async()=>{
+    calls++;
+    return new Response("slow down",{status:429,headers:{"Retry-After":"7200"}});
+  }},async wrapped=>{
+    for(const url of [target,target+".html"])try{await wrapped.fetch!(url);}catch{/* a crawler can try a fallback */}
+    return {status:"succeeded"};
+  },()=>Date.parse(at(1)));
+  assert.equal(calls,1);
+  assert.equal(result.status,"retry");
+  assert.equal(result.errorCode,"crawler.http_429");
+  assert.equal(result.retryNotBefore,Date.parse(at(121)));
+  await f.consume(message,1,{crawl:async()=>result});
+  await f.add("crawl",de,"sibling",51);
+  await f.add("crawl",es,"other");
+  await f.tick(2);
+  assert.deepEqual(f.sent.map(x=>x.articleId),["other"]);
+});
+
+test("a scheduled timeout retries while an unexpected implementation failure still surfaces",async t=>{
+  const f=fixture(t);
+  await f.add("crawl",de,"transport");
+  await f.tick(1);
+  const job=f.sent.shift()!;
+  const result=await f.consume(job,1,{crawl:async()=>{throw new DOMException("timeout","TimeoutError");}});
+  assert.equal(result.retried,1);
+  assert.equal((await getIngestStageJobById(f.db,job.jobId))?.last_error_code,"ingest_stage.transport_timeout");
+  await f.tick(15);
+  await assert.rejects(f.consume(f.sent.shift()!,15,{crawl:async()=>{throw Error("invariant");}}),/invariant/);
+});
+
+test("scheduled retries stop after eight attempts even if a provider keeps returning 503",async t=>{
+  const f=fixture(t);
+  const job=await f.add("crawl",es,"at-cap");
+  const tried:number[]=[];
+  for(const min of [1,15,30,45,60,75,90,105,120,135,150,165,180,195]){
+    await f.tick(min);
+    if(!f.sent.length)continue;
+    tried.push(min);
+    await f.consume(f.sent.shift()!,min,{crawl:async()=>({status:"retry",errorCode:"crawler.http_503"})});
+  }
+  assert.deepEqual(tried,[1,15,30,45,60,90,120,150]);
+  const failed=(await getIngestStageJobById(f.db,job.id))!;
+  assert.equal(failed.status,"dead_letter");
+  assert.equal(failed.attempt_count,8);
+  assert.equal(failed.last_error_code,"crawler.http_503");
+  assert.equal(failed.last_failure_retryable,1,"the cause remains transient for review");
+  assert.equal(failed.next_attempt_at,null);
+  assert.equal(await hasDiscoveryRecoveryBudget(f.db,failed),false);
+});
+
+test("a French 429 respects provider time then resumes on the first eligible quarter while Spain advances",async t=>{
+  const f=fixture(t);
+  const first=await f.add("discovery",fr,"scheduled-discovery:"+fr+":1:default");
+  await f.tick(1);
+  const now=Date.parse(at(1));
+  const limited=franceApiFailure(franceResponseError(429,"search","10465",now),"discovery",1,now)!;
+  await f.consume(f.sent.shift()!,1,{discovery:async()=>limited});
+  assert.equal((await getIngestStageJobById(f.db,first.id))?.next_attempt_at,new Date(now+10465_000).toISOString());
+  const other=await f.add("discovery",es,"scheduled-discovery:"+es+":1:default");
+  const ok={discovery:async()=>({status:"succeeded" as const,registerNext:false})};
+  await f.tick(2);
+  assert.equal(f.sent[0]?.jobId,other.id);
+  await f.consume(f.sent.shift()!,2,ok);
+  for(let i=15;i<180;i+=15)await f.tick(i);
+  assert.equal(f.sent.length,0);
+  await f.tick(180);
+  assert.equal(f.sent[0]?.jobId,first.id);
+  await f.consume(f.sent.shift()!,180,ok);
+  assert.equal((await getIngestStageJobById(f.db,first.id))?.status,"succeeded");
 });
 
 test("Spain paces robots, direct and browser paths and a 429 stops fallback across isolates", async t => {

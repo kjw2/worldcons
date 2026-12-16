@@ -814,6 +814,9 @@ function buildStageHandlers(deps: IngestStageHandlerDependencies): IngestStageHa
     }
     // An identity-read outage still retains the complete inventory in R2.
     // Every API detail rechecks the identity before completing private acquisition.
+    // Never seal an incomplete website scan after a provider hold. The
+    // manifest retains the failed observation and the next attempt rescans.
+    if (deps.providerStopped?.()) return {status:"retry",errorCode:"crawler.request_deferred",errorSummary:evidenceRef};
     const apiCandidates = rows.map(row => neurisStageCandidate(row.identity, row.inventoryConflicts));
     return capture([...apiCandidates, ...website], evidenceRef, inventory ? "api-window" : "website-fallback");
   };

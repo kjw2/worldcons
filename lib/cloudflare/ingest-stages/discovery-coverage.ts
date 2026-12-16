@@ -6,7 +6,7 @@ import type {D1RuntimeDatabase,D1RuntimePreparedStatement} from "../d1/runtime-b
 import {registerIngestStageJob,type IngestStageJobRow} from "./repository";
 import {redriveIngestStageDeadLetter} from "./redrive";
 import {isRetryableStageDeadLetter} from "./retry-policy";
-import {INGEST_STAGE_MAX_ATTEMPTS} from "./contracts";
+import {ingestStageQueueMessageId,INGEST_STAGE_MAX_ATTEMPTS} from "./contracts";
 import type {NativeStageCandidate} from "../../../workers/async-pipeline/src/native-crawler";
 import {isSpainPendingBodyReview} from "@/lib/ingest/spain-short-source";
 
@@ -83,6 +83,17 @@ export function isTransientCrawlDeadLetter(job: Pick<IngestStageJobRow,"status"|
   // reservation recovery as a crawler 5xx. Never match another host or a review.
   if(code==="neuris.http_525")return job.stage==="crawl"&&job.source_key==="de-bverfg"&&job.last_failure_retryable===1;
   return TRANSIENT_CRAWL_ERROR_CODES.has(code)||TRANSIENT_CRAWL_ERROR_PATTERN.test(code);
+}
+
+/** Keep the cause available to reviewers. A completed dispatch budget must
+ * never be renewed just because another scan observed the same candidate.
+ * Legacy rows without a durable dispatch keep their one bounded recovery. */
+export async function hasDiscoveryRecoveryBudget(db:D1RuntimeDatabase,job:IngestStageJobRow):Promise<boolean> {
+  if(job.status!=="dead_letter"||job.max_attempts>INGEST_STAGE_MAX_ATTEMPTS)return false;
+  if(job.attempt_count<job.max_attempts&&job.last_failure_retryable!==0)return true;
+  const messageId=await ingestStageQueueMessageId({stage:job.stage,idempotencyKey:job.idempotency_key});
+  const rows=await e2eRows(db,"SELECT 1 FROM ingest_stage_dispatch_outbox WHERE message_id=? AND job_id=?",messageId,job.id);
+  return rows.length===0;
 }
 
 export interface DiscoveryBucket {
@@ -300,7 +311,7 @@ export async function reserveDiscoveryCandidates(db:D1RuntimeDatabase,bucket:Dis
         // redriven (redrive extends the budget). This holds even if the audit
         // ledger write failed, so an audit failure or a racing tick can never
         // reset the single automated-recovery budget.
-        if(isTransientCrawlDeadLetter(crawlJob)&&crawlJob.max_attempts<=INGEST_STAGE_MAX_ATTEMPTS) {
+        if(isTransientCrawlDeadLetter(crawlJob)&&await hasDiscoveryRecoveryBudget(db,crawlJob)) {
           const prior=await priorAutomatedRedrives(db,crawlJob.id,AUTOMATED_RECOVERY_OPERATOR);
           if(prior===null) {deferred=true;deferredLedgerUnavailable++;}
           else if(prior<MAX_AUTOMATED_CRAWL_RECOVERIES) {
@@ -333,7 +344,7 @@ export async function reserveDiscoveryCandidates(db:D1RuntimeDatabase,bucket:Dis
         // operator rate limit. A terminal downstream block stays linked.
         const downstream=await e2eRows(db,"SELECT * FROM ingest_stage_jobs WHERE article_id=? AND stage<>'crawl' AND status='dead_letter' ORDER BY created_at,id LIMIT 1",crawlJob.article_id);
         const dead=downstream[0] as unknown as IngestStageJobRow|undefined;
-        if(dead&&isRetryableStageDeadLetter(dead)) {
+        if(dead&&isRetryableStageDeadLetter(dead)&&await hasDiscoveryRecoveryBudget(db,dead)) {
           const prior=await priorAutomatedRedrives(db,dead.id,AUTOMATED_DOWNSTREAM_OPERATOR);
           if(prior===null) {deferred=true;deferredLedgerUnavailable++;}
           else if(prior<MAX_AUTOMATED_DOWNSTREAM_RECOVERIES) {

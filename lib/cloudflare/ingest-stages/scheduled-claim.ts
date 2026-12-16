@@ -66,11 +66,13 @@ export function scheduledClaimPolicy(stage: IngestStage, now: string, policy?: S
     args: [...policy.sources,
       ...(fetch ? [now, other, STAGE_PACING_PREFIX + other + ":", FETCH_STAGE_PREFIX, now, now] : []),
       now, stage, ...keys, now, ...(policy.freshOnly ? [] : [now])],
-    // Give recovery a turn every quarter, then least-recently served source.
-    // Preserve priority and oldest due first within a source.
+    // Rotate sources first. Within a source, an older due retry or expired
+    // lease precedes a newly failed higher-priority job. Fresh work still
+    // uses the normal priority order, including on quarter-hour ticks.
     order: `${policy.freshOnly ? "" : "(attempt_count>0) DESC,"}
       (SELECT last_request_started_at FROM source_request_governor_states AS g
-        WHERE g.source_key=? || ingest_stage_jobs.source_key) ASC,`,
+        WHERE g.source_key=? || ingest_stage_jobs.source_key) ASC,
+      ${policy.freshOnly ? "" : "CASE WHEN attempt_count>0 THEN COALESCE(lease_expires_at,next_attempt_at,updated_at) END ASC,"}`,
     orderArgs: [prefix],
   };
 }

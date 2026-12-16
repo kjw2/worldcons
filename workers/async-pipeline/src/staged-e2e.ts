@@ -56,7 +56,7 @@ export async function currentWebsiteSearch(core:D1RuntimeDatabase,articleId:stri
 
 export async function finishStagedSearch(core:D1RuntimeDatabase,options:StagedE2EOptions,generation:E2EGenerationReceipt) {
   const message={schemaVersion:1,type:"e2e-search-repair",outboxId:generation.searchRepairOutboxId};
-  const applied=await consumeSearchRepair(core,options.search,message);
+  const applied=await consumeSearchRepair(core,options.search,message,{clock:options.verification.clock});
   if (!["awaiting_verification","terminal"].includes(applied.status)) return {status:"retry"} as const;
   return verifySearchRepair(core,options.search,message,options.verification);
 }

@@ -5,7 +5,7 @@ import { readEmbeddingAdmission } from "@/lib/ingest/published-embedding-increme
 import { repairIncrementalEmbeddings, type PublishedEmbeddingBucket } from "@/lib/ingest/published-embedding-repair";
 import { createIngestStageHandlers, type IngestStageRawBucket } from "../workers/async-pipeline/src/ingest-stage-handlers";
 import { consumeIngestStageBatch, type IngestStageHandlerContext } from "../workers/async-pipeline/src/ingest-stage-consumer";
-import { dispatchIngestStagePass } from "@/lib/cloudflare/ingest-stages/dispatcher";
+import { dispatchScheduledStages } from "../workers/async-pipeline/src/ingest-stage-scheduled";
 import { resolveIngestStageRolloutGate } from "@/lib/cloudflare/ingest-stages/flags";
 import { INGEST_STAGE_QUEUES,type IngestStage,type IngestStageQueueMessage } from "@/lib/cloudflare/ingest-stages/contracts";
 import { enqueueDailyStageDiscovery } from "../workers/async-pipeline/src/ingest-stage-discovery-scheduled";
@@ -333,21 +333,39 @@ async function verifyVector(core:SqliteD1, version: unknown) {
   };
   const {missing}=await readEmbeddingAdmission(core,clock,false);
   assert.deepEqual(missing.map(m=>m.versionId),[version]);
-  await repairIncrementalEmbeddings(options,{selection:"missing",targets:missing});
+  const first=await repairIncrementalEmbeddings(options,{selection:"missing",targets:missing});
+  assert.equal(first.awaitingVisibility,1);
+  assert.equal(first.verified,0);
+  assert.equal(first.newCalls,1);
   visible=true;
   const next=clock+16*60000;
   const {pending}=await readEmbeddingAdmission(core,next,false);
-  if(pending.length)await repairIncrementalEmbeddings({...options,clock:()=>next},{selection:"pending",targets:pending});
+  assert.deepEqual(pending.map(p=>p.versionId),[version]);
+  const check=await repairIncrementalEmbeddings({...options,clock:()=>next},{selection:"pending",targets:pending});
+  assert.equal(check.verified,1);
+  assert.equal(check.newCalls,0);
   assert.equal(calls,1);
   assert.equal(core.rows("article_embedding_artifacts")[0]?.article_version_id,version);
   assert.deepEqual(await readEmbeddingAdmission(core,next,false),{missing:[],pending:[]});
 }
 
-test("primary German discovery to vector includes verified website supplements without a canary",async t=>{
+for (const faults of [false,true]) test(faults
+  ? "scheduled clock recovers rate limit, 525, lost delivery, summary crash, publication response loss and search outage"
+  : "primary German discovery to vector includes verified website supplements without a canary",async t=>{
   const {core,ingest,search,bucket}=fixture(t);
   core.db.exec("DELETE FROM articles");
   let when="2026-12-01T21:00:00.000Z";
-  let time=Date.parse(when),calls=0;
+  const start=Date.parse(when), searchStart=Date.now()+60_000;
+  let time=start,calls=0,fetches=0,probes=0,lostReceipt=false;
+  const put=bucket.put.bind(bucket);
+  bucket.put=async(key,value,options)=>{
+    if(faults && key.startsWith("stages/e2e-publication/") && !lostReceipt){
+      lostReceipt=true;
+      assert.equal(core.rows("article_publication_history_p3").length,1);
+      throw Error("simulated receipt write timeout");
+    }
+    return put(key,value,options);
+  };
   const apiBaseUrl="https://fixture.example/api";
   const handlers=createIngestStageHandlers({
     crawlerBindings:{WORLDCONS_CORE:core,WORLDCONS_INGEST:ingest,WORLDCONS_RAW:bucket} as unknown as NativeCrawlerBindings,
@@ -360,6 +378,9 @@ test("primary German discovery to vector includes verified website supplements w
       if(target.pathname==="/robots.txt")return new Response("User-agent: *\nAllow: /\nCrawl-delay: 0");
       if(target.pathname==="/")return new Response(`<a href="${url}">1 BvQ 68/26</a>`);
       assert.equal(target.pathname,new URL(url).pathname);
+      fetches++;
+      if(faults && fetches===1)return new Response("",{status:429,headers:{"Retry-After":"1200"}});
+      if(faults && fetches===2)return new Response("",{status:525});
       return new Response("<main>"+text+"</main>");
     },
     translation:{async summarize(id) {
@@ -370,29 +391,79 @@ test("primary German discovery to vector includes verified website supplements w
       return {status:"summarized"};
     }},
     e2e:{sources:["fr-conseil-constitutionnel","es-tribunal-constitucional"],search,
-      verification:{apiBaseUrl,deploymentRef:"fixture:scheduled",fetch:async url=>handleWorldconsSearchRequest(
-        new Request(String(url)),{ENVIRONMENT:"test",PUBLIC_BASE_URL:apiBaseUrl},{coreBinding:core,searchBinding:search})}},
+      verification:{apiBaseUrl,deploymentRef:"fixture:scheduled",clock:()=>new Date(searchStart+time-start).toISOString(),
+        fetch:async url=>{
+          probes++;
+          if(faults && probes===1)return new Response("unavailable",{status:503});
+          return handleWorldconsSearchRequest(new Request(String(url)),{ENVIRONMENT:"test",PUBLIC_BASE_URL:apiBaseUrl},
+            {coreBinding:core,searchBinding:search});
+        }}},
   });
   const stages:IngestStage[]=["discovery","crawl","normalize","translate","public-judgment","publish","search"];
   const gate=resolveIngestStageRolloutGate(true,"production",stages.join(","));
   await enqueueDailyStageDiscovery(ingest,bucket,{sources:[source],now:when,limit:1,mode:"primary"});
-  for(const stage of stages) {
-    time+=60000;
+  const config=JSON.parse(readFileSync("workers/async-pipeline/wrangler.jsonc","utf8"));
+  const env={...config.vars,WORLDCONS_INGEST:ingest,WORLDCONS_SEARCH:search};
+  const originalTranslate=handlers.translate!;
+  handlers.translate=async context=>{
+    const result=await originalTranslate(context);
+    if(faults && context.job.attempt_count===1){
+      assert.equal(result.status,"succeeded");
+      assert.equal(core.rows("articles")[0].status,"summarized");
+      throw Error("process terminated before handoff");
+    }
+    return result;
+  };
+  const deliver=(body:IngestStageQueueMessage)=>consumeIngestStageBatch({
+    queue:INGEST_STAGE_QUEUES[body.stage],messages:[{body,ack(){},retry(){throw Error("unexpected physical retry");}}],
+  },{gate,ingestDb:ingest,coreDb:core,now:when,handlers,env,invalidRetryDelaySeconds:60});
+  const history:string[]=[];
+  let lost:IngestStageQueueMessage|undefined;
+  for(let minute=1;minute<=120;minute++){
+    time=start+minute*60_000;
     when=new Date(time).toISOString();
     const sent:IngestStageQueueMessage[]=[];
-    await dispatchIngestStagePass({ingestDb:ingest,queue:{async send(body){sent.push(body);}},stage,
-      workerId:owner,limit:1,leaseSeconds:300,now:when});
-    assert.equal(sent.length,1,stage);
-    const result=await consumeIngestStageBatch({queue:INGEST_STAGE_QUEUES[stage],messages:sent.map(body=>({body,ack(){},retry(){}}))},
-      {gate,ingestDb:ingest,coreDb:core,now:when,handlers,env:{},invalidRetryDelaySeconds:60});
-    const job=ingest.rows("ingest_stage_jobs").find(j=>j.stage===stage)!;
-    assert.equal(result.completed,1,JSON.stringify([stage,job.last_error_code,job.last_error_summary]));
-    if(stage==="discovery")await reserveDiscoveryCandidates(ingest,bucket,{sources:[source],now:when,owner:"fixture-reservation",limit:20});
-    if(stage==="translate"||stage==="public-judgment"){
-      assert.equal(await hasPendingP3Publication(core),false);
-      assert.equal(core.rows("article_publications_p3").length,0);
+    const cron=minute%15?"* * * * *":"*/15 * * * *";
+    await dispatchScheduledStages(env,{cron,scheduledTime:time},()=>({async send(body){sent.push(body);}}),
+      Number(env.WORLDCONS_INGEST_STAGE_LEASE_SECONDS),()=>when);
+    for(const body of sent){
+      const stage=body.stage;
+      history.push(stage+"@"+minute);
+      if(faults&&stage==="normalize"){
+        if(!lost){lost=body;continue;}
+        assert.equal(body.fencingToken,"2");
+        assert.equal((await deliver(lost)).stale,1);
+      }
+      if(faults&&stage==="translate"&&body.fencingToken==="1"){
+        await assert.rejects(deliver(body),/process terminated before handoff/);
+        continue;
+      }
+      const result=await deliver(body);
+      const job=ingest.rows("ingest_stage_jobs").find(j=>j.id===body.jobId)!;
+      assert.equal(result.completed+result.retried,1,JSON.stringify([history,job.last_error_code,job.last_error_summary]));
+      if(result.retried){
+        assert.ok(faults);
+        assert.ok((await deliver(body)).stale);
+        continue;
+      }
+      assert.equal((await deliver(body)).ignored,1);
+      if(stage==="discovery")await reserveDiscoveryCandidates(ingest,bucket,{sources:[source],now:when,owner:"fixture-reservation",limit:20});
+      if(stage==="translate"||stage==="public-judgment"){
+        assert.equal(await hasPendingP3Publication(core),false);
+        assert.equal(core.rows("article_publications_p3").length,0);
+      }
     }
+    if(ingest.rows("ingest_stage_jobs").some(j=>j.stage==="search"&&j.status==="succeeded"))break;
   }
+  assert.deepEqual(history,faults?["discovery@1","crawl@2","crawl@30","crawl@45","normalize@46","normalize@60",
+    "translate@61","translate@75","public-judgment@76","publish@77","publish@90","search@91","search@105"]:
+    stages.map((stage,i)=>stage+"@"+(i+1)));
+  assert.equal(fetches,faults?3:1);
+  assert.equal(lostReceipt,faults);
+  assert.equal(ingest.rows("ingest_stage_jobs").filter(j=>j.status==="succeeded").length,7);
+  for(const table of ["e2e_approval_evidence_v1","e2e_generations_v1","e2e_search_apply_receipts_v1","e2e_verification_evidence_v1"])
+    assert.equal(core.rows(table).length,1,table);
+  assert.equal(search.rows("search_fts").length,1);
   assert.equal(calls,1);
   assert.equal(core.rows("article_publication_history_p3").length,1);
   assert.equal(core.rows("e2e_generation_progress_v1")[0]?.state,"completed_verified");
