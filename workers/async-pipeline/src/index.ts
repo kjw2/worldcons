@@ -73,6 +73,7 @@ import { FranceApiRequestError } from "./france-legifrance-governor";
 import { seedSpainBodyArchiveRecovery,spainBodyArchiveTarget } from "./spain-body-archive-recovery";
 import { parseFranceRecoveryCommand, seedFranceRecovery, advanceFranceRecovery, type FranceRecoveryProgress } from "./france-legifrance-recovery";
 import { parseFranceAuditRetryCommand, prepareFranceAuditRetry, applyFranceAuditRetry } from "./france-enfance-audit-retry";
+import { germanRetryCommand, recoverGermanTerminology } from "./german-terminology-retry";
 import { parseGermanyRecoveryCommand, recoverGermanLegacySummary } from "./germany-legacy-recovery";
 import { WEBSITE_DUPLICATE_JOB,verifyKnownWebsiteDuplicate } from "./neuris-known-website-recovery";
 import { sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
@@ -710,6 +711,19 @@ export class WorldconsOperatorCanaryWorkflow extends WorkflowEntrypoint<Env, Ope
       const prepared=await step.do("scotus-policy-migration-"+articleId,{timeout:"2 minutes",retries:{limit:0,delay:"1 second"}},()=>app.runScotusAutoRecovery({articleId}));
       const publication=await step.do("scotus-automatic-publication-"+articleId,{timeout:"2 minutes",retries:{limit:1,delay:"10 seconds"}},()=>app.runPublishArticle({articleId}));
       return {prepared,publication};
+    }
+    const terminology = germanRetryCommand(event.payload);
+    if (terminology) {
+      if (this.env.WORLDCONS_INGEST_STAGE_ENVIRONMENT !== "production" || !this.env.WORLDCONS_APP_SERVICE)
+        throw new NonRetryableError("de_terminology.disabled");
+      const app = this.env.WORLDCONS_APP_SERVICE as unknown as {
+        runSummaryArticle(input: {articleId:string; source:"admin"; requestedProvider:"cloudflare-ai-gateway";
+          expectedGermanTerminologyRetry:import("@/lib/cloudflare/summary/d1-summary-drain").SpainResummarySnapshotGuard}): Promise<unknown>;
+      };
+      return await step.do(terminology.mode, {timeout:"5 minutes",retries:{limit:0,delay:"1 second"}},
+        () => recoverGermanTerminology({coreDb:this.env.WORLDCONS_CORE, ingestDb:this.env.WORLDCONS_INGEST}, terminology,
+          (guard,articleId) => app.runSummaryArticle({articleId, source:"admin", requestedProvider:"cloudflare-ai-gateway",
+            expectedGermanTerminologyRetry:guard})));
     }
     const historical = historyCommand(event.payload);
     if (historical) {

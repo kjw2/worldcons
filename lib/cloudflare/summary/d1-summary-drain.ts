@@ -372,6 +372,7 @@ export async function runD1SummarizeArticle(input: {
   source?: "ingest" | "admin";
   expectedSpainResummary?: SpainResummarySnapshotGuard;
   expectedFranceAuditRetry?: SpainResummarySnapshotGuard;
+  expectedGermanTerminologyRetry?: SpainResummarySnapshotGuard;
   apiKeys: string[];
   model?: string;
   gateway?: GatewaySummaryConfig;
@@ -398,6 +399,20 @@ export async function runD1SummarizeArticle(input: {
         await sha256Canonical(row.summary_json) !== expected.summaryHash ||
         await sha256Canonical(row.source_metadata) !== expected.metadataHash) {
       throw new Error("summary_d1.spain_resummary_snapshot_changed");
+    }
+  }
+  if (input.expectedGermanTerminologyRetry) {
+    const expected = input.expectedGermanTerminologyRetry;
+    const error = normalizeSourceMetadata(row.error_context);
+    if (input.source !== "admin" || !input.gateway || input.expectedFranceAuditRetry || input.expectedSpainResummary ||
+        row.source_key !== "de-bverfg" || row.status !== "failed_summary" ||
+        row.translation_status !== "failed" || row.review_state !== "needs_triage" ||
+        row.error_class !== "summary_gateway.legal_evidence_review_required" ||
+        error.message !== "summary_gateway.legal_evidence_review_required:unreliable_legal_terminology" ||
+        row.summary_json != null || row.content_hash !== expected.contentHash || row.updated_at !== expected.updatedAt ||
+        await sha256Canonical(row.summary_json) !== expected.summaryHash ||
+        await sha256Canonical(row.source_metadata) !== expected.metadataHash) {
+      throw new Error("summary_d1.german_terminology_snapshot_changed");
     }
   }
   if (input.expectedFranceAuditRetry) {

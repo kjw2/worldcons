@@ -14,6 +14,7 @@ import {
   isOfficialHost,
   verifyBverfgOfficialText as verifyBverfgOfficialTextShared,
 } from "../../../lib/ingest/official-source-verify";
+import { matchingBverfgDocket } from "@/lib/ingest/bverfg-docket";
 import {
   normalizeSpainDateOnly,
   validateSpainDecisionDate,
@@ -251,7 +252,7 @@ async function fetchHtml(source: NativeCrawlerSource, url: string, bindings: Nat
 function bverfgDateContext(context: string, url: string) {
   const fromUrl = url.match(/\/(20\d{2})\/(\d{2})\/([a-z]{2})(20\d{2})(\d{2})(\d{2})_/i);
   const date = fromUrl ? `${fromUrl[4]}-${fromUrl[5]}-${fromUrl[6]}` : undefined;
-  const docket = context.match(/\b[12]\s+Bv[A-Z]+\s+\d+\/\d{2,4}\b/)?.[0];
+  const docket = matchingBverfgDocket(context, url);
   return { date: date ? `${date}T00:00:00.000Z` : dateIso(context), docket };
 }
 
@@ -277,6 +278,10 @@ function acceptBverfgOfficialVerification(candidate: NativeArticleCandidate, htm
   const verified = verifyBverfgOfficialText(html, finalUrl, requestedUrl);
   const priorEcli = candidate.metadata.ecli;
   if (typeof priorEcli === "string" && priorEcli.toLowerCase() !== verified.ecli.toLowerCase()) candidate.metadata.discoveryEcli = priorEcli;
+  const docket = matchingBverfgDocket(verified.text.slice(0, 4000), finalUrl);
+  if (docket) candidate.metadata.caseNumber = docket;
+  else if (candidate.metadata.discoveryIndex === "official-listing" &&
+      !matchingBverfgDocket(String(candidate.metadata.caseNumber ?? ""), finalUrl)) delete candidate.metadata.caseNumber;
   candidate.metadata.ecli = verified.ecli;
   candidate.metadata.officialIdentityVerification = "bverfg-ecli-exact-v1";
   candidate.url = finalUrl;

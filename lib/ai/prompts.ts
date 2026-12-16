@@ -1,4 +1,5 @@
 import type { NormalizedArticle } from "@/lib/sources/types";
+import { germanPanel } from "@/lib/ingest/bverfg-docket";
 import { SUMMARY_ENTITY_TYPES, SUMMARY_RISK_FLAGS, applicableSummaryRiskFlags, hasInstitutionalConstitutionalScope } from "@/lib/ai/schema";
 
 const SUMMARY_SCHEMA_RULES = `Schema rules:
@@ -40,7 +41,7 @@ Terminology rules:
 - Translate Supreme Court of the United States / SCOTUS consistently as "미국 연방대법원".
 - Do not call the Supreme Court of the United States "미국 대법원", "미국 연방 대법원", "미 연방대법원", or "미 대법원".
 - In German constitutional decisions, translate Asyl / Asylantrag as "망명" or "난민 신청", never transliterate them as "아스일".
-- Translate Bundesverfassungsgericht's Senat as "부" and Kammer as "재판부", never write "센트" for Senat.
+- For the German Federal Constitutional Court, use "재판부" for Senat (Erster Senat = 제1재판부, Zweiter Senat = 제2재판부) and "지정재판부" for Kammer. Never write "센트" for Senat. Keep the two numbers distinct.
 
 ${SUMMARY_SCHEMA_RULES}`;
 
@@ -85,6 +86,8 @@ function buildSummaryPromptWithText(article: NormalizedArticle, sourceText: stri
   const sourceInstructions = article.sourceKey === "es-tribunal-constitucional"
     ? "\nSpain HJ: summarize the actual resolution, including procedural orders and decisions that add no new constitutional doctrine. Do not use doctrinal novelty or an advisory about constitutional doctrine as a source-incompleteness or relevance criterion. Consider the whole supplied text, including the operative order and any separate opinions. Retain appropriate risk flags for actual missing or incomplete source text and other genuine uncertainty. " + CONSTITUTIONAL_SCOPE_RULE + "\n"
     : hasInstitutionalConstitutionalScope(article.sourceKey) ? "\n" + CONSTITUTIONAL_SCOPE_RULE + "\n" : "";
+  const panel = article.sourceKey === "de-bverfg" ? germanPanel(sourceText) : undefined;
+  const guidance = panel ? "\nUse this exact Korean designation when referring to the deciding panel in this case: " + panel + ". Do not apply it to a cited case. Distinguish non-acceptance for decision (Nichtannahme) from a rejection on the merits.\n" : "";
   return `Source jurisdiction: ${article.jurisdiction}
 Institution: ${article.institutionName}
 Content type: ${article.contentType}
@@ -92,7 +95,7 @@ Original language: ${article.originalLanguage}
 Original URL: ${article.originalUrl}
 Original title: ${article.originalTitle ?? ""}
 ${dateLabel}: ${article.originalPublishedAt ?? ""}
-${sourceInstructions}
+${sourceInstructions}${guidance}
 
 Cleaned source text:
 ${sourceText}
