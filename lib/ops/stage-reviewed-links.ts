@@ -1,7 +1,7 @@
 import type { D1RuntimeDatabase as DB } from "@/lib/cloudflare/d1/runtime-binding";
 import { e2eRows, type GenerationRow as Row } from "@/lib/cloudflare/e2e/generation-state";
 import { RELEASE_POLICY, RELEASE_SEAL, releaseEvidence, releaseTarget } from "@/lib/cloudflare/e2e/reviewed-release-policy";
-import { sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
+import { OFFICIAL_DATE_ONLY_POLICY, sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
 import { SPAIN_REMAINING_POLICY } from "@/lib/ingest/spain-remaining-review";
 
 // Reviewed R2 normalizations are content addressed. A website owner uses a
@@ -58,7 +58,7 @@ export async function reviewedSearch(step: Search, receipt: Row) {
 export async function replacedSearch(core: DB, candidates: {step:Search;receipt:Row}[], start:number) {
   const links=candidates.filter(({step:s,receipt:r})=>s.confirmed===1 && Date.parse(s.created_at)<start &&
     s.result_generation && s.result_generation!==r.generation_id && r.article_id===s.article_id &&
-    r.source_key==="es-tribunal-constitucional" && r.result==="completed_verified" && r.policy_version===SPAIN_REMAINING_POLICY)
+    r.source_key==="es-tribunal-constitucional" && r.result==="completed_verified" && (r.policy_version===SPAIN_REMAINING_POLICY || r.policy_version===OFFICIAL_DATE_ONLY_POLICY))
     .map(({step:s,receipt:r})=>[s.id,s.article_id,s.result_generation,r.generation_id,s.completed_at]);
   if (!links.length || links.length>128) return new Set<string>();
   const matches=await e2eRows(core,`SELECT json_extract(x.value,'$[0]') AS job
@@ -72,12 +72,27 @@ export async function replacedSearch(core: DB, candidates: {step:Search;receipt:
     WHERE g.article_id=json_extract(x.value,'$[1]') AND g.source_key=old.source_key AND g.source_key='es-tribunal-constitucional'
       AND old.expected_publication_state='published' AND g.expected_publication_state='published'
       AND g.expected_publication_id=old.expected_publication_id AND g.expected_publication_revision=old.expected_publication_revision+1
-      AND g.generation_seq=old.generation_seq+1 AND g.policy_version=? AND prev.verified_at<=json_extract(x.value,'$[4]')
+      AND g.generation_seq=old.generation_seq+1 AND g.policy_version=b.policy_version AND prev.verified_at<=json_extract(x.value,'$[4]')
       AND v.parent_version_id=old.expected_version_id
-      AND json_extract(b.evidence_document,'$.sourceArtifact.previousGenerationId')=old.generation_id
-      AND json_extract(b.evidence_document,'$.sourceArtifact.previousVersionId')=v.parent_version_id
-      AND json_extract(v.source_metadata,'$.spainRemainingCorrection.previousGenerationId')=old.generation_id
-    LIMIT 129`,JSON.stringify(links),SPAIN_REMAINING_POLICY);
+      AND ((g.policy_version=?
+        AND json_extract(b.evidence_document,'$.sourceArtifact.previousGenerationId')=old.generation_id
+        AND json_extract(b.evidence_document,'$.sourceArtifact.previousVersionId')=v.parent_version_id
+        AND json_extract(v.source_metadata,'$.spainRemainingCorrection.previousGenerationId')=old.generation_id)
+      OR (g.policy_version=? AND g.created_at<?
+        AND json_extract(b.evidence_document,'$.schema')='worldcons.official-date-only-approval.v1'
+        AND json_extract(b.evidence_document,'$.authorizationBasis')='managed_generation'
+        AND json_extract(b.evidence_document,'$.previousApprovalKey')=old.approval_key
+        AND json_extract(b.evidence_document,'$.previousGenerationId')=old.generation_id
+        AND json_extract(b.evidence_document,'$.previousVersionId')=v.parent_version_id
+        AND json_extract(b.evidence_document,'$.checks.dateOnlyChange')=1
+        AND json_extract(b.evidence_document,'$.checks.officialDateMatches')=1
+        AND json_extract(b.evidence_document,'$.correctedOriginalPublishedAt')=v.original_published_at
+        AND v.canonical_url='https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/'||json_extract(b.evidence_document,'$.hjId')
+        AND EXISTS(SELECT 1 FROM article_content_versions_p3 pv
+          WHERE pv.id=v.parent_version_id AND pv.article_id=v.article_id AND pv.source_key=v.source_key
+            AND pv.canonical_url=v.canonical_url AND pv.original_published_at IS NOT v.original_published_at
+            AND pv.cleaned_text=v.cleaned_text AND pv.summary_json=v.summary_json AND pv.korean_title=v.korean_title)))
+    LIMIT 129`,JSON.stringify(links),SPAIN_REMAINING_POLICY,OFFICIAL_DATE_ONLY_POLICY,new Date(start).toISOString());
   return new Set(matches.map(x=>String(x.job)));
 }
 

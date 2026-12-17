@@ -8,10 +8,11 @@ export class ScotusTransportFailure extends Error {
   constructor(code:string, readonly notBefore:number, readonly sourceWide:boolean) { super(code); }
 }
 
-/** Only official listing metadata and aggregate counts cross a Workflow sleep.
+/** Only official listing metadata, receipt IDs and counts cross a Workflow sleep.
  * Never checkpoint a PDF, translated text, Response or live database binding. */
 export interface ScotusResume {
   pending: NativeArticleCandidate[];
+  receipts?: {articleId:string|null;contentHash:string;outcome:string}[];
   discoveredCount:number;
   fetchedCount:number; insertedCount:number; refreshedCount:number; unchangedCount:number;
   preservedCount:number; provenanceAttachedCount:number; duplicateCount:number; uncollectedCount:number;

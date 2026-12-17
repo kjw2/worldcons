@@ -386,6 +386,11 @@ test("scheduled SCOTUS respects a 429 and resumes only unfinished PDFs after a t
   }),fetcher,()=>at);
   assert.deepEqual(waits,[900000,240000,480000]);
   assert.deepEqual([lists,first,other],[2,3,1]);
+  const saved=store.statements.filter(x=>x.sql.includes("UPDATE ingestion_runs SET finished_at")).at(-1)!;
+  const receipts=JSON.parse(String(saved.values[6])).receipts;
+  assert.equal(receipts.length,2);
+  assert.equal(new Set(receipts.map((r:{articleId:string})=>r.articleId)).size,2);
+  for(const receipt of receipts)assert.deepEqual(Object.keys(receipt).sort(),["articleId","contentHash","outcome"]);
   assert.deepEqual([run.discoveredCount,run.insertedCount,run.failedCount,run.fetchedCount],[2,2,0,2]);
   assert.equal(run.status,"completed");
   assert.ok([...store.articles.values()].every(a=>a.status==="cleaned"));

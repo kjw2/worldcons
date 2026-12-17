@@ -1,0 +1,39 @@
+// Run inside Cloudflare MCP. Pass the account, four deployment D1 IDs,
+// and inclusive ISO times. Return only counts and event IDs, never raw logs.
+async (account,scope,start,end) => {
+  const path="/accounts/"+account;
+  const get=(route,query)=>cloudflare.request({method:"GET",path:path+route,query});
+  const queues=await get("/queues",{per_page:100});
+  if(!queues.success || queues.result.length>=100)throw Error("audit.queue_scope");
+  const targets=[...scope,...queues.result.filter(q=>q.queue_name.startsWith("worldcons-")).map(q=>q.queue_id)];
+  const events={schema:"worldcons.audit-trail.v1",start,end,scope,complete:false,inspected:0,reads:0,unknown:[],writes:[]};
+  let cursor;
+  for(let page=0;page<50;page++){
+    const r=await get("/logs/audit",{since:start,before:new Date(Date.parse(end)+1).toISOString(),
+      limit:1000,"action_type.not":"view",...(cursor?{cursor}:{})});
+    if(!r.success || !Array.isArray(r.result) || r.result.length!==r.result_info?.count)break;
+    for(const x of r.result) {
+      const u=String(x.raw?.uri??"").split("?")[0];
+      const id=String(x.resource?.id??"");
+      if(!targets.some(t=>id===t || u.includes("/"+t)) && !/worldcons(?:[-_/]|$)/.test(u+" "+id))continue;
+      events.inspected++;
+      const key=x.id;
+      if(!key || !x.actor?.type || !x.action?.time)events.unknown.push(key??"missing");
+      else if(x.action.result==="failure" || ["GET","HEAD"].includes(x.raw?.method) ||
+        (x.resource.product==="vectorize" && x.resource.type==="indexes.get_by_ids"))events.reads++;
+      else if(x.resource.type==="database.query"){
+        const resp=x.resource.response;
+        const ray=x.raw?.cf_ray_id?.toLowerCase();
+        if(!Array.isArray(resp)||!resp.length)events.unknown.push(scope.includes(id) && /^[0-9a-f]{16}$/.test(ray)?
+          key+"|"+id+"/"+ray:key);
+        else if(resp.some(s=>s.meta?.rows_written>0||s.meta?.changed_db===true))events.writes.push(key);
+        else if(resp.every(s=>s.meta?.rows_written===0&&s.meta?.changed_db===false))events.reads++;
+        else events.unknown.push(key);
+      }else events.writes.push(key);
+    }
+    if(!r.result_info.cursor){events.complete=true;break;}
+    if(r.result_info.cursor===cursor)break;
+    cursor=r.result_info.cursor;
+  }
+  return events;
+}
