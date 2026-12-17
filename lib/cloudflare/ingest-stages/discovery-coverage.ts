@@ -1,4 +1,5 @@
 import {canonicalOfficialArticleUrl,spainOfficialDecisionId} from "../../search/official-case-url";
+import { courtWaits } from "./official-wait";
 import {canonicalJson} from "@/lib/backfill/canonical-json";
 import {sha256Canonical} from "../e2e/contracts";
 import {e2eRows} from "../e2e/generation-state";
@@ -231,8 +232,22 @@ export async function captureDiscoverySnapshot(db:D1RuntimeDatabase,core:D1Runti
       ||Number(needsDownstreamResume(b.id))-Number(needsDownstreamResume(a.id))
       ||String(latest.get(a.id)?.completed_at??known.get(a.candidate.url)?.fetched_at??"").localeCompare(String(latest.get(b.id)?.completed_at??known.get(b.candidate.url)?.fetched_at??""))
       ||a.id.localeCompare(b.id));
-    const rechecks=new Set(due.slice(0,Math.max(0,Math.min(input.recheckLimit,20))).map(x=>x.id));
-    const downstreamResume=new Set(due.filter(x=>needsDownstreamResume(x.id)&&!needsSpainDateRecovery(known.get(x.candidate.url))).slice(0,Math.max(0,Math.min(input.recheckLimit,20))).map(x=>x.id));
+    // A stable NeuRIS listing used to reuse the original successful crawl
+    // indefinitely when the official website body was still unavailable.
+    // Reacquire through the ordinary guarded pipeline, never redrive a review.
+    const limit=Math.max(0,Math.min(input.recheckLimit,20));
+    const waits=input.sourceKey==="de-bverfg" && input.coverage==="api-window" && limit>0
+      ? await courtWaits(db) : new Map<string,import("./official-wait").CourtWait>();
+    const official=new Set<string>();
+    for(const {candidate,id} of identified){
+      const wait=waits.get(id);
+      if(wait && wait.next<=owner.now && latest.get(id)?.id===wait.crawl &&
+          await sha256Canonical(candidate)===wait.snapshot)official.add(id);
+    }
+    const waiting=[...waits.keys()].filter(id=>official.has(id)).slice(0,limit);
+    const remaining=due.filter(x=>!waits.has(x.id)).slice(0,limit-waiting.length);
+    const rechecks=new Set([...waiting,...remaining.map(x=>x.id)]);
+    const downstreamResume=new Set(remaining.filter(x=>needsDownstreamResume(x.id)&&!needsSpainDateRecovery(known.get(x.candidate.url))).map(x=>x.id));
     const items:Item[]=[];
     for(const {candidate,id} of identified) {
       const snapshotHash=await sha256Canonical(candidate),artifactRef="stages/ingest-discovery/"+input.sourceKey+"/"+snapshotHash+".json";

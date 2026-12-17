@@ -1,10 +1,13 @@
 import type { D1RuntimeDatabase } from "@/lib/cloudflare/d1/runtime-binding";
+import { readHjWaits } from "./stage-hj-waits";
+import { courtWaits, nextOfficialCheck } from "@/lib/cloudflare/ingest-stages/official-wait";
+import { stageException, type ExceptionJob, type StageProof } from "./stage-exceptions";
 import { REMOVAL_AUTHORITY_POLICY, sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
 import { currentGenerations, e2eRows, type GenerationRow } from "@/lib/cloudflare/e2e/generation-state";
 import { CURRENT_OUTBOX_SQL } from "@/lib/cloudflare/e2e/search-repair-dispatcher";
 import { buildIngestStageIdempotencyKey, isIngestStage } from "@/lib/cloudflare/ingest-stages/contracts";
 import { articleReviewSql, receiptReviewJoins } from "@/lib/cloudflare/ingest-stages/dead-letter-authority";
-import { terminalFrom, terminalMatchesEvent, type Terminal } from "@/lib/cloudflare/ingest-stages/dead-letter-guard";
+import { terminalFrom, terminalMatchesEvent } from "@/lib/cloudflare/ingest-stages/dead-letter-guard";
 import { assessDeadLetter, disposition, reviewedCodes } from "@/lib/cloudflare/ingest-stages/dead-letter-review";
 import { currentHistoricalReceipt, historicalJob, HISTORY_POLICY } from "@/lib/cloudflare/e2e/german-publication-snapshot";
 import { INCREMENTAL_SOURCE_KEYS, isIncrementalSourceKey } from "@/lib/ingest/incremental";
@@ -28,7 +31,7 @@ export async function readStageReceipts(db: StageDatabases, ids: string[], now: 
   const heads = await currentGenerations(core, articles, { jsonBatching: true });
   const keys = [...heads.values()].filter(g => g.input_current).map(g => g.generation_id);
   const read = () => e2eRows(core, `SELECT g.article_id,g.generation_id,g.source_key,g.created_at,b.created_at approved_at,
-      g.policy_version,g.discovery_candidate_id,g.source_evidence_ref,b.source_artifact_hash,
+      g.expected_version_id,g.policy_version,g.discovery_candidate_id,g.source_evidence_ref,b.source_artifact_hash,
       e.verified_at,e.result,e.applied_fence,e.document_fingerprint,e.fts_fingerprint,e.evidence_id,
       e.evidence_document,e.verification_fence
     ${receiptReviewJoins}
@@ -84,12 +87,15 @@ export interface ReviewedTerminal {
   key: string;
   reason: "recovery" | "superseded" | "duplicate" | "policyHold" | "externalWait";
 }
-type Failure = Terminal & { matched: number };
+type Failure = ExceptionJob;
 
 // Inventory includes discovery and every source. A cap or failed read must
 // not silently drop new, changed or unattributed failures.
 async function inventory(db: D1RuntimeDatabase) {
   return watchdogRows<Failure>(db, `SELECT j.id,j.stage,j.source_key,j.article_id,j.source_version,j.content_hash,
+      j.attempt_count,j.max_attempts,
+      (SELECT min(ev.occurred_at) FROM ingest_stage_job_events ev WHERE ev.job_id=j.id
+        AND ev.event_type IN ('job_retry_scheduled','job_dead_lettered')) first_failure,
       j.idempotency_key,j.created_at,j.completed_at,j.last_failure_retryable,j.last_error_code,
       CASE WHEN j.last_error_summary='official_source_unavailable' THEN j.last_error_summary END last_error_summary,
       j.claimed_fencing_token,j.payload_ref,e.id event_id,(${terminalMatchesEvent}) matched
@@ -97,11 +103,44 @@ async function inventory(db: D1RuntimeDatabase) {
     WHERE j.status='dead_letter' LIMIT ${failureLimit + 1}`);
 }
 
+// A changed court receipt is a successor only once its own scheduled
+// search job points to the current, independently verified generation.
+async function courtSuccessor(db: StageDatabases, job: Failure, now: string) {
+  const [row] = await e2eRows(db.ingest, `SELECT c.id crawl,n.id normalized,t.result_ref owner,
+      t.source_version,s.result_ref generation
+    FROM ingest_stage_jobs c
+    JOIN ingest_stage_jobs n ON n.article_id=c.article_id AND n.source_key=c.source_key
+      AND n.stage='normalize' AND n.status='succeeded' AND n.payload_ref=c.result_ref
+      AND n.created_at>=c.completed_at AND n.payload_ref='stages/private-neuris/bverfg-neuris-private-v1/receipt/'||n.content_hash||'.json'
+    JOIN ingest_stage_jobs t ON t.article_id=n.article_id AND t.source_key=n.source_key
+      AND t.stage='translate' AND t.source_version='neuris-auto-v1:'||n.id
+      AND t.status='succeeded' AND t.created_at=n.completed_at AND t.content_hash=n.content_hash AND t.payload_ref=n.result_ref
+    JOIN ingest_stage_jobs s ON s.article_id=t.result_ref AND s.source_key=t.source_key
+      AND s.stage='search' AND s.status='succeeded' AND s.source_version=t.source_version
+      AND s.content_hash=t.content_hash AND s.completed_at>=t.completed_at AND s.completed_at<=?
+    WHERE c.id=(SELECT id FROM ingest_stage_jobs WHERE article_id=? AND stage='crawl'
+      ORDER BY created_at DESC,id DESC LIMIT 1)
+      AND c.status='succeeded' AND c.source_key=? AND c.created_at>? LIMIT 1`,
+    now, job.article_id, job.source_key, job.completed_at);
+  if (!row || !/^[a-f0-9-]{36}$/.test(String(row.owner))) return;
+  const owner = String(row.owner);
+  const receipt = (await readStageReceipts(db,[owner],now)).get(owner);
+  if (receipt?.source_key === job.source_key && receipt?.result === "completed_verified"
+      && receipt.discovery_candidate_id === job.article_id && row.generation === "generation:" + receipt.generation_id
+      && Date.parse(String(receipt.verified_at)) > Date.parse(job.completed_at!)) {
+    return { receipt, anchor:{ articleId:owner, normalizeId:row.normalized, crawlId:row.crawl } };
+  }
+}
+
 async function classify(db: StageDatabases, jobs: Failure[], now: string) {
   const signals = emptySignals();
   const reviewed: ReviewedTerminal[] = [];
-  function track(j: Failure, reason: ReviewedTerminal["reason"]) {
+  const proofs = new Map<string,StageProof>();
+  function track(j: Failure, reason: ReviewedTerminal["reason"], evidence:Omit<StageProof,"reason">={}) {
     signals[reason]++;
+    const proof={reason,...evidence};
+    proofs.set(j.id,proof);
+    if (reason==="externalWait" && stageException(j,proof,now).alert) return;
     reviewed.push({ id: j.id, source: j.source_key!, stage: j.stage, fence: j.claimed_fencing_token!,
       completed: j.completed_at!, code: j.last_error_code!, key: j.idempotency_key, reason });
   }
@@ -113,7 +152,12 @@ async function classify(db: StageDatabases, jobs: Failure[], now: string) {
   const owners = ids.length ? await readOwners() : [];
   const changed: { job: Failure; article: GenerationRow; receipt: GenerationRow }[] = [];
   const byId = new Map(owners.map(row => [row.id, row]));
-  const receipts = await readStageReceipts(db, ids, now);
+  const aliases=owners.flatMap(a=>typeof a.owner_id==="string"?[a.owner_id]:[]);
+  const receipts = await readStageReceipts(db, [...ids,...aliases], now);
+  const privateIds=owners.filter(o=>o.owner_id || o.awaiting===1).map(o=>o.id);
+  const unexpected=new Set(privateIds.length ? (await e2eRows(db.search,`SELECT article_id FROM search_documents
+    WHERE article_id IN (SELECT value FROM json_each(?)) LIMIT 97`,JSON.stringify(privateIds))).map(d=>d.article_id) : []);
+  const waits=jobs.some(j=>j.last_error_summary==="official_source_unavailable") ? await courtWaits(db.ingest) : null;
   // These few non-article NeuRIS cases have a different identity model.
   // Cap special reviews independently of the bulk indexed article reads.
   let remaining = 10;
@@ -124,75 +168,107 @@ async function classify(db: StageDatabases, jobs: Failure[], now: string) {
       || j.idempotency_key !== buildIngestStageIdempotencyKey({ articleId: j.article_id, stage: j.stage,
         sourceVersion: j.source_version, contentHash: j.content_hash })) {
       signals.unknown++;
+      proofs.set(j.id,{reason:"unknown"});
       continue;
     }
     if (j.source_key === "de-bverfg" && j.article_id.startsWith("native:") && ["crawl","translate"].includes(j.stage)) {
-      if (remaining-- <= 0) { signals.unknown++; continue; }
-      const { reason } = await assessDeadLetter(db, j, now);
+      if (remaining-- <= 0) { signals.unknown++; proofs.set(j.id,{reason:"unknown"}); continue; }
+      const { reason,anchor } = await assessDeadLetter(db, j, now);
       const kind = disposition(reason);
       // An exhausted transport failure still needs attention. A proven
       // official-body wait is a separate observation, not an active fault.
-      if (reason === "transport_wait") signals.externalWait++;
-      else if (kind === "success") track(j, "recovery");
-      else if (kind === "external_wait") track(j, "externalWait");
-      else if (kind === "policy_hold") track(j, "policyHold");
+      const wait=waits?.get(j.article_id);
+      if (reason === "transport_wait") signals.unresolved++;
+      else if (kind === "success") track(j, "recovery", {anchor});
+      else if (kind === "external_wait" && wait?.job===j.id && Date.parse(wait.checked)<=Date.parse(now))
+        track(j, "externalWait", {anchor:{...anchor,crawlId:wait.crawl},next:wait.next,checked:wait.checked});
+      else if (reason === "official_source_wait" && !wait) {
+        const successor = await courtSuccessor(db,j,now);
+        if (successor) track(j,"superseded",successor);
+        else signals.unresolved++;
+      }
+      else if (kind === "policy_hold") track(j, "policyHold",{anchor});
       else signals.unresolved++;
       continue;
     }
     const a = byId.get(j.article_id), r = receipts.get(j.article_id);
-    if (!a || a.source_key !== j.source_key || j.source_version !== j.content_hash
+    if (!a || unexpected.has(j.article_id) || a.source_key !== j.source_key || j.source_version !== j.content_hash
       || !reviewedCodes[j.stage]?.includes(j.last_error_code)) signals.unresolved++;
     else if (a.content_hash !== j.content_hash) {
       if (r) changed.push({ job: j, article: a, receipt: r });
       else signals.unresolved++;
-    } else if (a.owner_id && ["translate","public-judgment"].includes(j.stage)) track(j, "duplicate");
-    else if (a.awaiting === 1 && j.stage === "translate" && j.source_key === "es-tribunal-constitucional") track(j, "externalWait");
+    } else if (a.owner_id && ["translate","public-judgment"].includes(j.stage)) {
+      const ownerReceipt=receipts.get(String(a.owner_id));
+      if(ownerReceipt?.source_key===j.source_key && ownerReceipt?.result==="completed_verified")
+        track(j,"duplicate",{owner:a,receipt:ownerReceipt});
+      else signals.unresolved++;
+    } else if (a.awaiting === 1 && j.stage === "translate" && j.source_key === "es-tribunal-constitucional") {
+      const checked=String(a.fetched_at??"");
+      if(Date.parse(checked)<=Date.parse(now))track(j,"externalWait",{owner:a,next:nextOfficialCheck(checked,false),checked});
+      else signals.unresolved++;
+    }
     else if (!a.history || !a.version_hash || !r || r.generation_id !== a.generation_id || r.source_key !== j.source_key
       || !(Date.parse(String(r.verified_at)) > Date.parse(j.completed_at!))) signals.unresolved++;
-    else if (a.state === "withdrawn" && r.result === "withdrawal_verified") track(j, "policyHold");
+    else if (a.state === "withdrawn" && r.result === "withdrawal_verified") track(j, "policyHold",{owner:a,receipt:r});
     else if (historicalJob(j) && r.policy_version === HISTORY_POLICY) {
       try {
-        if (await currentHistoricalReceipt(core, r)) track(j, "duplicate");
+        if (await currentHistoricalReceipt(core, r)) track(j, "duplicate",{owner:a,receipt:r});
         else signals.unresolved++;
       } catch { signals.unresolved++; }
     }
     else if (a.state === "published" && a.eligible && r.result === "completed_verified"
       && (j.stage !== "public-judgment" || Date.parse(String(r.approved_at)) > Date.parse(j.completed_at!))
-      && (j.stage !== "publish" || Date.parse(String(r.created_at)) > Date.parse(j.completed_at!))) track(j, "recovery");
+      && (j.stage !== "publish" || Date.parse(String(r.created_at)) > Date.parse(j.completed_at!))) track(j, "recovery",{owner:a,receipt:r});
     else signals.unresolved++;
   }
   if (changed.length) {
     const successors = await readSuccessors(db.ingest, changed);
-    if (successors.size && JSON.stringify(owners) !== JSON.stringify(await readOwners()))
-      throw Error("health.owner_changed");
-    for (const { job } of changed) {
-      if (successors.has(job.id)) track(job, "superseded");
+    for (const { job,article,receipt } of changed) {
+      if (successors.has(job.id)) track(job, "superseded",{owner:article,receipt});
       else signals.unresolved++;
     }
   }
-  return { signals, reviewed };
+  if (ids.length && JSON.stringify(owners)!==JSON.stringify(await readOwners())) throw Error("health.owner_changed");
+  const records=jobs.map(job=>stageException(job,proofs.get(job.id)??{reason:"unresolved"},now));
+  return { signals, reviewed, records };
 }
 
 // Alerting is a current operational signal only. No M4 resolution, approval,
 // retry or deletion is implied. Incomplete evidence never silences an alert.
-export async function readStageFailureReview(db: StageDatabases, now: string) {
+async function observeTerminals(db: StageDatabases, now: string) {
   const jobs = await inventory(db.ingest);
   if (jobs.length > failureLimit) return {
     summary: { total: null, atLeast: jobs.length, bySource: null, currentSignals: null, open: null, alerting: null },
-    reviewed: [] as ReviewedTerminal[],
+    reviewed: [] as ReviewedTerminal[], records:null,
   };
   const bySource = INCREMENTAL_SOURCE_KEYS.map(sourceKey => ({
     sourceKey, count: jobs.filter(job => job.source_key === sourceKey).length,
   }));
   const review = jobs.length ? await classify(db, jobs, now).catch(() => null)
-    : { signals: emptySignals(), reviewed: [] };
+    : { signals: emptySignals(), reviewed: [], records:[] };
   if (jobs.length && JSON.stringify(jobs) !== JSON.stringify(await inventory(db.ingest))) throw Error("health.inventory_changed");
   const currentSignals = review?.signals ?? null;
   const open = currentSignals ? currentSignals.unresolved + currentSignals.policyHold + currentSignals.externalWait
     + currentSignals.superseded + currentSignals.unknown : null;
   const alerting = review ? jobs.length - review.reviewed.length : null;
   return { summary: { total: jobs.length, atLeast: jobs.length, bySource, currentSignals, open, alerting },
-    reviewed: review?.reviewed ?? [] };
+    reviewed: review?.reviewed ?? [], records:review?.records??null };
+}
+
+export async function readStageFailureReview(db: StageDatabases, now: string) {
+  const { summary,reviewed }=await observeTerminals(db,now);
+  return {summary,reviewed};
+}
+
+/** Authenticated operations and the read-only audit only. */
+export async function readStageExceptionRegister(db: StageDatabases, now:string) {
+  const {summary,records}=await observeTerminals(db,now);
+  if(!records || summary.total!==records.length || records.filter(x=>x.alert).length!==summary.alerting)
+    throw Error("exceptions.incomplete_inventory");
+  const hjWaits = await readHjWaits(db,now);
+  const hjAlerting = hjWaits.filter(x=>x.alert).length;
+  return {observedAt:now, summary, hjWaits, hjAlerting, requiresAttention:summary.alerting!==0 || hjAlerting>0,
+    records:records.filter(r=>r.kind!=="recovery").sort((a,b)=>a.jobId.localeCompare(b.jobId))};
 }
 
 export async function readStageFailures(db: StageDatabases, now: string) {

@@ -9,6 +9,7 @@ import {
 } from "@/lib/cloudflare/ingest-stages/redrive";
 import { parseAdminIngestStageRedriveBody } from "@/lib/security/admin-api-validation";
 import { reviewDeadLetter } from "@/lib/cloudflare/ingest-stages/dead-letter-review";
+import { readStageExceptionRegister } from "@/lib/ops/stage-evidence";
 import {
   adminMutationAuthFailureStatus,
   adminSessionIdentityFromRequest,
@@ -24,6 +25,7 @@ export const revalidate = 0;
  * route: every method here requires an admin session/secret, and the POST
  * additionally requires an admin-session CSRF token or the operator secret.
  *
+ * GET  ?register=1 -> private terminal evidence and separate HJ check deadlines.
  * GET  ?stage=<stage>&jobId=<optional>  -> stage-wide time/budget diagnosis,
  *      and a bounded list. Exact job lookup also runs the read-only review.
  * POST {stage,jobId,fencingToken,reviewToken,reason,confirmation:"redrive"} -> one fenced,
@@ -43,6 +45,16 @@ export function GET(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   const url = new URL(request.url);
+  if (url.searchParams.get("register") === "1") {
+    const ingest=ingestBinding();
+    if(!ingest)return NextResponse.json({error:"Ingest unavailable"},{status:503});
+    return readStageExceptionRegister({
+      ingest,core:getRuntimeD1Binding("worldcons_core"),search:getRuntimeD1Binding("worldcons_search"),
+    },new Date().toISOString()).then(
+      data=>NextResponse.json(data,{headers:{"Cache-Control":"private, no-store"}}),
+      ()=>NextResponse.json({error:"Exception register incomplete"},{status:503,headers:{"Cache-Control":"private, no-store"}}),
+    );
+  }
   const stage = stageFrom(url.searchParams.get("stage"));
   if (!stage) {
     return NextResponse.json({ error: "A valid stage query parameter is required." }, { status: 400 });

@@ -21,9 +21,9 @@ import { readSuccessors } from "@/lib/ops/stage-successor";
 import { inspectPublication } from "@/lib/cloudflare/ingest-stages/dead-letter-authority";
 import { reviewDeadLetter } from "@/lib/cloudflare/ingest-stages/dead-letter-review";
 import { readWatchdogStageBacklog } from "@/lib/ops/watchdog-staged";
-import { readStageFailureReview, readStageFailures } from "@/lib/ops/stage-evidence";
+import { readStageExceptionRegister, readStageFailureReview, readStageFailures } from "@/lib/ops/stage-evidence";
 import { redriveIngestStageDeadLetter } from "@/lib/cloudflare/ingest-stages/redrive";
-import { registerIngestStageJob, claimIngestStageJobs, failIngestStageJob } from "@/lib/cloudflare/ingest-stages/repository";
+import { completeIngestStageJob, registerIngestStageJob, claimIngestStageJobs, failIngestStageJob } from "@/lib/cloudflare/ingest-stages/repository";
 import { parseAdminIngestStageRedriveBody } from "@/lib/security/admin-api-validation";
 import type { IngestStage } from "@/lib/cloudflare/ingest-stages/contracts";
 
@@ -154,12 +154,21 @@ test("unknown failure, missing event, wrong stage, D1 errors and an identity blo
   const db = databases(t);
   const id = await fail(db.ingest, "search", "unexpected");
   assert.equal((await reviewDeadLetter(db,"search",id,now)).reason,"unknown_failure");
+  db.ingest.db.exec("UPDATE ingest_stage_jobs SET last_error_summary='private credentials'");
+  const unknown=await readStageExceptionRegister(db,now);
+  assert.equal(unknown.records[0].kind,"unresolved");
+  assert.equal(unknown.records[0].alert,true);
+  assert.equal(unknown.records[0].action,"quarantine_and_alert");
+  assert.doesNotMatch(JSON.stringify(unknown),/private credentials/);
   assert.equal((await reviewDeadLetter(db,"publish",id,now)).reason,"terminal_unconfirmed");
   db.ingest.db.exec("UPDATE ingest_stage_jobs SET last_failure_retryable=1");
   assert.equal((await redriveIngestStageDeadLetter(db.ingest,{stage:"search",jobId:id,operatorId:"reviewer",
     reason:"manual",expectedFencingToken:"1",reviewToken:hash,now})).outcome,"denied_fencing_mismatch");
   db.ingest.db.exec("DELETE FROM ingest_stage_job_events");
   assert.equal((await reviewDeadLetter(db,"search",id,now)).reason,"terminal_unconfirmed");
+  const lost=(await readStageExceptionRegister(db,now)).records[0];
+  assert.equal(lost.kind,"unknown");
+  assert.equal(lost.alert,true);
   db.ingest.beforeStatement=()=>{throw Error("private credentials");};
   const r = await reviewDeadLetter(db,"search",id,now);
   assert.equal(r.reason,"review_unavailable");
@@ -238,6 +247,12 @@ test("후속 버전은 운영 경보에서만 분리하고 과거 실패의 재�
   assert.equal(summary.currentSignals?.recovery, 0);
   assert.equal(reviewed[0].id, db.id);
   assert.equal(reviewed[0].reason, "superseded");
+  const entry=(await readStageExceptionRegister(db,new Date().toISOString())).records[0];
+  assert.equal(entry.kind,"superseded");
+  assert.equal(entry.action,"link_successor");
+  assert.equal(entry.evidence.ownerId,articleId);
+  assert.ok(entry.evidence.versionId && entry.evidence.generationId && entry.evidence.verificationId);
+  assert.equal(entry.alert,false);
   assert.ok(!JSON.stringify(summary).includes(articleId));
   const exact = await db.review();
   assert.equal(exact.reason, "stale_source");
@@ -371,6 +386,10 @@ test("verified withdrawal stays private and cannot restore an old approval", asy
   assert.equal(held.disposition,"policy_hold");
   const history = await readStageFailures({ingest,core,search},new Date().toISOString());
   assert.equal(history.currentSignals?.policyHold,1);
+  const record=(await readStageExceptionRegister({ingest,core,search},new Date().toISOString())).records[0];
+  assert.equal(record.action,"keep_private");
+  assert.equal(record.nextCheckAt,null);
+  assert.ok(record.evidence.verificationId);
   assert.equal(history.open,1);
   assert.equal(history.alerting,0);
   assert.equal(held.resolved,false);
@@ -414,9 +433,10 @@ test("an HJ alias requires matching official ID, text, hash, date and an eligibl
     .run(...Object.values(alias) as never[]);
   const id=await fail(ingest,"public-judgment","e2e.duplicate_official_case",aliasId,es);
   const review=()=>reviewDeadLetter(db,"public-judgment",id,now);
-  assert.equal((await review()).disposition,"duplicate");
-  assert.equal((await readStageFailures(db,now)).currentSignals?.duplicate,1);
-  assert.equal((await readStageFailures(db,now)).alerting,0);
+  // A matching owner alone is insufficient without a current search receipt.
+  assert.equal((await review()).reason,"owner_search_unconfirmed");
+  assert.equal((await readStageFailures(db,now)).currentSignals?.duplicate,0);
+  assert.equal((await readStageFailures(db,now)).alerting,1);
   core.db.prepare("UPDATE articles SET cleaned_text='drift' WHERE id=?").run(articleId);
   assert.equal((await readStageFailures(db,now)).currentSignals?.unresolved,1);
   assert.equal((await review()).resolved,false);
@@ -426,7 +446,7 @@ test("HJ pending body stays on hold without inferring a recovery from translate_
   const db = databases(t);
   const id=await fail(db.ingest,"translate","ingest_stage.translate_skipped",articleId,es);
   db.core.db.prepare(`UPDATE articles SET source_key=?,canonical_url='https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32174',
-    content_hash=?,status='metadata_only',review_state='needs_triage',lifecycle_collection_state='metadata_only',
+    fetched_at='2026-10-11T22:00:00.000Z',content_hash=?,status='metadata_only',review_state='needs_triage',lifecycle_collection_state='metadata_only',
     lifecycle_processing_state='not_ready',lifecycle_review_state='needs_review',lifecycle_attention_code='collection.metadata_only',
     summary_json=NULL,source_metadata=?`).run(es,hash,JSON.stringify({hjId:"32174",sourceTextStatus:"awaiting_hj_full_text",
     review:{reason:"official_source_body_unavailable"}}));
@@ -434,6 +454,38 @@ test("HJ pending body stays on hold without inferring a recovery from translate_
   assert.equal(r.disposition,"external_wait");
   assert.equal((await readStageFailures(db,now)).currentSignals?.externalWait,1);
   assert.equal((await readStageFailures(db,now)).alerting,0);
+  const wait=(await readStageExceptionRegister(db,now)).records[0];
+  assert.equal(wait.jobId,id);
+  const missing = await readStageExceptionRegister(db,now);
+  assert.equal(missing.hjWaits.length,1);
+  assert.equal(missing.hjWaits[0].action,"quarantine_and_alert");
+  assert.equal(missing.hjAlerting,1);
+  assert.equal(missing.summary.total,1);
+  assert.equal(missing.requiresAttention,true);
+  const url="https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32174";
+  for (const stage of ["crawl","normalize"] as const) {
+    const {job}=await registerIngestStageJob(db.ingest,{stage,sourceKey:es,articleId:"native:body",
+      sourceVersion:"snapshot",contentHash:hash,now:terminal});
+    const [claimed]=await claimIngestStageJobs(db.ingest,{stage,workerId:"fixture",limit:1,leaseSeconds:300,now:terminal});
+    assert.ok(await completeIngestStageJob(db.ingest,{jobId:job.id,stage,now:terminal,
+      fencingToken:claimed.claimed_fencing_token!,resultRef:stage==="crawl"?url:articleId}));
+    if(stage==="normalize") db.core.db.prepare("UPDATE articles SET source_metadata=json_set(source_metadata,'$.ingestion.runId',?)")
+      .run("ingest-stage:"+job.id);
+  }
+  const checked=await readStageExceptionRegister(db,now);
+  assert.equal(checked.requiresAttention,false);
+  assert.equal(checked.hjWaits[0].action,"recheck_source");
+  assert.equal(checked.hjWaits[0].nextCheckAt,wait.nextCheckAt);
+  assert.equal(checked.hjWaits[0].articleId,articleId);
+  assert.equal(wait.nextCheckAt,"2026-10-12T21:00:00.000Z");
+  const late=await readStageExceptionRegister(db,"2026-10-12T23:00:00.000Z");
+  assert.equal(late.records[0].overdue,true);
+  assert.equal(late.hjAlerting,1);
+  assert.equal(late.hjWaits[0].action,"recheck_overdue");
+  assert.equal(late.summary.alerting,1);
+  assert.equal(late.records[0].action,"recheck_overdue");
+  db.core.db.exec("UPDATE articles SET fetched_at='2026-10-12T21:47:00.000Z'");
+  assert.equal((await readStageExceptionRegister(db,"2026-10-12T23:00:00.000Z")).summary.alerting,0);
   assert.equal(r.resolved,false);
   assert.equal(r.reviewToken,null);
 });

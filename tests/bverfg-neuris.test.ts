@@ -9,6 +9,8 @@ import { runWithRuntimeD1Bindings } from "../lib/cloudflare/d1/runtime-binding";
 import { runD1SummaryDrain, runD1SummarizeArticle } from "../lib/cloudflare/summary/d1-summary-drain";
 import { runD1PublishArticle } from "../lib/cloudflare/publication/d1-publication-drain";
 import { readDiscoverySnapshot } from "../lib/cloudflare/ingest-stages/discovery-coverage";
+import { courtWaits } from "../lib/cloudflare/ingest-stages/official-wait";
+import { readStageExceptionRegister } from "../lib/ops/stage-evidence";
 import { INGEST_STAGE_QUEUES, type IngestStage, type IngestStageQueueMessage } from "../lib/cloudflare/ingest-stages/contracts";
 import { dispatchIngestStagePass } from "../lib/cloudflare/ingest-stages/dispatcher";
 import { ingestStageGateFromEnvironment } from "../lib/cloudflare/ingest-stages/flags";
@@ -160,7 +162,7 @@ function website(input: RequestInfo | URL) {
 
 function registry(f: ReturnType<typeof fixture>, mode: string, fetcher: typeof fetch,
   neurisAutomatic?: Parameters<typeof createIngestStageHandlers>[0]["neurisAutomatic"],
-  courtResponse?: (url: string, init?: RequestInit) => Response) {
+  courtResponse?: (url: string, init?: RequestInit) => Response, stamp = now) {
   let apiDetail: Record<string, unknown>;
   const fetchWithCourtFixture: typeof fetch = async (input, init) => {
     const url = String(input);
@@ -181,21 +183,21 @@ function registry(f: ReturnType<typeof fixture>, mode: string, fetcher: typeof f
     return response;
   };
   return createIngestStageHandlers({ crawlerBindings: f.bindings, rawBucket: f.bucket, bverfgNeurisMode: mode,
-    fetch: fetchWithCourtFixture, now: () => now, neurisTransport: f.transport, neurisAutomatic,
+    fetch: fetchWithCourtFixture, now: () => stamp, neurisTransport: f.transport, neurisAutomatic,
     translation: { async summarize() { throw Error("AI must stay closed"); } },
     publication: { async publish() { throw Error("publication must stay closed"); } } });
 }
 
 async function runStage(f: ReturnType<typeof fixture>, stage: IngestStage, handlers: ReturnType<typeof registry>,
-  coreDb: D1RuntimeDatabase = f.core) {
+  coreDb: D1RuntimeDatabase = f.core, stamp = now) {
   const messages: IngestStageQueueMessage[] = [];
   await dispatchIngestStagePass({ ingestDb: f.ingest, queue: { async send(body) { messages.push(body); return { ok: true }; } },
-    stage, workerId: "test", limit: 20, leaseSeconds: 300, now });
+    stage, workerId: "test", limit: 20, leaseSeconds: 300, now:stamp });
   const acked: string[] = [];
   const result = await consumeIngestStageBatch({
     queue: INGEST_STAGE_QUEUES[stage],
     messages: messages.map(body => ({ body, ack: () => acked.push(body.jobId), retry: () => assert.fail("unexpected transport retry") })),
-  }, { gate: ingestStageGateFromEnvironment(online), ingestDb: f.ingest, coreDb, handlers, now, env: {}, invalidRetryDelaySeconds: 300 });
+  }, { gate: ingestStageGateFromEnvironment(online), ingestDb: f.ingest, coreDb, handlers, now:stamp, env: {}, invalidRetryDelaySeconds: 300 });
   assert.equal(acked.length, messages.length);
   return result;
 }
@@ -648,6 +650,59 @@ test("primary crawl archives independent court evidence and revalidates dissent 
   assert.equal((await inspect()).bodySha256, evidence.bodySha256);
   assert.equal(requests.length, 2, "replay must only use pinned bytes");
   assert.equal(f.core.rows("bverfg_neuris_ai_claims_v1").length, 0);
+});
+
+test("scheduled NeuRIS rechecks only an evidenced 404 and resumes the same candidate on availability", async t => {
+  const api = detail({ gruende:"<p>" + "Das Gericht hat den Vortrag umfassend geprüft. ".repeat(20) + "</p>" });
+  const f = await acquisitionFixture(t, "body", async () => { throw Error("not translating at acquisition"); },
+    { api, court(url) { return url.endsWith("/robots.txt") ? new Response("User-agent: *\nAllow: /") : new Response(null,{ status:404 }); } });
+  assert.equal(f.inspected.state,"conflict");
+  assert.deepEqual(f.inspected.reviewReasons, ["official_source_unavailable"]);
+  const first = registry(f,"primary",async () => { throw Error("unexpected fetch"); }, input =>
+    runNeurisAutomaticStage(f.promotionBindings,input,{ WORLDCONS_NEURIS_AUTO_ENABLED:"true" },undefined,() => now));
+  assert.equal((await runStage(f,"translate",first)).blockedJobs,1);
+  const [wait] = (await courtWaits(f.ingest)).values();
+  assert.equal(wait?.next,"2026-12-08T21:00:00.000Z");
+  const reason = f.ingest.db.prepare("UPDATE ingest_stage_jobs SET last_error_summary=? WHERE id=?");
+  reason.run("official_identity",wait.job);
+  assert.equal((await courtWaits(f.ingest)).size,0);
+  reason.run("official_source_unavailable",wait.job);
+  for (const days of [6,7]) {
+    const stamp = new Date(Date.parse(now)+days*86400000).toISOString();
+    await f.transport.sleep(Date.parse(stamp)-f.transport.clock());
+    const next = registry(f,"primary",async input => {
+      const url = String(input);
+      if (!url.startsWith(NEURIS_ORIGIN)) return new Response("User-agent: *\nDisallow: /");
+      return Response.json(url.includes("?") ? searchPage() : api);
+    },async () => { throw Error("not needed"); },undefined,stamp);
+    await enqueueDailyStageDiscovery(f.ingest,f.bucket,{ sources:[source], now:stamp, limit:1, mode:"primary" });
+    assert.equal((await runStage(f,"discovery",next,f.core,stamp)).completed,1);
+    await runDiscoveryCoverageScheduled({ ...online, WORLDCONS_BVERFG_NEURIS_MODE:"primary",
+      WORLDCONS_INGEST:f.ingest, WORLDCONS_RAW:f.bucket },() => stamp);
+    const crawls = f.ingest.rows("ingest_stage_jobs").filter(j => j.stage === "crawl");
+    assert.equal(crawls.length,days === 6 ? 1 : 2);
+    if (days === 6) continue;
+    const newCrawl = crawls.find(j => j.id !== wait.crawl)!;
+    assert.equal(newCrawl.article_id,wait.candidate);
+    assert.match(String(newCrawl.source_version),/:recheck:2026-12-08$/);
+    assert.equal((await runStage(f,"crawl",next,f.core,stamp)).completed,1);
+    assert.equal((await runStage(f,"normalize",next,f.core,stamp)).completed,1);
+    const jobs = f.ingest.rows("ingest_stage_jobs");
+    const fresh = jobs.find(j => j.stage === "normalize" && j.id !== f.jobId)!;
+    assert.equal((await runNeurisCorePromotion(f.promotionBindings,String(fresh.id),stamp)).state,"held_for_approval");
+    assert.equal(jobs.filter(j => j.stage === "translate" && j.status === "pending").length,1);
+    assert.equal(jobs.find(j => j.id === wait.job)?.status,"dead_letter");
+    assert.equal((await courtWaits(f.ingest)).size,0);
+    const db = await automaticRelease(t,f,stamp,true);
+    const report = await readStageExceptionRegister(db,stamp);
+    assert.equal(report.records[0].jobId,wait.job);
+    assert.equal(report.records[0].kind,"superseded");
+    assert.equal(report.records[0].evidence.normalizeId,fresh.id);
+    assert.equal(report.summary.alerting,0);
+    const emptySearch = new SqliteD1("search");
+    t.after(() => emptySearch.close());
+    assert.equal((await readStageExceptionRegister({...db,search:emptySearch},stamp)).summary.alerting,1);
+  }
 });
 
 test("missing, robots-blocked and identity-mismatched court sources reach private review before admission", async t => {
@@ -1377,7 +1432,11 @@ test("NeuRIS normalization automatically creates a durable downstream job and th
 });
 
 test("NeuRIS scheduled lane sends an unknown future job through real D1 publication and verified Search without IAM allowlist", { timeout: 150_000 }, async t => {
-  const f = await promotionFixture(t, "order_only");
+  await automaticRelease(t,await promotionFixture(t, "order_only"),now,false);
+});
+
+async function automaticRelease(t: { after(callback: () => void | Promise<void>): void },
+  f: Awaited<ReturnType<typeof acquisitionFixture>>, now:string, recheck:boolean) {
   const { Miniflare, convertV4MiniflareOptions } = createRequire(createRequire(import.meta.url).resolve("wrangler/package.json"))("miniflare");
   const runtime = new Miniflare(convertV4MiniflareOptions({
     modules: true, script: "export default { fetch() { return new Response('ok'); } }",
@@ -1407,21 +1466,23 @@ test("NeuRIS scheduled lane sends an unknown future job through real D1 publicat
   let calls = 0;
   const gateway = { gatewayId: "test", route: "fixture", ai: { async run(model: string, input: {messages: {content:string}[]}) {
     calls++;
-    assert.match(input.messages[0].content, /never invent reasoning/);
-    assert.match(input.messages[0].content, /constitutional_relevance_uncertain is not applicable/);
+    if (!recheck) {
+      assert.match(input.messages[0].content, /never invent reasoning/);
+      assert.match(input.messages[0].content, /constitutional_relevance_uncertain is not applicable/);
+    } else assert.match(input.messages[1].content, /Vortrag umfassend/);
     assert.match(input.messages[1].content, /Der Antrag wird abgelehnt/);
     return { model: "fixture", choices: [{ message: { content: JSON.stringify({ ...validSummary,
-      koreanTitle: "신청을 기각한 주문", riskFlags: ["source_text_incomplete","constitutional_relevance_uncertain"] }) } }] };
+      koreanTitle: "신청을 기각한 주문", riskFlags: recheck ? [] : ["source_text_incomplete","constitutional_relevance_uncertain"] }) } }] };
   } } };
-  assert.equal((await registerArchivedNeurisDownstream(f.ingest, now)).created, 1);
+  assert.equal((await registerArchivedNeurisDownstream(f.ingest, now)).created, recheck ? 0 : 1);
   assert.equal((await registerArchivedNeurisDownstream(f.ingest, now)).created, 0);
-  const pending = f.ingest.rows("ingest_stage_jobs").find(row => row.stage === "translate")!;
+  const pending = f.ingest.rows("ingest_stage_jobs").find(row => row.stage === "translate" && row.status === "pending")!;
   assert.equal((await runNeurisAutomaticStage(bindings, { jobId: String(pending.id), fencingToken: "1" }, config, gateway, () => now)).status, "retry");
   assert.equal(calls, 0);
   const handlers = registry(f, "primary", async () => { throw Error("no source refetch"); },
     input => runNeurisAutomaticStage(bindings, input, config, gateway, () => now));
   for (const stage of ["translate","public-judgment","publish"] as const) {
-    const result = await runStage(f, stage, handlers, core);
+    const result = await runStage(f, stage, handlers, core, now);
     assert.equal(result.completed, 1, JSON.stringify(f.ingest.rows("ingest_stage_jobs")));
   }
   assert.equal(calls, 1);
@@ -1438,7 +1499,7 @@ test("NeuRIS scheduled lane sends an unknown future job through real D1 publicat
   assert.equal(proof.candidateId, pending.article_id);
   assert.equal(proof.publicSummaryHash, saved.summary_hash);
   assert.equal((await rows("article_content_versions_p3"))[0].summary_json, saved.summary_json);
-  assert.deepEqual(JSON.parse(String(saved.summary_json)).riskFlags, ["source_text_incomplete"]);
+  assert.deepEqual(JSON.parse(String(saved.summary_json)).riskFlags, recheck ? [] : ["source_text_incomplete"]);
   const [outbox] = await rows("e2e_search_repair_outbox_v1");
   const message = { schemaVersion: 1, type: "e2e-search-repair", outboxId: outbox.outbox_id };
   const projected = await consumeSearchRepair(core, search, message, { clock: () => now });
@@ -1451,13 +1512,14 @@ test("NeuRIS scheduled lane sends an unknown future job through real D1 publicat
     }, { coreBinding: core, searchBinding: search }),
   });
   assert.equal(verified.status, "completed_verified", JSON.stringify(verified));
-  assert.equal((await runStage(f, "search", handlers, core)).completed, 1);
+  assert.equal((await runStage(f, "search", handlers, core, now)).completed, 1);
   assert.equal((await search.prepare("SELECT COUNT(*) AS count FROM search_fts").all()).results![0].count, 1);
   assert.equal((await registerArchivedNeurisDownstream(f.ingest, now)).created, 0);
-  assert.equal((await runStage(f, "translate", handlers, core)).completed, 0);
+  assert.equal((await runStage(f, "translate", handlers, core, now)).completed, 0);
   assert.equal(calls, 1);
   assert.equal(f.ingest.rows("ingest_stage_jobs").filter(row => String(row.source_version).startsWith("neuris-auto-v1:") && row.status === "succeeded").length, 4);
-});
+  return { ingest:f.ingest, core, search };
+}
 
 test("NeuRIS scheduled publication retains actual uncertainty and blocks unsupported claims", () => {
   const summary = SummarySchema.parse(validSummary);

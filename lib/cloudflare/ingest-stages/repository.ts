@@ -293,7 +293,7 @@ export async function claimIngestStageJobs(
           stage: input.stage,
           eventType: "job_dead_lettered",
           fencingToken: candidate.claimed_fencing_token,
-          safeDetails: { reason, attemptCount: candidate.attempt_count, previousError: candidate.last_error_code },
+          safeDetails: { errorCode: reason, reason, attemptCount: candidate.attempt_count, previousError: candidate.last_error_code },
           occurredAt: input.now,
         });
       }

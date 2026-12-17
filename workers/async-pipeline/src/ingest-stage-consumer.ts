@@ -231,7 +231,7 @@ export async function consumeIngestStageBatch(
       result.stale += 1;
     }
   };
-  for (const message of plan.eligible) {
+  const consumeOne = async (message: IngestStageQueueMessageHandle) => {
     const body = message.body as IngestStageQueueMessage;
     const job = await getIngestStageJobById(deps.ingestDb, body.jobId);
     // No durable job: nothing to protect. (A previously-completed job row is
@@ -239,18 +239,18 @@ export async function consumeIngestStageBatch(
     if (!job) {
       message.ack();
       result.ignored += 1;
-      continue;
+      return;
     }
     // The message must address the durable job by its own idempotency identity.
     if (job.idempotency_key !== body.idempotencyKey) {
       message.retry({ delaySeconds: deps.invalidRetryDelaySeconds });
       result.retried += 1;
-      continue;
+      return;
     }
     if (isTerminal(job)) {
       message.ack();
       result.ignored += 1;
-      continue;
+      return;
     }
     if (job.status !== "leased") {
       // A proven durable retry already owns the next dispatch. Without that
@@ -258,7 +258,7 @@ export async function consumeIngestStageBatch(
       if (releasedRetry(job, body)) message.ack();
       else message.retry();
       result.stale += 1;
-      continue;
+      return;
     }
     if (job.claimed_fencing_token !== body.fencingToken) {
       // The lease was superseded (or reclaimed) by another owner. This stale
@@ -266,7 +266,7 @@ export async function consumeIngestStageBatch(
       // the live lease and will process it.
       message.ack();
       result.stale += 1;
-      continue;
+      return;
     }
     const now = clock();
     if (!job.lease_expires_at || !(Date.parse(job.lease_expires_at) > Date.parse(now))) {
@@ -274,7 +274,7 @@ export async function consumeIngestStageBatch(
       // The scheduled dispatcher owns reclaiming this durable job.
       message.retry();
       result.stale += 1;
-      continue;
+      return;
     }
     // Per-source ownership gate: a live job for a source that is not an
     // authorized staged source (and is not the explicit canary exception) is a
@@ -282,7 +282,7 @@ export async function consumeIngestStageBatch(
     if (deps.sourceGate && !deps.sourceGate({ stage: job.stage, sourceKey: job.source_key, payloadRef: job.payload_ref })) {
       await blockDelivery(message, body, job, "ingest_stage.source_not_authorized",
         `Source "${job.source_key ?? "unknown"}" is not an authorized staged source and carries no canary payload.`);
-      continue;
+      return;
     }
     const handler = deps.handlers[body.stage];
     if (!handler) {
@@ -290,7 +290,7 @@ export async function consumeIngestStageBatch(
       // no-op ack that would leave a live leased job silently unresolved.
       await blockDelivery(message, body, job, "ingest_stage.handler_missing",
         `No consumer handler is registered for stage ${body.stage}.`);
-      continue;
+      return;
     }
     let outcome: IngestStageHandlerOutcome;
     try {
@@ -334,7 +334,7 @@ export async function consumeIngestStageBatch(
           result.stale += 1;
         }
       }
-      continue;
+      return;
     }
     if (outcome.status === "retry") {
       const failedAt = clock();
@@ -365,12 +365,24 @@ export async function consumeIngestStageBatch(
         message.retry();
         result.stale += 1;
       }
-      continue;
+      return;
     }
     // Explicit terminal block: durably record it, then ack.
     await blockDelivery(message, body, job, outcome.errorCode ?? "ingest_stage.handler_blocked",
       outcome.errorSummary ?? null);
+  };
+
+  // Leave a crashed delivery unacknowledged, finish independent siblings and
+  // surface the original error. Successfully acknowledged work stays settled.
+  const failures: unknown[] = [];
+  for (const message of plan.eligible) {
+    try {
+      await consumeOne(message);
+    } catch (error) {
+      failures.push(error);
+    }
   }
+  if (failures.length) throw failures[0];
   return result;
 }
 

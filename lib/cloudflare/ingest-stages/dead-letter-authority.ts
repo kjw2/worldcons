@@ -22,7 +22,7 @@ const owner = `SELECT b.id FROM articles b
     AND b.original_published_at=a.original_published_at AND b.original_language=a.original_language
     AND ${ELIGIBLE_PUBLISHED_PREDICATE}`;
 
-export const articleReviewSql = `SELECT a.id,a.source_key,a.content_hash,a.updated_at,
+export const articleReviewSql = `SELECT a.id,a.source_key,a.content_hash,a.updated_at,a.fetched_at,
     a.canonical_url,CAST(json_extract(a.source_metadata,'$.hjId') AS TEXT) hj_id,
     p.state,p.version_id,p.revision,p.id publication_id,v.content_hash version_hash,h.generation_id,
     CASE WHEN a.source_key='es-tribunal-constitucional' AND p.id IS NULL AND h.generation_id IS NULL
@@ -229,7 +229,13 @@ export async function reviewArticle(core: D1RuntimeDatabase, search: D1RuntimeDa
     publicationRevision: a.revision, generationId: a.generation_id };
   if (job.source_version !== job.content_hash || a.content_hash !== job.content_hash) return { reason: "stale_source", anchor };
   if (a.owner_id && ["public-judgment","translate"].includes(job.stage)) {
-    return { reason: "verified_alias", anchor: { ...anchor, ownerId: a.owner_id } };
+    const owner=await inspectPublication(core,search,String(a.owner_id));
+    if(!owner || owner.source!==job.source_key || owner.contentHash!==job.content_hash ||
+      (await e2eRows(search,"SELECT 1 FROM search_documents WHERE article_id=? LIMIT 1",job.article_id)).length ||
+      await sha256Canonical(a)!==await sha256Canonical(await article(core,job.article_id)))
+      return {reason:"owner_search_unconfirmed",anchor};
+    return {reason:"verified_alias",anchor:{...anchor,ownerId:owner.articleId,versionId:owner.versionId,
+      generationId:owner.generationId,evidenceId:owner.evidenceId}};
   }
   if (a.awaiting === 1 && job.stage === "translate" && job.source_key === "es-tribunal-constitucional")
     return { reason: "awaiting_hj_full_text", anchor };

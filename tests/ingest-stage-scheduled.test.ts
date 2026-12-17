@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test, { type TestContext } from "node:test";
 import { INGEST_STAGE_NAMES, INGEST_STAGE_QUEUES, type IngestStage, type IngestStageQueueMessage } from "@/lib/cloudflare/ingest-stages/contracts";
-import { reconcileIngestStageDispatch } from "@/lib/cloudflare/ingest-stages/dispatcher";
+import { dispatchIngestStagePass, reconcileIngestStageDispatch } from "@/lib/cloudflare/ingest-stages/dispatcher";
 import { ingestStageGateFromEnvironment } from "@/lib/cloudflare/ingest-stages/flags";
 import { claimIngestStageJobs, completeIngestStageJob, getIngestStageJobById, registerIngestStageJob } from "@/lib/cloudflare/ingest-stages/repository";
 import { FETCH_STAGE_PREFIX, TRANSLATE_STAGE_GOVERNOR } from "@/lib/cloudflare/ingest-stages/scheduled-claim";
@@ -44,6 +44,27 @@ function fixture(t: TestContext) {
         now: at(min), invalidRetryDelaySeconds: 60 });
   return { db, core, search, env, sent, tick, add, cooldown, consume, queueFor, outage(value: boolean) { down = value; } };
 }
+
+test("crashed delivery does not strand a healthy sibling or acknowledge the failed lease", async t => {
+  const f = fixture(t);
+  const fault = await f.add("normalize", es, "fault", 10);
+  const healthy = await f.add("normalize", es, "healthy");
+  await dispatchIngestStagePass({ ingestDb:f.db, stage:"normalize", queue:f.queueFor("normalize"),
+    workerId:"batch", leaseSeconds:300, limit:2, now:at(1) });
+  assert.deepEqual(f.sent.map(m => m.jobId), [fault.id, healthy.id]);
+  const acked: string[] = [];
+  await assert.rejects(consumeIngestStageBatch({
+    queue:INGEST_STAGE_QUEUES.normalize, messages:f.sent.map(body => ({ body,
+      ack() { acked.push(body.jobId); }, retry() { assert.fail("unexpected retry"); } })),
+  }, { gate:ingestStageGateFromEnvironment(f.env), env:f.env, ingestDb:f.db, coreDb:f.core,
+    now:at(1), invalidRetryDelaySeconds:60, handlers:{ normalize:async ({job}) => {
+      if (job.id === fault.id) throw Error("fault in first handler");
+      return { status:"succeeded", registerNext:false };
+    }} }), /fault in first handler/);
+  assert.deepEqual(acked, [healthy.id]);
+  assert.equal((await getIngestStageJobById(f.db, healthy.id))?.status, "succeeded");
+  assert.equal((await getIngestStageJobById(f.db, fault.id))?.status, "leased");
+});
 
 test("scheduled retries back off, obey a longer provider hold and stop at the time budget",async t=>{
   const f=fixture(t);

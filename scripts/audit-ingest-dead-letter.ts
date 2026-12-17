@@ -12,7 +12,7 @@ import { inspectPublication } from "../lib/cloudflare/ingest-stages/dead-letter-
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 
-function reader(database: "ingest" | "core" | "search"): D1RuntimeDatabase {
+export function reader(database: "ingest" | "core" | "search"): D1RuntimeDatabase {
   return { prepare(sql) {
     const params: unknown[] = [];
     return {

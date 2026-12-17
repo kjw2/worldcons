@@ -375,7 +375,7 @@ test("기존 공개 판례는 동일 출처와 현행 공개·검색 근거가 �
   assert.equal((await f.run()).source(fr).healthy,false);
 });
 
-test("미종결 원문 대기는 감사 건수에 남고 새 실패와 판독 불명만 경보에 반영한다",async t=>{
+test("원문 재확인 지연과 근거 누락은 경보로 남고 정상 대기는 건수만 표시한다",async t=>{
   const f = await fixture(t,true);
   f.core.db.prepare(`UPDATE articles SET source_key=?,canonical_url='https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32174',
     content_hash=?,status='metadata_only',review_state='needs_triage',lifecycle_collection_state='metadata_only',
@@ -386,6 +386,10 @@ test("미종결 원문 대기는 감사 건수에 남고 새 실패와 판독 �
   const [job] = await claimIngestStageJobs(f.ingest,{stage:"translate",workerId:"fixture",limit:1,now:at(-14),leaseSeconds:300});
   await failIngestStageJob(f.ingest,{jobId:job.id,stage:"translate",fencingToken:job.claimed_fencing_token!,
     errorCode:"ingest_stage.translate_skipped",retry:false,now:at(-13)});
+  const overdue=await f.run();
+  assert.equal(overdue.deadLetters?.alerting,1);
+  assert.equal(overdue.degraded,true);
+  f.core.db.prepare("UPDATE articles SET fetched_at=?").run(at(15));
   const r = await f.run();
   assert.equal(r.deadLetters?.total,1);
   assert.equal(r.deadLetters?.open,1);

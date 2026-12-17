@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { readStageExceptionRegister } from "@/lib/ops/stage-evidence";
+import { registerIngestStageJob } from "@/lib/cloudflare/ingest-stages/repository";
 import { embeddingText, type EmbeddingArtifact } from "@/lib/ai/embeddings";
 import type { VectorizeIndexBinding } from "@/lib/cloudflare/search-vector/types";
 import { readEmbeddingAdmission } from "@/lib/ingest/published-embedding-incremental";
@@ -308,6 +310,7 @@ for(const [id,judgmentId,normalizeId] of [
 
 // Production admission and repair SQL with isolated object, vector and model transports.
 async function verifyVector(core:SqliteD1, version: unknown) {
+  const versions=(Array.isArray(version)?version:[version]).sort();
   core.db.exec(readFileSync("d1/worldcons_core/0028_published_embedding_repair.sql","utf8"));
   const clock = Date.now();
   const stored = new Map<string,Uint8Array>();
@@ -332,22 +335,110 @@ async function verifyVector(core:SqliteD1, version: unknown) {
     },
   };
   const {missing}=await readEmbeddingAdmission(core,clock,false);
-  assert.deepEqual(missing.map(m=>m.versionId),[version]);
+  assert.deepEqual(missing.map(m=>m.versionId).sort(),versions);
   const first=await repairIncrementalEmbeddings(options,{selection:"missing",targets:missing});
-  assert.equal(first.awaitingVisibility,1);
+  assert.equal(first.awaitingVisibility,versions.length);
   assert.equal(first.verified,0);
-  assert.equal(first.newCalls,1);
+  assert.equal(first.newCalls,versions.length);
   visible=true;
   const next=clock+16*60000;
   const {pending}=await readEmbeddingAdmission(core,next,false);
-  assert.deepEqual(pending.map(p=>p.versionId),[version]);
+  assert.deepEqual(pending.map(p=>p.versionId).sort(),versions);
   const check=await repairIncrementalEmbeddings({...options,clock:()=>next},{selection:"pending",targets:pending});
-  assert.equal(check.verified,1);
+  assert.equal(check.verified,versions.length);
   assert.equal(check.newCalls,0);
-  assert.equal(calls,1);
-  assert.equal(core.rows("article_embedding_artifacts")[0]?.article_version_id,version);
+  assert.equal(calls,versions.length);
+  assert.deepEqual(core.rows("article_embedding_artifacts").map(r=>r.article_version_id).sort(),versions);
   assert.deepEqual(await readEmbeddingAdmission(core,next,false),{missing:[],pending:[]});
 }
+
+test("scheduled FR A, invalid B, valid C and Spanish D isolate B through publication, search and embeddings",async t=>{
+  const {core,ingest,search,bucket,objects}=fixture(t);
+  const seed=core.rows("articles")[0];
+  core.db.exec("DELETE FROM articles");
+  const fr="fr-conseil-constitutionnel",es="es-tribunal-constitucional";
+  const when0=Date.parse("2026-12-14T21:00:00Z");
+  let time=when0;
+  const clock=()=>new Date(time).toISOString();
+  const ids=Array.from({length:4},()=>crypto.randomUUID());
+  for(const [i,id] of ids.entries()){
+    const spanish=i===3, sourceKey=spanish?es:fr;
+    const no=spanish?"34/2026":"2026-"+(912+i)+" QPC";
+    const title=(spanish?"SENTENCIA ":"Décision n° ")+no;
+    const address=spanish?"https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/32114":
+      "https://www.conseil-constitutionnel.fr/decision/2026/2026"+(912+i)+"QPC.htm";
+    const body=("official decision "+no+" ").repeat(80).trim();
+    const hash=await sha256Canonical(body);
+    const candidate={sourceKey,url:address,contentType:"decision",title,metadata:{...metadata,caseNumber:no,
+      ...(spanish?{hjId:"32114"}:{})}};
+    const artifact={candidate,text:body,canonicalUrl:address,fetchedAt:clock()};
+    const payloadRef="stages/ingest-crawl/"+sourceKey+"/"+await sha256Canonical(artifact)+".json";
+    objects.set(payloadRef,new TextEncoder().encode(JSON.stringify(artifact)));
+    insert(core,"articles",{...seed,id,source_key:sourceKey,jurisdiction:spanish?"ES":"FR",
+      institution_name:spanish?"Tribunal Constitucional":"Conseil constitutionnel",
+      original_language:spanish?"es":"fr",original_title:title,original_url:address,canonical_url:address,
+      cleaned_text:body,status:"cleaned",translation_status:"pending",lifecycle_processing_state:"ready",
+      summary_json:null,review_state:null,korean_title:null,slug:"case-"+i,content_hash:hash,
+      source_metadata:JSON.stringify(candidate.metadata)});
+    await registerIngestStageJob(ingest,{stage:"translate",sourceKey,articleId:id,sourceVersion:hash,
+      contentHash:hash,payloadRef,priority:10-i,now:clock()});
+  }
+  const calls:string[]=[];
+  const apiBaseUrl="https://fixture.example/api";
+  const handlers=createIngestStageHandlers({
+    crawlerBindings:{WORLDCONS_CORE:core,WORLDCONS_INGEST:ingest,WORLDCONS_RAW:bucket} as unknown as NativeCrawlerBindings,
+    rawBucket:bucket,now:clock,
+    translation:{async summarize(id){
+      calls.push(id);
+      if(id===ids[1]){
+        core.db.prepare("UPDATE articles SET error_class='summary_gateway.legal_evidence_review_required' WHERE id=?").run(id);
+        return {status:"failed",retryable:false};
+      }
+      const title="검증 판례 "+calls.length;
+      core.db.prepare(`UPDATE articles SET status='summarized',translation_status='translated',lifecycle_processing_state='complete',
+        summary_json=?,korean_title=?,summarized_at=?,review_state='summarized' WHERE id=?`)
+        .run(JSON.stringify({...validSummary,koreanTitle:title}),title,clock(),id);
+      return {status:"summarized"};
+    }},
+    e2e:{sources:[fr,es],search,verification:{apiBaseUrl,deploymentRef:"fixture:isolated",
+      fetch:async url=>handleWorldconsSearchRequest(new Request(String(url)),{ENVIRONMENT:"test",PUBLIC_BASE_URL:apiBaseUrl},
+        {coreBinding:core,searchBinding:search})}},
+  });
+  const config=JSON.parse(readFileSync("workers/async-pipeline/wrangler.jsonc","utf8"));
+  const env={...config.vars,WORLDCONS_INGEST:ingest,WORLDCONS_SEARCH:search};
+  const gate=resolveIngestStageRolloutGate(true,"production",Object.keys(INGEST_STAGE_QUEUES).join(","));
+  for(let minute=1;minute<=15;minute++){
+    time=when0+minute*60_000;
+    const sent:IngestStageQueueMessage[]=[];
+    await dispatchScheduledStages(env,{cron:minute%15?"* * * * *":"*/15 * * * *",scheduledTime:time},
+      ()=>({async send(body){sent.push(body);}}),300,clock);
+    for(const body of sent){
+      const deliver=()=>consumeIngestStageBatch({queue:INGEST_STAGE_QUEUES[body.stage],
+        messages:[{body,ack(){},retry(){throw Error("unexpected retry");}}]},
+        {gate,ingestDb:ingest,coreDb:core,now:clock(),handlers,env,invalidRetryDelaySeconds:60});
+      const result=await deliver();
+      const why=ingest.rows("ingest_stage_jobs").find(x=>x.id===body.jobId)?.last_error_code;
+      if(body.articleId===ids[1]){
+        assert.equal(result.blockedJobs,1);
+        assert.equal((await deliver()).ignored,1);
+      }else assert.equal(result.completed,1,body.stage+" "+String(why));
+    }
+  }
+  assert.equal(calls.length,4);
+  assert.deepEqual(calls.filter(id=>id!==ids[3]),ids.slice(0,3));
+  const successful=ids.filter(id=>id!==ids[1]).sort();
+  for(const table of ["article_publication_history_p3","e2e_approval_evidence_v1","article_publications_p3"])
+    assert.deepEqual(core.rows(table).map(x=>x.article_id).sort(),successful,table);
+  assert.deepEqual(search.rows("search_documents").map(x=>x.article_id).sort(),successful);
+  assert.equal(core.rows("e2e_generation_progress_v1").filter(x=>x.state==="completed_verified").length,3);
+  const register=await readStageExceptionRegister({ingest,core,search},clock());
+  assert.equal(register.records.length,1);
+  assert.equal(register.records[0].articleId,ids[1]);
+  assert.equal(register.records[0].kind,"quality");
+  assert.equal(register.records[0].action,"quarantine_version");
+  assert.equal(register.summary.alerting,1);
+  await verifyVector(core,core.rows("article_publications_p3").map(x=>x.version_id));
+});
 
 for (const faults of [false,true]) test(faults
   ? "scheduled clock recovers rate limit, 525, lost delivery, summary crash, publication response loss and search outage"
