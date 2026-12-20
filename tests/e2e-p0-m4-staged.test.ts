@@ -60,6 +60,19 @@ test("M4 new synthetic official FR case flows Discovery-to-Search unattended thr
     }
   }
   assert.equal(core.rows("articles").length,1);assert.equal(core.rows("article_content_versions_p3").length,1);
+  const version=core.rows("article_content_versions_p3")[0];
+  assert.equal(version.provenance_actor_type,"llm");
+  assert.equal(version.provenance_actor_id,"ingest-stage-e2e");
+  const ledger=core.rows("article_audit_ledger_p3");
+  assert.deepEqual(ledger.map(row=>[row.event_type,row.actor_type,row.actor_id]).sort(),[
+    ["article.publication.published","compatibility","ingest-stage-e2e"],
+    ["article.version.created","llm","ingest-stage-e2e"],
+  ]);
+  const judgment=ingest.rows("ingest_stage_jobs").find(row=>row.stage==="public-judgment")!;
+  for(const entry of ledger) {
+    assert.equal(entry.article_version_id,version.id);
+    assert.equal(entry.correlation_id,`ingest-stage:${judgment.id}`);
+  }
   const generation=core.rows("e2e_generations_v1")[0];assert.ok(String(generation.discovery_candidate_id).startsWith("native:"));
   assert.ok(generation.source_evidence_ref);assert.equal(core.rows("e2e_generation_progress_v1")[0].state,"completed_verified");
   assert.equal(core.rows("e2e_verification_evidence_v1").length,1);assert.equal(search.rows("search_fts").length,1);

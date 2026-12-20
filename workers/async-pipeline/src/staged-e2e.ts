@@ -35,7 +35,8 @@ export async function publishStagedApproved(core:D1RuntimeDatabase,articleId:str
   const result=await transitionArticlePublicationInD1(core,{articleId,expectedVersionRevision:snapshot.data.versionRevision,
     expectedPublicationRevision:snapshot.data.publicationRevision,expectedLegacyUpdatedAt:snapshot.data.legacyUpdatedAt,
     idempotencyKey:`e2e-staged:${approval.evidenceRef}`,targetState:"published",captureLegacy:true,actorType:"compatibility",
-    actorId:"ingest-stage-e2e",reason:"Recorded official-source and summary policy approval",e2eApproval:approval});
+    actorId:"ingest-stage-e2e",provenanceActorType:"llm",provenanceActorId:"ingest-stage-e2e",
+    correlationId:approval.pipelineRunId,reason:"Recorded official-source and summary policy approval",e2eApproval:approval});
   if (!result.ok) throw new Error(`e2e.staged_publication_failed:${result.error.code}`);
   if (!result.data.generation) throw new Error("e2e.staged_generation_missing");
   const g=(await currentGenerations(core,[articleId])).get(articleId);
