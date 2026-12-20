@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { SqliteD1 } from "./helpers/e2e-core-fixture";
 import { reviewedOwner, reviewedSearch, replacedSearch, reviewWait, archivedOwners } from "@/lib/ops/stage-reviewed-links";
 import { releaseTarget, releaseEvidence, RELEASE_POLICY, RELEASE_SEAL } from "@/lib/cloudflare/e2e/reviewed-release-policy";
-import { sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
+import { OFFICIAL_DATE_ONLY_POLICY, sha256Canonical } from "@/lib/cloudflare/e2e/contracts";
 import { SPAIN_REMAINING_POLICY } from "@/lib/ingest/spain-remaining-review";
 import { getObject } from "../scripts/audit-germany-published-sources";
 import { createHash } from "node:crypto";
@@ -54,10 +54,10 @@ test("post-publication evidence can only attest its own successful search and re
   assert.equal(await reviewWait(db,step,0),0);
 });
 
-test("reused search requires a direct and verified predecessor in the same publication",async t=>{
+test("reused search requires consecutive verified corrections in the same publication",async t=>{
   const db=new SqliteD1();
   t.after(()=>db.close());
-  db.db.exec(`CREATE TEMP TABLE e2e_approval_evidence_v1(approval_key,article_id,evidence_document);
+  db.db.exec(`CREATE TEMP TABLE e2e_approval_evidence_v1(approval_key,article_id,evidence_document,policy_version,created_at);
     INSERT INTO e2e_generations_v1 (generation_id,article_id,generation_seq,source_key,
       source_content_hash,approval_key,approval_snapshot_hash,approval_hash_schema,projection_input_hash,projection_input_schema,
       expected_version_id,expected_version_revision,expected_publication_id,expected_publication_revision,
@@ -65,9 +65,9 @@ test("reused search requires a direct and verified predecessor in the same publi
     VALUES ('old','judge',1,'es-tribunal-constitucional','x','oldKey','x','x','x','x','v1',1,'pub',1,'published','automatic','oldPolicy','x','x','2026-10-01'),
            ('new','judge',2,'es-tribunal-constitucional','x','newKey','x','x','x','x','v2',2,'pub',2,'published','automatic','${SPAIN_REMAINING_POLICY}','x','x','2026-10-03');
     INSERT INTO e2e_generation_heads_v1(article_id,generation_id,generation_seq,updated_at) VALUES ('judge','new',2,'2026-10-03');
-    INSERT INTO e2e_approval_evidence_v1 VALUES ('newKey','judge','{"sourceArtifact":{"previousGenerationId":"old","previousVersionId":"v1"}}');
-    CREATE TEMP TABLE article_content_versions_p3(id,article_id,parent_version_id,source_metadata);
-    INSERT INTO article_content_versions_p3 VALUES ('v2','judge','v1','{"spainRemainingCorrection":{"previousGenerationId":"old"}}');
+    INSERT INTO e2e_approval_evidence_v1 VALUES ('newKey','judge','{"sourceArtifact":{"previousGenerationId":"old","previousVersionId":"v1"}}','${SPAIN_REMAINING_POLICY}','2026-10-03');
+    CREATE TEMP TABLE article_content_versions_p3(id,article_id,parent_version_id,source_metadata,source_key,canonical_url,original_published_at,cleaned_text,summary_json,korean_title);
+    INSERT INTO article_content_versions_p3 (id,article_id,parent_version_id,source_metadata) VALUES ('v2','judge','v1','{"spainRemainingCorrection":{"previousGenerationId":"old"}}');
     CREATE TEMP TABLE e2e_verification_evidence_v1(generation_id,result,verified_at);
     INSERT INTO e2e_verification_evidence_v1 VALUES ('old','completed_verified','2026-10-01');`);
   const step={...sample,article_id:"judge",result_generation:"old",completed_at:"2026-10-02",created_at:"2026-10-01"};
@@ -80,6 +80,47 @@ test("reused search requires a direct and verified predecessor in the same publi
     "UPDATE e2e_generations_v1 SET expected_publication_id='elsewhere' WHERE generation_id='old'"]){
     db.db.exec("BEGIN;"+sql);
     assert.equal((await run()).size,0);
+    db.db.exec("ROLLBACK");
+  }
+
+  // Reuse the original search after a date correction followed by an approved content correction.
+  db.db.exec(`
+    UPDATE e2e_generations_v1 SET policy_version='${OFFICIAL_DATE_ONLY_POLICY}' WHERE generation_id='new';
+    UPDATE e2e_approval_evidence_v1 SET policy_version='${OFFICIAL_DATE_ONLY_POLICY}',evidence_document='{
+      "schema":"worldcons.official-date-only-approval.v1","authorizationBasis":"managed_generation",
+      "previousApprovalKey":"oldKey","previousGenerationId":"old","previousVersionId":"v1",
+      "checks":{"dateOnlyChange":true,"officialDateMatches":true},"correctedOriginalPublishedAt":"2026-09-02","hjId":"12345"}';
+    INSERT INTO article_content_versions_p3 (id,article_id,original_published_at) VALUES ('v1','judge','2026-09-01');
+    UPDATE article_content_versions_p3 SET source_key='es-tribunal-constitucional',cleaned_text='body',
+      summary_json='{}',korean_title='title',canonical_url='https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/12345';
+    UPDATE article_content_versions_p3 SET original_published_at='2026-09-02' WHERE id='v2';
+    INSERT INTO e2e_verification_evidence_v1 VALUES ('new','completed_verified','2026-10-04');
+    INSERT INTO e2e_generations_v1 (generation_id,article_id,generation_seq,source_key,
+      source_content_hash,approval_key,approval_snapshot_hash,approval_hash_schema,projection_input_hash,projection_input_schema,
+      expected_version_id,expected_version_revision,expected_publication_id,expected_publication_revision,
+      expected_publication_state,approval_mode,policy_version,approval_evidence_ref,source_evidence_ref,created_at)
+    VALUES ('latest','judge',3,'es-tribunal-constitucional','x','latestKey','x','x','x','x','v3',3,'pub',3,
+      'published','automatic','${SPAIN_REMAINING_POLICY}','x','x','2026-10-06');
+    UPDATE e2e_generation_heads_v1 SET generation_id='latest',generation_seq=3;
+    INSERT INTO e2e_approval_evidence_v1 VALUES ('latestKey','judge',
+      '{"sourceArtifact":{"previousGenerationId":"new","previousVersionId":"v2"}}','${SPAIN_REMAINING_POLICY}','2026-10-05');
+    INSERT INTO article_content_versions_p3 (id,article_id,parent_version_id,source_metadata)
+      VALUES ('v3','judge','v2','{"spainRemainingCorrection":{"previousGenerationId":"new"}}');`);
+  assert.equal((await run()).size,0, "stale head");
+  receipt.generation_id="latest";
+  assert.deepEqual([...(await run())],[step.id]);
+  for (const change of [
+    "DELETE FROM e2e_verification_evidence_v1 WHERE generation_id='new'",
+    "UPDATE e2e_verification_evidence_v1 SET verified_at='2026-10-07' WHERE generation_id='new'",
+    "DELETE FROM e2e_approval_evidence_v1 WHERE approval_key='newKey'",
+    "UPDATE e2e_approval_evidence_v1 SET created_at='2026-10-07' WHERE approval_key='latestKey'",
+    "UPDATE article_content_versions_p3 SET cleaned_text='changed' WHERE id='v2'",
+    "UPDATE article_content_versions_p3 SET parent_version_id='v1' WHERE id='v3'",
+    "UPDATE e2e_generations_v1 SET expected_publication_revision=7 WHERE generation_id='new'",
+    "UPDATE e2e_approval_evidence_v1 SET evidence_document='{}' WHERE approval_key='latestKey'",
+  ]) {
+    db.db.exec("BEGIN;"+change);
+    assert.equal((await run()).size,0,change);
     db.db.exec("ROLLBACK");
   }
 });

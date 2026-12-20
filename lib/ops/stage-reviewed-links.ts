@@ -59,20 +59,34 @@ export async function replacedSearch(core: DB, candidates: {step:Search;receipt:
   const links=candidates.filter(({step:s,receipt:r})=>s.confirmed===1 && Date.parse(s.created_at)<start &&
     s.result_generation && s.result_generation!==r.generation_id && r.article_id===s.article_id &&
     r.source_key==="es-tribunal-constitucional" && r.result==="completed_verified" && (r.policy_version===SPAIN_REMAINING_POLICY || r.policy_version===OFFICIAL_DATE_ONLY_POLICY))
-    .map(({step:s,receipt:r})=>[s.id,s.article_id,s.result_generation,r.generation_id,s.completed_at]);
+    .map(({step:s,receipt:r})=>[s.id,s.article_id,s.result_generation,r.generation_id,s.completed_at,r.policy_version]);
   if (!links.length || links.length>128) return new Set<string>();
-  const matches=await e2eRows(core,`SELECT json_extract(x.value,'$[0]') AS job
-    FROM json_each(?) x
-    JOIN e2e_generations_v1 old ON old.generation_id=json_extract(x.value,'$[2]')
+  // The current receipt is checked by readStageReceipts. Count every intervening
+  // edge exactly once, so a missing or invalid approval cannot be jumped over.
+  const matches=await e2eRows(core,`WITH endpoints AS (
+      SELECT json_extract(x.value,'$[0]') AS job, first.article_id,
+        first.generation_seq AS initial, h.generation_seq AS final, json_extract(x.value,'$[4]') AS searched
+      FROM json_each(?) x
+      JOIN e2e_generations_v1 first ON first.generation_id=json_extract(x.value,'$[2]')
+        AND first.article_id=json_extract(x.value,'$[1]')
+      JOIN e2e_generation_heads_v1 h ON h.article_id=first.article_id AND h.generation_id=json_extract(x.value,'$[3]')
+      JOIN e2e_generations_v1 head ON head.generation_id=h.generation_id AND head.article_id=h.article_id
+        AND head.generation_seq=h.generation_seq AND head.policy_version=json_extract(x.value,'$[5]')
+      WHERE h.generation_seq>first.generation_seq
+    )
+    SELECT x.job
+    FROM endpoints x
+    JOIN e2e_generations_v1 g ON g.article_id=x.article_id AND g.generation_seq>x.initial AND g.generation_seq<=x.final
+    JOIN e2e_generations_v1 old ON old.article_id=g.article_id AND old.generation_seq=g.generation_seq-1
     JOIN e2e_verification_evidence_v1 prev ON prev.generation_id=old.generation_id AND prev.result='completed_verified'
-    JOIN e2e_generations_v1 g ON g.generation_id=json_extract(x.value,'$[3]') AND g.article_id=old.article_id
-    JOIN e2e_generation_heads_v1 h ON h.article_id=g.article_id AND h.generation_id=g.generation_id
     JOIN e2e_approval_evidence_v1 b ON b.approval_key=g.approval_key AND b.article_id=g.article_id
     JOIN article_content_versions_p3 v ON v.id=g.expected_version_id AND v.article_id=g.article_id
-    WHERE g.article_id=json_extract(x.value,'$[1]') AND g.source_key=old.source_key AND g.source_key='es-tribunal-constitucional'
+    WHERE g.source_key=old.source_key AND g.source_key='es-tribunal-constitucional'
       AND old.expected_publication_state='published' AND g.expected_publication_state='published'
       AND g.expected_publication_id=old.expected_publication_id AND g.expected_publication_revision=old.expected_publication_revision+1
-      AND g.generation_seq=old.generation_seq+1 AND g.policy_version=b.policy_version AND prev.verified_at<=json_extract(x.value,'$[4]')
+      AND g.policy_version=b.policy_version AND b.created_at<=g.created_at
+      AND old.created_at<=prev.verified_at AND prev.verified_at<=g.created_at
+      AND (old.generation_seq<>x.initial OR prev.verified_at<=x.searched)
       AND v.parent_version_id=old.expected_version_id
       AND ((g.policy_version=?
         AND json_extract(b.evidence_document,'$.sourceArtifact.previousGenerationId')=old.generation_id
@@ -92,6 +106,8 @@ export async function replacedSearch(core: DB, candidates: {step:Search;receipt:
           WHERE pv.id=v.parent_version_id AND pv.article_id=v.article_id AND pv.source_key=v.source_key
             AND pv.canonical_url=v.canonical_url AND pv.original_published_at IS NOT v.original_published_at
             AND pv.cleaned_text=v.cleaned_text AND pv.summary_json=v.summary_json AND pv.korean_title=v.korean_title)))
+    GROUP BY x.job,x.article_id,x.initial,x.final
+    HAVING count(DISTINCT g.generation_seq)=x.final-x.initial
     LIMIT 129`,JSON.stringify(links),SPAIN_REMAINING_POLICY,OFFICIAL_DATE_ONLY_POLICY,new Date(start).toISOString());
   return new Set(matches.map(x=>String(x.job)));
 }

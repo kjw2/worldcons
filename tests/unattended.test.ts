@@ -101,18 +101,18 @@ test("only a proven direct date-only replacement explains an older successful Sp
   d.exec(`CREATE TABLE e2e_generations_v1(generation_id,article_id,source_key,expected_publication_state,
     expected_publication_id,expected_publication_revision,generation_seq,policy_version,expected_version_id,approval_key,created_at);
     CREATE TABLE e2e_verification_evidence_v1(generation_id,result,verified_at);
-    CREATE TABLE e2e_generation_heads_v1(article_id,generation_id);
-    CREATE TABLE e2e_approval_evidence_v1(approval_key,article_id,policy_version,evidence_document);
+    CREATE TABLE e2e_generation_heads_v1(article_id,generation_id,generation_seq);
+    CREATE TABLE e2e_approval_evidence_v1(approval_key,article_id,policy_version,evidence_document,created_at);
     CREATE TABLE article_content_versions_p3(id,article_id,parent_version_id,source_key,source_metadata,
       canonical_url,original_published_at,cleaned_text,summary_json,korean_title);
     INSERT INTO e2e_generations_v1 VALUES ('g1','a','es-tribunal-constitucional','published','p',31,1,'old','v1','key1','2026-10-01'),
       ('g2','a','es-tribunal-constitucional','published','p',32,2,'${OFFICIAL_DATE_ONLY_POLICY}','v2','key2','2026-11-01');
     INSERT INTO e2e_verification_evidence_v1 VALUES ('g1','completed_verified','2026-10-02');
-    INSERT INTO e2e_generation_heads_v1 VALUES ('a','g2');
+    INSERT INTO e2e_generation_heads_v1 VALUES ('a','g2',2);
     INSERT INTO article_content_versions_p3 VALUES
       ('v1','a',NULL,'es-tribunal-constitucional','{}','https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/12',NULL,'text','{}','title'),
       ('v2','a','v1','es-tribunal-constitucional','{}','https://hj.tribunalconstitucional.es/HJ/es/Resolucion/Show/12','2026-07-07','text','{}','title');`);
-  d.prepare("INSERT INTO e2e_approval_evidence_v1 VALUES (?,?,?,?)").run("key2","a",OFFICIAL_DATE_ONLY_POLICY,JSON.stringify({
+  d.prepare("INSERT INTO e2e_approval_evidence_v1 VALUES (?,?,?,?,'2026-10-31')").run("key2","a",OFFICIAL_DATE_ONLY_POLICY,JSON.stringify({
     schema:"worldcons.official-date-only-approval.v1",authorizationBasis:"managed_generation",previousApprovalKey:"key1",
     previousGenerationId:"g1",previousVersionId:"v1",hjId:12,correctedOriginalPublishedAt:"2026-07-07",
     checks:{dateOnlyChange:true,officialDateMatches:true}}));
@@ -125,6 +125,8 @@ test("only a proven direct date-only replacement explains an older successful Sp
   assert.ok((await check()).has("job"));
   for(const sql of ["UPDATE article_content_versions_p3 SET summary_json='changed' WHERE id='v2'",
     "UPDATE e2e_generations_v1 SET generation_seq=3 WHERE generation_id='g2'",
+    "UPDATE e2e_generation_heads_v1 SET generation_seq=1",
+    "UPDATE e2e_approval_evidence_v1 SET created_at='2026-11-02'",
     "UPDATE e2e_approval_evidence_v1 SET evidence_document='{}'","DELETE FROM e2e_verification_evidence_v1"]){
     d.exec("SAVEPOINT negative");
     d.exec(sql);
