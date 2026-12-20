@@ -20,7 +20,7 @@ import { runDiscoveryCoverageScheduled } from "../workers/async-pipeline/src/dis
 import { consumeIngestStageBatch } from "../workers/async-pipeline/src/ingest-stage-consumer";
 import { enqueueDailyStageDiscovery } from "../workers/async-pipeline/src/ingest-stage-discovery-scheduled";
 import { createIngestStageHandlers, type IngestStageRawBucket } from "../workers/async-pipeline/src/ingest-stage-handlers";
-import { persistNativeStageRecord, type NativeCrawlerBindings } from "../workers/async-pipeline/src/native-crawler";
+import { persistNativeStageRecord, normalizeNativeSourceText, verifyBverfgOfficialText, type NativeCrawlerBindings } from "../workers/async-pipeline/src/native-crawler";
 import { NEURIS_CORE_POLICY, runNeurisCorePromotion } from "../workers/async-pipeline/src/neuris-core-promotion";
 import { parseNeurisMetadataCommand, runNeurisMetadataOperator } from "../workers/async-pipeline/src/neuris-metadata-operator";
 import { handleStageCanary } from "../workers/async-pipeline/src/stage-canary-route";
@@ -714,7 +714,7 @@ test("missing, robots-blocked and identity-mismatched court sources reach privat
   ];
   for (const item of cases) await t.test(item.reason, async sub => {
     let calls = 0;
-    const f = await acquisitionFixture(sub, "body", undefined, { api, court(url) {
+    const f = await acquisitionFixture(sub, "body", async()=>{throw Error("unexpected translation");}, { api, court(url) {
       calls++;
       if (url.endsWith("/robots.txt")) return new Response("User-agent: *\n" + item.robots);
       return new Response(item.status === 200 ? neurisOfficialFixture({ ecli: firstEcli.replace("1803", "1804"),
@@ -723,6 +723,25 @@ test("missing, robots-blocked and identity-mismatched court sources reach privat
     assert.equal(calls, item.calls);
     assert.equal(f.inspected.state, "conflict");
     assert.deepEqual(f.inspected.reviewReasons, [item.reason]);
+    if (item.reason==="official_identity") {
+      const handlers=registry(f,"primary",async()=>{throw Error("unexpected fetch");},input=>
+        runNeurisAutomaticStage(f.promotionBindings,input,{WORLDCONS_NEURIS_AUTO_ENABLED:"true"},undefined,()=>now));
+      assert.equal((await runStage(f,"translate",handlers)).blockedJobs,1);
+      const search=new SqliteD1("search");
+      sub.after(()=>search.close());
+      const report=()=>readStageExceptionRegister({core:f.core,ingest:f.ingest,search},now);
+      const [held]=(await report()).records;
+      assert.equal(held.kind,"courtIdentity");
+      assert.equal(held.action,"quarantine_version");
+      assert.equal(held.alert,true);
+      assert.equal(held.evidence.normalizeId,f.jobId);
+      assert.ok(held.evidence.crawlId);
+      assert.equal((await courtWaits(f.ingest)).size,0);
+      f.ingest.db.exec("DELETE FROM ingest_stage_job_events WHERE stage='normalize' AND event_type='job_stage_advanced'");
+      const [unconfirmed]=(await report()).records;
+      assert.equal(unconfirmed.kind,"quality");
+      assert.equal(unconfirmed.alert,true);
+    }
     assert.equal(f.core.rows("bverfg_neuris_promotions_v1").length, 0);
   });
 });
@@ -956,6 +975,64 @@ test("promotion rejects changed normalized, receipt, raw, manifest, and search-p
   f.ingest.db.prepare("UPDATE ingest_stage_jobs SET result_ref=? WHERE id=?").run(alteredRef, f.jobId);
   await assert.rejects(f.promote(), /invalid_normalized_content/);
   assert.equal(f.core.rows("bverfg_neuris_promotions_v1").length, 0);
+});
+
+for (const mismatch of [true,false]) test("verified German website rendering " +
+  (mismatch ? "quarantines an altered version" : "links the unchanged version without republishing"), async t => {
+  const reasons="Das Gericht hat den gesamten Vortrag der Beschwerdeführer umfassend geprüft. ".repeat(14).trim();
+  const tenor="Der Antrag wird abgelehnt.";
+  const html=neurisOfficialFixture({ ecli:firstEcli,dockets,tenor,reasons });
+  const url=bverfgOfficialDecisionUrl(firstEcli,firstDate)!;
+  const text=normalizeNativeSourceText(verifyBverfgOfficialText(html,url,url).text);
+  const f=await acquisitionFixture(t,"body",async()=>{ throw Error("unexpected translation"); },{
+    api:detail({tenor,gruende:reasons}),court(input) {
+      return input.endsWith("/robots.txt") ? new Response("User-agent: *\nAllow: /") :
+        new Response(html,{headers:{"content-type":"text/html"}});
+    },
+  });
+  assert.equal(f.inspected.state,"held_for_approval");
+  const website=await persistNativeStageRecord({sourceKey:source,url,publishedAt:firstDate+"T00:00:00.000Z",
+    title:"1 BvR 1803/22",contentType:"decision",metadata:{
+      caseNumber:"1 BvR 1803/22",ecli:firstEcli,officialIdentityVerification:"bverfg-ecli-exact-v1",
+      collection:{strategy:"fetch",confidence:"high",publishable:true,sourceUrlVerified:true,sourceTextAvailable:true},
+    }},text,f.bindings,{runId:"website-render",fetchedAt:now});
+  const versionId = crypto.randomUUID();
+  f.core.db.prepare(`INSERT INTO article_content_versions_p3
+    (id,article_id,revision,content_hash,provenance_actor_type,slug,source_key,jurisdiction,institution_name,
+      content_type,original_url,canonical_url,original_language,original_published_at,cleaned_text,created_at)
+    SELECT ?,id,'1',content_hash,'import',slug,source_key,jurisdiction,institution_name,content_type,
+      original_url,canonical_url,original_language,original_published_at,cleaned_text,? FROM articles WHERE id=?`).run(versionId, now, website.articleId);
+  f.core.db.prepare(`INSERT INTO article_publications_p3
+    (id,article_id,state,version_id,revision,decided_by_type,reason,published_at,created_at,updated_at)
+    VALUES (?,?,'published',?,'1','backfill','fixture historical version',?,?,?)`).run(crypto.randomUUID(), website.articleId, versionId, now, now, now);
+  const inspect=()=>runNeurisCorePromotion(f.promotionBindings,f.jobId,now);
+  const matched=await inspect();
+  assert.equal(matched.state,"existing_owner");
+  assert.ok("websiteOwner" in matched && matched.websiteOwner?.version===versionId);
+  const before=f.core.rows("article_publications_p3");
+  f.core.db.prepare("UPDATE article_content_versions_p3 SET cleaned_text=cleaned_text||'!' WHERE id=?").run(versionId);
+  assert.equal((await inspect()).state,"conflict");
+  const handlers=registry(f,"primary",async()=>{throw Error("unexpected fetch");},input=>
+    runNeurisAutomaticStage(f.promotionBindings,input,{WORLDCONS_NEURIS_AUTO_ENABLED:"true"},undefined,()=>now));
+  if (mismatch) {
+    assert.equal((await runStage(f,"translate",handlers)).blockedJobs,1);
+    const search=new SqliteD1("search");
+    t.after(()=>search.close());
+    const report=await readStageExceptionRegister({core:f.core,ingest:f.ingest,search},now);
+    assert.equal(report.records[0].kind,"ownerMismatch");
+    assert.equal(report.records[0].alert,true);
+    assert.equal(report.records[0].evidence.normalizeId,f.jobId);
+    assert.deepEqual(f.core.rows("article_publications_p3"),before);
+    return;
+  }
+  f.core.db.prepare("UPDATE article_content_versions_p3 SET cleaned_text=? WHERE id=?").run(text,versionId);
+  assert.equal((await runStage(f,"translate",handlers)).completed,1);
+  const jobs=f.ingest.rows("ingest_stage_jobs");
+  const job=jobs.find(j=>j.stage==="translate")!;
+  assert.match(String(job.result_ref),/^existing_owner:[a-f0-9-]{36}:court-v1:[a-f0-9]{64}$/);
+  assert.equal(jobs.some(j=>j.stage==="public-judgment"),false);
+  assert.deepEqual(f.core.rows("article_publications_p3"),before);
+  assert.equal(f.core.rows("bverfg_neuris_promotions_v1").length,0);
 });
 
 test("an existing published German owner with different source text is preserved and held for review", async t => {

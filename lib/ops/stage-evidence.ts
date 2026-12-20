@@ -1,3 +1,4 @@
+import { websiteOwnerId, websiteOwnerRef } from "@/lib/cloudflare/ingest-stages/german-owner";
 import type { D1RuntimeDatabase } from "@/lib/cloudflare/d1/runtime-binding";
 import { transportSuccessor } from "@/lib/cloudflare/ingest-stages/german-transport";
 import { readHjWaits } from "./stage-hj-waits";
@@ -98,17 +99,54 @@ async function inventory(db: D1RuntimeDatabase) {
       (SELECT min(ev.occurred_at) FROM ingest_stage_job_events ev WHERE ev.job_id=j.id
         AND ev.event_type IN ('job_retry_scheduled','job_dead_lettered')) first_failure,
       j.idempotency_key,j.created_at,j.completed_at,j.last_failure_retryable,j.last_error_code,
-      CASE WHEN j.last_error_summary='official_source_unavailable' THEN j.last_error_summary END last_error_summary,
+      CASE WHEN j.last_error_summary IN ('official_source_unavailable','official_identity','existing_owner_source_mismatch')
+        THEN j.last_error_summary END last_error_summary,
       j.claimed_fencing_token,j.payload_ref,e.id event_id,(${terminalMatchesEvent}) matched
     ${terminalFrom}
     WHERE j.status='dead_letter' LIMIT ${failureLimit + 1}`);
 }
 
-// A changed court receipt is a successor only once its own scheduled
-// search job points to the current, independently verified generation.
+// Only a completed handoff for this attempt may connect two stages.
+function handoff(parent:"c"|"n", child:"n"|"j"|"t") {
+  return `EXISTS (SELECT 1 FROM ingest_stage_job_events ev
+      WHERE ev.id='job-advanced:'||${parent}.id||':'||${parent}.claimed_fencing_token AND ev.job_id=${parent}.id
+        AND ev.stage=${parent}.stage AND ev.event_type='job_stage_advanced' AND ev.fencing_token=${parent}.claimed_fencing_token
+        AND ev.occurred_at=${parent}.completed_at AND json_extract(ev.safe_details,'$.nextStage')=${child}.stage
+        AND json_extract(ev.safe_details,'$.nextKey')=${child}.idempotency_key)`;
+}
+
+async function courtQuarantines(db: D1RuntimeDatabase) {
+  const rows = await e2eRows(db, `SELECT c.id crawlId,n.id normalizeId,c.completed_at checked,j.id job,j.last_error_summary reason
+    ${terminalFrom}
+    JOIN ingest_stage_jobs n ON n.id=substr(j.source_version,16) AND j.source_version='neuris-auto-v1:'||n.id
+      AND n.source_key=j.source_key AND n.article_id=j.article_id AND n.stage='normalize' AND n.status='succeeded'
+      AND n.completed_at=j.created_at AND n.result_ref=j.payload_ref AND n.content_hash=j.content_hash
+      AND n.source_version='bverfg-neuris-normalize-private-v1'
+      AND n.payload_ref='stages/private-neuris/bverfg-neuris-private-v1/receipt/'||j.content_hash||'.json'
+    JOIN ingest_stage_jobs c ON c.article_id=j.article_id AND c.source_key=j.source_key AND c.stage='crawl'
+      AND c.status='succeeded' AND c.result_ref=n.payload_ref AND c.completed_at=n.created_at
+      AND c.payload_ref='stages/ingest-discovery/de-bverfg/'||c.content_hash||'.json'
+    WHERE j.source_key='de-bverfg' AND j.stage='translate' AND j.status='dead_letter'
+      AND j.last_failure_retryable=0 AND (${terminalMatchesEvent})
+      AND ((j.last_error_code='neuris.identity_or_source_review_required' AND j.last_error_summary='official_identity')
+        OR (j.last_error_code='neuris.existing_owner_source_mismatch' AND j.last_error_summary='existing_owner_source_mismatch'))
+      AND ${handoff("c","n")} AND ${handoff("n","j")} LIMIT ${failureLimit + 1}`);
+  const result = new Map<string,GenerationRow>();
+  for (const row of rows) {
+    if (result.has(String(row.job)) || rows.length>failureLimit) throw Error("health.ambiguous_court_evidence");
+    result.set(String(row.job),row);
+  }
+  return result;
+}
+
+// A changed court receipt must lead to verified search or to the exact
+// pre-existing website version. A duplicate never earns a new publication.
 async function courtSuccessor(db: StageDatabases, job: Failure, now: string) {
   const [row] = await e2eRows(db.ingest, `SELECT c.id crawl,n.id normalized,t.result_ref owner,
-      t.source_version,s.result_ref generation
+      t.idempotency_key job_key,t.created_at started,t.completed_at finished,t.source_version,t.content_hash,s.result_ref generation,
+      EXISTS(SELECT 1 FROM ingest_stage_job_events ev WHERE ev.id='job-succeeded:'||t.id||':'||t.claimed_fencing_token
+        AND ev.job_id=t.id AND ev.stage=t.stage AND ev.event_type='job_succeeded'
+        AND ev.fencing_token=t.claimed_fencing_token AND ev.occurred_at=t.completed_at) confirmed
     FROM ingest_stage_jobs c
     JOIN ingest_stage_jobs n ON n.article_id=c.article_id AND n.source_key=c.source_key
       AND n.stage='normalize' AND n.status='succeeded' AND n.payload_ref=c.result_ref
@@ -116,14 +154,34 @@ async function courtSuccessor(db: StageDatabases, job: Failure, now: string) {
     JOIN ingest_stage_jobs t ON t.article_id=n.article_id AND t.source_key=n.source_key
       AND t.stage='translate' AND t.source_version='neuris-auto-v1:'||n.id
       AND t.status='succeeded' AND t.created_at=n.completed_at AND t.content_hash=n.content_hash AND t.payload_ref=n.result_ref
-    JOIN ingest_stage_jobs s ON s.article_id=t.result_ref AND s.source_key=t.source_key
+    LEFT JOIN ingest_stage_jobs s ON s.article_id=t.result_ref AND s.source_key=t.source_key
       AND s.stage='search' AND s.status='succeeded' AND s.source_version=t.source_version
       AND s.content_hash=t.content_hash AND s.completed_at>=t.completed_at AND s.completed_at<=?
     WHERE c.id=(SELECT id FROM ingest_stage_jobs WHERE article_id=? AND stage='crawl'
       ORDER BY created_at DESC,id DESC LIMIT 1)
-      AND c.status='succeeded' AND c.source_key=? AND c.created_at>? LIMIT 1`,
-    now, job.article_id, job.source_key, job.completed_at);
-  if (!row || !/^[a-f0-9-]{36}$/.test(String(row.owner))) return;
+      AND c.status='succeeded' AND c.source_key=? AND c.created_at>? AND n.content_hash<>?
+      AND ${handoff("c","n")} AND ${handoff("n","t")} LIMIT 1`,
+    now, job.article_id, job.source_key, job.completed_at, job.content_hash);
+  if (!row || row.confirmed!==1 || !(Date.parse(String(row.finished))<=Date.parse(now))) return;
+  const website=websiteOwnerId(String(row.owner));
+  if (website && db.core) {
+    const key=buildIngestStageIdempotencyKey({articleId:job.article_id,stage:"translate",
+      sourceVersion:String(row.source_version),contentHash:String(row.content_hash)});
+    if (key!==row.job_key) return;
+    const [a]=await e2eRows(db.core, `WITH reviewed AS (${articleReviewSql} WHERE a.id=?)
+      SELECT r.*,p.updated_at published FROM reviewed r
+      JOIN article_publications_p3 p ON p.article_id=r.id AND p.version_id=r.version_id`,website);
+    if (!a?.history || !a.eligible || a.source_key!==job.source_key || a.state!=="published" ||
+        !(Date.parse(String(a.published))<=Date.parse(String(row.started))) ||
+        row.owner!==await websiteOwnerRef(key,{owner:website,url:String(a.canonical_url),
+          version:String(a.version_id),hash:String(a.version_hash)})) return;
+    const receipt=(await readStageReceipts(db,[website],now)).get(website);
+    if (receipt?.source_key===job.source_key && receipt.result==="completed_verified" &&
+        receipt.expected_version_id===a.version_id && receipt.generation_id===a.generation_id)
+      return {duplicate:true,receipt,anchor:{ articleId:website,normalizeId:row.normalized,crawlId:row.crawl }};
+    return;
+  }
+  if (!/^[a-f0-9-]{36}$/.test(String(row.owner))) return;
   const owner = String(row.owner);
   const receipt = (await readStageReceipts(db,[owner],now)).get(owner);
   if (receipt?.source_key === job.source_key && receipt?.result === "completed_verified"
@@ -159,6 +217,9 @@ async function classify(db: StageDatabases, jobs: Failure[], now: string) {
   const unexpected=new Set(privateIds.length ? (await e2eRows(db.search,`SELECT article_id FROM search_documents
     WHERE article_id IN (SELECT value FROM json_each(?)) LIMIT 97`,JSON.stringify(privateIds))).map(d=>d.article_id) : []);
   const waits=jobs.some(j=>j.last_error_summary==="official_source_unavailable") ? await courtWaits(db.ingest) : null;
+  const quarantines=jobs.some(j=>j.source_key==="de-bverfg" &&
+    (j.last_error_summary==="official_identity" || j.last_error_summary==="existing_owner_source_mismatch"))
+    ? await courtQuarantines(db.ingest) : null;
   // inventory() already bounds the complete set by failureLimit. A second
   // cutoff would make a valid NeuRIS finding depend on SQLite row order.
   for (const j of jobs) {
@@ -183,10 +244,16 @@ async function classify(db: StageDatabases, jobs: Failure[], now: string) {
       else if (kind === "success") track(j, "recovery", {anchor});
       else if (kind === "external_wait" && wait?.job===j.id && Date.parse(wait.checked)<=Date.parse(now))
         track(j, "externalWait", {anchor:{...anchor,crawlId:wait.crawl},next:wait.next,checked:wait.checked});
-      else if (reason === "official_source_wait" && !wait) {
+      else if (reason === "official_source_wait" && !wait || reason === "identity_unconfirmed" && quarantines?.has(j.id)) {
+        const held=quarantines?.get(j.id);
         const successor = await courtSuccessor(db,j,now);
-        if (successor) track(j,"superseded",successor);
-        else signals.unresolved++;
+        if (successor) track(j, "duplicate" in successor ? "duplicate" : "superseded",successor);
+        else {
+          signals.unresolved++;
+          if (held && held.reason===j.last_error_summary && Date.parse(String(held.checked))<=Date.parse(j.created_at)
+              && /^stages\/private-neuris\/bverfg-neuris-normalize-private-v1\/[a-f0-9]{64}\.json$/.test(j.payload_ref??""))
+            proofs.set(j.id,{reason:"unresolved",anchor:held,checked:String(held.checked)});
+        }
       }
       else if (kind === "policy_hold") track(j, "policyHold",{anchor});
       else signals.unresolved++;

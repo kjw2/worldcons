@@ -7,6 +7,7 @@ import { getIngestStageJobById } from "../../../lib/cloudflare/ingest-stages/rep
 import type { IngestStageRawBucket } from "./ingest-stage-handlers";
 import { NEURIS_POLICY, neurisDailyWindow, parseNeurisSearchPage } from "./neuris-bverfg";
 import { verifyNeurisDelayComplaintAlias } from "./neuris-vz-identity";
+import { normalizeNativeSourceText, verifyBverfgOfficialText } from "./native-crawler";
 import { suspectNeurisDissentHeadingOnly } from "./neuris-source-integrity";
 import {
   BVERFG_SOURCE, NEURIS_PROCESSING_POLICY, compareNeurisCore, compareNeurisInventory, neurisIdentityDocketKeys,
@@ -113,7 +114,7 @@ export async function runNeurisCorePromotion(
     throw Error("neuris.invalid_successful_normalize_job");
   }
   const normalized = record(await readNeurisNormalized(bucket, job.result_ref));
-  const { lineage, body, bodySha256, reviewReasons, receiptCoreStatus, receiptCoreArticleIds, rawDetail, shortForm } = await verifyArchivedNeuris({ job, ingestDb }, bucket);
+  const { lineage, body, bodySha256, reviewReasons, receiptCoreStatus, receiptCoreArticleIds, rawDetail, verifiedHtml, shortForm } = await verifyArchivedNeuris({ job, ingestDb }, bucket);
   for (const [key, value] of Object.entries(lineage)) {
     if (!Object.hasOwn(normalized, key) || await sha256Canonical(normalized[key]) !== await sha256Canonical(value)) {
       throw Error("neuris.invalid_normalized_lineage");
@@ -182,9 +183,30 @@ export async function runNeurisCorePromotion(
   });
   const existingOwner = async (articleIds: string[]) => {
     if (lineage.officialSource) {
-      const [published] = await e2eRows(coreDb, `SELECT v.cleaned_text FROM article_publications_p3 p
+      const [published] = await e2eRows(coreDb, `SELECT v.cleaned_text,v.id version_id,v.content_hash,v.canonical_url,
+          a.cleaned_text=v.cleaned_text AND a.canonical_url=v.canonical_url AND a.source_key=v.source_key
+          AND a.original_published_at=v.original_published_at AND substr(a.original_published_at,1,10)=?
+          AND json_extract(a.source_metadata,'$.officialIdentityVerification')='bverfg-ecli-exact-v1'
+          AND lower(json_extract(a.source_metadata,'$.ecli'))=?
+          AND json_extract(a.source_metadata,'$.collection.sourceUrlVerified')=1
+          AND json_extract(a.source_metadata,'$.collection.publishable')=1 AS verified_website
+        FROM article_publications_p3 p JOIN articles a ON a.id=p.article_id AND a.source_key='de-bverfg'
         JOIN article_content_versions_p3 v ON v.id=p.version_id AND v.article_id=p.article_id
-        WHERE p.article_id=? AND p.state='published'`, articleIds[0]);
+        WHERE p.article_id=? AND p.state='published'`, lineage.identity.decisionDate,lineage.identity.ecli,articleIds[0]);
+      // The website renderer includes navigation and citation text. Compare both
+      // representations against the SAME authenticated bytes, never strip text.
+      const court=lineage.officialSource;
+      if (articleIds.length===1 && verifiedHtml && court.state==="fetched" && court.comparison==="equal"
+          && published?.verified_website===1 && published.canonical_url===court.url && published.cleaned_text) {
+        let replay;
+        try { replay=verifyBverfgOfficialText(verifiedHtml,court.url,court.url); }
+        catch { return { state:"conflict" as const, articleIds, reviewReasons:["existing_owner_source_mismatch"] }; }
+        if (replay.ecli.toLowerCase()===lineage.identity.ecli && normalizeNativeSourceText(replay.text)===published.cleaned_text) {
+          return {state:"existing_owner" as const,articleIds,websiteOwner:{
+            owner:articleIds[0],url:court.url,version:String(published.version_id),hash:String(published.content_hash),
+          }};
+        }
+      }
       if (published?.cleaned_text !== body) {
         return { state: "conflict" as const, articleIds, reviewReasons: ["existing_owner_source_mismatch"] };
       }

@@ -1,3 +1,4 @@
+import { websiteOwnerId, websiteOwnerRef } from "@/lib/cloudflare/ingest-stages/german-owner";
 import { INGEST_STAGE_NAMES, INGEST_STAGE_NEXT, isIngestStageJobStatus, type IngestStage } from "@/lib/cloudflare/ingest-stages/contracts";
 import { e2eRows } from "@/lib/cloudflare/e2e/generation-state";
 import { articleReviewSql } from "@/lib/cloudflare/ingest-stages/dead-letter-authority";
@@ -89,10 +90,11 @@ async function explainStops(db: StageDatabases, source: string, stops: Step[], n
     if (s.confirmed !== 1 || !s.result_ref || !s.canonical_url || s.candidate !== s.article_id
       || "native:" + (await digestText(source + "\u001f" + s.canonical_url)).slice(0,32) !== s.candidate) continue;
     const archive = source==="de-bverfg" ? reviewedOwner(s) : undefined;
-    const owner = archive ? archive.owner : s.stage === "translate" && source === "de-bverfg"
+    const website=source==="de-bverfg" && s.stage==="translate" ? websiteOwnerId(s.result_ref) : undefined;
+    const owner = website ?? archive?.owner ?? (s.stage === "translate" && source === "de-bverfg"
       ? /^(?:existing_owner|already_verified):([a-f0-9-]+)$/.exec(s.result_ref)?.[1]
-      : s.stage === "normalize" ? s.result_ref : null;
-    if (owner && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(owner)) candidates.push({ s, owner, archive });
+      : s.stage === "normalize" ? s.result_ref : null);
+    if (owner && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(owner)) candidates.push({ s, owner, archive, website });
   }
   if (!candidates.length) return counts;
   const ids = [...new Set(candidates.map(c => c.owner))];
@@ -110,11 +112,15 @@ async function explainStops(db: StageDatabases, source: string, stops: Step[], n
   const docs = await e2eRows(db.search, `SELECT article_id,source_key,publication_state FROM search_documents
     WHERE article_id IN (SELECT value FROM json_each(?)) LIMIT 129`, JSON.stringify(ids));
   const documents = new Map(docs.map(row => [row.article_id, row]));
-  for (const { s, owner, archive } of candidates) {
+  for (const { s, owner, archive, website } of candidates) {
     const a = owners.get(owner), doc = documents.get(owner), receipt = receipts.get(owner);
     if (archive && (a?.version_id!==archive.version || a.version_hash!==archive.hash ||
       !(Date.parse(String(a.first_publication))<=Date.parse(s.completed_at!)))) continue;
-    if (!a || a.source_key !== source || a.canonical_url !== (archive?.ownerUrl ?? s.canonical_url)
+    if (website && (!a?.generation_id || !a.version_id || !a.version_hash || !a.canonical_url ||
+        !/^https:\/\/testphase\.rechtsinformationen\.bund\.de\/v1\/rechtsprechung\/KVRE\d+$/.test(s.canonical_url) ||
+        s.result_ref!==await websiteOwnerRef(s.job_key,{owner,url:String(a.canonical_url),
+          version:String(a.version_id),hash:String(a.version_hash)}))) continue;
+    if (!a || a.source_key !== source || (!website && a.canonical_url !== (archive?.ownerUrl ?? s.canonical_url))
       || !(Date.parse(String(a.created_at)) <= Date.parse(s.completed_at!))) continue;
     if (source === "es-tribunal-constitucional" && a.awaiting === 1 && !doc) counts.awaitingSource++;
     else if (a.state === "published" && a.history && a.version_hash && doc?.source_key === source

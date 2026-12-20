@@ -269,7 +269,7 @@ function bverfgDateContext(context: string, url: string) {
  * The parser lives in `lib/ingest/official-source-verify.ts` so the operator
  * canary and the crawler enforce the identical identity contract.
  */
-function verifyBverfgOfficialText(html: string, finalUrl: string, discoveredUrl: string) {
+export function verifyBverfgOfficialText(html: string, finalUrl: string, discoveredUrl: string) {
   const text = extractOfficialText(html, "de-bverfg");
   const verified = verifyBverfgOfficialTextShared(text, finalUrl, discoveredUrl);
   if (!verified) throw new Error("crawler.bverfg_official_identity_mismatch");

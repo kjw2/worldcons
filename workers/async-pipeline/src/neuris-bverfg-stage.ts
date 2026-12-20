@@ -93,6 +93,8 @@ async function verifyOfficialReceipt(bucket: IngestStageRawBucket, identity: Neu
       ...proof, comparison: checked.state, dissentParagraphs: checked.dissentParagraphs,
       ...(checked.appendix ? { appendixSha256: await sha256Bytes(new TextEncoder().encode(checked.appendix).buffer) } : {}),
     },
+    // Keep the verified HTML in memory only. Never add it to the archived lineage.
+    verifiedHtml: checked.state === "equal" ? html : null,
     reviewReason: null, body: [checked.body, checked.appendix].filter(Boolean).join("\n\n"),
   };
 }
@@ -213,6 +215,7 @@ export async function verifyArchivedNeuris(
     },
     receiptCoreStatus: receipt.core?.status, receiptCoreArticleIds: (receipt.core as { articleIds?: unknown } | undefined)?.articleIds,
     rawDetail: raw, reviewReasons, body,
+    verifiedHtml: official && "verifiedHtml" in official ? official.verifiedHtml : null,
     shortForm: normalized.hasOfficialTenor && (normalized.content === "short" || normalized.content === "order_only")
       ? normalized.content : null,
     bodySha256: await sha256Bytes(new TextEncoder().encode(body).buffer),

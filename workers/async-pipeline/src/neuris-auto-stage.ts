@@ -1,3 +1,4 @@
+import { websiteOwnerRef } from "../../../lib/cloudflare/ingest-stages/german-owner";
 import { e2eRows } from "@/lib/cloudflare/e2e/generation-state";
 import type { GatewaySummaryConfig } from "@/lib/ai/gateway-summary";
 import { readNeurisAutoStage, type NeurisAutoRequest } from "./neuris-auto-contract";
@@ -33,6 +34,10 @@ export async function runNeurisAutomaticStage(bindings: NeurisBindings, input: N
         });
       }
       if (promoted.state === "existing_owner") {
+        if ("websiteOwner" in promoted && promoted.websiteOwner) {
+          const ref=await websiteOwnerRef(job.idempotency_key,promoted.websiteOwner);
+          return { status:"succeeded", resultRef:ref, registerNext:false };
+        }
         if("aliasEvidence" in promoted&&promoted.aliasEvidence){
           const proof=promoted.aliasEvidence;
           const ref="stages/private-neuris/bverfg-neuris-vz-alias-v1/"+await sha256Canonical(proof)+".json";
