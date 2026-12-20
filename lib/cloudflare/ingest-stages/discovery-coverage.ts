@@ -1,5 +1,6 @@
 import {canonicalOfficialArticleUrl,spainOfficialDecisionId} from "../../search/official-case-url";
 import { courtWaits } from "./official-wait";
+import { germanTransportChecks, transportVersion } from "./german-transport";
 import {canonicalJson} from "@/lib/backfill/canonical-json";
 import {sha256Canonical} from "../e2e/contracts";
 import {e2eRows} from "../e2e/generation-state";
@@ -186,7 +187,11 @@ export async function captureDiscoverySnapshot(db:D1RuntimeDatabase,core:D1Runti
       }
     }
     const trackedUrls=new Set(tracked.map(x=>x.url));
-    const candidates=[...new Map([...input.candidates,...tracked].map(c=>({...c,url:canonicalOfficialArticleUrl(c.sourceKey,c.url)})).map(c=>[c.url,c])).values()];
+    const limit=Math.max(0,Math.min(input.recheckLimit,20));
+    const transport:Awaited<ReturnType<typeof germanTransportChecks>>=input.sourceKey==="de-bverfg" && input.coverage && !input.coveredOnly && limit>0
+      ? await germanTransportChecks(db,bucket,owner.now,input.candidates,limit) : new Map();
+    const prior=[...transport.values()].map(check=>check.candidate);
+    const candidates=[...new Map([...prior,...input.candidates,...tracked].map(c=>({...c,url:canonicalOfficialArticleUrl(c.sourceKey,c.url)})).map(c=>[c.url,c])).values()];
     const known=new Map<string,Record<string,unknown>>(),latest=new Map<string,Record<string,unknown>>(),downstreamDead=new Map<string,IngestStageJobRow>();
     const identified=await Promise.all(candidates.map(async candidate=>({candidate,id:"native:"+(await sha256CanonicalUrl(candidate.sourceKey,candidate.url)).slice(0,32)})));
     for(let offset=0;offset<identified.length;offset+=40) {
@@ -235,7 +240,6 @@ export async function captureDiscoverySnapshot(db:D1RuntimeDatabase,core:D1Runti
     // A stable NeuRIS listing used to reuse the original successful crawl
     // indefinitely when the official website body was still unavailable.
     // Reacquire through the ordinary guarded pipeline, never redrive a review.
-    const limit=Math.max(0,Math.min(input.recheckLimit,20));
     const waits=input.sourceKey==="de-bverfg" && input.coverage==="api-window" && limit>0
       ? await courtWaits(db) : new Map<string,import("./official-wait").CourtWait>();
     const official=new Set<string>();
@@ -244,8 +248,9 @@ export async function captureDiscoverySnapshot(db:D1RuntimeDatabase,core:D1Runti
       if(wait && wait.next<=owner.now && latest.get(id)?.id===wait.crawl &&
           await sha256Canonical(candidate)===wait.snapshot)official.add(id);
     }
-    const waiting=[...waits.keys()].filter(id=>official.has(id)).slice(0,limit);
-    const remaining=due.filter(x=>!waits.has(x.id)).slice(0,limit-waiting.length);
+    const available=limit-transport.size;
+    const waiting=[...waits.keys()].filter(id=>official.has(id)).slice(0,available);
+    const remaining=due.filter(x=>!waits.has(x.id)).slice(0,available-waiting.length);
     const rechecks=new Set([...waiting,...remaining.map(x=>x.id)]);
     const downstreamResume=new Set(remaining.filter(x=>needsDownstreamResume(x.id)&&!needsSpainDateRecovery(known.get(x.candidate.url))).map(x=>x.id));
     const items:Item[]=[];
@@ -259,9 +264,14 @@ export async function captureDiscoverySnapshot(db:D1RuntimeDatabase,core:D1Runti
       const resume=downstreamResume.has(id);
       const marker=resume?"":needsSpainDateRecovery(article)?":repair-date:":":recheck:";
       const pendingBody=trackedUrls.has(candidate.url);
+      const check=transport.get(id), last=latest.get(id);
+      // Keep the exact same revision on later observations, including a failed probe.
+      const probe=check && check.parent===last?.id && check.hash===snapshotHash && !knownReady
+        ? check.version : !rechecks.has(id) && input.sourceKey==="de-bverfg"
+          ? transportVersion(snapshotHash,last?.source_version) : null;
       items.push({candidateId:id,candidate,url:candidate.url,snapshotHash,artifactRef,existingArticleId:article?.source_key===input.sourceKey?String(article.id):null,
         coveredExisting:Boolean(knownReady)&&!rechecks.has(id)&&!pendingBody,priority:article?(pendingBody||needsSpainDateRecovery(article)?30:resume?20:0):50,
-        sourceVersion:"discovery-snapshot-v1:"+snapshotHash+(pendingBody?":body-recheck:"+owner.now.slice(0,10):rechecks.has(id)&&marker?marker+owner.now.slice(0,10):"")});
+        sourceVersion:probe??("discovery-snapshot-v1:"+snapshotHash+(pendingBody?":body-recheck:"+owner.now.slice(0,10):rechecks.has(id)&&marker?marker+owner.now.slice(0,10):""))});
     }
     const proposed:DiscoverySnapshot={schema:"worldcons.discovery-snapshot.v1",jobId:owner.jobId,sourceKey:input.sourceKey,observedAt:owner.now,
       scope:{rangeDays:input.rangeDays,countryCorpusComplete:false,
@@ -315,6 +325,7 @@ export async function reserveDiscoveryCandidates(db:D1RuntimeDatabase,bucket:Dis
       if(!pinned||await sha256Canonical(candidate)!==item.snapshot_hash||pinned.snapshotHash!==item.snapshot_hash||pinned.sourceVersion!==item.source_version||pinned.artifactRef!==item.artifact_ref)throw Error("discovery.candidate_mismatch");
       await bucket.put(String(item.artifact_ref),new TextEncoder().encode(canonicalJson(candidate)),{httpMetadata:{contentType:"application/json"}});
       const registration=await registerIngestStageJob(db,{stage:"crawl",articleId:String(item.candidate_id),sourceKey:String(scan.source_key),sourceVersion:String(item.source_version),contentHash:String(item.snapshot_hash),payloadRef:String(item.artifact_ref),priority:Number(item.priority),now:input.now});
+      if(registration.created && scan.source_key==="de-bverfg" && transportVersion(String(item.snapshot_hash),item.source_version))recheckScheduled++;
       // The base crawl idempotency key is pinned to the candidate snapshot. A
       // newer recheck revision may already exist, so all decisions use the
       // newest row for the article, never merely the pinned registration.

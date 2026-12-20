@@ -1,4 +1,5 @@
 import type { D1RuntimeDatabase } from "@/lib/cloudflare/d1/runtime-binding";
+import { transportSuccessor } from "@/lib/cloudflare/ingest-stages/german-transport";
 import { readHjWaits } from "./stage-hj-waits";
 import { courtWaits, nextOfficialCheck } from "@/lib/cloudflare/ingest-stages/official-wait";
 import { stageException, type ExceptionJob, type StageProof } from "./stage-exceptions";
@@ -171,6 +172,8 @@ async function classify(db: StageDatabases, jobs: Failure[], now: string) {
       continue;
     }
     if (j.source_key === "de-bverfg" && j.article_id.startsWith("native:") && ["crawl","translate"].includes(j.stage)) {
+      const recovered = await transportSuccessor(db.ingest,j,now);
+      if (recovered) { track(j,"recovery",{anchor:recovered}); continue; }
       const { reason,anchor } = await assessDeadLetter(db, j, now);
       const kind = disposition(reason);
       // An exhausted transport failure still needs attention. A proven
