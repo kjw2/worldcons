@@ -158,9 +158,8 @@ async function classify(db: StageDatabases, jobs: Failure[], now: string) {
   const unexpected=new Set(privateIds.length ? (await e2eRows(db.search,`SELECT article_id FROM search_documents
     WHERE article_id IN (SELECT value FROM json_each(?)) LIMIT 97`,JSON.stringify(privateIds))).map(d=>d.article_id) : []);
   const waits=jobs.some(j=>j.last_error_summary==="official_source_unavailable") ? await courtWaits(db.ingest) : null;
-  // These few non-article NeuRIS cases have a different identity model.
-  // Cap special reviews independently of the bulk indexed article reads.
-  let remaining = 10;
+  // inventory() already bounds the complete set by failureLimit. A second
+  // cutoff would make a valid NeuRIS finding depend on SQLite row order.
   for (const j of jobs) {
     if (j.matched !== 1 || !isIngestStage(j.stage) || !isIncrementalSourceKey(j.source_key ?? undefined)
       || j.source_key === "us-scotus" || !(Date.parse(j.created_at) <= Date.parse(j.completed_at!) && Date.parse(j.completed_at!) <= Date.parse(now))
@@ -172,7 +171,6 @@ async function classify(db: StageDatabases, jobs: Failure[], now: string) {
       continue;
     }
     if (j.source_key === "de-bverfg" && j.article_id.startsWith("native:") && ["crawl","translate"].includes(j.stage)) {
-      if (remaining-- <= 0) { signals.unknown++; proofs.set(j.id,{reason:"unknown"}); continue; }
       const { reason,anchor } = await assessDeadLetter(db, j, now);
       const kind = disposition(reason);
       // An exhausted transport failure still needs attention. A proven

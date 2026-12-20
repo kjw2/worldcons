@@ -56,6 +56,27 @@ async function fail(ingest: SqliteD1, stage: IngestStage, code: string, id = art
   return job.id;
 }
 
+test("NeuRIS reviews every terminal in the inventory and keeps invalid evidence alerting", async t => {
+  const db = databases(t);
+  const ids: string[] = [];
+  for (let i = 0; i < 12; i++) {
+    ids.push(await fail(db.ingest, "translate", "neuris.identity_or_source_review_required",
+      "native:" + i.toString(16).padStart(32, "0"), "de-bverfg"));
+  }
+  for (const order of ["OFF", "ON"]) {
+    db.ingest.db.exec("PRAGMA reverse_unordered_selects=" + order);
+    const report = await readStageExceptionRegister(db, now);
+    assert.equal(report.summary.currentSignals?.unknown, 0);
+    assert.equal(report.summary.alerting, ids.length);
+    assert.deepEqual(report.records.filter(r => r.alert && r.kind === "quality").map(r => r.jobId).sort(), [...ids].sort());
+  }
+  db.ingest.db.prepare("DELETE FROM ingest_stage_job_events WHERE job_id=? AND event_type='job_dead_lettered'").run(ids[11]);
+  const report = await readStageExceptionRegister(db, now);
+  assert.equal(report.summary.alerting, ids.length);
+  assert.equal(report.summary.currentSignals?.unknown, 1);
+  assert.equal(report.records.find(r => r.jobId === ids[11])?.kind, "unknown");
+});
+
 async function discovery(t: test.TestContext) {
   const db = databases(t);
   const id = await fail(db.ingest, "discovery", "legifrance.request_deferred");
