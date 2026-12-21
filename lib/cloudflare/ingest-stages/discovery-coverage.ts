@@ -1,6 +1,6 @@
 import {canonicalOfficialArticleUrl,spainOfficialDecisionId} from "../../search/official-case-url";
 import { courtWaits } from "./official-wait";
-import { germanTransportChecks, transportVersion } from "./german-transport";
+import { germanTransportChecks, isGermanTlsFailure, transportVersion } from "./german-transport";
 import {canonicalJson} from "@/lib/backfill/canonical-json";
 import {sha256Canonical} from "../e2e/contracts";
 import {e2eRows} from "../e2e/generation-state";
@@ -83,7 +83,7 @@ export function isTransientCrawlDeadLetter(job: Pick<IngestStageJobRow,"status"|
   const code=job.last_error_code??"";
   // A re-observed NeuRIS TLS transport failure gets the same single bounded
   // reservation recovery as a crawler 5xx. Never match another host or a review.
-  if(code==="neuris.http_525")return job.stage==="crawl"&&job.source_key==="de-bverfg"&&job.last_failure_retryable===1;
+  if(code!=="crawler.http_525" && isGermanTlsFailure(code))return job.stage==="crawl"&&job.source_key==="de-bverfg"&&job.last_failure_retryable===1;
   return TRANSIENT_CRAWL_ERROR_CODES.has(code)||TRANSIENT_CRAWL_ERROR_PATTERN.test(code);
 }
 

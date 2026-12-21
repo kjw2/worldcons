@@ -65,7 +65,7 @@ export async function assessDeadLetter({ ingest, core, search }: ReviewBindings,
     if (job.stage === "crawl" && job.last_error_code === "crawler.source_unavailable_404"
         && /^discovery-request-v1:\d{4}-\d\d-\d\d$/.test(job.source_version))
       return legacyCrawl(ingest, core, job);
-    if (job.stage === "crawl" && job.last_failure_retryable === 1 && job.last_error_code === "neuris.http_525") {
+    if (job.stage === "crawl" && job.last_failure_retryable === 1 && /^neuris\.(?:(?:api_detail|court_robots|court_html)_)?http_525$/.test(job.last_error_code ?? "")) {
       const [item] = await e2eRows(ingest, `SELECT i.job_id FROM ingest_discovery_items_v1 i
         JOIN ingest_discovery_scans_v1 d ON d.job_id=i.job_id AND d.source_key=?
         WHERE i.crawl_job_id=? AND i.candidate_id=? AND i.snapshot_hash=? AND i.status='reserved'

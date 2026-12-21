@@ -9,7 +9,8 @@ import { currentGenerations, e2eRows, type GenerationRow } from "@/lib/cloudflar
 import { CURRENT_OUTBOX_SQL } from "@/lib/cloudflare/e2e/search-repair-dispatcher";
 import { buildIngestStageIdempotencyKey, isIngestStage } from "@/lib/cloudflare/ingest-stages/contracts";
 import { articleReviewSql, receiptReviewJoins } from "@/lib/cloudflare/ingest-stages/dead-letter-authority";
-import { terminalFrom, terminalMatchesEvent } from "@/lib/cloudflare/ingest-stages/dead-letter-guard";
+import { bverfgDecisionIdentity, bverfgOfficialDecisionUrl } from "@/lib/ingest/official-source-verify";
+import { digestText, terminalFrom, terminalMatchesEvent } from "@/lib/cloudflare/ingest-stages/dead-letter-guard";
 import { assessDeadLetter, disposition, reviewedCodes } from "@/lib/cloudflare/ingest-stages/dead-letter-review";
 import { currentHistoricalReceipt, historicalJob, HISTORY_POLICY } from "@/lib/cloudflare/e2e/german-publication-snapshot";
 import { INCREMENTAL_SOURCE_KEYS, isIncrementalSourceKey } from "@/lib/ingest/incremental";
@@ -157,11 +158,20 @@ async function courtSuccessor(db: StageDatabases, job: Failure, now: string) {
     LEFT JOIN ingest_stage_jobs s ON s.article_id=t.result_ref AND s.source_key=t.source_key
       AND s.stage='search' AND s.status='succeeded' AND s.source_version=t.source_version
       AND s.content_hash=t.content_hash AND s.completed_at>=t.completed_at AND s.completed_at<=?
-    WHERE c.id=(SELECT id FROM ingest_stage_jobs WHERE article_id=? AND stage='crawl'
-      ORDER BY created_at DESC,id DESC LIMIT 1)
-      AND c.status='succeeded' AND c.source_key=? AND c.created_at>? AND n.content_hash<>?
-      AND ${handoff("c","n")} AND ${handoff("n","t")} LIMIT 1`,
-    now, job.article_id, job.source_key, job.completed_at, job.content_hash);
+    WHERE c.article_id=? AND c.status='succeeded' AND c.source_key=? AND ${handoff("n","t")}
+      AND ((c.created_at>? AND n.content_hash<>? AND ${handoff("c","n")}
+        AND c.id=(SELECT id FROM ingest_stage_jobs WHERE article_id=c.article_id AND stage='crawl'
+          ORDER BY created_at DESC,id DESC LIMIT 1))
+      OR (n.source_version='bverfg-neuris-archive-recheck-v1' AND n.created_at>?
+        AND n.claimed_by LIKE 'worldcons-ingest:%' AND t.claimed_by LIKE 'worldcons-ingest:%'
+        AND EXISTS(SELECT 1 FROM ingest_stage_jobs orig WHERE orig.article_id=c.article_id
+          AND orig.stage='normalize' AND orig.source_key=c.source_key AND orig.status='succeeded'
+          AND orig.source_version='bverfg-neuris-normalize-private-v1'
+          AND orig.payload_ref=c.result_ref AND orig.content_hash=n.content_hash AND orig.created_at=c.completed_at)
+        AND NOT EXISTS(SELECT 1 FROM ingest_stage_jobs newer WHERE newer.article_id=c.article_id
+          AND newer.stage IN ('normalize','crawl') AND newer.created_at>n.created_at)))
+    ORDER BY n.created_at DESC LIMIT 1`,
+    now, job.article_id, job.source_key, job.completed_at, job.content_hash, job.completed_at);
   if (!row || row.confirmed!==1 || !(Date.parse(String(row.finished))<=Date.parse(now))) return;
   const website=websiteOwnerId(String(row.owner));
   if (website && db.core) {
@@ -189,6 +199,44 @@ async function courtSuccessor(db: StageDatabases, job: Failure, now: string) {
       && Date.parse(String(receipt.verified_at)) > Date.parse(job.completed_at!)) {
     return { receipt, anchor:{ articleId:owner, normalizeId:row.normalized, crawlId:row.crawl } };
   }
+}
+
+// The same court URL may have been captured by a separate discovery item.
+// Require its immutable identity, committed promotion, publication and live search fence.
+async function verifiedCourtArchive(db:StageDatabases, job:Failure, now:string) {
+  if (!db.core || job.stage!=="crawl" || job.last_failure_retryable!==1 ||
+      !/^crawler\.(?:court_(?:html|robots)_)?http_525$/.test(job.last_error_code??"")) return;
+  const [item]=await e2eRows(db.ingest,`SELECT canonical_url FROM ingest_discovery_items_v1
+    WHERE candidate_id=? AND crawl_job_id=? AND snapshot_hash=? AND artifact_ref=? AND status='reserved' LIMIT 1`,
+    job.article_id,job.id,job.content_hash,job.payload_ref);
+  if (!item) return;
+  const url=String(item.canonical_url), id=bverfgDecisionIdentity(url);
+  if (!id || url!==bverfgOfficialDecisionUrl(id.ecli,id.publishedAt.slice(0,10)) ||
+    job.article_id!=="native:"+(await digestText("de-bverfg\u001f"+url)).slice(0,32)) return;
+  const [a]=await e2eRows(db.core,`SELECT p.article_id,p.normalize_job_id,u.version_id,
+      json_extract(a.source_metadata,'$.neurisPromotion.crawlJobId') AS crawl
+    FROM bverfg_neuris_promotions_v1 p
+    JOIN articles a ON a.id=p.article_id AND a.source_key='de-bverfg' AND a.canonical_url=p.canonical_url
+    JOIN article_publications_p3 u ON u.article_id=a.id AND u.state='published'
+    WHERE p.ecli=? AND p.decision_date=? AND p.promoted_at>?
+      AND json_extract(a.source_metadata,'$.neurisPromotion.evidenceHash')=p.evidence_hash
+      AND json_extract(a.source_metadata,'$.neurisPromotion.officialSource.url')=?
+      AND json_extract(a.source_metadata,'$.neurisPromotion.officialSource.comparison')='equal'
+      AND json_extract(a.source_metadata,'$.neurisPromotion.officialSource.state')='fetched'`,
+    id.ecli.toLowerCase(),id.publishedAt.slice(0,10),job.completed_at,url);
+  if (!a) return;
+  const receipt=(await readStageReceipts(db,[String(a.article_id)],now)).get(String(a.article_id));
+  if (receipt?.source_key!=="de-bverfg" || receipt.result!=="completed_verified" ||
+      receipt.expected_version_id!==a.version_id || !receipt.discovery_candidate_id) return;
+  const [done]=await e2eRows(db.ingest,`SELECT n.id FROM ingest_stage_jobs n
+    JOIN ingest_stage_jobs c ON c.id=? AND c.source_key=n.source_key AND c.article_id=n.article_id
+      AND c.stage='crawl' AND c.status='succeeded' AND c.result_ref=n.payload_ref
+    JOIN ingest_stage_jobs s ON s.source_version='neuris-auto-v1:'||n.id AND s.article_id=?
+      AND s.stage='search' AND s.status='succeeded' AND s.result_ref=? AND s.content_hash=n.content_hash
+    WHERE n.id=? AND n.source_key='de-bverfg' AND n.stage='normalize' AND n.status='succeeded'
+      AND n.article_id=? AND s.completed_at BETWEEN n.completed_at AND ?`,
+    a.crawl,a.article_id,"generation:"+receipt.generation_id,a.normalize_job_id,receipt.discovery_candidate_id,now);
+  if (done) return {receipt,anchor:{articleId:a.article_id,crawlId:a.crawl,normalizeId:a.normalize_job_id}};
 }
 
 async function classify(db: StageDatabases, jobs: Failure[], now: string) {
@@ -235,11 +283,17 @@ async function classify(db: StageDatabases, jobs: Failure[], now: string) {
     if (j.source_key === "de-bverfg" && j.article_id.startsWith("native:") && ["crawl","translate"].includes(j.stage)) {
       const recovered = await transportSuccessor(db.ingest,j,now);
       if (recovered) { track(j,"recovery",{anchor:recovered}); continue; }
+      const archived = await verifiedCourtArchive(db,j,now);
+      if (archived) { track(j,"recovery",archived); continue; }
       const { reason,anchor } = await assessDeadLetter(db, j, now);
       const kind = disposition(reason);
       // An exhausted transport failure still needs attention. A proven
       // official-body wait is a separate observation, not an active fault.
       const wait=waits?.get(j.article_id);
+      if (reason === "transport_wait" || reason === "official_source_wait") {
+        const owner = await courtSuccessor(db,j,now);
+        if (owner && "duplicate" in owner) { track(j,"duplicate",owner); continue; }
+      }
       if (reason === "transport_wait") signals.unresolved++;
       else if (kind === "success") track(j, "recovery", {anchor});
       else if (kind === "external_wait" && wait?.job===j.id && Date.parse(wait.checked)<=Date.parse(now))

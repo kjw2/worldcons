@@ -184,6 +184,7 @@ export function parseNeurisDetail(value: unknown, expected: NeurisIdentity,
 }
 
 export class NeurisRequestError extends Error {
+  detailDigest?: string;
   constructor(message: string, readonly retryAt?: number) { super(message); }
 }
 
@@ -229,6 +230,10 @@ async function readBoundedBytes(response: Response, signal: AbortSignal, limit: 
 
 async function getSourceBytes(fetcher: typeof fetch, url: string, now: () => number,
   accept: string, mediaType: RegExp, limit: number, mediaTypeError: string, allowMissingRobots = false) {
+  const endpoint = new URL(url);
+  const phase = endpoint.origin === NEURIS_ORIGIN
+    ? endpoint.pathname === SEARCH_PATH ? "api_search" : "api_detail"
+    : endpoint.pathname === "/robots.txt" ? "court_robots" : "court_html";
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   let response: Response | undefined;
@@ -246,12 +251,13 @@ async function getSourceBytes(fetcher: typeof fetch, url: string, now: () => num
       const at = now();
       const retryAt = retryAfter(response.headers.get("retry-after"), at);
       const transient = response.status === 429 || response.status >= 500;
-      throw new NeurisRequestError("neuris.http_" + response.status, transient ? Math.max(at + 60_000, retryAt ?? 0) : retryAt);
+      throw new NeurisRequestError("neuris." + phase + "_http_" + response.status, transient ? Math.max(at + 60_000, retryAt ?? 0) : retryAt);
     }
     if (!mediaType.test(response.headers.get("content-type") ?? "")) throw Error(mediaTypeError);
     return await readBoundedBytes(response, controller.signal, limit);
   } catch (error) {
-    if (controller.signal.aborted || !response) throw new NeurisRequestError("neuris.transport", now() + 60_000);
+    if (controller.signal.aborted || !response)
+      throw new NeurisRequestError("neuris." + phase + (controller.signal.aborted ? "_timeout" : "_transport"), now() + 60_000);
     throw error;
   } finally {
     clearTimeout(timer);

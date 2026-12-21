@@ -6,6 +6,9 @@ import type { DiscoveryBucket } from "./discovery-coverage";
 import type { NativeStageCandidate } from "../../../workers/async-pipeline/src/native-crawler";
 import type { IngestStageJobRow } from "./repository";
 
+export function isGermanTlsFailure(code: string | null | undefined) {
+  return /^(?:neuris\.(?:api_detail_)?|(?:neuris|crawler)\.(?:court_html_|court_robots_)?)http_525$/.test(code ?? "");
+}
 const source = "de-bverfg";
 const prefix = "discovery-snapshot-v1:";
 const marker = ":tls-525:";
@@ -20,7 +23,7 @@ const eligible = `SELECT DISTINCT j.id,j.article_id,j.content_hash,j.source_vers
   CROSS JOIN ingest_discovery_items_v1 i ON i.job_id=s.job_id AND i.candidate_id=j.article_id AND i.crawl_job_id=j.id AND i.status='reserved'
     AND i.snapshot_hash=j.content_hash AND i.artifact_ref=j.payload_ref
   WHERE j.source_key='de-bverfg' AND j.stage='crawl' AND j.status='dead_letter'
-    AND j.last_error_code IN ('neuris.http_525','crawler.http_525') AND j.last_failure_retryable=1
+    AND j.last_error_code IN ('neuris.http_525','neuris.api_detail_http_525','neuris.court_robots_http_525','neuris.court_html_http_525','crawler.http_525','crawler.court_robots_http_525','crawler.court_html_http_525') AND j.last_failure_retryable=1
     AND j.attempt_count=j.max_attempts AND j.max_attempts=? AND j.completed_at<?
     AND instr(j.source_version,':tls-525:')=0 AND (${terminalMatchesEvent})
     AND NOT EXISTS (SELECT 1 FROM ingest_stage_jobs c WHERE c.article_id=j.article_id AND c.stage='crawl'
@@ -44,7 +47,7 @@ export async function germanTransportChecks(db:D1RuntimeDatabase, bucket:Discove
         || (row.source_version!==base && !(row.source_version.startsWith(base) && /^:recheck:\d{4}-\d\d-\d\d$/.test(row.source_version.slice(base.length))))
         || row.payload_ref!=="stages/ingest-discovery/de-bverfg/"+hash+".json"
         || row.article_id!=="native:"+(await digestText(source+"\u001f"+url)).slice(0,32)) continue;
-    const allowed = row.last_error_code==="neuris.http_525"
+    const allowed = row.last_error_code.startsWith("neuris.")
       ? /^https:\/\/testphase\.rechtsinformationen\.bund\.de\/v1\/rechtsprechung\/KVRE[0-9]+$/.test(url)
       : /^https:\/\/www\.bundesverfassungsgericht\.de\/SharedDocs\/Entscheidungen\/DE\/[0-9]{4}\/[0-9]{2}\/[a-z0-9_]+\.html(?:\?nn=[0-9]+)?$/i.test(url);
     const key=buildIngestStageIdempotencyKey({stage:"crawl",articleId:row.article_id,sourceVersion:row.source_version,contentHash:hash});
@@ -59,7 +62,7 @@ export async function germanTransportChecks(db:D1RuntimeDatabase, bucket:Discove
     // Never overwrite a changed listing. An omitted court item can be
     // restored only from the original content-addressed candidate.
     let candidate=listed.find(c=>c.url===url);
-    if (!candidate && row.last_error_code==="crawler.http_525") {
+    if (!candidate && row.last_error_code.startsWith("crawler.")) {
       try {
         const object=await bucket.get(row.payload_ref);
         if (!object) continue;
@@ -81,7 +84,7 @@ export function transportVersion(hash:string,version:unknown) {
 // normalization. Publication and search retain their independent checks.
 export async function transportSuccessor(db:D1RuntimeDatabase, job:IngestStageJobRow, now:string) {
   if (job.stage!=="crawl" || job.source_key!==source || job.status!=="dead_letter" ||
-      !["neuris.http_525","crawler.http_525"].includes(job.last_error_code??"") ||
+      !isGermanTlsFailure(job.last_error_code) ||
       job.last_failure_retryable!==1 || job.attempt_count!==INGEST_STAGE_MAX_ATTEMPTS ||
       job.max_attempts!==INGEST_STAGE_MAX_ATTEMPTS || !job.completed_at) return;
   const version=prefix+job.content_hash+marker+job.id;

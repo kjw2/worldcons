@@ -52,6 +52,7 @@ import { enqueueDailyStageDiscovery } from "./ingest-stage-discovery-scheduled";
 import { dispatchScheduledStages } from "./ingest-stage-scheduled";
 import { runPublishedEmbeddingScheduled, type EmbeddingScheduleEnvironment } from "./published-embedding-scheduled";
 import { neurisMode } from "./neuris-bverfg";
+import { registerCourtArchiveRecheck } from "./neuris-archive-recheck";
 import { registerArchivedNeurisNormalization } from "./neuris-bverfg-stage";
 import { registerArchivedNeurisDownstream, type NeurisAutoRequest } from "./neuris-auto-contract";
 import type { IngestStageHandlerOutcome } from "./ingest-stage-consumer";
@@ -1882,6 +1883,10 @@ async function runIngestStageScheduled(controller: ScheduledController, env: Env
       });
       if (enabled.includes("translate") && env.WORLDCONS_NEURIS_AUTO_ENABLED === "true") {
         try {
+          const archive = await registerCourtArchiveRecheck({ingestDb:env.WORLDCONS_INGEST,
+            coreDb:env.WORLDCONS_CORE, bucket:env.WORLDCONS_RAW as unknown as NeurisBindings["bucket"]}, now)
+            .catch(() => { console.error(JSON.stringify({event:"neuris_archive_recheck_failed"})); });
+          if (archive?.created) console.log(JSON.stringify({event:"neuris_archive_recheck_created",...archive}));
           const result = await registerArchivedNeurisDownstream(env.WORLDCONS_INGEST, now, limit);
           if (result.created) console.log(JSON.stringify({ event: "neuris_automatic_handoff_recovered", ...result }));
         } catch {

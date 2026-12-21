@@ -29,7 +29,7 @@ import {
   neurisDailyWindow, neurisDetailUrl, neurisMode, parseNeurisDetail, parseNeurisSearchPage,
 } from "../workers/async-pipeline/src/neuris-bverfg";
 import {
-  archiveNeuris, compareNeurisCore, compareNeurisInventory, NEURIS_PROCESSING_POLICY, neurisStageCandidate, sha256Bytes,
+  resumeNeurisDetail, archiveNeuris, compareNeurisCore, compareNeurisInventory, NEURIS_PROCESSING_POLICY, neurisStageCandidate, sha256Bytes,
   readBverfgCoreIdentities, registerArchivedNeurisNormalization, verifyArchivedNeuris,
 } from "../workers/async-pipeline/src/neuris-bverfg-stage";
 import { SqliteD1 } from "./helpers/e2e-core-fixture";
@@ -746,6 +746,26 @@ test("missing, robots-blocked and identity-mismatched court sources reach privat
   });
 });
 
+test("API and court TLS errors retain their phase and reject wrong archived bodies",async t=>{
+  const f=fixture(t);
+  for(const phase of ["api_detail","court_robots","court_html"]){
+    const client=createNeurisBverfgClient(f.ingest,{...f.transport,fetch:async input=>
+      phase==="court_html" && String(input).endsWith("/robots.txt")
+        ? new Response("User-agent: *\nAllow: /") : new Response(null,{status:525})});
+    await assert.rejects(phase==="api_detail"?client.detail(firstIdentity()):client.official(firstIdentity()),
+      (e:unknown)=>e instanceof NeurisRequestError && e.message==="neuris."+phase+"_http_525" && !!e.retryAt);
+    await f.transport.sleep(90_000);
+  }
+  const key=await archiveNeuris(f.bucket,"detail",detail());
+  const job={source_version:"v1",last_error_code:"neuris.court_html_http_525",
+    last_error_summary:"neuris-detail-v1:"+key.slice(-69,-5)};
+  assert.equal((await resumeNeurisDetail(f.bucket,firstIdentity(),job))?.rawRef,key);
+  assert.equal(await resumeNeurisDetail(f.bucket,firstIdentity(),{...job,last_error_code:"neuris.api_detail_http_525"}),undefined);
+  await assert.rejects(resumeNeurisDetail(f.bucket,{...firstIdentity(),documentNumber:"KVRE999999999"},job),/identity_mismatch/);
+  await f.bucket.put(key,new Uint8Array([1]));
+  await assert.rejects(resumeNeurisDetail(f.bucket,firstIdentity(),job),/invalid_archive_digest/);
+});
+
 test("court acquisition shares cooldown across clients and refuses to follow redirects", async t => {
   const f = fixture(t);
   const calls: string[] = [];
@@ -762,7 +782,7 @@ test("court acquisition shares cooldown across clients and refuses to follow red
   const client = () => createNeurisBverfgClient(f.ingest, { ...f.transport, fetch });
   const deadline = f.transport.clock() + 90_000;
   await assert.rejects(client().official(firstIdentity()), (error: unknown) =>
-    error instanceof NeurisRequestError && error.message === "neuris.http_429" && error.retryAt === deadline);
+    error instanceof NeurisRequestError && error.message === "neuris.court_html_http_429" && error.retryAt === deadline);
   await assert.rejects(client().official(firstIdentity()), (error: unknown) =>
     error instanceof NeurisRequestError && error.message === "neuris.request_deferred" && error.retryAt === deadline);
   assert.equal(calls.length, 2);
@@ -1174,7 +1194,7 @@ test("primary provider outage retains court website fallback and auditable coold
   assert.equal(job.result_ref, `neuris:website-fallback:${snapshot?.scope.evidenceRef}`);
   const manifest = f.getJson(snapshot!.scope.evidenceRef!);
   assert.equal(manifest.inventoryComplete, false);
-  assert.equal(manifest.inventoryError, "neuris.http_503");
+  assert.equal(manifest.inventoryError, "neuris.api_search_http_503");
   assert.equal(manifest.retryNotBefore, Date.parse(now) + 600_000);
   assert.equal(manifest.websiteCount, 1);
   assert.equal(snapshot?.items[0].url, websiteUrl);
@@ -1197,7 +1217,7 @@ test("primary outage plus an empty court listing must retry, never seal an empty
   assert.equal(result.retried, 1);
   const job = f.ingest.rows("ingest_stage_jobs")[0];
   assert.equal(job.status, "pending");
-  assert.equal(job.last_error_code, "neuris.transport");
+  assert.equal(job.last_error_code, "neuris.api_search_transport");
   const evidence = f.getJson(String(job.last_error_summary));
   assert.equal(evidence.inventoryComplete, false);
   assert.equal(evidence.total, null);
@@ -1217,7 +1237,7 @@ test("shadow Retry-After schedules a durable retry while the legacy discovery co
   assert.equal(probe.status, "pending");
   assert.equal(probe.next_attempt_at, "2026-12-01T21:20:00.000Z");
   const manifest = f.getJson(String(probe.last_error_summary));
-  assert.equal(manifest.inventoryError, "neuris.http_429");
+  assert.equal(manifest.inventoryError, "neuris.api_search_http_429");
   assert.equal(manifest.inventoryComplete, false);
 });
 

@@ -79,6 +79,14 @@ export async function runPacedStage(
       if (court && retryAt) throw Error(errorCode);
       const response = await (transport.fetch ?? fetch)(input,init);
       const header = response.headers.get("retry-after");
+      if (court && response.status === 525) {
+        const phase = url.pathname === "/robots.txt" ? "robots" : "html";
+        errorCode = "crawler.court_" + phase + "_http_525";
+        retryAt = Math.max(clock() + backoff, franceRetryAfter(header, clock()) ?? 0);
+        if (header) await extend(retryAt);
+        void response.body?.cancel().catch(() => undefined);
+        throw Error(errorCode);
+      }
       // An isolated 5xx without provider instructions delays only this job.
       if (court && (response.status === 429 || (response.status >= 500 && header)))
         await observe(response.status,header);
@@ -106,7 +114,8 @@ export async function runPacedStage(
   } : transport;
   const outcome = await run(paced);
   if (retryAt) {
-    await extend(retryAt);
+    // A 525 without provider instructions paces this job, not the NeuRIS API.
+    await extend(errorCode.startsWith("crawler.court_") ? clock() + 30_000 : retryAt);
     return { status: "retry", errorCode, retryNotBefore: retryAt };
   }
   if (summary && outcome.status === "retry" && /429|rate.?limit|quota|resource.exhausted/i.test(outcome.errorSummary ?? "")) {

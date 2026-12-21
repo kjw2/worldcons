@@ -30,6 +30,22 @@ const api = { tenor, gruende };
 const html = neurisOfficialFixture({ ...identity, tenor: "<p>" + tenor + "</p>",
   reasons: '<h3>I.</h3><p class="is-anchor" id="1">1</p><p>' + gruende.replace("<C>", "&lt;C&gt;") + "</p>", dissent });
 
+test("an omitted ECLI year needs independent complete evidence, never a conflicting year or body", () => {
+  const fields = { ...api, gericht:"BVerfG", courtName:"BVerfG", ecli:identity.ecli,
+    datum:identity.decisionDate, aktenzeichenListe:identity.dockets };
+  const short = html.replace(/:2026:rs20261103/iu, ":rs20261103");
+  assert.notEqual(short, html);
+  const check = (data: Record<string,unknown>, page = short) =>
+    compareNeurisOfficialSource(identity, data, {url,html:page});
+  assert.deepEqual(check(fields), check(fields, html));
+  assert.notEqual(check(fields).state, "rejected");
+  for (const data of [api, {...fields,ecli:null}, {...fields,datum:"2026-11-04"},
+    {...fields,aktenzeichenListe:[]}, {...fields,gruende:"changed"}])
+    assert.equal(check(data).state, "rejected");
+  assert.equal(check(fields,short.replace(":rs20261103",":2025:rs20261103")).state,"rejected");
+  assert.equal(check(fields,short.replace(".1bvr006726",".1bvr006727")).state,"rejected");
+});
+
 test("mixed markup keeps literal pinpoints and changed citations still block comparison", () => {
   const text = "Das Gericht prüft <C>, <255>, <219 f.> und <337 f. Rn. 4>, <288ff.>, <3, 45> und <102 f.Rn. 206 ff.>.";
   const render = (s: string) => neurisOfficialFixture({ ...identity, tenor,

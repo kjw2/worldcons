@@ -1,7 +1,7 @@
 import type { D1RuntimeDatabase } from "@/lib/cloudflare/d1/runtime-binding";
 import { e2eRows } from "@/lib/cloudflare/e2e/generation-state";
 import { getIngestStageJobById, registerIngestStageJob } from "@/lib/cloudflare/ingest-stages/repository";
-import { NEURIS_PROCESSING_POLICY } from "./neuris-bverfg-stage";
+import { isNeurisNormalization, NEURIS_ARCHIVE_RECHECK, NEURIS_PROCESSING_POLICY } from "./neuris-bverfg-stage";
 
 export const NEURIS_AUTO_PREFIX = "neuris-auto-v1:";
 export const NEURIS_AUTO_ACTOR = "worldcons-neuris-scheduled-pipeline";
@@ -27,10 +27,10 @@ export async function registerArchivedNeurisDownstream(db: D1RuntimeDatabase, no
   const rows = await e2eRows(db, `SELECT n.id,n.article_id,n.result_ref,n.content_hash
     FROM ingest_stage_jobs n
     WHERE n.source_key='de-bverfg' AND n.stage='normalize' AND n.status='succeeded'
-      AND n.source_version=? AND n.result_ref IS NOT NULL
+      AND n.source_version IN (?,?) AND n.result_ref IS NOT NULL
       AND NOT EXISTS (SELECT 1 FROM ingest_stage_jobs t WHERE
         t.idempotency_key='ingest-stage'||char(31)||n.article_id||char(31)||'translate'||char(31)||?||n.id||char(31)||n.content_hash)
-    ORDER BY n.completed_at DESC,n.id LIMIT ?`, NEURIS_PROCESSING_POLICY, NEURIS_AUTO_PREFIX,
+    ORDER BY n.completed_at DESC,n.id LIMIT ?`, NEURIS_PROCESSING_POLICY, NEURIS_ARCHIVE_RECHECK, NEURIS_AUTO_PREFIX,
     Math.min(10, Math.max(1, Math.trunc(limit))));
   let created = 0;
   for (const row of rows) {
@@ -58,7 +58,7 @@ export async function readNeurisAutoStage(db: D1RuntimeDatabase, input: NeurisAu
   }
   const normalize = await getIngestStageJobById(db, normalizeId);
   if (!normalize || normalize.source_key !== "de-bverfg" || normalize.stage !== "normalize" ||
-      normalize.status !== "succeeded" || normalize.source_version !== NEURIS_PROCESSING_POLICY ||
+      normalize.status !== "succeeded" || !isNeurisNormalization(normalize.source_version) ||
       !normalize.result_ref || job.payload_ref !== normalize.result_ref || job.content_hash !== normalize.content_hash ||
       !/^stages\/private-neuris\/bverfg-neuris-normalize-private-v1\/[a-f0-9]{64}\.json$/u.test(normalize.result_ref)) {
     throw Error("neuris.auto_lineage_invalid");

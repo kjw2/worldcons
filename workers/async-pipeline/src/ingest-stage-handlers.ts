@@ -945,7 +945,7 @@ function buildStageHandlers(deps: IngestStageHandlerDependencies): IngestStageHa
         return { status: "blocked", errorCode: "neuris.invalid_candidate" };
       }
       try {
-        const ref = await acquireNeurisEvidence(neurisClient(context), deps.rawBucket, context.coreDb, identity, conflicts, "primary");
+        const ref = await acquireNeurisEvidence(neurisClient(context), deps.rawBucket, context.coreDb, identity, conflicts, "primary", context.job);
         return { status: "succeeded", resultRef: ref, nextPayloadRef: ref,
           nextSourceVersion: NEURIS_PROCESSING_POLICY, nextContentHash: neurisReceiptHash(ref)! };
       } catch (error) {

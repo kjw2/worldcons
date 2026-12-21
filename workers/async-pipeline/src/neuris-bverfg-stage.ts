@@ -17,6 +17,9 @@ import { NEURIS_TEXT_POLICY, receiptTextPolicy, type NeurisTextPolicy } from "./
 export const BVERFG_SOURCE = "de-bverfg";
 export const SHADOW_DISCOVERY_PREFIX = "scheduled-neuris-shadow:de-bverfg:";
 export const NEURIS_PROCESSING_POLICY = "bverfg-neuris-normalize-private-v1";
+export const NEURIS_ARCHIVE_RECHECK = "bverfg-neuris-archive-recheck-v1";
+export const isNeurisNormalization = (value:string) =>
+  value === NEURIS_PROCESSING_POLICY || value === NEURIS_ARCHIVE_RECHECK;
 const RECEIPT_PREFIX = `stages/private-neuris/${NEURIS_POLICY}/receipt/`;
 const NORMALIZED_PREFIX = `stages/private-neuris/${NEURIS_PROCESSING_POLICY}/`;
 const OFFICIAL_PREFIX = "stages/private-neuris/" + NEURIS_OFFICIAL_POLICY + "/html/";
@@ -150,7 +153,7 @@ export async function verifyArchivedNeuris(
 ) {
   const receiptRef = job.payload_ref ?? "";
   const receiptHash = neurisReceiptHash(receiptRef);
-  if (job.source_key !== BVERFG_SOURCE || job.source_version !== NEURIS_PROCESSING_POLICY || !receiptHash || receiptHash !== job.content_hash) {
+  if (job.source_key !== BVERFG_SOURCE || !isNeurisNormalization(job.source_version) || !receiptHash || receiptHash !== job.content_hash) {
     throw Error("neuris.invalid_normalization_job");
   }
   const [crawl] = await e2eRows(ingestDb, `SELECT id,payload_ref,content_hash FROM ingest_stage_jobs
@@ -199,7 +202,7 @@ export async function verifyArchivedNeuris(
     ...(identity.dockets.some(docket => !/^[12] Bv[A-Za-z]+ [1-9]\d{0,6}\/(?:\d{2}|\d{4})(?:\s*-\s*Vz [1-9]\d{0,6}\/\d{2})?$/iu.test(docket))
       ? ["unrecognized_docket"] : []),
     ...(!["Urteil", "Beschluss", "Einstweilige Anordnung", "Ablehnung einstweilige Anordnung",
-      "Kammerbeschluss", "Gegenstandswertfestsetzung im verfassungsgerichtlichen Verfahren",
+      "Kammerbeschluss", "Stattgebender Kammerbeschluss", "Gegenstandswertfestsetzung im verfassungsgerichtlichen Verfahren",
       "Beschwerdekammerbeschluss", "Nichtannahmebeschluss"].includes(identity.documentType) ? ["document_type"] : []),
     ...(normalized.content !== "body" ? [normalized.content] : []),
     ...(conflicts.length > 0 ? ["inventory_conflict"] : []),
@@ -208,6 +211,7 @@ export async function verifyArchivedNeuris(
   return {
     lineage: {
       schema: NEURIS_PROCESSING_POLICY, acquisitionPolicy: NEURIS_POLICY, sourceKey: BVERFG_SOURCE,
+      ...(job.source_version === NEURIS_ARCHIVE_RECHECK ? {archiveRecheck: NEURIS_ARCHIVE_RECHECK} : {}),
       ...(textPolicy === NEURIS_TEXT_POLICY ? { textPolicy } : {}),
       canonicalUrl: candidate.url, originalPublishedAt: identity.decisionDate, identity,
       receiptRef, receiptHash, rawRef: receipt.rawRef, crawlJobId: String(crawl.id),
@@ -350,21 +354,44 @@ export function neurisFailure(error: unknown): IngestStageHandlerOutcome {
   const message = error instanceof Error ? error.message : "neuris.unavailable";
   const code = message.startsWith("neuris.") ? message : "neuris.processing_failed";
   if (error instanceof NeurisRequestError && error.retryAt !== undefined) {
-    return { status: "retry", errorCode: code, retryNotBefore: error.retryAt };
+    return { status: "retry", errorCode: code, retryNotBefore: error.retryAt,
+      ...(error.detailDigest ? {errorSummary:"neuris-detail-v1:" + error.detailDigest} : {}) };
   }
   return {
-    status: /^(neuris\.http_|neuris\.(?:invalid|wrong|detail_identity|provisional|unexpected))/.test(code) ? "blocked" : "retry",
+    status: /^(neuris\.(?:(?:api_search|api_detail|court_html|court_robots)_)?http_|neuris\.(?:invalid|wrong|detail_identity|provisional|unexpected))/.test(code) ? "blocked" : "retry",
     errorCode: code,
   };
 }
 
+// Only retry the unfinished court step. Never substitute API text for court evidence.
+export async function resumeNeurisDetail(bucket:IngestStageRawBucket, expected:NeurisIdentity,
+  job:Pick<IngestStageHandlerContext["job"],"source_version"|"last_error_code"|"last_error_summary">) {
+  const digest = job.source_version==="discovery-snapshot-v1:f751b1564abcb0b34ffc36920a4f68f0fa38afa2d6685ea3f3de2b6082c4239f:tls-525:0655211c-55bf-4640-bf3c-cfe3459e7feb"
+    && expected.documentNumber==="KVRE467592601"
+    ? "ad667ff1c49596349f40cc51ed43e4df170b3abebec6a3dd7f9d23b6dc577b46"
+    : /^neuris\.court_(?:html|robots)_(?:http_\d{3}|transport|timeout)$/.test(job.last_error_code??"")
+      ? /^neuris-detail-v1:([0-9a-f]{64})$/.exec(job.last_error_summary??"")?.[1] : undefined;
+  if (!digest) return;
+  const rawRef="stages/private-neuris/"+NEURIS_POLICY+"/detail/"+digest+".json";
+  const raw=await readNeurisJson(bucket,rawRef,digest);
+  return {rawRef,document:parseNeurisDetail(raw,expected)};
+}
+
 export async function acquireNeurisEvidence(client: Client, bucket: IngestStageRawBucket, db: D1RuntimeDatabase,
-  expected: NeurisIdentity, inventoryConflicts: string[], mode: "primary" | "shadow") {
-  const { bytes, document } = await client.detail(expected);
-  const rawRef = await archiveNeuris(bucket, "detail", bytes);
+  expected: NeurisIdentity, inventoryConflicts: string[], mode: "primary" | "shadow", job?:IngestStageHandlerContext["job"]) {
+  let saved=job && mode==="primary" ? await resumeNeurisDetail(bucket,expected,job) : undefined;
+  if (!saved) {
+    const detail=await client.detail(expected);
+    saved={rawRef:await archiveNeuris(bucket,"detail",detail.bytes),document:detail.document};
+  }
+  const {rawRef,document}=saved;
   const acquiredOfficial = mode === "primary"
     ? inventoryConflicts.length ? { state: "unavailable", reason: "official_identity_conflict" } as const
-      : await client.official(expected)
+      : await client.official(expected).catch((error:unknown)=>{
+        if (error instanceof NeurisRequestError && error.message.startsWith("neuris.court_"))
+          error.detailDigest=rawRef.slice(-69,-5);
+        throw error;
+      })
     : null;
   let officialSource: OfficialReceipt | undefined;
   if (acquiredOfficial?.state === "fetched") {

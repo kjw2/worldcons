@@ -35,7 +35,7 @@ export function parseTransportRetry(input: unknown): Command | null {
 // Only retry a reserved recheck with an exhausted first budget, never a new intake.
 export function isExhaustedRecheck(j: Terminal) {
   return j.source_key === source && j.stage === "crawl" && j.status === "dead_letter" &&
-    j.last_failure_retryable === 1 && j.last_error_code === "neuris.http_525" &&
+    j.last_failure_retryable === 1 && /^neuris\.(?:(?:api_detail|court_robots|court_html)_)?http_525$/.test(j.last_error_code ?? "") &&
     j.attempt_count === INGEST_STAGE_MAX_ATTEMPTS && j.max_attempts === INGEST_STAGE_MAX_ATTEMPTS &&
     j.claimed_fencing_token === String(INGEST_STAGE_MAX_ATTEMPTS) &&
     j.source_version === "discovery-snapshot-v1:" + j.content_hash + ":recheck:" + j.created_at.slice(0,10) &&

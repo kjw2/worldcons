@@ -194,8 +194,19 @@ export function compareNeurisOfficialSource(
   const ecliLabel = main.find(".l-widget__headline").filter((_, element) =>
     words($(element).text()) === "European Case Law Identifier (ECLI):");
   const ecliContent = ecliLabel.closest(".l-widget").children(".l-widget__content");
-  if (ecliLabel.length !== 1 || ecliContent.length !== 1 || ecliContent.find(UNSUPPORTED_MARKUP).length ||
-      words(ecliContent.text()).toLowerCase() !== identity.ecli.toLowerCase()) return reject("official_identity");
+  if (ecliLabel.length !== 1 || ecliContent.length !== 1 || ecliContent.find(UNSUPPORTED_MARKUP).length)
+    return reject("official_identity");
+  const printed = words(ecliContent.text()).toLowerCase();
+  const canonical = identity.ecli.toLowerCase();
+  // Only the redundant year segment may be absent. The exact URL (above),
+  // API, court heading, docket set and complete body must still agree.
+  if (printed !== canonical && (
+    printed !== canonical.replace(/^ecli:de:bverfg:20\d{2}:/u, "ecli:de:bverfg:") ||
+    api.gericht !== "BVerfG" || api.courtName !== "BVerfG" ||
+    typeof api.ecli !== "string" || api.ecli.toLowerCase() !== canonical ||
+    api.datum !== identity.decisionDate || !Array.isArray(api.aktenzeichenListe) ||
+    !api.aktenzeichenListe.length || (main.text().match(/ECLI:DE:BVerfG:/giu) ?? []).length !== 1
+  )) return reject("official_identity");
   const rubrum = decision.children(".c-decision__rubrum");
   const tenor = decision.children(".c-decision__tenor");
   const reasons = decision.children(".c-decision__reasons");

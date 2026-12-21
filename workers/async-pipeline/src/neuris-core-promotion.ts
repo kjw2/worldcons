@@ -6,6 +6,8 @@ import { readDiscoverySnapshot } from "../../../lib/cloudflare/ingest-stages/dis
 import { getIngestStageJobById } from "../../../lib/cloudflare/ingest-stages/repository";
 import type { IngestStageRawBucket } from "./ingest-stage-handlers";
 import { NEURIS_POLICY, neurisDailyWindow, parseNeurisSearchPage } from "./neuris-bverfg";
+import { archivedWebsiteOwner } from "./neuris-archived-website";
+import { NEURIS_ARCHIVE_RECHECK } from "./neuris-bverfg-stage";
 import { verifyNeurisDelayComplaintAlias } from "./neuris-vz-identity";
 import { normalizeNativeSourceText, verifyBverfgOfficialText } from "./native-crawler";
 import { suspectNeurisDissentHeadingOnly } from "./neuris-source-integrity";
@@ -114,7 +116,8 @@ export async function runNeurisCorePromotion(
     throw Error("neuris.invalid_successful_normalize_job");
   }
   const normalized = record(await readNeurisNormalized(bucket, job.result_ref));
-  const { lineage, body, bodySha256, reviewReasons, receiptCoreStatus, receiptCoreArticleIds, rawDetail, verifiedHtml, shortForm } = await verifyArchivedNeuris({ job, ingestDb }, bucket);
+  const checkedArchive = await verifyArchivedNeuris({ job, ingestDb }, bucket);
+  const { lineage, body, bodySha256, reviewReasons, receiptCoreStatus, receiptCoreArticleIds, rawDetail, verifiedHtml, shortForm } = checkedArchive;
   for (const [key, value] of Object.entries(lineage)) {
     if (!Object.hasOwn(normalized, key) || await sha256Canonical(normalized[key]) !== await sha256Canonical(value)) {
       throw Error("neuris.invalid_normalized_lineage");
@@ -141,6 +144,13 @@ export async function runNeurisCorePromotion(
   // Resolve only the length/content-form exception; keep every identity,
   // archive and ownership check, and leave historical v1 artifacts intact.
   const acceptedShort = expectedReasons.length === 1 && shortForm === expectedReasons[0] && !!body.trim();
+  if (job.source_version===NEURIS_ARCHIVE_RECHECK && expectedReasons.join(",")==="official_source_unavailable" &&
+      !discovery.inventoryConflicts.length && ecliDocketMatches && receiptCoreStatus!=="review") {
+    const current=compareNeurisCore(lineage.identity,await readBverfgCoreIdentities(coreDb));
+    const websiteOwner=await archivedWebsiteOwner(bindings,checkedArchive);
+    if (websiteOwner && current.status==="existing" && current.articleIds.length===1 && current.articleIds[0]===websiteOwner.owner)
+      return {state:"existing_owner" as const,articleIds:current.articleIds,websiteOwner};
+  }
   if (historicalCoreConflict && receiptCoreStatus==="review" && !reviewReasons.length &&
       !discovery.inventoryConflicts.length && ecliDocketMatches && lineage.identity.documentType==="Beschwerdekammerbeschluss") {
     const ownership=compareNeurisCore(lineage.identity,await readBverfgCoreIdentities(coreDb));
