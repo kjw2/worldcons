@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { ArticleListView } from "@/components/article-list-view";
+import { ArchivePageLinks } from "@/components/archive-page-links";
 import { FilterBar } from "@/components/filter-bar";
 import { IntentPrefetchLink } from "@/components/intent-prefetch-link";
 import { PageViewTracker } from "@/components/page-view-tracker";
@@ -13,7 +14,7 @@ import { listArticles, listJurisdictionArticleCounts, listSources, listTags, lis
 import { runWithRequestLocalTagCandidates } from "@/lib/cloudflare/d1/request-local-tag-cache";
 import type { ArticleListFilters, ArticleListResult } from "@/lib/db/types";
 import { getAppBaseUrl } from "@/lib/seo/metadata";
-import { publicListPaginationMetadata } from "@/lib/seo/list-pagination";
+import { ARCHIVE_PAGE_SIZE, publicListPaginationMetadata } from "@/lib/seo/list-pagination";
 import { articleFiltersFromSearchParams, resolveSearchParams, type SearchParams } from "@/lib/utils/search-params";
 
 export const revalidate = 60;
@@ -98,7 +99,7 @@ function paramsFromSearchParams(paramsObject: SearchParams) {
 export default async function ArticleListPage({ searchParams }: { searchParams?: Promise<SearchParams> }) {
   const paramsObject = await resolveSearchParams(searchParams);
   const requestedFilters = articleFiltersFromSearchParams(paramsObject);
-  const filters = { ...requestedFilters, page: requestedFilters.page ?? 1, pageSize: 10 };
+  const filters = { ...requestedFilters, page: requestedFilters.page ?? 1, pageSize: ARCHIVE_PAGE_SIZE };
   const countFromJurisdictions = canUseJurisdictionTotal(filters);
   // The crawlable archive never asks D1 for a full exact count: even a narrow
   // filter stays on the bounded fast path and reports a conservative
@@ -142,6 +143,9 @@ export default async function ArticleListPage({ searchParams }: { searchParams?:
   });
   const articles = countFromJurisdictions ? withJurisdictionTotal(articleResult, jurisdictionArticleCounts, filters) : articleResult;
   const paramsString = params.toString();
+  // An empty, unfiltered page past the archive end must not look like a real
+  // indexed list just because the popular-articles sidebar still has links.
+  if (filters.page > 1 && params.size === 0 && articles.items.length === 0) notFound();
 
   return (
     <PageShell className="max-w-[1248px] py-6 sm:py-8">
@@ -187,6 +191,7 @@ export default async function ArticleListPage({ searchParams }: { searchParams?:
         jurisdictionArticleCounts={jurisdictionArticleCounts}
         topViewedArticles={topViewedArticles}
       />
+      {params.size === 0 && filters.page === 1 && <ArchivePageLinks total={articles.pageInfo.total} />}
     </PageShell>
   );
 }

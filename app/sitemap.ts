@@ -3,6 +3,7 @@ import { listGlossaryTerms, listPublicSitemapArticles, listSources, listTags } f
 import { getAppBaseUrl, isIndexablePublicTag } from "@/lib/seo/metadata";
 import { MIN_INDEXABLE_TAG_ARTICLE_COUNT } from "@/lib/seo/public-urls";
 import { resilientSitemapRead } from "@/lib/seo/sitemap-source";
+import { archiveWindows } from "@/lib/seo/list-pagination";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -19,6 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: `${baseUrl}/`, changeFrequency: "hourly", priority: 1 },
     { url: `${baseUrl}/list`, changeFrequency: "hourly", priority: 0.9 },
+    ...archiveWindows(articles.length).slice(1).map(({ href }) => ({ url: `${baseUrl}${href}` })),
     { url: `${baseUrl}/tags`, changeFrequency: "daily", priority: 0.8 },
     { url: `${baseUrl}/sources`, changeFrequency: "weekly", priority: 0.5 },
     { url: `${baseUrl}/glossary`, changeFrequency: "weekly", priority: 0.5 },

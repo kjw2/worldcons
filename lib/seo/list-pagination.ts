@@ -3,6 +3,20 @@ import { getSearchParam, type SearchParams } from "../utils/search-params";
 
 const FILTER_KEYS = ["q", "source", "jurisdiction", "type", "tag", "language"] as const;
 
+export const ARCHIVE_PAGE_SIZE = 10;
+export const ARCHIVE_WINDOW_SIZE = 10;
+
+// Link the first page of each existing pagination window. No extra count query.
+export function archiveWindows(total: number) {
+  if (!Number.isSafeInteger(total) || total <= 0) return [];
+  const pages = Math.min(10_000, Math.ceil(total / ARCHIVE_PAGE_SIZE));
+  return Array.from({ length: Math.ceil(pages / ARCHIVE_WINDOW_SIZE) }, (_, index) => {
+    const first = index * ARCHIVE_WINDOW_SIZE + 1;
+    const last = Math.min(pages, first + ARCHIVE_WINDOW_SIZE - 1);
+    return { first, last, href: first === 1 ? "/list" : `/list?page=${first}` };
+  });
+}
+
 /**
  * Server-rendered archive pages contain different published cases.
  * Self-canonicalize unfiltered pagination so crawlers can follow the actual

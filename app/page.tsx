@@ -3,6 +3,7 @@ import { unstable_cache as plainUnstableCache } from "next/cache";
 import { freshnessAwarePublicCache as unstable_cache } from "@/lib/public-freshness-cache";
 import { Suspense } from "react";
 import { ArrowRight } from "lucide-react";
+import { ArchivePageLinks } from "@/components/archive-page-links";
 import { IntentPrefetchLink } from "@/components/intent-prefetch-link";
 import { PageViewTracker } from "@/components/page-view-tracker";
 import { RecentDecisionMark } from "@/components/recent-decision-mark";
@@ -272,7 +273,10 @@ async function HomeContent() {
 
       <div className="mt-8 space-y-12">
         <CountryShortcuts countries={countries} />
-        <LatestDecisionList articles={latestArticles} />
+        <div>
+          <LatestDecisionList articles={latestArticles} />
+          <ArchivePageLinks total={countries.reduce((sum, country) => sum + country.articleCount, 0)} />
+        </div>
         <IssueIndex tags={issueTags} />
         <ChatGptPluginGuide />
       </div>

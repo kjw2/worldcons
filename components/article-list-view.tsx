@@ -6,6 +6,7 @@ import { RecentDecisionMark } from "@/components/recent-decision-mark";
 import type { ArticleListItem, ArticleListResult } from "@/lib/db/types";
 import { articleHrefWithReturnTo } from "@/lib/navigation/article-return";
 import { paginationControls } from "@/lib/navigation/pagination";
+import { ARCHIVE_WINDOW_SIZE } from "@/lib/seo/list-pagination";
 import { formattedArticleDate } from "@/lib/ui/article-date-label";
 import { articleCaseNumber } from "@/lib/ui/article-case-number";
 import { articleTitleForDisplay } from "@/lib/ui/article-title";
@@ -141,7 +142,7 @@ function ListPagination({ result, paramsString }: { result: ArticleListResult; p
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   if (totalPages <= 1) return null;
 
-  const controls = paginationControls(page, totalPages);
+  const controls = paginationControls(page, totalPages, ARCHIVE_WINDOW_SIZE);
   const previousHref = controls.previousPage === null ? null : hrefForPage(paramsString, controls.previousPage);
   const nextHref = controls.nextPage === null ? null : hrefForPage(paramsString, controls.nextPage);
 
