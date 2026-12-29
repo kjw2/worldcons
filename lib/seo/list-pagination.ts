@@ -6,6 +6,10 @@ const FILTER_KEYS = ["q", "source", "jurisdiction", "type", "tag", "language"] a
 export const ARCHIVE_PAGE_SIZE = 10;
 export const ARCHIVE_WINDOW_SIZE = 10;
 
+export function isUnfilteredArchive(params: URLSearchParams) {
+  return Array.from(params.keys()).every((key) => key === "page");
+}
+
 // Link the first page of each existing pagination window. No extra count query.
 export function archiveWindows(total: number) {
   if (!Number.isSafeInteger(total) || total <= 0) return [];

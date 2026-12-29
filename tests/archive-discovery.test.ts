@@ -1,7 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { paginationControls } from "../lib/navigation/pagination";
-import { ARCHIVE_PAGE_SIZE, ARCHIVE_WINDOW_SIZE, archiveWindows, publicListPaginationMetadata } from "../lib/seo/list-pagination";
+import { ARCHIVE_PAGE_SIZE, ARCHIVE_WINDOW_SIZE, archiveWindows, isUnfilteredArchive, publicListPaginationMetadata } from "../lib/seo/list-pagination";
+
+test("page alone does not count as a filter, including out-of-range requests", () => {
+  for (const query of ["", "page=1", "page=252", "page=253", "page=999"]) {
+    assert.equal(isUnfilteredArchive(new URLSearchParams(query)), true);
+  }
+  for (const query of ["page=253&jurisdiction=Germany", "q=example", "range=week&page=2"]) {
+    assert.equal(isUnfilteredArchive(new URLSearchParams(query)), false);
+  }
+});
 
 test("archive entry links cover every page without duplicate or empty targets", () => {
   const base = "https://worldcons.cclib.workers.dev";
