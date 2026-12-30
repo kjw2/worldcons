@@ -2,7 +2,7 @@ import { INGEST_STAGE_NAMES, type IngestStage } from "@/lib/cloudflare/ingest-st
 import { dispatchIngestStagePass, type IngestStageQueueSender } from "@/lib/cloudflare/ingest-stages/dispatcher";
 import { ingestStageGateFromEnvironment, isIngestStageEnabled, resolveIngestBootstrapSources } from "@/lib/cloudflare/ingest-stages/flags";
 import { evaluateOwnershipPairing } from "@/lib/cloudflare/ingest-stages/paired-ownership";
-import { duePendingStages, SCHEDULED_OWNER_PREFIX } from "@/lib/cloudflare/ingest-stages/scheduled-claim";
+import { duePendingStages, dueRecoveryStages, SCHEDULED_OWNER_PREFIX } from "@/lib/cloudflare/ingest-stages/scheduled-claim";
 import type { D1RuntimeDatabase } from "@/lib/cloudflare/d1/runtime-binding";
 import { NATIVE_CRAWLER_SOURCES } from "./native-crawler";
 import { stagedE2EOptionsFromEnvironment } from "./staged-e2e";
@@ -39,7 +39,8 @@ export async function dispatchScheduledStages(
       : approved.includes(source));
   if (!sources.length) return [];
   const ingestDb = env.WORLDCONS_INGEST;
-  const stages = freshOnly ? await duePendingStages(ingestDb, enabled, clock()) : enabled;
+  const stages = freshOnly ? await duePendingStages(ingestDb, enabled, clock())
+    : await dueRecoveryStages(ingestDb, enabled, clock());
   const passes = [];
   for (const stage of stages) {
     const franceApi = env.WORLDCONS_FRANCE_LEGIFRANCE_MODE === "api";

@@ -164,13 +164,24 @@ test("minute preflight is one covering-index statement with future work, no writ
   f.env.WORLDCONS_INGEST_STAGES_ENABLED = "true";
   let claimPlans=0;
   f.db.beforeStatement=(sql,values)=>{
-    if (!sql.includes("SELECT * FROM ingest_stage_jobs")) return;
+    if (!sql.includes("SELECT * FROM ingest_stage_jobs") || !sql.includes("WHERE stage = ? AND status IN")) return;
     const plan=f.db.db.prepare("EXPLAIN QUERY PLAN "+sql).all(...values as never[]);
     assert.match(String(plan[0].detail), /ingest_stage_jobs_claim_idx \(stage=\? AND status=\?/);
     claimPlans++;
   };
   await f.tick(15);
+  assert.equal(claimPlans,0);
+  assert.equal(f.db.queries.length,2);
+  const recovery=f.db.db.prepare("EXPLAIN QUERY PLAN "+f.db.queries[1])
+    .all(...INGEST_STAGE_NAMES,at(15),at(15),at(15)).map(row=>row.detail).join("\n");
+  assert.doesNotMatch(recovery,/SCAN ingest_stage_jobs|TEMP B-TREE/);
+  assert.match(recovery,/ingest_stage_jobs_claim_idx .*next_attempt_at</);
+  // Still inspect all seven authoritative claim plans when each stage has
+  // due work. The source allowlist must reject the unapproved candidates.
+  for (const stage of INGEST_STAGE_NAMES) await f.add(stage, "unapproved-source", "probe-"+stage);
+  await f.tick(30);
   assert.equal(claimPlans,7);
+  assert.equal(f.sent.length,0);
   const worker = readFileSync("workers/async-pipeline/src/index.ts","utf8");
   const minute = worker.slice(worker.lastIndexOf('if (controller.cron === "* * * * *")'),worker.indexOf('if (controller.cron === "*/15 * * * *")'));
   assert.match(minute,/runE2ESearchRepairScheduled[\s\S]*runDiscoveryCoverageScheduled[\s\S]*drainSearchMetadataRepairs[\s\S]*runIngestStageScheduled[\s\S]*return;/);

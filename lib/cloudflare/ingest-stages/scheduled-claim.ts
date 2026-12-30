@@ -20,6 +20,33 @@ export async function duePendingStages(db: D1RuntimeDatabase, stages: readonly I
   return result.results.map(row => row.name);
 }
 
+/** A single indexed preflight for the recovery tick. Include manual redrives
+ * and expired leases. The authoritative claim still checks all fences, source
+ * restrictions and cooldowns. A failed preflight falls back to the full pass. */
+export async function dueRecoveryStages(db: D1RuntimeDatabase, stages: readonly IngestStage[], now: string) {
+  if (!stages.length) return [];
+  try {
+    const result = await db.prepare(`WITH enabled(name) AS (VALUES ${stages.map(() => "(?)").join(",")})
+      SELECT name FROM enabled WHERE EXISTS (
+        SELECT 1 FROM ingest_stage_jobs INDEXED BY ingest_stage_jobs_claim_idx
+        WHERE stage=name AND status='pending' AND next_attempt_at<=?
+      ) OR EXISTS (
+        SELECT 1 FROM ingest_stage_jobs INDEXED BY ingest_stage_jobs_claim_idx
+        WHERE stage=name AND status='pending' AND next_attempt_at IS NULL
+      ) OR EXISTS (
+        SELECT 1 FROM ingest_stage_jobs INDEXED BY ingest_stage_jobs_claim_idx
+        WHERE stage=name AND status='leased' AND lease_expires_at<=?
+          AND (next_attempt_at IS NULL OR next_attempt_at<=?)
+      )`).bind(...stages, now, now, now).all<{name: IngestStage}>();
+    if (result.success && !result.error && Array.isArray(result.results)
+        && result.results.every(row => stages.includes(row.name))) {
+      const due = new Set(result.results.map(row => row.name));
+      return stages.filter(stage => due.has(stage));
+    }
+  } catch { /* preserve the established recovery path */ }
+  return [...stages];
+}
+
 export const STAGE_PACING_PREFIX = "ingest-stage-dispatch-v1:";
 export const FETCH_STAGE_PREFIX = "ingest-stage-fetch-v1:";
 export const TRANSLATE_STAGE_GOVERNOR = "ingest-stage-summary-v1";
