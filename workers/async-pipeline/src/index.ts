@@ -102,6 +102,7 @@ import { runNeurisCorePromotion } from "./neuris-core-promotion";
 import { getIngestStageJobById } from "../../../lib/cloudflare/ingest-stages/repository";
 import { handleBrowserNavigate } from "./browser-navigate";
 import { runNativeAdminJobDrain } from "./admin-job-drain";
+import { completeEmptyDrain } from "./empty-drain";
 import { readSpainOfficialAdvisorySnapshot, runNativeSourceCollection, NATIVE_CRAWLER_SOURCES } from "./native-crawler";
 import { checkScotusResponse, recoverScheduledScotus } from "./scotus-recovery";
 import { runNativeSearchProjectionSync } from "./search-projection-sync";
@@ -2032,7 +2033,14 @@ export default {
     }
     const messages = messagesForM8Cron(controller.cron, controller.scheduledTime);
     if (messages.length === 0) throw new Error("m8.unknown_cron");
-    const eligible = messages.filter((message) => isM8KindEnabled(policy, message.kind));
+    const allowed = messages.filter((message) => isM8KindEnabled(policy, message.kind));
+    const eligible: M8TaskMessage[] = [];
+    for (const message of allowed) {
+      if (message.kind === "admin-job-drain" && await completeEmptyDrain(env.WORLDCONS_OPS, message)) {
+        console.info(JSON.stringify({ event: "m8_empty_drain_completed", scheduledFor: message.scheduledFor }));
+      } else eligible.push(message);
+    }
+    if (!eligible.length && allowed.length) return;
     if (eligible.length === 0) {
       console.log(JSON.stringify({
         event: "m8_schedule_skipped",
@@ -2046,7 +2054,8 @@ export default {
       event: "m8_schedule_enqueued",
       cron: controller.cron,
       count: eligible.length,
-      blocked: messages.length - eligible.length,
+      blocked: messages.length - allowed.length,
+      empty: allowed.length - eligible.length,
     }));
   },
 

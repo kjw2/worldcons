@@ -1045,6 +1045,7 @@ export function createD1ArticleReadRepository(
         matched,
         {
           ...(filters.withholdUnverifiedMetadata ? { metadataPolicy: "omit-unverified" as const } : {}),
+          ...(filters.ids ? { versionProjection: "list" as const } : {}),
           // Undefined keeps the existing global policy for every non-/list
           // caller; only the crawlable list explicitly opts in.
           jsonBatching: filters.jsonGuardBatching,

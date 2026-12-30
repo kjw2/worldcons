@@ -65,6 +65,23 @@ function existing(): D1RuntimeBindings {
  */
 const d1BindingStorage = new AsyncLocalStorage<D1RuntimeBindings>();
 
+/** No isolate-global fallback. The scope is created afresh for each request. */
+export function requestScopedRead<T>(read: (key: string) => Promise<T>) {
+  const requests = new WeakMap<D1RuntimeBindings, Map<string, Promise<T>>>();
+  return (key: string) => {
+    const scope = d1BindingStorage.getStore();
+    if (!scope) return read(key);
+    let entries = requests.get(scope);
+    if (!entries) requests.set(scope, entries = new Map<string, Promise<T>>());
+    const existing = entries.get(key);
+    if (existing) return existing;
+    const pending = read(key);
+    entries.set(key, pending);
+    pending.catch(() => entries.delete(key));
+    return pending;
+  };
+}
+
 const D1_BINDING_NAMES = Object.keys(D1_RUNTIME_BINDING_NAMES) as D1DatabaseName[];
 
 /**
