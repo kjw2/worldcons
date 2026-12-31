@@ -4,7 +4,36 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ArticleLoading from "../app/articles/[slug]/(detail)/loading";
-import { validatedDetailCache, versionedCache } from "../lib/cloudflare/render-cache";
+import { isStaticIndexer, validatedDetailCache, versionedCache } from "../lib/cloudflare/render-cache";
+
+test("Meta document uses its own guarded key and cannot affect Google or browser cache", async () => {
+  const entries = new Map<string, Response>();
+  const cache = versionedCache({
+    async put(k: string, v: Response) { entries.set(k, v); },
+    async match(k: string) { return entries.get(k); },
+    async delete(k: string) { return entries.delete(k); },
+  }, "v1");
+  const url = "https://site.test/articles/fr-123";
+  const request = (ua: string, extra = {}, suffix = "") =>
+    new Request(url + suffix, { headers: { "user-agent": ua, ...extra } });
+  const agent = "Mozilla/5.0 (compatible; meta-webindexer/1.1)";
+  const meta = request(agent);
+  assert.ok(isStaticIndexer(meta));
+  for (const headers of [{ cookie: "x" }, { authorization: "x" }, { rsc: "1" }, { range: "bytes=0-3" }])
+    assert.equal(isStaticIndexer(request(agent, headers)), false);
+  for (const suffix of ["?q=1", "/print", "?_rsc=x", "/"])
+    assert.equal(isStaticIndexer(request(agent, {}, suffix)), false);
+  const read = async () => ({ article: "public", related: [] });
+  const scoped = await validatedDetailCache(cache, meta, read);
+  await scoped!.put(url, new Response("static"));
+  assert.ok(await (await validatedDetailCache(cache, meta, read))!.match(url));
+  assert.equal(await validatedDetailCache(cache, meta, async () => null), null);
+  for (const ua of ["Googlebot", "Googlebot meta-webindexer", "Mozilla/5.0", "Claude-SearchBot"]) {
+    const other = request(ua);
+    assert.equal(isStaticIndexer(other), false);
+    assert.equal(await (await validatedDetailCache(cache, other, read))!.match(url), undefined);
+  }
+});
 
 test("worker parser entry exports the identical HTML loader without Node fetch helpers", async () => {
   const full = await import("cheerio");

@@ -106,7 +106,7 @@ import {
   publicRateLimitKey,
 } from "@/lib/cloudflare/public-rate-limit";
 import { edgeCacheKeyUrl } from "@/lib/cloudflare/public-edge-cache";
-import { validatedDetailCache, versionedCache } from "@/lib/cloudflare/render-cache";
+import { isStaticIndexer, validatedDetailCache, versionedCache } from "@/lib/cloudflare/render-cache";
 import { getArticleDetailPageData } from "@/lib/db/queries";
 import { guardPublicListRequest, type RateLimitBinding } from "@/lib/cloudflare/public-list-guard";
 import { guardIndexer } from "@/lib/cloudflare/indexer-guard";
@@ -295,6 +295,7 @@ function withPublicReadObservability(
     rowsReadAvailable: cost.rowsReadAvailable,
     durationMs: Date.now() - startedMs,
     edgeCache: cacheStatus,
+    detailRenderer: response.headers.get("x-worldcons-render") ?? undefined,
     detailOriginOrdinal: cacheStatus !== "HIT" && /^\/articles\/[a-z0-9-]+$/.test(pathname)
       ? ++detailOriginResponses : undefined,
     coalesced: cacheStatus === "COALESCED",
@@ -408,6 +409,30 @@ export default {
       const storage = detail
         ? await validatedDetailCache(cache, request, getArticleDetailPageData).catch(() => null)
         : cache;
+      if (detail && storage && isStaticIndexer(request)) {
+        return serveWithEdgeCache({
+          request, cache: storage,
+          fetchOrigin: async () => {
+            // The D1 scope memoizes the guarded result already used by
+            // validatedDetailCache. Missing data must follow normal routing.
+            const data = await getArticleDetailPageData(pathname.slice("/articles/".length));
+            if (data) {
+              try {
+                const { renderDocument } = await import("virtual:worldcons-indexer");
+                return new Response(renderDocument(data), { headers: {
+                  "content-type": "text/html; charset=utf-8",
+                  "x-worldcons-render": "static",
+                  "x-content-type-options": "nosniff",
+                } });
+              } catch {
+                console.warn("indexer_detail_render_fallback");
+              }
+            }
+            return handler.fetch(request, env, ctx);
+          },
+          waitUntil: (promise) => ctx.waitUntil(promise),
+        });
+      }
       return serveWithEdgeCache({
         request, cache: storage,
         fetchOrigin: () => Promise.resolve(handler.fetch(request, env, ctx)),

@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
+import { indexerDocumentPlugin } from "./scripts/indexer-bundle";
 import vinext from "vinext";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { imagesOptimizer } from "@vinext/cloudflare/images/images-optimizer";
@@ -27,6 +28,7 @@ export default defineConfig({
     }],
   },
   plugins: [
+    indexerDocumentPlugin(),
     vinext({
       images: { optimizer: imagesOptimizer() },
     }),

@@ -80,6 +80,11 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
   const detailData = await getCachedArticleDetailPageData(slug);
   if (!detailData) notFound();
 
+  return ArticleDocument(detailData);
+}
+
+// The interactive route and the non-hydrated document use one public view.
+export function ArticleDocument(detailData: NonNullable<Awaited<ReturnType<typeof getCachedArticleDetailPageData>>>) {
   const { article, related } = detailData;
   const summary = article.summaryJson;
   const theme = themeForJurisdiction(article.jurisdiction);

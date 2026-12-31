@@ -16,6 +16,15 @@ export function versionedCache(cache: EdgeCacheStorage | null, version?: string)
   };
 }
 
+// Only the existing rate-limited Meta crawler needs a non-interactive
+// document. Never mix its representation with browser/Google cache entries.
+export function isStaticIndexer(request: Request) {
+  const ua = request.headers.get("user-agent") ?? "";
+  return /\bmeta-webindexer\b/i.test(ua) && !/googlebot/i.test(ua)
+    && /^\/articles\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(new URL(request.url).pathname)
+    && isEdgeCacheableRequest(request);
+}
+
 export async function validatedDetailCache(
   cache: EdgeCacheStorage | null, request: Request,
   read: (slug: string) => Promise<unknown>,
@@ -33,7 +42,8 @@ export async function validatedDetailCache(
   // Recent-decision labels roll over at Korean midnight. The digest
   // already covers the request's live article, tags and recommendations.
   const day = Math.floor((Date.now() + 9 * 3600000) / 86400000);
-  const key = (url: string) => url + "?__wc_data=" + day + "-" + stamp;
+  const variant = isStaticIndexer(request) ? "static-" : "";
+  const key = (url: string) => url + "?__wc_data=" + variant + day + "-" + stamp;
   return {
     match: url => cache.match(key(url)),
     put: (url, response) => {
