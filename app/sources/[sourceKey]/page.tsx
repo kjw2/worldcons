@@ -71,7 +71,7 @@ export default async function SourceDetailPage({ params, searchParams }: SourceD
 
   return (
     <PageShell className="max-w-[1248px] py-6 sm:py-8">
-      <nav className="mb-6 flex items-center gap-1.5 text-xs text-archive-muted" aria-label="현재 위치"><Link href="/" className="focus-ring rounded-sm hover:text-archive-accent">홈</Link><ChevronRight className="size-3" aria-hidden="true" /><Link href="/sources" className="focus-ring rounded-sm hover:text-archive-accent">기관</Link><ChevronRight className="size-3" aria-hidden="true" /><span>{displaySourceLabel(source)}</span></nav>
+      <nav className="mb-6 flex items-center gap-1.5 text-xs text-archive-muted" aria-label="현재 위치"><Link prefetch={false} href="/" className="focus-ring rounded-sm hover:text-archive-accent">홈</Link><ChevronRight className="size-3" aria-hidden="true" /><Link prefetch={false} href="/sources" className="focus-ring rounded-sm hover:text-archive-accent">기관</Link><ChevronRight className="size-3" aria-hidden="true" /><span>{displaySourceLabel(source)}</span></nav>
       <section style={jurisdictionThemeStyle(themeForJurisdiction(source.jurisdiction))} className="mb-7 border-b border-archive-line-strong pb-7">
         <p className="text-sm font-semibold text-[color:var(--country-text)]"><span className="mr-2" aria-hidden="true">{displayJurisdictionFlag(source.jurisdiction)}</span>{displayJurisdictionLabel(source.jurisdiction)}</p>
         <h1 className="mt-2 text-3xl font-semibold text-archive-ink sm:text-4xl">{displaySourceLabel(source)}</h1>
@@ -96,23 +96,23 @@ export default async function SourceDetailPage({ params, searchParams }: SourceD
           {isFirstPage ? null : <p className="mt-2 text-sm text-archive-muted">{page}페이지 · {articles.items.length.toLocaleString("ko-KR")}건 표시</p>}
         </div>
         {isFirstPage ? (
-          <Link href={`/list?source=${encodeURIComponent(source.sourceKey)}`} className="focus-ring inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-archive-accent hover:text-archive-accent-hover">전체 보기<ArrowRight className="size-4" aria-hidden="true" /></Link>
+          <Link prefetch={false} href={`/list?source=${encodeURIComponent(source.sourceKey)}`} className="focus-ring inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-archive-accent hover:text-archive-accent-hover">전체 보기<ArrowRight className="size-4" aria-hidden="true" /></Link>
         ) : (
-          <Link href={sourceArchivePageHref(source.sourceKey, 1)} className="focus-ring inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-archive-accent hover:text-archive-accent-hover">최신 판례<ArrowRight className="size-4" aria-hidden="true" /></Link>
+          <Link prefetch={false} href={sourceArchivePageHref(source.sourceKey, 1)} className="focus-ring inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-archive-accent hover:text-archive-accent-hover">최신 판례<ArrowRight className="size-4" aria-hidden="true" /></Link>
         )}
       </div>
       <ArticleGrid articles={articles.items} />
       {!isFirstPage || hasNextPage ? (
         <nav className="mt-6 flex flex-wrap items-center justify-center gap-2 border-t border-archive-line-strong pt-5" aria-label="기관 판례 페이지 이동">
           {page > 1 ? (
-            <Link href={sourceArchivePageHref(source.sourceKey, page - 1)} rel="prev" className="focus-ring inline-flex min-h-9 items-center gap-1 border border-archive-line px-3 text-sm hover:text-archive-accent">
+            <Link prefetch={false} href={sourceArchivePageHref(source.sourceKey, page - 1)} rel="prev" className="focus-ring inline-flex min-h-9 items-center gap-1 border border-archive-line px-3 text-sm hover:text-archive-accent">
               <ChevronLeft className="size-4" aria-hidden="true" />
               이전
             </Link>
           ) : null}
           <span aria-current="page" className="focus-ring inline-flex min-h-9 items-center border border-archive-accent bg-archive-tint px-3 text-sm font-bold text-archive-accent">{page}페이지</span>
           {hasNextPage ? (
-            <Link href={sourceArchivePageHref(source.sourceKey, page + 1)} rel="next" className="focus-ring inline-flex min-h-9 items-center gap-1 border border-archive-line px-3 text-sm hover:text-archive-accent">
+            <Link prefetch={false} href={sourceArchivePageHref(source.sourceKey, page + 1)} rel="next" className="focus-ring inline-flex min-h-9 items-center gap-1 border border-archive-line px-3 text-sm hover:text-archive-accent">
               다음
               <ChevronRight className="size-4" aria-hidden="true" />
             </Link>

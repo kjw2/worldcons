@@ -51,7 +51,7 @@ export default async function SourcesPage() {
                   return (
                     <div key={source.sourceKey} className="grid gap-3 border-b border-archive-line py-5 sm:grid-cols-[minmax(0,1fr)_150px_120px_auto] sm:items-center sm:gap-5 sm:px-2">
                       <div className="min-w-0">
-                        <Link href={`/sources/${source.sourceKey}`} className="focus-ring text-[17px] font-bold text-archive-heading hover:text-archive-accent">
+                        <Link prefetch={false} href={`/sources/${source.sourceKey}`} className="focus-ring text-[17px] font-bold text-archive-heading hover:text-archive-accent">
                           {displaySourceLabel(source)}
                         </Link>
                         {source.name !== displaySourceLabel(source) ? <p className="mt-1 text-sm text-archive-muted">{source.name}</p> : null}
@@ -66,7 +66,7 @@ export default async function SourcesPage() {
                         <span className="mt-1 block font-semibold">{source.isActive ? "수집 중" : "일시 중지"}</span>
                       </div>
                       <div className="flex items-center gap-3 text-sm font-semibold">
-                        <Link href={`/sources/${source.sourceKey}`} className="focus-ring text-archive-accent hover:text-archive-accent-hover">기관 보기 →</Link>
+                        <Link prefetch={false} href={`/sources/${source.sourceKey}`} className="focus-ring text-archive-accent hover:text-archive-accent-hover">기관 보기 →</Link>
                         {sourceHref ? <a href={sourceHref} target="_blank" rel="noreferrer" aria-label={`${displaySourceLabel(source)} 공식 사이트`} className="focus-ring text-archive-muted hover:text-archive-accent"><ExternalLink className="size-4" aria-hidden="true" /></a> : null}
                       </div>
                     </div>

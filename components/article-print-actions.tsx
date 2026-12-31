@@ -23,7 +23,7 @@ export function ArticlePrintActions({
         <Printer className="size-4" aria-hidden="true" />
         인쇄
       </button>
-      <Link href={articleHref} className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-sm border border-line bg-white px-4 text-sm font-semibold text-ink-muted transition-colors hover:border-line-strong hover:text-ink">
+      <Link prefetch={false} href={articleHref} className="focus-ring inline-flex min-h-11 items-center gap-2 rounded-sm border border-line bg-white px-4 text-sm font-semibold text-ink-muted transition-colors hover:border-line-strong hover:text-ink">
         <ArrowLeft className="size-4" aria-hidden="true" />
         상세로
       </Link>

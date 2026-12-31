@@ -123,7 +123,7 @@ export default function ChatGptPluginGuidePage() {
       </section>
 
       <div className="border-t border-archive-line-strong pt-6">
-        <Link href="/guide" className="focus-ring inline-flex items-center gap-2 text-sm font-bold text-archive-accent hover:text-archive-accent-hover">
+        <Link prefetch={false} href="/guide" className="focus-ring inline-flex items-center gap-2 text-sm font-bold text-archive-accent hover:text-archive-accent-hover">
           전체 이용안내 보기 <ArrowRight className="size-4" aria-hidden="true" />
         </Link>
       </div>

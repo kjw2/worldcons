@@ -20,7 +20,7 @@ export function Pagination({ pageInfo, params, basePath = "/" }: { pageInfo: Pag
   return (
     <nav className="mt-6 flex items-center justify-between gap-3 text-sm" aria-label="페이지">
       {hasPrevious ? (
-        <Link href={pageHref(basePath, params, pageInfo.page - 1)} className="focus-ring inline-flex items-center gap-1.5 rounded-md border border-rule bg-white px-3 py-2 font-medium text-ink/72">
+        <Link prefetch={false} href={pageHref(basePath, params, pageInfo.page - 1)} className="focus-ring inline-flex items-center gap-1.5 rounded-md border border-rule bg-white px-3 py-2 font-medium text-ink/72">
           <ChevronLeft className="size-4" aria-hidden="true" />
           이전
         </Link>
@@ -31,7 +31,7 @@ export function Pagination({ pageInfo, params, basePath = "/" }: { pageInfo: Pag
         {pageInfo.page} / {totalPages}
       </span>
       {hasNext ? (
-        <Link href={pageHref(basePath, params, pageInfo.page + 1)} className="focus-ring inline-flex items-center gap-1.5 rounded-md border border-rule bg-white px-3 py-2 font-medium text-ink/72">
+        <Link prefetch={false} href={pageHref(basePath, params, pageInfo.page + 1)} className="focus-ring inline-flex items-center gap-1.5 rounded-md border border-rule bg-white px-3 py-2 font-medium text-ink/72">
           다음
           <ChevronRight className="size-4" aria-hidden="true" />
         </Link>

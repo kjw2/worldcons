@@ -71,7 +71,7 @@ export default async function GlossaryPage({ searchParams }: { searchParams?: Pr
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <nav className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold" aria-label="출처 언어">
             {languageFilters.map((filter) => (
-              <Link key={filter.value || "all"} href={hrefForLanguage(q, filter.value)} aria-current={language === filter.value ? "page" : undefined} className={language === filter.value ? "text-archive-accent underline decoration-2 underline-offset-8" : "text-archive-text hover:text-archive-accent"}>
+              <Link prefetch={false} key={filter.value || "all"} href={hrefForLanguage(q, filter.value)} aria-current={language === filter.value ? "page" : undefined} className={language === filter.value ? "text-archive-accent underline decoration-2 underline-offset-8" : "text-archive-text hover:text-archive-accent"}>
                 {filter.label}
               </Link>
             ))}
@@ -92,7 +92,7 @@ export default async function GlossaryPage({ searchParams }: { searchParams?: Pr
       ) : (
         <div className="border-t border-archive-line-strong">
           {filteredTerms.map((term) => (
-            <Link key={term.slug} href={`/glossary/${term.slug}`} className="focus-ring grid gap-2 border-b border-archive-line py-5 hover:bg-archive-surface-soft sm:grid-cols-[220px_minmax(0,1fr)] sm:gap-6 sm:px-2">
+            <Link prefetch={false} key={term.slug} href={`/glossary/${term.slug}`} className="focus-ring grid gap-2 border-b border-archive-line py-5 hover:bg-archive-surface-soft sm:grid-cols-[220px_minmax(0,1fr)] sm:gap-6 sm:px-2">
               <div>
                 <h3 className="text-[17px] font-bold leading-6 text-archive-heading">{term.koreanTerm || term.term}</h3>
                 {term.koreanTerm ? <p className="mt-1 text-sm text-archive-muted">{term.term}</p> : null}

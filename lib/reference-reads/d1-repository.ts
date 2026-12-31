@@ -232,16 +232,12 @@ export function createD1ReferenceReadRepository(
         ${startIso ? "AND a.original_published_at>=?" : ""}
         LIMIT ?
       )
-      SELECT grouped.jurisdiction AS jurisdiction,grouped.article_count AS article_count,totals.matched_rows AS matched_rows
-      FROM (SELECT COUNT(*) AS matched_rows FROM eligible) totals
-      LEFT JOIN (
-        SELECT jurisdiction,COUNT(*) AS article_count
-        FROM eligible
-        WHERE collection_publishable = 1
-          AND jurisdiction IS NOT NULL AND TRIM(jurisdiction)<>''
-        GROUP BY jurisdiction
-      ) grouped ON 1=1
-      ORDER BY grouped.jurisdiction
+      SELECT jurisdiction,
+        SUM(CASE WHEN collection_publishable = 1 THEN 1 ELSE 0 END) AS article_count,
+        SUM(COUNT(*)) OVER () AS matched_rows
+      FROM eligible
+      GROUP BY jurisdiction
+      ORDER BY jurisdiction
     `;
     const result = await db.prepare(sql).bind(...(startIso ? [startIso, maxRows + 1] : [maxRows + 1])).all<Record<string, unknown>>();
     if (result.success === false || result.error || !Array.isArray(result.results)) throw new Error(result.error || "D1 jurisdiction count failed");
@@ -252,7 +248,7 @@ export function createD1ReferenceReadRepository(
     const counts: Record<string, number> = {};
     for (const row of rows) {
       const jurisdiction = typeof row.jurisdiction === "string" ? row.jurisdiction : null;
-      if (!jurisdiction || !jurisdiction.trim()) continue;
+      if (!jurisdiction || !jurisdiction.trim() || Number(row.article_count) === 0) continue;
       counts[jurisdiction] = Number(row.article_count ?? 0);
     }
     return normalizedJurisdictions.length

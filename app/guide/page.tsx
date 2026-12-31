@@ -214,7 +214,7 @@ export default async function GuidePage() {
                 <tr key={row.source.sourceKey} className="align-top">
                   <td className="px-4 py-3 font-medium text-ink">{displayJurisdictionLabel(row.source.jurisdiction)}</td>
                   <td className="px-4 py-3">
-                    <Link href={`/sources/${row.source.sourceKey}`} className="focus-ring rounded-sm font-medium text-archive-accent hover:text-archive-accent-hover">
+                    <Link prefetch={false} href={`/sources/${row.source.sourceKey}`} className="focus-ring rounded-sm font-medium text-archive-accent hover:text-archive-accent-hover">
                       {displaySourceLabel(row.source)}
                     </Link>
                     <span className="mt-1 block text-xs text-ink-subtle">{row.source.sourceKey}</span>

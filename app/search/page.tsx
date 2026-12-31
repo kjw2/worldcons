@@ -166,7 +166,7 @@ export default async function SearchPage({ searchParams }: { searchParams?: Prom
         <div className="flex flex-wrap items-center gap-2">
           <span className="mr-1 text-sm font-semibold text-ink-muted">검색 방식</span>
           {modeOptions.map((option) => (
-            <Link
+            <Link prefetch={false}
               key={option.value}
               href={hrefWithParam(params, "mode", option.value)}
               className={chipClassName(mode === option.value ? "selected" : "default")}
@@ -179,7 +179,7 @@ export default async function SearchPage({ searchParams }: { searchParams?: Prom
           <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
             <span className="mr-1 text-sm font-semibold text-ink-muted">추천 검색어</span>
             {recommendedQueries.map((query) => (
-              <Link key={query} href={hrefWithParam(params, "q", query)} className={chipClassName("muted")}>
+              <Link prefetch={false} key={query} href={hrefWithParam(params, "q", query)} className={chipClassName("muted")}>
                 {query}
               </Link>
             ))}
@@ -189,7 +189,7 @@ export default async function SearchPage({ searchParams }: { searchParams?: Prom
           <div className="flex flex-wrap items-center gap-2 border-t border-line pt-4">
             <span className="mr-1 text-sm font-semibold text-ink-muted">현재 조건</span>
             {activeFilterChips.map((chip) => (
-              <Link key={chip.key} href={hrefWithoutParam(params, chip.key)} className={chipClassName("muted")}>
+              <Link prefetch={false} key={chip.key} href={hrefWithoutParam(params, chip.key)} className={chipClassName("muted")}>
                 {chip.label} ×
               </Link>
             ))}
@@ -204,13 +204,13 @@ export default async function SearchPage({ searchParams }: { searchParams?: Prom
         <section className="mb-6 border-y border-archive-line-strong py-4">
           <div className="mb-3 flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold text-ink">관련 용어</h2>
-            <Link href={`/glossary?q=${encodeURIComponent(q ?? "")}`} className="focus-ring rounded-md text-sm font-semibold text-primary hover:text-court">
+            <Link prefetch={false} href={`/glossary?q=${encodeURIComponent(q ?? "")}`} className="focus-ring rounded-md text-sm font-semibold text-primary hover:text-court">
               용어사전에서 보기
             </Link>
           </div>
           <div className="grid border-t border-archive-line md:grid-cols-2 lg:grid-cols-3">
             {relatedTerms.map((term) => (
-              <Link key={term.slug} href={`/glossary/${term.slug}`} className="focus-ring border-b border-archive-line px-2 py-3 hover:bg-archive-surface-soft">
+              <Link prefetch={false} key={term.slug} href={`/glossary/${term.slug}`} className="focus-ring border-b border-archive-line px-2 py-3 hover:bg-archive-surface-soft">
                 <span className="line-clamp-1 text-sm font-semibold text-archive-heading">{term.koreanTerm || term.term}</span>
                 <span className="mt-1 block text-xs text-archive-muted">출처 언어: {glossarySourceLanguageLabel(term)}</span>
               </Link>
@@ -225,16 +225,16 @@ export default async function SearchPage({ searchParams }: { searchParams?: Prom
           description="검색어를 조금 넓히거나 필터를 초기화하면 더 많은 공식 자료와 용어를 찾을 수 있습니다."
           action={
             <div className="flex flex-wrap justify-center gap-2">
-              <Link href="/search" className={chipClassName("selected")}>
+              <Link prefetch={false} href="/search" className={chipClassName("selected")}>
                 필터 초기화
               </Link>
               {q ? (
-                <Link href={`/glossary?q=${encodeURIComponent(q)}`} className={chipClassName("default")}>
+                <Link prefetch={false} href={`/glossary?q=${encodeURIComponent(q)}`} className={chipClassName("default")}>
                   용어사전 검색
                 </Link>
               ) : null}
               {recommendedQueries.slice(0, 4).map((query) => (
-                <Link key={query} href={hrefWithParam(params, "q", query)} className={chipClassName("default")}>
+                <Link prefetch={false} key={query} href={hrefWithParam(params, "q", query)} className={chipClassName("default")}>
                   {query}
                 </Link>
               ))}

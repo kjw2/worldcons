@@ -6,7 +6,7 @@
  * request shape and key normalization so the cache can never serve a
  * personalized, admin, RSC or non-HTML response:
  *
- * - only `GET` requests for `/` and `/list`;
+ * - only public home, list, guide, tag and source HTML reads;
  * - no `authorization` or `cookie` (signed-in/admin) requests;
  * - no RSC/prefetch requests;
  * - query parameters that do not change the rendered document (`pageSize`,
@@ -41,7 +41,7 @@ const CACHEABLE_QUERY_KEYS_BY_PATH: Readonly<Record<string, ReadonlySet<string>>
 };
 
 /** Headers that mark a React Server Component/prefetch request. */
-const RSC_HEADERS = ["rsc", "next-router-prefetch", "next-router-state-tree", "x-middleware-prefetch"];
+const RSC_HEADERS = ["rsc", "next-router-prefetch", "next-router-segment-prefetch", "next-router-state-tree", "x-middleware-prefetch"];
 
 export interface EdgeCacheRequestLike {
   method: string;
@@ -102,7 +102,15 @@ export function isEdgeCacheableRequest(request: EdgeCacheRequestLike): boolean {
   } catch {
     return false;
   }
-  if (!PUBLIC_EDGE_CACHE_PATHS.has(parsed.pathname)) return false;
+  if (parsed.searchParams.has("_rsc")) return false;
+  if (!PUBLIC_EDGE_CACHE_PATHS.has(parsed.pathname)) {
+    // New surfaces accept only their canonical URL or a single numeric page.
+    // Never merge arbitrary parameters or cache a query-dependent variant.
+    const guide = /^\/guide(?:\/chatgpt-plugin)?$/.test(parsed.pathname);
+    const archive = /^\/(?:tags|sources)(?:\/[^/]+)?$/.test(parsed.pathname);
+    if (!guide && !archive) return false;
+    if (parsed.search && (!archive || !/^\?page=[1-9]\d{0,3}$/.test(parsed.search))) return false;
+  }
   if (request.headers.get("authorization")) return false;
   if (request.headers.get("cookie")) return false;
   if (request.headers.get("range")) return false;

@@ -24,6 +24,11 @@
   },
   "ratelimits": [
     {
+      "name": "WORLDCONS_INDEXER_LIMITER",
+      "namespace_id": "824112403",
+      "simple": { "limit": 12, "period": 60 }
+    },
+    {
       "name": "WORLDCONS_LIST_IP_LIMITER",
       "namespace_id": "824112401",
       "simple": { "limit": 120, "period": 60 }

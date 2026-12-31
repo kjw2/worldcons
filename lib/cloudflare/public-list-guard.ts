@@ -292,7 +292,7 @@ function snapshotResponse(
   snapshot: PublicListInflightSnapshot,
   status: "MISS" | "COALESCED",
 ): Response {
-  const headers = new Headers(snapshot.headers.map(([name, value]) => [name, value]));
+  const headers = new Headers(snapshot.headers.map(([name, value]): [string, string] => [name, value]));
   headers.delete("content-encoding");
   headers.delete("content-length");
   headers.delete("transfer-encoding");

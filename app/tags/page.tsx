@@ -54,9 +54,9 @@ export default async function TagsPage({ searchParams }: { searchParams?: Promis
       {pagination.totalPages > 1 ? (
         <nav className="mt-10 border-t border-archive-line-strong pt-5" aria-label="주제 목록 페이지 이동">
           <div className="flex flex-wrap items-center justify-center gap-2">
-            {page > 1 ? <Link className="focus-ring rounded-sm border border-archive-line px-3 py-2 text-sm hover:bg-archive-surface" href={tagHubPageHref(page - 1)}>이전</Link> : null}
+            {page > 1 ? <Link prefetch={false} className="focus-ring rounded-sm border border-archive-line px-3 py-2 text-sm hover:bg-archive-surface" href={tagHubPageHref(page - 1)}>이전</Link> : null}
             {Array.from({ length: pagination.totalPages }, (_, index) => index + 1).map((target) => (
-              <Link
+              <Link prefetch={false}
                 key={target}
                 href={tagHubPageHref(target)}
                 aria-current={target === page ? "page" : undefined}
@@ -65,7 +65,7 @@ export default async function TagsPage({ searchParams }: { searchParams?: Promis
                   : "focus-ring inline-flex size-9 items-center justify-center rounded-sm border border-archive-line text-sm hover:border-archive-accent hover:text-archive-accent"}
               >{target}</Link>
             ))}
-            {page < pagination.totalPages ? <Link className="focus-ring rounded-sm border border-archive-line px-3 py-2 text-sm hover:bg-archive-surface" href={tagHubPageHref(page + 1)}>다음</Link> : null}
+            {page < pagination.totalPages ? <Link prefetch={false} className="focus-ring rounded-sm border border-archive-line px-3 py-2 text-sm hover:bg-archive-surface" href={tagHubPageHref(page + 1)}>다음</Link> : null}
           </div>
         </nav>
       ) : null}

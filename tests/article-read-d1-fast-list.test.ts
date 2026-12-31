@@ -1697,14 +1697,27 @@ test("list-scoped JSON1 guard batching cuts round trips with exact page parity o
       return { result, captured };
     };
 
-    const legacyFast = await run({ page: 2, pageSize: 10, count: "none", jsonGuardBatching: false });
-    const jsonFast = await run({ page: 2, pageSize: 10, count: "none", jsonGuardBatching: true });
+    // Keep crossing the 80-id batch boundary even with a compact lookahead.
+    const legacyFast = await run({ page: 4, pageSize: 20, count: "none", jsonGuardBatching: false });
+    const jsonFast = await run({ page: 4, pageSize: 20, count: "none", jsonGuardBatching: true });
     assert.deepEqual(jsonFast.result.items.map((item) => item.slug), legacyFast.result.items.map((item) => item.slug));
     assert.deepEqual(jsonFast.result.pageInfo, legacyFast.result.pageInfo);
-    assert.equal(jsonGuardReads(jsonFast.captured, "e2e_generation_heads_v1"), 2, "81-row window: one JSON1 batch per overlay pass");
-    assert.equal(legacyGuardReads(legacyFast.captured, "e2e_generation_heads_v1"), 4, "81-row window: two 80-id batches per overlay pass");
+    assert.equal(jsonGuardReads(jsonFast.captured, "e2e_generation_heads_v1"), 2, "82-row window: one JSON1 batch per overlay pass");
+    assert.equal(legacyGuardReads(legacyFast.captured, "e2e_generation_heads_v1"), 4, "82-row window: two 80-id batches per overlay pass");
     assert.equal(jsonGuardReads(jsonFast.captured, "search_metadata_repairs_v1"), 2);
     assert.equal(legacyGuardReads(legacyFast.captured, "search_metadata_repairs_v1"), 4);
+
+    const stable = { tag: "json-list-tag", pageSize: 10, count: "exact" as const,
+      stablePageBoundaries: true, withholdUnverifiedMetadata: true, includeViewCounts: false };
+    for (const page of [1, 4, 62, 63]) {
+      const small = await run({ ...stable, page });
+      const reference = await createD1ArticleReadRepository({ binding: binding(sqlite, []), maxRows: 10_000, fastList: false })
+        .listArticles({ ...stable, page });
+      assert.deepEqual(small.result, reference);
+      assert.ok(small.captured.some(entry => /select a.id, a.original_published_at .*article_publications_p3/i.test(entry.sql)));
+    }
+    const firstPage = await run({ page: 1, pageSize: 10, count: "none" });
+    assert.ok(firstPage.captured.some(entry => /articles_public_list_idx/.test(entry.sql) && entry.params.includes(12)));
 
     const legacyTag = await run({ tag: "json-list-tag", pageSize: 10, count: "none", jsonGuardBatching: false });
     const jsonTag = await run({ tag: "json-list-tag", pageSize: 10, count: "none", jsonGuardBatching: true });

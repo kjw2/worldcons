@@ -22,7 +22,7 @@ export function TrackedLink({ href, event, className, style, children, target, r
   }
 
   return (
-    <Link href={href} onClick={handleClick} className={className} style={style} target={target} rel={rel} title={title}>
+    <Link prefetch={false} href={href} onClick={handleClick} className={className} style={style} target={target} rel={rel} title={title}>
       {children}
     </Link>
   );

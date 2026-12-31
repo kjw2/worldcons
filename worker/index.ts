@@ -107,6 +107,8 @@ import {
 } from "@/lib/cloudflare/public-rate-limit";
 import { edgeCacheKeyUrl } from "@/lib/cloudflare/public-edge-cache";
 import { guardPublicListRequest, type RateLimitBinding } from "@/lib/cloudflare/public-list-guard";
+import { guardIndexer } from "@/lib/cloudflare/indexer-guard";
+import { enableRequestTableMemo } from "@/lib/cloudflare/e2e/generation-state";
 
 export { RateLimitBucketDurableObject } from "@/lib/cloudflare/rate-limit/durable-object";
 
@@ -129,6 +131,7 @@ interface WorldconsWorkerEnv extends NeurisReviewerConfig {
   WORLDCONS_RATE_LIMIT?: DurableObjectNamespaceLike;
   WORLDCONS_LIST_MISS_LIMITER?: RateLimitBinding;
   WORLDCONS_LIST_IP_LIMITER?: RateLimitBinding;
+  WORLDCONS_INDEXER_LIMITER?: RateLimitBinding;
   WORLDCONS_PUBLIC_RATE_LIMIT_DISABLED?: string;
   ENVIRONMENT?: string;
   PUBLIC_BASE_URL?: string;
@@ -270,7 +273,7 @@ function withPublicReadObservability(
   startedMs: number,
   cacheStatus: string,
 ): Response {
-  if (!PUBLIC_READ_METERED_PATHS.has(pathname)) return response;
+  if (!PUBLIC_READ_METERED_PATHS.has(pathname) && !/^\/(tags|guide|sources)(\/|$)/.test(pathname)) return response;
   const headers = new Headers(response.headers);
   headers.set("x-worldcons-rows-read", String(cost.rowsRead));
   headers.set("x-worldcons-rows-read-available", String(cost.rowsReadAvailable));
@@ -297,6 +300,8 @@ function withPublicReadObservability(
 
 export default {
   async fetch(request: Request, env: WorldconsWorkerEnv, ctx: WorkerExecutionContextLike) {
+    const blocked = await guardIndexer(request, env.WORLDCONS_INDEXER_LIMITER);
+    if (blocked) return blocked;
     // M13 permanent D1 authority profile. This is the single bounded switch:
     // when `WORLDCONS_M13_AUTHORITY_PROFILE=d1` the authored per-domain
     // selectors are applied together when the permanent `d1` profile is set.
@@ -330,6 +335,7 @@ export default {
       worldcons_ops: env.WORLDCONS_OPS ?? null,
       worldcons_search: env.WORLDCONS_SEARCH ?? null,
     };
+    if (request.method === "GET" && d1Bindings.worldcons_core) enableRequestTableMemo(d1Bindings.worldcons_core);
     setRuntimeD1Bindings(d1Bindings);
     setRuntimeWorldconsSearchServiceEnv(env);
     setRuntimeSearchVectorBinding(env.WORLDCONS_SEARCH_VECTOR);

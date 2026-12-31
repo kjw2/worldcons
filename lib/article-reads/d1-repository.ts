@@ -175,7 +175,10 @@ const D1_IN_BATCH_SIZE = 80;
  * ranked search path.
  */
 const FAST_LIST_MAX_OFFSET = 10_000;
-const FAST_LIST_LOOKAHEAD = 60;
+// One spare candidate plus the hasMore sentinel. Expand only if publication
+// fencing actually withholds enough rows to exhaust this window.
+const FAST_LIST_LOOKAHEAD = 1;
+const FAST_LIST_RECOVERY_LOOKAHEAD = 60;
 const FAST_LIST_LOOKBEHIND = 60;
 
 function batches<T>(values: readonly T[], size = D1_IN_BATCH_SIZE): T[][] {
@@ -839,13 +842,14 @@ export function createD1ArticleReadRepository(
     filters: ArticleListFilters,
     page: number,
     pageSize: number,
+    lookahead = FAST_LIST_LOOKAHEAD,
   ): Promise<ArticleListResult | null> {
     const from = (page - 1) * pageSize;
     if (from > FAST_LIST_MAX_OFFSET) return null;
 
     const windowStart = Math.max(0, from - FAST_LIST_LOOKBEHIND);
     const relativeFrom = from - windowStart;
-    const windowSize = relativeFrom + pageSize + FAST_LIST_LOOKAHEAD + 1;
+    const windowSize = relativeFrom + pageSize + lookahead + 1;
     const base = fastBasePredicates(filters);
     const whereParts = [FAST_WHERE, ...base.sql];
     const columns = LIST_COLUMNS.map((column) => `a.${column}`).join(", ");
@@ -872,9 +876,14 @@ export function createD1ArticleReadRepository(
 
     const approved = await overlayPublicGenerationRows(binding, rows, {
       jsonBatching: filters.jsonGuardBatching,
+      versionProjection: "list",
     });
     approved.sort(compareListRows);
 
+    if (lookahead === FAST_LIST_LOOKAHEAD && rows.length === windowSize &&
+        approved.length <= relativeFrom + pageSize) {
+      return tryListArticlesFast(binding, filters, page, pageSize, FAST_LIST_RECOVERY_LOOKAHEAD);
+    }
     if (approved.length < relativeFrom + pageSize && rows.length >= windowSize) return null;
 
     const hasMore = approved.length > relativeFrom + pageSize;
@@ -958,7 +967,31 @@ export function createD1ArticleReadRepository(
     const sourceScoped = dependencies.fastList && !filters.includeUnpublished &&
       !catalogSourceOnlyEnabled() && Boolean(filters.source) && constrainedArticleIds === null;
 
-    if (!filters.includeUnpublished && !sourceScoped) {
+    // Stable tag totals are defined before generation withholding. Keep only
+    // the candidate sort keys, then load full list fields for this page.
+    // Reuse the exact catalog and publication relation, including anchor checks.
+    let scopedTotal: number | null = null;
+    if (dependencies.fastList && !filters.includeUnpublished && !catalogSourceOnlyEnabled()
+        && filters.stablePageBoundaries && filters.withholdUnverifiedMetadata
+        && filters.tag && !filters.ids && countMode === "exact" && constrainedArticleIds) {
+      const base = fastBasePredicates(filters);
+      const keys = await runD1AuthoredRead({
+        binding, table: requireTable("articles"), select: ["id", "original_published_at"],
+        sql: `select a.id, a.original_published_at ${SITEMAP_FROM}
+          where ${SITEMAP_WHERE} and a.collection_publishable = 1
+          and a.id in (select value from json_each(?))
+          ${base.sql.map(part => " and " + part).join("")} limit ?`,
+        params: [JSON.stringify(constrainedArticleIds), ...base.params, maxRows + 1],
+      }).catch(() => null);
+      if (keys) {
+        if (keys.length > maxRows) throw new D1ShadowTruncatedError("listArticles");
+        scopedTotal = keys.length;
+        const offset = (page - 1) * pageSize;
+        constrainedArticleIds = keys.sort(compareListRows).slice(offset, offset + pageSize).map(row => String(row.id));
+      }
+    }
+
+    if (!filters.includeUnpublished && !sourceScoped && scopedTotal === null) {
       const publishedIds = await p3PublishedArticleIds(binding, constrainedArticleIds ?? undefined);
       if (publishedIds.length === 0) return empty();
       constrainedArticleIds = publishedIds;
@@ -1031,13 +1064,13 @@ export function createD1ArticleReadRepository(
       && filters.withholdUnverifiedMetadata === true
       && Boolean(filters.tag)
       && countMode === "exact";
-    const stableCandidateTotal = stableTagPage ? matched.length : null;
+    const stableCandidateTotal = stableTagPage ? (scopedTotal ?? matched.length) : null;
     if (stableTagPage) {
       matched.sort(compareListRows);
       matched = await overlayPublicGenerationRows(
         binding,
-        matched.slice(from, from + pageSize),
-        { metadataPolicy: "omit-unverified", jsonBatching: filters.jsonGuardBatching },
+        scopedTotal === null ? matched.slice(from, from + pageSize) : matched,
+        { metadataPolicy: "omit-unverified", jsonBatching: filters.jsonGuardBatching, versionProjection: "list" },
       );
     } else if (!filters.includeUnpublished) {
       matched = await overlayPublicGenerationRows(
@@ -1045,7 +1078,7 @@ export function createD1ArticleReadRepository(
         matched,
         {
           ...(filters.withholdUnverifiedMetadata ? { metadataPolicy: "omit-unverified" as const } : {}),
-          ...(filters.ids ? { versionProjection: "list" as const } : {}),
+          versionProjection: "list",
           // Undefined keeps the existing global policy for every non-/list
           // caller; only the crawlable list explicitly opts in.
           jsonBatching: filters.jsonGuardBatching,

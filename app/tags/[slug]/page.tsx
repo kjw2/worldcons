@@ -59,7 +59,7 @@ export default async function TagDetailPage({ params, searchParams }: TagPagePro
 
   return (
     <PageShell className="max-w-[1248px] py-6 sm:py-8">
-      <nav className="mb-6 flex items-center gap-1.5 text-xs text-archive-muted" aria-label="현재 위치"><Link href="/" className="focus-ring rounded-sm hover:text-archive-accent">홈</Link><ChevronRight className="size-3" aria-hidden="true" /><Link href="/tags" className="focus-ring rounded-sm hover:text-archive-accent">주제</Link><ChevronRight className="size-3" aria-hidden="true" /><span>{result.tag.name}</span></nav>
+      <nav className="mb-6 flex items-center gap-1.5 text-xs text-archive-muted" aria-label="현재 위치"><Link prefetch={false} href="/" className="focus-ring rounded-sm hover:text-archive-accent">홈</Link><ChevronRight className="size-3" aria-hidden="true" /><Link prefetch={false} href="/tags" className="focus-ring rounded-sm hover:text-archive-accent">주제</Link><ChevronRight className="size-3" aria-hidden="true" /><span>{result.tag.name}</span></nav>
       <section className="mb-7 border-b border-archive-line-strong pb-7">
         <h1 className="text-3xl font-semibold text-archive-ink sm:text-4xl">{result.tag.name}</h1>
         <p className="mt-3 max-w-[72ch] text-[15px] leading-7 text-archive-text">{result.tag.description || `‘${result.tag.name}’ 주제가 연결된 헌법재판 자료를 최신순으로 제공합니다.`}</p>
@@ -73,11 +73,11 @@ export default async function TagDetailPage({ params, searchParams }: TagPagePro
       <ArticleGrid articles={result.articles} />
       {totalPages > 1 ? (
         <nav className="mt-6 flex flex-wrap items-center justify-center gap-2 border-t border-archive-line-strong pt-5" aria-label="관련 판례 페이지 이동">
-          {page > 1 ? <Link href={tagDetailPageHref(result.tag.slug, page - 1)} className="focus-ring inline-flex min-h-9 items-center gap-1 border border-archive-line px-3 text-sm"><ChevronLeft className="size-4" />이전</Link> : null}
+          {page > 1 ? <Link prefetch={false} href={tagDetailPageHref(result.tag.slug, page - 1)} className="focus-ring inline-flex min-h-9 items-center gap-1 border border-archive-line px-3 text-sm"><ChevronLeft className="size-4" />이전</Link> : null}
           {paginationWindow(page, totalPages).map((target) => (
-            <Link key={target} href={tagDetailPageHref(result.tag.slug, target)} aria-current={target === page ? "page" : undefined} className={target === page ? "focus-ring inline-flex size-9 items-center justify-center border border-archive-accent bg-archive-tint text-sm font-bold text-archive-accent" : "focus-ring inline-flex size-9 items-center justify-center border border-archive-line text-sm hover:text-archive-accent"}>{target}</Link>
+            <Link prefetch={false} key={target} href={tagDetailPageHref(result.tag.slug, target)} aria-current={target === page ? "page" : undefined} className={target === page ? "focus-ring inline-flex size-9 items-center justify-center border border-archive-accent bg-archive-tint text-sm font-bold text-archive-accent" : "focus-ring inline-flex size-9 items-center justify-center border border-archive-line text-sm hover:text-archive-accent"}>{target}</Link>
           ))}
-          {page < totalPages ? <Link href={tagDetailPageHref(result.tag.slug, page + 1)} className="focus-ring inline-flex min-h-9 items-center gap-1 border border-archive-line px-3 text-sm">다음<ChevronRight className="size-4" /></Link> : null}
+          {page < totalPages ? <Link prefetch={false} href={tagDetailPageHref(result.tag.slug, page + 1)} className="focus-ring inline-flex min-h-9 items-center gap-1 border border-archive-line px-3 text-sm">다음<ChevronRight className="size-4" /></Link> : null}
         </nav>
       ) : null}
     </PageShell>
