@@ -36,6 +36,8 @@ const retired = [
   "layout-segment-context-CItdXTBu.js",
   "vinext-Bx_PnnDC.js",
   "intent-prefetch-link-BNQL3Hzm.js",
+  "intent-prefetch-link-DRPDWbkB.js",
+  "public-site-header-Cxmh8nIx.js",
   "article-grid-Pu8RHtzS.js"
 ];
 const redirects = "dist/client/_redirects";

@@ -1174,6 +1174,16 @@ export function createD1ArticleReadRepository(
     };
   }
 
+  async function hydratePageTags(binding: D1RuntimeDatabase, row: Record<string, unknown>) {
+    const links = await e2eRows(binding, `select l.confidence, ${TAG_COLUMNS.map(column => "t." + column).join(", ")}
+      from article_tags l left join tags t on t.id = l.tag_id
+      where l.article_id = ? order by l.tag_id asc limit ?`, row.id, maxRows + 1);
+    if (links.length > maxRows) throw new D1ShadowTruncatedError("hydrateArticleTags");
+    const article_tags = links.flatMap(({ confidence, ...tag }) =>
+      typeof tag.id === "string" ? [{ confidence: confidenceValue(confidence), tags: tag }] : []);
+    return { ...row, article_tags };
+  }
+
   async function getArticleBySelect(
     slug: string,
     select: ArticleReadSelect,
@@ -1187,11 +1197,21 @@ export function createD1ArticleReadRepository(
           { column: "status", value: "summarized" },
           { column: "catalog_ai_stale_v4", value: 0 },
         ];
-    const rows = await read(binding, "articles", {
-      select: [...columns],
-      where: [{ column: "slug", value: slug }, ...publicWhere],
-      limit: 1,
-    });
+    // Reuse the public sitemap's publication, anchor and source-hash checks
+    // in the slug lookup. Generation freshness is still fenced below.
+    const joinedPage = select === "page" && dependencies.fastList && !options.includeUnpublished && !catalogSourceOnlyEnabled();
+    const rows = joinedPage
+      ? await runD1AuthoredRead({
+          binding, table: requireTable("articles"), select: [...columns],
+          sql: `select ${columns.map(column => "a." + column).join(", ")} ${SITEMAP_FROM}
+            where ${SITEMAP_WHERE} and a.slug = ? limit 1`,
+          params: [slug],
+        })
+      : await read(binding, "articles", {
+          select: [...columns],
+          where: [{ column: "slug", value: slug }, ...publicWhere],
+          limit: 1,
+        });
     let row = rows[0];
     let catalogDerived = false;
     if (!row && !options.includeUnpublished && catalogSourceOnlyEnabled()) {
@@ -1212,11 +1232,14 @@ export function createD1ArticleReadRepository(
     }
     if (!row) return null;
     if (!options.includeUnpublished && !catalogDerived) {
-      if (typeof row.id !== "string" || (await p3PublishedArticleIds(binding, [row.id])).length === 0) return null;
+      if (typeof row.id !== "string") return null;
+      if (!joinedPage && (await p3PublishedArticleIds(binding, [row.id])).length === 0) return null;
       if (!isTextuallyPublishable(row)) return null;
       if (row.source_metadata !== undefined && !isPublishableListItem(row as unknown as SupabaseArticleRow)) return null;
     }
-    const hydrated = await hydrateArticleTags(binding, [row]);
+    const hydrated: Record<string, unknown>[] = joinedPage
+      ? [await hydratePageTags(binding, row)]
+      : await hydrateArticleTags(binding, [row]);
     if (!options.includeUnpublished) {
       const approved=await overlayPublicGenerationRows(binding,hydrated,
         select === "page" && !catalogDerived ? { versionProjection: "page" } : {});

@@ -318,6 +318,34 @@ function insertArticle(sqlite: DatabaseSync, id: string, overrides: ArticleOverr
   }
 }
 
+test("public page combines publication and tag reads without changing visibility or output", async () => {
+  const sqlite = createGuardCore();
+  try {
+    insertArticle(sqlite, "a");
+    insertArticle(sqlite, "withdrawn", { p3State: "withdrawn" });
+    insertArticle(sqlite, "private", { metadata: NOT_PUBLISHABLE });
+    insertArticle(sqlite, "corrected", { catalogState: "published" });
+    sqlite
+      .prepare("INSERT INTO tags(id,slug,name,normalized_name,type,article_count,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)")
+      .run("tag-1", "first-amendment", "First Amendment", "First Amendment", "article", 1, NOW, NOW);
+    sqlite.prepare("INSERT INTO article_tags(article_id,tag_id,confidence,created_at) VALUES(?,?,?,?)").run("a", "tag-1", 0.9, NOW);
+    const before: Captured[] = [], after: Captured[] = [];
+    const legacy = createD1ArticleReadRepository({ binding: binding(sqlite, before), fastList: false });
+    const fast = createD1ArticleReadRepository({ binding: binding(sqlite, after), fastList: true });
+    const page = await fast.getArticleBySelect("a", "page");
+    assert.equal(page?.slug, "a");
+    assert.deepEqual(page, await legacy.getArticleBySelect("a", "page"));
+    assert.ok(after.length <= before.length - 3, `${before.length} -> ${after.length}`);
+    for (const slug of ["withdrawn", "private", "corrected", "missing"]) {
+      assert.equal(await fast.getArticleBySelect(slug, "page"), null, slug);
+    }
+    assert.deepEqual(await fast.getArticleBySelect("withdrawn", "page", { includeUnpublished: true }),
+      await legacy.getArticleBySelect("withdrawn", "page", { includeUnpublished: true }));
+  } finally {
+    sqlite.close();
+  }
+});
+
 test("fast list returns only eligible published P3 rows and preserves ordering + hasMore", async () => {
   const sqlite = createCore();
   try {
