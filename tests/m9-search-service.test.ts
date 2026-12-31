@@ -136,7 +136,11 @@ test("M9 named entrypoint owns internal requests while default fetch stays vinex
   assert.match(worker, /return searchServiceApp\.fetch\(request, env\)/u);
   assert.match(worker, /async searchCclMetasearch\(input: CclMetasearchSearchInput\)/u);
   assert.match(worker, /return searchCclMetasearchWithEnv\(validated/u);
-  assert.match(worker, /runWithRuntimeD1Bindings\(d1Bindings, \(\) =>\s*Promise\.resolve\(handler\.fetch\(request, env, ctx\)\)/u);
+  // Detail validation and the cache-miss origin must share the request's D1 scope.
+  const edgeScope = worker.match(/const edge = await runWithRuntimeD1Bindings\(d1Bindings, async \(\) => \{([\s\S]*?)^    \}\);/mu)?.[1];
+  assert.ok(edgeScope, "default edge handler must run inside request D1 bindings");
+  assert.match(edgeScope, /await validatedDetailCache\(cache, request, getArticleDetailPageData\)/u);
+  assert.match(edgeScope, /return serveWithEdgeCache\(\{\s*request, cache: storage,\s*fetchOrigin: \(\) => Promise\.resolve\(handler\.fetch\(request, env, ctx\)\)/u);
   assert.doesNotMatch(worker.slice(worker.indexOf("export default {"), worker.indexOf("const searchServiceApp")), /searchServiceApp|\/internal/u);
   assert.doesNotMatch(config, /"WORLDCONS_SEARCH_SERVICE"|"service":\s*"worldcons-search"/u);
   assert.match(config, /"index_name":\s*"worldcons-search"/u);
