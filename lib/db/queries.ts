@@ -108,7 +108,7 @@ export async function getRelatedArticles(article: ArticleListItem, limit = 3) {
       // Keep the full ranked candidate set through publication checks. Only
       // hydrate tags for the visible cards plus one possible self-match.
       const result = await listArticles({
-        ids, pageSize: Math.min(ids.length, limit + 1), count: "none", includeViewCounts: false,
+        ids, relatedCardsOnly: true, pageSize: Math.min(ids.length, limit + 1), count: "none", includeViewCounts: false,
       });
       return result.items.filter((item) => item.slug !== article.slug).slice(0, limit);
     }

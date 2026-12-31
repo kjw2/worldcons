@@ -30,10 +30,18 @@ export async function validatedDetailCache(
   const bytes = new TextEncoder().encode(JSON.stringify(data));
   const digest = await crypto.subtle.digest("SHA-256", bytes);
   const stamp = Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
-  const key = (url: string) => url + "?__wc_data=" + stamp;
+  // Recent-decision labels roll over at Korean midnight. The digest
+  // already covers the request's live article, tags and recommendations.
+  const day = Math.floor((Date.now() + 9 * 3600000) / 86400000);
+  const key = (url: string) => url + "?__wc_data=" + day + "-" + stamp;
   return {
     match: url => cache.match(key(url)),
-    put: (url, response) => cache.put(key(url), response),
+    put: (url, response) => {
+      // Internal cache only. Every lookup requires fresh matching data.
+      const headers = new Headers(response.headers);
+      headers.set("cache-control", "public, max-age=3600");
+      return cache.put(key(url), new Response(response.body, {headers, status:response.status}));
+    },
     delete: url => cache.delete(key(url)),
   };
 }

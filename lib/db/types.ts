@@ -159,6 +159,8 @@ export interface ArticleListFilters {
    */
   jsonGuardBatching?: boolean;
   includeViewCounts?: boolean;
+  /** Internal detail recommendations render title/date only. */
+  relatedCardsOnly?: boolean;
   page?: number;
   pageSize?: number;
   cursor?: string;

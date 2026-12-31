@@ -1044,14 +1044,29 @@ export function createD1ArticleReadRepository(
       }
     }
 
-    if (!filters.includeUnpublished && !sourceScoped && scopedTotal === null) {
+    // Keep all candidate IDs through the generation overlay. Fold catalog
+    // and publication checks into a single indexed recommendation lookup.
+    const relatedCards = Boolean(filters.relatedCardsOnly && filters.ids?.length &&
+      !filters.includeUnpublished && !filters.tag && !baseWhere.length && countMode === "none");
+    const cardRows = relatedCards && dependencies.fastList && constrainedArticleIds?.length &&
+      constrainedArticleIds.length <= D1_IN_BATCH_SIZE
+      ? await runD1AuthoredRead({
+          binding, table: requireTable("articles"), select: [...LIST_COLUMNS],
+          sql: `select ${LIST_COLUMNS.map(column => "a." + column).join(", ")}
+            ${SITEMAP_FROM.replace("join articles a on", "join articles a indexed by articles_id_source_key_v4_key on")}
+            where ${SITEMAP_WHERE} and a.collection_publishable=1
+            and a.id in (${constrainedArticleIds.map(() => "?").join(",")}) limit ?`,
+          params: [...constrainedArticleIds, maxRows + 1],
+        }).catch(() => null)
+      : null;
+    if (!cardRows && !filters.includeUnpublished && !sourceScoped && scopedTotal === null) {
       const publishedIds = await p3PublishedArticleIds(binding, constrainedArticleIds ?? undefined);
       if (publishedIds.length === 0) return empty();
       constrainedArticleIds = publishedIds;
     }
 
     const sourceBase = sourceScoped ? fastBasePredicates(filters) : null;
-    const rows = sourceBase
+    const rows = cardRows ?? (sourceBase
       ? await runD1AuthoredRead({
           binding, table: requireTable("articles"), select: [...LIST_COLUMNS],
           sql: `select ${LIST_COLUMNS.map(column => `a.${column}`).join(", ")} ${SITEMAP_FROM}
@@ -1071,7 +1086,7 @@ export function createD1ArticleReadRepository(
           where,
           orderBy: LIST_ORDER,
           limit: maxRows + 1,
-        });
+        }));
     if (rows.length > maxRows) throw new D1ShadowTruncatedError("listArticles");
 
     // Source-only Case Catalog rows are base `articles` rows that are not
@@ -1140,7 +1155,9 @@ export function createD1ArticleReadRepository(
     }
     matched.sort(compareListRows);
     const pageRows = stableTagPage ? matched : matched.slice(from, from + pageSize);
-    const hydrated = await hydrateArticleTags(binding, pageRows);
+    // These cards never render tag pills. Generation checks above still
+    // read and authenticate the full ordered tag snapshot.
+    const hydrated = relatedCards ? pageRows : await hydrateArticleTags(binding, pageRows);
     let items = hydrated.map((row) =>
       articleRowToItem(articleRowForSelect(row, "list"), { includeSummaryJson: false, includeDetailFields: false }),
     );

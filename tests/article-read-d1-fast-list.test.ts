@@ -454,6 +454,11 @@ test("fast list falls back to the full composition for tags and ids, and keeps q
     const repo = createD1ArticleReadRepository({ binding: binding(sqlite, captured), fastList: true, maxRows: 10_000 });
 
     assert.deepEqual((await repo.listArticles({ tag: "first-amendment" })).items.map((i) => i.slug), ["a"]);
+    const normal = await repo.listArticles({ ids: ["a","b"], count:"none", includeViewCounts:false });
+    const startCards = captured.length;
+    const cards = await repo.listArticles({ ids: ["a","b"], count:"none", includeViewCounts:false, relatedCardsOnly:true });
+    assert.deepEqual(cards.items, normal.items.map(item => ({...item, tags:[]})));
+    assert.ok(!captured.slice(startCards).some(call => /from article_tags where/i.test(call.sql)));
     assert.deepEqual((await repo.listArticles({ ids: ["b"] })).items.map((i) => i.slug), ["b"]);
     assert.deepEqual((await repo.listArticles({ tag: "missing" })).items, []);
     assert.equal(captured.filter((call) => call.sql.includes("from articles a indexed by articles_public_list_idx")).length, 0,
