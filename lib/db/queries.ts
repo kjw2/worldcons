@@ -8,6 +8,7 @@ import type {
   SourceRecord,
 } from "@/lib/db/types";
 import { expandRelatedTagNames } from "@/lib/glossary/tag-aliases";
+import { requestScopedRead } from "@/lib/cloudflare/d1/runtime-binding";
 import { observeArticlePublicationReadDecision } from "@/lib/article-publication/read-compatibility";
 import { hydrateArticleRawText } from "@/lib/article-raw/detail-read";
 import type { ArtifactBlobStore } from "@/lib/storage/blob";
@@ -128,7 +129,9 @@ export async function getRelatedArticles(article: ArticleListItem, limit = 3) {
   return sourceFallback.items.filter((item) => item.slug !== article.slug).slice(0, limit);
 }
 
-export async function getArticleDetailPageData(slug: string) {
+// The Worker and React must share one publication-checked read per request.
+export const getArticleDetailPageData = requestScopedRead(readDetailPageData);
+async function readDetailPageData(slug: string) {
   const article = await getArticleBySlug(slug, { includeSourceText: false });
   if (!article) return null;
   // Related recommendations are a non-critical enhancement. Never let a

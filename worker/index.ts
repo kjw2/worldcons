@@ -106,6 +106,8 @@ import {
   publicRateLimitKey,
 } from "@/lib/cloudflare/public-rate-limit";
 import { edgeCacheKeyUrl } from "@/lib/cloudflare/public-edge-cache";
+import { validatedDetailCache, versionedCache } from "@/lib/cloudflare/render-cache";
+import { getArticleDetailPageData } from "@/lib/db/queries";
 import { guardPublicListRequest, type RateLimitBinding } from "@/lib/cloudflare/public-list-guard";
 import { guardIndexer } from "@/lib/cloudflare/indexer-guard";
 import { enableRequestTableMemo } from "@/lib/cloudflare/e2e/generation-state";
@@ -113,6 +115,7 @@ import { enableRequestTableMemo } from "@/lib/cloudflare/e2e/generation-state";
 export { RateLimitBucketDurableObject } from "@/lib/cloudflare/rate-limit/durable-object";
 
 interface WorldconsWorkerEnv extends NeurisReviewerConfig {
+  WORLDCONS_WEB_VERSION?: { id: string };
   WORLDCONS_CANARY_TOKEN?: string;
   AI?: GatewaySummaryAiBinding;
   WORLDCONS_SUMMARY_BACKEND?: string;
@@ -273,7 +276,7 @@ function withPublicReadObservability(
   startedMs: number,
   cacheStatus: string,
 ): Response {
-  if (!PUBLIC_READ_METERED_PATHS.has(pathname) && !/^\/(tags|guide|sources)(\/|$)/.test(pathname)) return response;
+  if (!PUBLIC_READ_METERED_PATHS.has(pathname) && !/^\/(tags|guide|sources|articles)(\/|$)/.test(pathname)) return response;
   const headers = new Headers(response.headers);
   headers.set("x-worldcons-rows-read", String(cost.rowsRead));
   headers.set("x-worldcons-rows-read-available", String(cost.rowsReadAvailable));
@@ -378,11 +381,12 @@ export default {
     } catch {
       // A malformed URL is left to the handler's own error path.
     }
+    const cache = versionedCache(edgeCacheStorage(), env.WORLDCONS_WEB_VERSION?.id);
     if (pathname === "/list") {
       const guarded = await guardPublicListRequest({
         request,
         env,
-        cache: edgeCacheStorage(),
+        cache,
         fetchOrigin: (canonicalRequest) =>
           runWithRuntimeD1Bindings(d1Bindings, () =>
             Promise.resolve(handler.fetch(canonicalRequest, env, ctx)),
@@ -393,15 +397,20 @@ export default {
     }
     const limited = publicListRateLimitResponse(request, env);
     if (limited) return limited;
-    const edge = await serveWithEdgeCache({
-      request,
-      cache: edgeCacheStorage(),
-      fetchOrigin: () =>
-        runWithRuntimeD1Bindings(d1Bindings, () =>
-          Promise.resolve(handler.fetch(request, env, ctx)),
-        ),
-      waitUntil: (promise) => ctx.waitUntil(promise),
+    const detail = pathname.startsWith("/articles/");
+    const edge = await runWithRuntimeD1Bindings(d1Bindings, async () => {
+      const storage = detail
+        ? await validatedDetailCache(cache, request, getArticleDetailPageData).catch(() => null)
+        : cache;
+      return serveWithEdgeCache({
+        request, cache: storage,
+        fetchOrigin: () => Promise.resolve(handler.fetch(request, env, ctx)),
+        waitUntil: (promise) => ctx.waitUntil(promise),
+      });
     });
+    // A detail hit is valid only after current public data was checked.
+    // Downstream shared caches must never bypass that check.
+    if (detail && edge.status !== "BYPASS") edge.response.headers.set("cache-control", "private, no-store");
     return withPublicReadObservability(edge.response, pathname, readCost, startedMs, edge.status);
   },
 };
@@ -570,7 +579,7 @@ export class WorldconsOpsService extends WorkerEntrypoint<WorldconsWorkerEnv> {
     const outcome = invalidatePublicContentCaches();
     const env = this.env as Record<string, string | undefined>;
     const origin = (env.APP_BASE_URL ?? env.WORLDCONS_BASE_URL ?? "").trim();
-    const cache = edgeCacheStorage();
+    const cache = versionedCache(edgeCacheStorage(), (this.env as unknown as WorldconsWorkerEnv).WORLDCONS_WEB_VERSION?.id);
     let purged = 0;
     if (origin && cache) {
       for (const path of ["/", "/list"]) {

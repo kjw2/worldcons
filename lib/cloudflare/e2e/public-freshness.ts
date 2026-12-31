@@ -59,7 +59,7 @@ export async function assertPublicSearchFreshness(core:D1RuntimeDatabase,search:
 }
 
 /** Public Core content comes from the approved immutable P3, never mutable drafts. */
-export async function overlayPublicGenerationRows(core:D1RuntimeDatabase,rows:GenerationRow[],options:{jsonBatching?:boolean;versionProjection?:"sitemap"|"list";metadataPolicy?:"omit-unverified"}={}) {
+export async function overlayPublicGenerationRows(core:D1RuntimeDatabase,rows:GenerationRow[],options:{jsonBatching?:boolean;versionProjection?:"sitemap"|"list"|"page";metadataPolicy?:"omit-unverified"}={}) {
   const sitemap=options.versionProjection==="sitemap";
   // Only explicitly opted-in read surfaces may omit a changing article.
   // Normal public search, detail, and article list reads keep strict exceptions.
@@ -75,8 +75,8 @@ export async function overlayPublicGenerationRows(core:D1RuntimeDatabase,rows:Ge
   // immutable version schema. Catalog rows with full text keep the full read.
   const versionColumns=options.versionProjection==="sitemap"
     ?"v.id,v.article_id,v.slug,v.summarized_at,v.fetched_at,v.discovered_at,v.source_metadata"
-    :options.versionProjection==="list" && !rows.some(row=>"cleaned_text" in row)
-    ?"v.id,v.article_id,v.slug,v.source_key,v.jurisdiction,v.institution_name,v.content_type,v.original_url,v.canonical_url,v.original_language,v.original_title,v.korean_title,v.original_published_at,v.discovered_at,v.fetched_at,v.summarized_at,v.summary_json,v.source_metadata"
+    :(options.versionProjection==="list" || options.versionProjection==="page") && !rows.some(row=>"cleaned_text" in row)
+    ?"v.id,v.article_id,v.slug,v.source_key,v.jurisdiction,v.institution_name,v.content_type,v.original_url,v.canonical_url,v.original_language,v.original_title,v.korean_title,v.original_published_at,v.discovered_at,v.fetched_at,v.summarized_at,v.summary_json,v.source_metadata" + (options.versionProjection==="page" ? ",v.content_hash,v.error_metadata" : "")
     :"v.*";
   const legacyVersions=new Map<string,GenerationRow>();
   const metadataVerified=(row:GenerationRow)=>row.status==="verified"&&Number(row.revision)===Number(row.applied_revision);

@@ -1,7 +1,6 @@
 import { overlayPublicGenerationRows } from "@/lib/cloudflare/e2e/public-freshness";
 import { e2eRows, generationInputCurrent, GENERATION_TAG_SNAPSHOT_SQL } from "@/lib/cloudflare/e2e/generation-state";
-import { CURRENT_GENERATION_SQL } from "@/lib/cloudflare/e2e/search-repair-dispatcher";
-import { ELIGIBLE_PUBLISHED_PREDICATE } from "@/lib/cloudflare/search-projection/d1-sync";
+import { JOINED_CURRENT_GENERATION_SQL } from "@/lib/cloudflare/e2e/search-repair-dispatcher";
 import { D1_SHADOW_DEFAULT_MAX_ROWS } from "@/lib/cloudflare/d1/shadow/config";
 import {
   buildD1RuntimeReadStatement,
@@ -808,14 +807,17 @@ export function createD1ArticleReadRepository(
     SUM(CASE WHEN m.article_id IS NOT NULL AND
       (m.status IS NOT 'verified' OR m.revision IS NOT m.applied_revision)
       THEN 1 ELSE 0 END) AS pending,
-    SUM(CASE WHEN g.generation_id IS NULL AND m.article_id IS NULL THEN 1
+    -- SITEMAP_WHERE already proved enrichment_full and the anchor for
+    -- catalog publications. Only non-catalog legacy freshness remains.
+    SUM(CASE WHEN c.article_id IS NOT NULL OR (g.generation_id IS NULL AND m.article_id IS NULL) THEN 1
       WHEN EXISTS (SELECT 1 FROM article_content_versions_p3 v
-        WHERE v.id=p.version_id AND v.article_id=a.id AND ${ELIGIBLE_PUBLISHED_PREDICATE})
+        JOIN legacy_version_freshness_classifications_v4 f ON f.version_id=v.id
+        WHERE v.id=p.version_id AND v.article_id=a.id AND v.version_role IS NULL AND f.freshness='current')
       THEN 1 ELSE 0 END) AS approved,
     g.generation_id, g.article_id, g.expected_version_id, g.expected_version_revision,
     g.expected_publication_id, g.expected_publication_revision, g.expected_publication_state,
     g.approval_snapshot_hash, g.policy_version, g.projection_input_hash, a.review_state,
-    CASE WHEN g.generation_id IS NOT NULL AND ${CURRENT_GENERATION_SQL}
+    CASE WHEN g.generation_id IS NOT NULL AND ${JOINED_CURRENT_GENERATION_SQL}
       THEN 1 ELSE 0 END AS identity_current,
     CASE WHEN g.generation_id IS NOT NULL THEN ${GENERATION_TAG_SNAPSHOT_SQL} END AS tag_snapshot
     ${SITEMAP_FROM}
@@ -1199,7 +1201,8 @@ export function createD1ArticleReadRepository(
     }
     const hydrated = await hydrateArticleTags(binding, [row]);
     if (!options.includeUnpublished) {
-      const approved=await overlayPublicGenerationRows(binding,hydrated);
+      const approved=await overlayPublicGenerationRows(binding,hydrated,
+        select === "page" && !catalogDerived ? { versionProjection: "page" } : {});
       if (!approved.length) return null;
       hydrated[0]=approved[0];
     }

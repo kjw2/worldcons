@@ -108,7 +108,8 @@ export function isEdgeCacheableRequest(request: EdgeCacheRequestLike): boolean {
     // Never merge arbitrary parameters or cache a query-dependent variant.
     const guide = /^\/guide(?:\/chatgpt-plugin)?$/.test(parsed.pathname);
     const archive = /^\/(?:tags|sources)(?:\/[^/]+)?$/.test(parsed.pathname);
-    if (!guide && !archive) return false;
+    const detail = /^\/articles\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(parsed.pathname);
+    if (!guide && !archive && !detail) return false;
     if (parsed.search && (!archive || !/^\?page=[1-9]\d{0,3}$/.test(parsed.search))) return false;
   }
   if (request.headers.get("authorization")) return false;

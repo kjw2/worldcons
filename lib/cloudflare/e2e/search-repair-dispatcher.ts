@@ -50,15 +50,20 @@ function limit(value = 25) {
 
 // g and h are immutable generation/current-head aliases. Mutable input/quality
 // revalidation and Search-side fencing belong to M3/M4, never to Queue ACK.
-export const CURRENT_GENERATION_SQL = `h.generation_id=g.generation_id AND h.generation_seq=g.generation_seq
-  AND EXISTS (SELECT 1 FROM article_publications_p3 p WHERE p.article_id=g.article_id
+const HEAD_MATCH = `h.generation_id=g.generation_id AND h.generation_seq=g.generation_seq`;
+const PUBLICATION_MATCH = `p.article_id=g.article_id
     AND p.id=g.expected_publication_id AND p.version_id=g.expected_version_id
-    AND CAST(p.revision AS INTEGER)=g.expected_publication_revision AND p.state=g.expected_publication_state)
-  AND (g.expected_publication_state<>'published' OR EXISTS (SELECT 1 FROM article_version_heads_p3 vh WHERE vh.article_id=g.article_id
+    AND CAST(p.revision AS INTEGER)=g.expected_publication_revision AND p.state=g.expected_publication_state`;
+const REVISION_MATCH = `(g.expected_publication_state<>'published' OR EXISTS (SELECT 1 FROM article_version_heads_p3 vh WHERE vh.article_id=g.article_id
     AND vh.current_version_id=g.expected_version_id AND CAST(vh.current_revision AS INTEGER)=g.expected_version_revision))
   AND (g.expected_publication_state<>'published' OR NOT EXISTS (SELECT 1 FROM article_revision_heads_v4 v4 WHERE v4.article_id=g.article_id)
     OR EXISTS (SELECT 1 FROM article_revision_heads_v4 v4 WHERE v4.article_id=g.article_id
       AND v4.current_version_id=g.expected_version_id AND CAST(v4.current_revision AS INTEGER)=g.expected_version_revision))`;
+// The guide already has the unique publication for the article in scope.
+export const JOINED_CURRENT_GENERATION_SQL = `${HEAD_MATCH} AND ${PUBLICATION_MATCH} AND ${REVISION_MATCH}`;
+export const CURRENT_GENERATION_SQL = `${HEAD_MATCH}
+  AND EXISTS (SELECT 1 FROM article_publications_p3 p WHERE ${PUBLICATION_MATCH})
+  AND ${REVISION_MATCH}`;
 export const CURRENT_OUTBOX_SQL = `EXISTS (SELECT 1 FROM e2e_generations_v1 g
   JOIN e2e_generation_heads_v1 h ON h.article_id=g.article_id
   WHERE g.generation_id=o.generation_id AND g.article_id=o.article_id AND ${CURRENT_GENERATION_SQL}

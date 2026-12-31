@@ -1,6 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "worldcons",
+  "version_metadata": { "binding": "WORLDCONS_WEB_VERSION" },
   "compatibility_date": "2026-09-20",
   "compatibility_flags": [
     "nodejs_compat"
