@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 import vinext from "vinext";
 import { cloudflare } from "@cloudflare/vite-plugin";
@@ -16,6 +17,15 @@ const nodeOnlyIngestPackages = [
 ];
 
 export default defineConfig({
+  // The Worker's shared module graph needs only Cheerio's load export.
+  // Use its exact ESM implementation without evaluating the Node HTTP,
+  // stream and encoding helpers in every cold isolate.
+  resolve: {
+    alias: [{
+      find: /^cheerio$/,
+      replacement: fileURLToPath(new URL("./load-parse.js", import.meta.resolve("cheerio"))),
+    }],
+  },
   plugins: [
     vinext({
       images: { optimizer: imagesOptimizer() },

@@ -31,12 +31,19 @@ export function articleTitleForDisplay(
   const caseNumber = articleCaseNumber(article);
   if (!caseNumber) return title;
 
+  // Both the numeric anchor and the literal docket require the first digit run.
+  // Avoid compiling per-case regexes for titles that cannot contain either.
+  const digits = caseNumber.match(/\d+/)?.[0];
+  if (digits && !title.includes(digits)) return cleanTitleSpacing(title);
   const anchor = caseNumberAnchor(caseNumber);
   const exact = escapeRegExp(caseNumber);
   let cleaned = title;
 
   // Strip parenthetical docket/date phrases wherever they occur in a title.
-  cleaned = cleaned.replace(new RegExp(`\\s*\\([^()]{0,240}(?:${anchor}|${exact})[^()]{0,240}\\)`, "giu"), "");
+  if (title.includes("(") && title.includes(")")) {
+    cleaned = cleaned.replace(new RegExp(`\\s*\\([^()]{0,240}(?:${anchor}|${exact})[^()]{0,240}\\)`, "giu"), "");
+    if (digits && !cleaned.includes(digits)) return cleanTitleSpacing(cleaned);
+  }
 
   // Strip inline forms such as "결정 제2026-913 DC호" or "판결 57/2026".
   cleaned = cleaned.replace(

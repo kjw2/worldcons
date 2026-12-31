@@ -1,9 +1,26 @@
 import assert from "node:assert/strict";
+import { articleTitleForDisplay } from "../lib/ui/article-title";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import ArticleLoading from "../app/articles/[slug]/(detail)/loading";
 import { validatedDetailCache, versionedCache } from "../lib/cloudflare/render-cache";
+
+test("worker parser entry exports the identical HTML loader without Node fetch helpers", async () => {
+  const full = await import("cheerio");
+  const parser = await import(new URL("./load-parse.js", import.meta.resolve("cheerio")).href);
+  assert.equal(parser.load, full.load);
+});
+
+test("article display keeps spacing and strips literal, shortened and parenthetical dockets", () => {
+  const display = (caseNumber: string, title: string) =>
+    articleTitleForDisplay({ caseNumber, originalTitle: title, koreanTitle: title, sourceMetadata: {} });
+  assert.equal(display("2024-6349 AN", "  선거  결정 (북부 제15선거구) "), "선거 결정 (북부 제15선거구)");
+  assert.equal(display("2024-6349 AN", "선거 (2024-6349 AN) 결정"), "선거 결정");
+  assert.equal(display("2024-6349 AN", "선거 결정 제2024-6349호"), "선거");
+  assert.equal(display("1 BvR 23/26", "사건 1 BvR 23/26"), "사건");
+  assert.equal(display("ABC", "사건 (abc)"), "사건");
+});
 
 test("detail loading markup stays small across both streaming boundaries", () => {
   const html = renderToStaticMarkup(createElement(ArticleLoading));
