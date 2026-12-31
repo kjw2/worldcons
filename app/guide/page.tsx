@@ -5,7 +5,7 @@ import { ExternalLink } from "lucide-react";
 import { PageShell } from "@/components/ui/page-shell";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { recordSiteEvent } from "@/lib/analytics/events";
-import { listArticles, listSources } from "@/lib/db/queries";
+import { countGuideSources, listSources } from "@/lib/db/queries";
 import type { SourceRecord } from "@/lib/db/types";
 import { SITE_NAME } from "@/lib/site-brand";
 import { getAppBaseUrl } from "@/lib/seo/metadata";
@@ -125,12 +125,12 @@ function formatNumber(value: number) {
 
 async function getCollectionRows(): Promise<CollectionRow[]> {
   const sources = orderSources(await listSources());
-  const articleResults = await Promise.all(sources.map((source) => listArticles({ source: source.sourceKey, pageSize: 1, count: "exact" })));
+  const counts = await countGuideSources(sources.map(source => source.sourceKey));
 
-  return sources.map((source, index) => ({
+  return sources.map((source) => ({
     source,
     guide: sourceGuideFor(source.sourceKey),
-    publicCount: articleResults[index]?.pageInfo.total ?? 0,
+    publicCount: counts.get(source.sourceKey) ?? 0,
   }));
 }
 

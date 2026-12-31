@@ -1650,6 +1650,48 @@ test("sitemap-scoped JSON1 uses local opt-in without changing ordinary public gu
   }
 });
 
+test("guide counts match exact source lists in a single read, including generation and repair checks", async () => {
+  const sqlite = createGuardCore();
+  try {
+    const captured: Captured[] = [];
+    const repo = createD1ArticleReadRepository({ binding: binding(sqlite, captured), fastList: true });
+    const keys = ["us-scotus", "de-bverfg", "missing"];
+    for (const id of ["legacy", "current", "stale-hash", "repair", "other", "old-version"]) insertArticle(sqlite, id);
+    sqlite.exec("UPDATE articles SET source_key='de-bverfg' WHERE id='other'");
+    insertArticle(sqlite, "private", { metadata: NOT_PUBLISHABLE });
+    insertArticle(sqlite, "withdrawn", { p3State: "withdrawn" });
+    insertArticle(sqlite, "stale", { stale: 1 });
+    insertArticle(sqlite, "blocked", { anchor: "old", catalogState: "published" });
+    insertArticle(sqlite, "verified-catalog", { versionRole: "enrichment_full", anchor: "anchor",
+      enrichmentHash: "hash", catalogState: "published" });
+    insertVersion(sqlite, "verified-catalog", "anchor", { versionRole: "authoritative_source",
+      sourceHash: "hash", revision: "2", contentHash: "other-hash" });
+    await insertGeneration(sqlite, "current");
+    await insertGeneration(sqlite, "stale-hash", { projectionHash: "obsolete" });
+    addVerifiedMetadata(sqlite, "repair");
+    markLegacyMetadataCurrent(sqlite, "repair");
+    addVerifiedMetadata(sqlite, "old-version");
+    const actual = await repo.countGuideSources!([...keys, "us-scotus"]);
+    assert.equal(captured.length, 1);
+    assert.doesNotMatch(captured[0].sql, /summary_json|cleaned_text|select v\.\*/i);
+    assert.deepEqual([...actual.values()], [4, 1, 0]);
+    for (const source of keys) {
+      const page = await repo.listArticles({ source, pageSize: 1, count: "exact", includeViewCounts: false });
+      assert.equal(actual.get(source), page.pageInfo.total);
+    }
+    sqlite.exec("UPDATE articles SET review_state='blocked' WHERE id='current'");
+    assert.equal((await repo.countGuideSources!(keys)).get("us-scotus"), 3);
+    sqlite.exec("UPDATE search_metadata_repairs_v1 SET applied_revision=0 WHERE article_id='repair'");
+    await assert.rejects(repo.countGuideSources!(keys), /public_metadata_pending/);
+    sqlite.exec("UPDATE search_metadata_policy_v1 SET public_read_required=0");
+    assert.equal((await repo.countGuideSources!(keys)).get("us-scotus"), 4);
+    const bounded = createD1ArticleReadRepository({ binding: binding(sqlite, []), fastList: true, maxRows: 1 });
+    await assert.rejects(bounded.countGuideSources!(keys), /truncated/i);
+  } finally {
+    sqlite.close();
+  }
+});
+
 function markLegacyMetadataCurrent(sqlite: DatabaseSync, id: string) {
   sqlite
     .prepare(

@@ -54,6 +54,7 @@ export interface RelatedArticleIdsOptions {
  * caller.
  */
 export interface ArticleReadRepository {
+  countGuideSources?(sourceKeys: readonly string[]): Promise<Map<string, number>>;
   listArticles(filters?: ArticleListFilters): Promise<ArticleListResult>;
   listPublicSitemapArticles(): Promise<SitemapArticleEntry[]>;
   listTopViewedArticles(limit?: number, filters?: TopViewedArticleFilters): Promise<ArticleListItem[]>;

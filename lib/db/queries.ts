@@ -23,6 +23,17 @@ function observePublicProjectionRead(includeUnpublished?: boolean) {
   if (!includeUnpublished) observeArticlePublicationReadDecision("public_query");
 }
 
+export async function countGuideSources(sourceKeys: readonly string[]): Promise<Map<string, number>> {
+  observePublicProjectionRead();
+  const repository = articleReads();
+  if (repository.countGuideSources) return repository.countGuideSources(sourceKeys);
+  // Keep the local fixture adapter usable without a D1 binding.
+  return new Map(await Promise.all(sourceKeys.map(async source => {
+    const result = await repository.listArticles({ source, pageSize: 1, count: "exact" });
+    return [source, result.pageInfo.total] as const;
+  })));
+}
+
 export async function listArticles(filters: ArticleListFilters = {}): Promise<ArticleListResult> {
   observePublicProjectionRead(filters.includeUnpublished);
   return articleReads().listArticles(filters);

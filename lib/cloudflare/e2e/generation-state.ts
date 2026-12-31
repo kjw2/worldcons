@@ -38,6 +38,17 @@ export function generationProjectionHash(g: GenerationRow, tags: unknown, review
     publicationRevision:Number(g.expected_publication_revision),publicationState:g.expected_publication_state,
     tags:g.policy_version===REMOVAL_AUTHORITY_POLICY?[]:tags,reviewState:g.policy_version===REMOVAL_AUTHORITY_POLICY?null:reviewState ?? null,projectionVersion:SEARCH_PROJECTION_VERSION,ftsInputVersion:FTS_INPUT_VERSION });
 }
+export const GENERATION_TAG_SNAPSHOT_SQL = `(SELECT json_group_array(json_object('tag_id',tag_id,'confidence',confidence,'slug',slug,'name',name,
+        'normalized_name',normalized_name,'type',type)) FROM (SELECT at.tag_id,at.confidence,t.slug,t.name,t.normalized_name,t.type
+        FROM article_tags at LEFT JOIN tags t ON t.id=at.tag_id WHERE at.article_id=g.article_id ORDER BY at.tag_id COLLATE BINARY))`;
+
+export async function generationInputCurrent(row: GenerationRow) {
+  return Number(row.identity_current)===1
+      && (row.expected_publication_state!=="published"
+        || !["needs_review","needs_triage","closed_private","rejected","blocked"].includes(String(row.review_state)))
+      && await generationProjectionHash(row,JSON.parse(String(row.tag_snapshot)),row.review_state)===row.projection_input_hash;
+}
+
 export async function currentGenerations(db: D1RuntimeDatabase, ids: readonly string[], options: { jsonBatching?: boolean } = {}) {
   const found = new Map<string,GenerationRow>();
   // The result is keyed by article id, so duplicate inputs cannot change it.
@@ -47,9 +58,7 @@ export async function currentGenerations(db: D1RuntimeDatabase, ids: readonly st
   if (!uniqueIds.length || !await hasE2ETable(db,"e2e_generation_heads_v1")) return found;
   const select=`SELECT g.*,a.review_state,
       CASE WHEN ${CURRENT_GENERATION_SQL} THEN 1 ELSE 0 END AS identity_current,
-      (SELECT json_group_array(json_object('tag_id',tag_id,'confidence',confidence,'slug',slug,'name',name,
-        'normalized_name',normalized_name,'type',type)) FROM (SELECT at.tag_id,at.confidence,t.slug,t.name,t.normalized_name,t.type
-        FROM article_tags at LEFT JOIN tags t ON t.id=at.tag_id WHERE at.article_id=g.article_id ORDER BY at.tag_id COLLATE BINARY)) AS tag_snapshot`;
+      ${GENERATION_TAG_SNAPSHOT_SQL} AS tag_snapshot`;
   const generationJoins=`JOIN e2e_generations_v1 g ON g.generation_id=h.generation_id
       LEFT JOIN articles a ON a.id=g.article_id`;
   const rows=await readBatchedByIds({
@@ -64,10 +73,7 @@ export async function currentGenerations(db: D1RuntimeDatabase, ids: readonly st
       WHERE h.article_id IN (${part.map(()=>"?").join(",")})`,...part),
   });
   for (const row of rows) {
-    row.input_current=Number(row.identity_current)===1
-      && (row.expected_publication_state!=="published"
-        || !["needs_review","needs_triage","closed_private","rejected","blocked"].includes(String(row.review_state)))
-      && await generationProjectionHash(row,JSON.parse(String(row.tag_snapshot)),row.review_state)===row.projection_input_hash;
+    row.input_current=await generationInputCurrent(row);
     found.set(String(row.article_id),row);
   }
   return found;

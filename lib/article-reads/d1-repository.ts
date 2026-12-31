@@ -1,4 +1,7 @@
 import { overlayPublicGenerationRows } from "@/lib/cloudflare/e2e/public-freshness";
+import { e2eRows, generationInputCurrent, GENERATION_TAG_SNAPSHOT_SQL } from "@/lib/cloudflare/e2e/generation-state";
+import { CURRENT_GENERATION_SQL } from "@/lib/cloudflare/e2e/search-repair-dispatcher";
+import { ELIGIBLE_PUBLISHED_PREDICATE } from "@/lib/cloudflare/search-projection/d1-sync";
 import { D1_SHADOW_DEFAULT_MAX_ROWS } from "@/lib/cloudflare/d1/shadow/config";
 import {
   buildD1RuntimeReadStatement,
@@ -791,6 +794,54 @@ export function createD1ArticleReadRepository(
             and v.enrichment_source_content_hash = anchor.source_content_hash
         )
       )`;
+  /**
+   * The guide needs counts only. One SQLite snapshot covers publication,
+   * revision, metadata and tag inputs. Group legacy rows by source, keeping
+   * one row per managed generation to verify its projection hash in JS.
+   * No second read is needed to fence a separate version hydration step.
+   */
+  async function countGuideSources(sourceKeys: readonly string[]): Promise<Map<string, number>> {
+    const counts = new Map(sourceKeys.map(key => [key, 0]));
+    if (!counts.size) return counts;
+    const rows = await e2eRows(requireCore(dependencies), `
+    SELECT a.source_key, COUNT(*) AS candidates,
+    SUM(CASE WHEN m.article_id IS NOT NULL AND
+      (m.status IS NOT 'verified' OR m.revision IS NOT m.applied_revision)
+      THEN 1 ELSE 0 END) AS pending,
+    SUM(CASE WHEN g.generation_id IS NULL AND m.article_id IS NULL THEN 1
+      WHEN EXISTS (SELECT 1 FROM article_content_versions_p3 v
+        WHERE v.id=p.version_id AND v.article_id=a.id AND ${ELIGIBLE_PUBLISHED_PREDICATE})
+      THEN 1 ELSE 0 END) AS approved,
+    g.generation_id, g.article_id, g.expected_version_id, g.expected_version_revision,
+    g.expected_publication_id, g.expected_publication_revision, g.expected_publication_state,
+    g.approval_snapshot_hash, g.policy_version, g.projection_input_hash, a.review_state,
+    CASE WHEN g.generation_id IS NOT NULL AND ${CURRENT_GENERATION_SQL}
+      THEN 1 ELSE 0 END AS identity_current,
+    CASE WHEN g.generation_id IS NOT NULL THEN ${GENERATION_TAG_SNAPSHOT_SQL} END AS tag_snapshot
+    ${SITEMAP_FROM}
+    LEFT JOIN e2e_generation_heads_v1 h ON h.article_id=a.id
+    LEFT JOIN e2e_generations_v1 g ON g.generation_id=h.generation_id AND g.article_id=a.id
+    LEFT JOIN search_metadata_repairs_v1 m ON g.generation_id IS NULL AND m.article_id=a.id
+      AND (SELECT public_read_required FROM search_metadata_policy_v1 WHERE id=1)=1
+    WHERE ${SITEMAP_WHERE} AND a.collection_publishable=1
+      AND a.source_key IN (SELECT value FROM json_each(?))
+      AND (json_type(a.source_metadata,'$.collection.publishable')='true'
+        OR json_extract(a.source_metadata,'$.collection.publishable')='true')
+    GROUP BY a.source_key, g.generation_id`, JSON.stringify([...counts.keys()]));
+    const candidates = new Map<string, number>();
+    for (const row of rows) {
+      const key = String(row.source_key);
+      const total = (candidates.get(key) ?? 0) + Number(row.candidates);
+      if (total > maxRows) throw new D1ShadowTruncatedError("listArticles");
+      candidates.set(key, total);
+      if (Number(row.pending)) throw new Error("e2e.public_metadata_pending");
+      if (row.generation_id != null &&
+          (row.expected_publication_state !== "published" || !await generationInputCurrent(row))) continue;
+      counts.set(key, (counts.get(key) ?? 0) + Number(row.approved));
+    }
+    return counts;
+  }
+
   const SITEMAP_COLUMNS = [
     "id",
     "slug",
@@ -1370,6 +1421,7 @@ export function createD1ArticleReadRepository(
 
   return {
     listArticles,
+    countGuideSources,
     listPublicSitemapArticles,
     listTopViewedArticles,
     listRelatedArticleIds,
