@@ -1,13 +1,21 @@
 import { readPublicMetadataState } from "../search-projection/metadata-repair";
 import type { D1RuntimeDatabase } from "../d1/runtime-binding";
 import { ELIGIBLE_PUBLISHED_PREDICATE } from "../search-projection/d1-sync";
-import { currentGenerations, e2eRows, hasE2ETable, type GenerationRow } from "./generation-state";
+import { currentGenerations, e2eRows, enableRequestTableMemo, hasE2ETable, type GenerationRow } from "./generation-state";
+import { LEGACY_ID_BATCH_SIZE } from "../d1/json-id-batches";
 
 /** No per-result network calls and no cached eligibility. Failure is unavailable. */
-export async function assertPublicSearchFreshness(core:D1RuntimeDatabase,search:D1RuntimeDatabase,ids:readonly string[]) {
+export async function assertPublicSearchFreshness(binding:D1RuntimeDatabase,search:D1RuntimeDatabase,ids:readonly string[]) {
   const unique=[...new Set(ids)];
-  const generations=await currentGenerations(core,unique);
-  const metadata=await readPublicMetadataState(core,unique,new Set(generations.keys()));
+  if (!unique.length) return;
+  // Scope schema presence to this validation, including callers that pass
+  // a long-lived D1 binding. Never share policy or approval results.
+  const core:D1RuntimeDatabase={prepare: sql => binding.prepare(sql)};
+  enableRequestTableMemo(core);
+  const batch = { jsonBatching: unique.length > LEGACY_ID_BATCH_SIZE
+    ? process.env.WORLDCONS_JSON_GUARD_BATCHING_ENABLED !== "false" : undefined };
+  const generations=await currentGenerations(core,unique,batch);
+  const metadata=await readPublicMetadataState(core,unique,new Set(generations.keys()),batch);
   const guards=new Map<string,GenerationRow>();
   if (unique.length && await hasE2ETable(search,"e2e_search_generation_guards_v1")) {
     for (let offset=0;offset<unique.length;offset+=80) {
@@ -48,9 +56,9 @@ export async function assertPublicSearchFreshness(core:D1RuntimeDatabase,search:
   }
   // Core B could commit while Search guards were being read. Check it again.
   if (unique.length) {
-    const latestMetadata=await readPublicMetadataState(core,unique,new Set(generations.keys()));
+    const latestMetadata=await readPublicMetadataState(core,unique,new Set(generations.keys()),batch);
     for(const [id,before] of metadata){const after=latestMetadata.get(id);if(before.revision!==after?.revision||before.fencing_token!==after?.fencing_token)throw new Error("e2e.public_metadata_changed");}
-    const latest=await currentGenerations(core,unique);
+    const latest=await currentGenerations(core,unique,batch);
     for (const id of unique) {
       const before=generations.get(id),after=latest.get(id);
       if (before?.generation_id!==after?.generation_id || (after&&!after.input_current)) throw new Error("e2e.public_generation_changed");

@@ -118,6 +118,26 @@ test("M3 public guard checks are batched and Core failure never falls back to st
   await assert.rejects(assertPublicSearchFreshness(f.core,f.search,[articleId]),/Core unavailable/);
 });
 
+test("M3 with active metadata policy validates both snapshots within the same query budget",async t=>{
+  const f=fixture(t);await publish(f.core,"a");f.advance();await f.consume();
+  f.core.db.exec(`CREATE TABLE search_metadata_policy_v1(id INTEGER PRIMARY KEY, public_read_required INTEGER);
+    INSERT INTO search_metadata_policy_v1 VALUES(1,1);
+    CREATE TABLE search_metadata_repairs_v1(article_id TEXT PRIMARY KEY,status TEXT,revision INTEGER,applied_revision INTEGER,fencing_token INTEGER);`);
+  const ids=[articleId,...Array.from({length:120},(_,i)=>"legacy-"+i)];
+  f.core.queries=[];f.search.queries=[];
+  await assertPublicSearchFreshness(f.core,f.search,ids);
+  assert.equal(f.core.queries.filter(q=>q.includes("SELECT public_read_required")).length,2);
+  assert.equal(f.core.queries.filter(q=>q.includes("SELECT g.*")).length,2);
+  assert.equal(f.core.queries.filter(q=>q.includes("sqlite_master")).length,0);
+  assert.ok(f.core.queries.length < 10);
+  assert.ok(f.search.queries.length < 5);
+  f.search.beforeStatement=()=>{
+    f.search.beforeStatement=undefined;
+    f.core.db.exec("INSERT INTO search_metadata_repairs_v1 VALUES('legacy-119','pending',2,1,1)");
+  };
+  await assert.rejects(assertPublicSearchFreshness(f.core,f.search,ids),/public_metadata_pending/);
+});
+
 test("M3 mutable drafts never replace approved public P3; withdrawal filters detail/list/source",async(t)=>{
   const f=fixture(t);const first=await publish(f.core,"a");
   f.core.db.exec("UPDATE articles SET korean_title='미승인 초안',cleaned_text='미승인 본문'");

@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ChevronRight, ExternalLink, FileText, Languages, Scale } from "lucide-react";
+import { ChevronRight, ExternalLink } from "lucide-react";
 import { ArticleReturnLink } from "@/components/article-detail-navigation";
 import { ArticlePrintButton } from "@/components/article-print-button";
 import { ArticleSourceAttribution } from "@/components/article-source-attribution";
 import { ArticleSourceSnapshot } from "@/components/article-source-snapshot";
 import { IntentPrefetchLink } from "@/components/intent-prefetch-link";
 import { PageViewTracker } from "@/components/page-view-tracker";
-import { ReferencedProvisionList } from "@/components/referenced-provision-list";
+import { DecisionInfo, DecisionSummary } from "@/components/decision-sections";
 import { RecentDecisionMark } from "@/components/recent-decision-mark";
 import { RelatedArticles } from "@/components/related-articles";
 import { SummarySection } from "@/components/summary-section";
-import { TagPill } from "@/components/tag-pill";
+
 import { DisclosureCard } from "@/components/ui/disclosure-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { MetaRow } from "@/components/ui/meta-row";
@@ -172,32 +172,16 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           ) : null}
           {sourceAttribution ? <ArticleSourceAttribution attribution={sourceAttribution} /> : null}
           {summary ? (
-            <>
-              <SummarySection title="핵심 요약" variant="primary">
-                <ul className="list-disc space-y-3 pl-5">
-                  {summary.summary.coreSummary.map((item, index) => (
-                    <li key={`${index}-${item}`}>{item}</li>
-                  ))}
-                </ul>
-              </SummarySection>
-              <SummarySection title="배경" variant="body">{summary.summary.background}</SummarySection>
-              <SummarySection title="사건 구조" variant="body">{summary.summary.caseStructure}</SummarySection>
-              <div className="grid gap-2 md:grid-cols-2">
-                <SummarySection title="시사점" variant="insight">{summary.summary.implications}</SummarySection>
-                <SummarySection title="실무상 참고" variant="insight">{summary.summary.practicalNotes}</SummarySection>
-              </div>
-              {summary.riskFlags.length > 0 ? (
-                <SummarySection title="검수 신호" variant="disclosure">
-                  <div className="flex flex-wrap gap-2">
-                    {summary.riskFlags.map((flag) => (
-                      <span key={flag} className="rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-ink-muted">
-                        {flag}
-                      </span>
-                    ))}
-                  </div>
-                </SummarySection>
-              ) : null}
-            </>
+            <DecisionSummary
+              summary={{
+                coreSummary: summary.summary.coreSummary,
+                background: summary.summary.background,
+                caseStructure: summary.summary.caseStructure,
+                implications: summary.summary.implications,
+                practicalNotes: summary.summary.practicalNotes,
+              }}
+              riskFlags={summary.riskFlags}
+            />
           ) : (
             <EmptyState
               title="AI 요약이 아직 준비되지 않았습니다"
@@ -212,75 +196,23 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           </SummarySection>
         </article>
 
-        <aside className="divide-y divide-archive-line border-y border-archive-line-strong bg-white lg:sticky lg:top-[calc(var(--chrome-header-height)+1rem)]">
-          <section className="px-1 py-5 sm:px-4">
-            <h2 className="archive-rule-title text-base font-semibold text-archive-heading">사건 정보</h2>
-            <dl className="mt-4 space-y-3 text-sm">
-              <div className="flex items-start gap-3">
-                <Scale className="mt-0.5 size-4 text-[color:var(--country-text)]" aria-hidden="true" />
-                <div>
-                  <dt className="font-semibold text-ink">기관</dt>
-                  <dd className="mt-1 text-ink-muted"><IntentPrefetchLink href={`/sources/${article.sourceKey}`} className="focus-ring rounded-sm hover:text-archive-accent">{displaySourceLabel({ sourceKey: article.sourceKey, name: article.institutionName })}</IntentPrefetchLink></dd>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <FileText className="mt-0.5 size-4 text-[color:var(--country-text)]" aria-hidden="true" />
-                <div>
-                  <dt className="font-semibold text-ink">{articleDateLabel(article.sourceKey)}</dt>
-                  <dd className="mt-1 text-ink-muted">{formatDisplayDate(article.originalPublishedAt)}</dd>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <Scale className="mt-0.5 size-4 text-[color:var(--country-text)]" aria-hidden="true" />
-                <div><dt className="font-semibold text-ink">유형</dt><dd className="mt-1 text-ink-muted">{displayArticleTypeLabel(article)}</dd></div>
-              </div>
-              {boeMetadata?.boePublishedAt ? (
-                <div className="flex items-start gap-3">
-                  <FileText className="mt-0.5 size-4 text-[color:var(--country-text)]" aria-hidden="true" />
-                  <div>
-                    <dt className="font-semibold text-ink">BOE 공고일</dt>
-                    <dd className="mt-1 text-ink-muted">
-                      {formatDisplayDate(boeMetadata.boePublishedAt)}
-                      {boeMetadata.referenceBoe ? ` · ${boeMetadata.referenceBoe}` : boeMetadata.boeNumber ? ` · BOE ${boeMetadata.boeNumber}` : ""}
-                    </dd>
-                  </div>
-                </div>
-              ) : null}
-              <div className="flex items-start gap-3">
-                <Languages className="mt-0.5 size-4 text-[color:var(--country-text)]" aria-hidden="true" />
-                <div>
-                  <dt className="font-semibold text-ink">언어</dt>
-                  <dd className="mt-1 text-ink-muted">{article.originalLanguage}</dd>
-                </div>
-              </div>
-            </dl>
-            {originalHref ? (
-              <a href={originalHref} target="_blank" rel="noreferrer" className="focus-ring mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-sm border border-archive-line-strong bg-archive-tint px-4 text-sm font-semibold text-archive-accent transition hover:bg-archive-surface">
-                공식 원문 확인
-                <ExternalLink className="size-4" aria-hidden="true" />
-              </a>
-            ) : null}
-          </section>
-
-          {summary ? (
-            <section className="px-1 py-5 sm:px-4">
-              <h2 className="mb-4 text-base font-semibold text-ink">참조 조문</h2>
-              <ReferencedProvisionList provisions={summary.summary.referencedProvisions} />
-            </section>
-          ) : null}
-
-          {article.tags.length > 0 ? (
-            <section className="px-1 py-5 sm:px-4">
-              <h2 className="mb-4 text-base font-semibold text-ink">태그</h2>
-              <div className="flex flex-wrap gap-2">
-                {article.tags.map((tag) => (
-                  <TagPill key={tag.slug} tag={tag} jurisdiction={article.jurisdiction} />
-                ))}
-              </div>
-            </section>
-          ) : null}
-
-        </aside>
+        <DecisionInfo
+          sourceKey={article.sourceKey}
+          sourceLabel={displaySourceLabel({ sourceKey: article.sourceKey, name: article.institutionName })}
+          dateLabel={articleDateLabel(article.sourceKey)}
+          published={formatDisplayDate(article.originalPublishedAt)}
+          typeLabel={displayArticleTypeLabel(article)}
+          originalLanguage={article.originalLanguage}
+          originalHref={originalHref}
+          boeDate={boeMetadata?.boePublishedAt
+            ? formatDisplayDate(boeMetadata.boePublishedAt) + (boeMetadata.referenceBoe
+              ? ` · ${boeMetadata.referenceBoe}` : boeMetadata.boeNumber ? ` · BOE ${boeMetadata.boeNumber}` : "")
+            : null}
+          jurisdiction={article.jurisdiction}
+          tags={article.tags.map(({ slug, name, type, articleCount }) => ({ slug, name, type, articleCount }))}
+          provisions={summary?.summary.referencedProvisions.map(({ jurisdiction, lawName, article, description, confidence }) =>
+            ({ jurisdiction, lawName, article, description, confidence }))}
+        />
       </div>
     </PageShell>
   );

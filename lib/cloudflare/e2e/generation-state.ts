@@ -10,7 +10,7 @@ export async function e2eRows(db: D1RuntimeDatabase, sql: string, ...values: unk
   if (result.success === false || result.error || !Array.isArray(result.results)) throw new Error("e2e.read_unavailable");
   return result.results;
 }
-// Registered only for the unique D1 read-cost wrapper created per public GET.
+// Registered only for the per-GET wrapper or one public search validation.
 const knownTables = new WeakMap<D1RuntimeDatabase, Set<string>>();
 export function enableRequestTableMemo(db: D1RuntimeDatabase) {
   knownTables.set(db, new Set());
@@ -21,8 +21,11 @@ export async function hasE2ETable(db: D1RuntimeDatabase, name: string) {
   if (name === "e2e_generation_heads_v1" || name === "search_metadata_policy_v1") {
     if (knownTables.get(db)?.has(name)) return true;
     try {
-      const rows = await e2eRows(db, "SELECT name FROM pragma_table_list(?) WHERE schema='main' AND type='table' AND name=? LIMIT 1", name, name);
-      if (rows.some(row => row.name === name)) {
+      // Distinguish a successful negative result from an unsupported
+      // table-valued pragma. Recheck absence during the second pass.
+      const [row] = await e2eRows(db, "SELECT (SELECT name FROM pragma_table_list(?) WHERE schema='main' AND type='table' AND name=? LIMIT 1) AS name", name, name);
+      if (row?.name === null) return false;
+      if (row?.name === name) {
         knownTables.get(db)?.add(name);
         return true;
       }
