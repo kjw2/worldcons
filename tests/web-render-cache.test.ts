@@ -1,6 +1,19 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import ArticleLoading from "../app/articles/[slug]/(detail)/loading";
 import { validatedDetailCache, versionedCache } from "../lib/cloudflare/render-cache";
+
+test("detail loading markup stays small across both streaming boundaries", () => {
+  const html = renderToStaticMarkup(createElement(ArticleLoading));
+  assert.match(html, /role="status"/);
+  assert.match(html, /aria-busy="true"/);
+  assert.match(html, /자료를 불러오는 중입니다/);
+  assert.match(html, /aria-hidden="true"/);
+  assert.ok(Buffer.byteLength(html) < 1600);
+  assert.ok((html.match(/<[a-z]+/g) ?? []).length <= 12);
+});
 
 test("fresh publication, related data and build scope HTML reuse", async () => {
   const entries = new Map<string,Response>();

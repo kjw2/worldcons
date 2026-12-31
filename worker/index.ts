@@ -269,6 +269,10 @@ function publicListRateLimitResponse(request: Request, env: WorldconsWorkerEnv):
   });
 }
 
+// Per-isolate ordinal, not a request ID. Distinguish the first detail
+// origin response from subsequent renders without logging any user data.
+let detailOriginResponses = 0;
+
 function withPublicReadObservability(
   response: Response,
   pathname: string,
@@ -291,6 +295,8 @@ function withPublicReadObservability(
     rowsReadAvailable: cost.rowsReadAvailable,
     durationMs: Date.now() - startedMs,
     edgeCache: cacheStatus,
+    detailOriginOrdinal: cacheStatus !== "HIT" && /^\/articles\/[a-z0-9-]+$/.test(pathname)
+      ? ++detailOriginResponses : undefined,
     coalesced: cacheStatus === "COALESCED",
     topReads: cost.topReads,
   }));
